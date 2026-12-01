@@ -3,9 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import logging
+import functools
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import Executor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,13 +24,18 @@ from numpyro.infer import AIES, MCMC, NUTS, SVI, Trace_ELBO
 from numpyro.infer.autoguide import AutoMultivariateNormal
 from scipy import stats
 from scipy.optimize import least_squares, minimize
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_absolute_percentage_error,
+    r2_score,
+    root_mean_squared_error,
+)
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.backends import JaxBackend
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem
 from ..engine.runtime import TrajectoryResult
-from ..engine.solvers import BaseSolver
 from ..engine.types import TracedArray, TracedFunction
 from ..enums import CalibrationMethodKind, FormKind, LossKind
 from ..errors import SkcomplexError, ValidationError
@@ -37,7 +43,16 @@ from ..systems import BaseSystem
 from ..types import Array
 from ._designs import _check_bounds
 from ._runs import _check_count, _check_source
-from ._utils import _check_experiment, _get_system_tags, build_system, simulate_system
+from ._utils import (
+    _check_executor,
+    _check_experiment,
+    _get_method_params,
+    _get_seeds,
+    _get_system_tags,
+    _map_calls,
+    build_system,
+    simulate_system,
+)
 from .types import Bounds, SystemSource
 
 LOSSES: dict[str, tuple[LossKind, ...]] = {
@@ -47,12 +62,19 @@ LOSSES: dict[str, tuple[LossKind, ...]] = {
     CalibrationMethodKind.MCMC: (LossKind.LIKELIHOOD, LossKind.EVENTS),
     CalibrationMethodKind.VARIATIONAL: (LossKind.LIKELIHOOD, LossKind.SQUARES),
 }
-BUDGETS: dict[str, int] = {
-    CalibrationMethodKind.LOCAL: 0,
-    CalibrationMethodKind.GLOBAL: 200,
-    CalibrationMethodKind.ABC_SMC: 20000,
-    CalibrationMethodKind.MCMC: 0,
-    CalibrationMethodKind.VARIATIONAL: 2000,
+METHOD_PARAMS: dict[str, dict[str, object]] = {
+    CalibrationMethodKind.LOCAL: {'initial': None},
+    CalibrationMethodKind.GLOBAL: {'n_trials': 200},
+    CalibrationMethodKind.ABC_SMC: {'n_samples': 1000, 'max_simulations': 20000, 'summary': None},
+    CalibrationMethodKind.MCMC: {'n_samples': 1000, 'n_chains': 4},
+    CalibrationMethodKind.VARIATIONAL: {'n_samples': 1000, 'n_steps': 2000},
+}
+COUNTS = ('n_trials', 'n_samples', 'max_simulations', 'n_chains', 'n_steps')
+SCORING: dict[str, Callable[[Array, Array], float]] = {
+    'r2': r2_score,
+    'rmse': root_mean_squared_error,
+    'mae': mean_absolute_error,
+    'mape': mean_absolute_percentage_error,
 }
 CENTRAL = (0.0005, 0.9995)
 PRIOR_FAMILIES = ('uniform', 'norm', 'lognorm', 'truncnorm', 'beta', 'gamma', 'expon')
@@ -65,16 +87,17 @@ SEED_LIMIT = 2**32
 
 type Series = dict[str, tuple[Array, Array]]
 type Summary = Callable[[Mapping[str, Array]], npt.ArrayLike]
+type Metric = Callable[[Array, Array], float]
 
 
 @dataclass(frozen=True)
 class CalibrationResult:
     """A result of `calibrate`, the fitted parameters and system, with measures of fit.
 
-    It holds the system with the fitted parameters, the estimates, and how well the runs match the data, such as `r2`,
-    the share of the variation of the data the fit explains. A method that samples the likely values also holds the
-    samples, their weights, its own checks, and a band of simulated series around the data. It reports the fitted rates
-    of an epidemic, the constants of a reaction, and the growth of a firm.
+    It holds the system with the fitted parameters, the estimates, and the scores of how well the runs match the data,
+    such as `r2`, the share of the variation of the data the fit explains. A method that samples the likely values also
+    holds the samples, their weights, its own checks, and a band of simulated series around the data. It reports the
+    fitted rates of an epidemic, the constants of a reaction, and the growth of a firm.
 
     Read more in the user guide, under Calibrate.
 
@@ -85,17 +108,9 @@ class CalibrationResult:
         estimates:
             The fitted value of every parameter, the posterior median for the posterior methods.
 
-        r2:
-            The coefficient of determination over all data points.
-
-        rmse:
-            The root mean squared error.
-
-        mae:
-            The mean absolute error.
-
-        mape:
-            The mean absolute percentage error, over data points that are not zero.
+        scores:
+            The score of every metric of `scoring` by name, from the observed and the simulated values of all data
+            points, such as `r2`, `rmse`, `mae`, and `mape` by default.
 
         covariance:
             The covariance of the estimates, from the Jacobian of the residuals for a point fit and from the weighted
@@ -132,16 +147,13 @@ class CalibrationResult:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(until=20, dt=1.0)
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
-        >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).r2, 3)
+        >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).scores['r2'], 3)
         1.0
     """
 
     system: BaseSystem
     estimates: dict[str, float]
-    r2: float
-    rmse: float
-    mae: float
-    mape: float
+    scores: dict[str, float]
     covariance: Array | None
     simulated: dict[str, Array]
     success: bool
@@ -168,23 +180,23 @@ class _CalibrationObjective:
         priors:
             The prior of every parameter, a frozen SciPy distribution.
 
-        replicates:
-            The number of runs averaged per evaluation.
+        seeds:
+            The seeds of the runs averaged per evaluation, fixed so the loss is smooth in the parameters.
 
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
         random_state:
-            The seed of the runs.
+            The seed of the recorded run that the event likelihood replays.
 
         recorded:
             The trajectory recorded with its draws that the event likelihood replays, or `None`.
 
         summary:
             The function from series by path to summary statistics, or `None` for the concatenated series.
+
+        executor:
+            `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of an evaluation.
     """
 
     def __init__(
@@ -193,22 +205,22 @@ class _CalibrationObjective:
         series: Series,
         priors: Mapping[str, stats.rv_continuous],
         *,
-        replicates: int = 1,
+        seeds: Sequence[int] = (0,),
         dt: float | None = None,
-        solver: BaseSolver | None = None,
         random_state: int | None = None,
         recorded: TrajectoryResult | None = None,
         summary: Summary | None = None,
+        executor: str | Executor = 'serial',
     ) -> None:
         self.source = source
         self.series = series
         self.priors = priors
-        self.replicates = replicates
+        self.seeds = seeds
         self.dt = dt
-        self.solver = solver
         self.random_state = random_state
         self.recorded = recorded
         self.summary = summary
+        self.executor = executor
 
     @property
     def names(self) -> list[str]:
@@ -231,37 +243,24 @@ class _CalibrationObjective:
         high = np.asarray([prior.ppf(upper) for prior, (_, upper) in zip(self.priors.values(), quantiles, strict=True)])
         return low.astype(float), high.astype(float)
 
-    @property
-    def seeds(self) -> list[np.random.SeedSequence]:
-        """Fixed streams of the replicates, so the loss is smooth in the parameters."""
-        return np.random.SeedSequence(self.random_state).spawn(self.replicates)
+    def build(self, values: Sequence[float] | Array, random_state: int | None = None) -> BaseSystem:
+        """Return the candidate system of a parameter vector and a seed."""
+        return build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
 
-    def build(self, values: Sequence[float] | Array) -> BaseSystem:
-        """Return the candidate system of a parameter vector."""
-        return build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), self.solver)
-
-    def simulate(
-        self,
-        values: Sequence[float] | Array,
-        seeds: Sequence[np.random.SeedSequence] | None = None,
-    ) -> dict[str, Array]:
+    def simulate(self, values: Sequence[float] | Array, seeds: Sequence[int] | None = None) -> dict[str, Array]:
         """Return the simulated values at the data times by path, averaged over runs.
 
-        A calibration on recorded draws replays them, and the others run once per seed, by default the fixed streams of
-        the replicates.
+        The candidate runs once per seed, by default the fixed seeds of the replicates, on the executor.
         """
-        candidate = self.build(values)
-        until = max(float(times.max()) for times, _ in self.series.values())
-        runs = []
-        for seed in self.seeds if seeds is None else seeds:
-            trajectory = simulate_system(
-                candidate,
-                until,
-                dt=self.dt,
-                random_state=np.random.default_rng(seed),
-            )
-            runs.append(self._get_at_times(trajectory))
+        run = functools.partial(self._simulate_seeded, values)
+        runs = _map_calls(run, self.seeds if seeds is None else seeds, self.executor)
         return {path: np.mean([run[path] for run in runs], axis=0) for path in self.series}
+
+    def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
+        """Return the values of one seeded run of a candidate at the data times."""
+        until = max(float(times.max()) for times, _ in self.series.values())
+        trajectory = simulate_system(self.build(values, seed), until, dt=self.dt, random_state=seed)
+        return self._get_at_times(trajectory)
 
     def _get_at_times(self, trajectory: TrajectoryResult) -> dict[str, Array]:
         """Return the values of a trajectory interpolated at the data times by path."""
@@ -277,7 +276,7 @@ class _CalibrationObjective:
             error_msg = 'The event likelihood needs a trajectory recorded with its draws.'
             raise ValidationError(error_msg)
         return simulate_system(
-            self.build(values),
+            self.build(values, self.random_state),
             float(recorded.times[-1]),
             dt=self.dt,
             random_state=self.random_state,
@@ -430,23 +429,23 @@ class _CalibrationObjective:
         samples: Array,
         weights: Array,
         loss: str,
-        rng: np.random.Generator,
+        random_state: int,
     ) -> dict[str, object]:
         """Return the quantiles of simulated series of posterior draws, and their coverage.
 
         The quantiles are taken at the data times.
 
-        At most 200 draws are chosen by the weights and run with fresh streams. For the Gaussian likelihood every draw
-        also adds observation noise of the variance its residuals give.
+        At most 200 draws are chosen by the weights and run with seeds of their own. For the Gaussian likelihood every
+        draw also adds observation noise of the variance its residuals give.
         """
         if not self.series:
             empty: dict[str, Array] = {}
             return {'q05': empty, 'q50': empty, 'q95': empty, 'coverage': float('nan')}
+        rng = np.random.default_rng(random_state)
         chosen = rng.choice(len(samples), size=min(len(samples), PREDICTIVE_DRAWS), p=weights)
         observed = self.observed
         runs = []
-        for row in samples[chosen]:
-            seed = np.random.SeedSequence(int(rng.integers(SEED_LIMIT)))
+        for row, seed in zip(samples[chosen], _get_seeds(random_state, len(chosen)), strict=True):
             simulated = self.simulate(row, [seed])
             values = np.concatenate([simulated[path] for path in self.series])
             if loss == 'likelihood':
@@ -574,10 +573,11 @@ def _fit_local(objective: _CalibrationObjective, loss: str, start: Array) -> tup
     return np.asarray(fit.x, dtype=float), bool(fit.success)
 
 
-def _fit_global(objective: _CalibrationObjective, loss: str, budget: int, random_state: int | None) -> Array:
-    """Return the best of `budget` evaluations of a loss chosen by a Parzen estimator.
+def _fit_global(objective: _CalibrationObjective, loss: str, n_trials: int, random_state: int) -> Array:
+    """Return the best of `n_trials` losses chosen by a Parzen estimator.
 
-    The estimator is a seeded tree-structured Parzen estimator.
+    The estimator is a seeded tree-structured Parzen estimator. Optuna logs every trial through its own logger, whose
+    level `optuna.logging.set_verbosity` sets.
     """
     low, high = objective.box
     names = objective.names
@@ -586,13 +586,8 @@ def _fit_global(objective: _CalibrationObjective, loss: str, budget: int, random
         values = [trial.suggest_float(name, lower, upper) for name, lower, upper in zip(names, low, high, strict=True)]
         return min(objective.get_loss(values, loss), np.finfo(float).max)
 
-    verbosity = optuna.logging.get_verbosity()
-    optuna.logging.set_verbosity(logging.WARNING)
-    try:
-        study = optuna.create_study(sampler=optuna.samplers.TPESampler(seed=random_state))
-        study.optimize(evaluate, n_trials=budget)
-    finally:
-        optuna.logging.set_verbosity(verbosity)
+    study = optuna.create_study(sampler=optuna.samplers.TPESampler(seed=random_state))
+    study.optimize(evaluate, n_trials=n_trials)
     return np.asarray([study.best_params[name] for name in names], dtype=float)
 
 
@@ -663,15 +658,16 @@ def _weighted_median(values: Array, weights: Array) -> float:
 def _fit_abc(
     objective: _CalibrationObjective,
     n_samples: int,
-    budget: int,
-    random_state: int | None,
+    max_simulations: int,
+    random_state: int,
 ) -> tuple[Array, Array, dict[str, object]]:
     """Return the weighted samples of ABC-SMC with pyabc and its generations.
 
     Each generation gives its tolerance and acceptance.
 
-    pyabc draws from the global NumPy random state, which is seeded from the random state and restored after, and its
-    history lives in a temporary SQLite file.
+    The runs of the model are seeded from the random state. pyabc draws its particles from the global NumPy random
+    state, which is left to the user, so a run repeats only when the user seeds NumPy. Its history lives in a temporary
+    SQLite file.
     """
     names = objective.names
     priors = pyabc.Distribution(
@@ -680,7 +676,7 @@ def _fit_abc(
     rng = np.random.default_rng(random_state)
 
     def model(parameters: Mapping[str, float]) -> dict[str, float]:
-        seed = np.random.SeedSequence(int(rng.integers(SEED_LIMIT)))
+        seed = int(rng.integers(SEED_LIMIT))
         summaries = objective.get_summaries(objective.simulate([parameters[name] for name in names], [seed]))
         return {f's{index}': float(value) for index, value in enumerate(summaries)}
 
@@ -692,21 +688,12 @@ def _fit_abc(
         population_size=n_samples,
         sampler=pyabc.sampler.SingleCoreSampler(),
     )
-    state = np.random.get_state()
-    logger = logging.getLogger('ABC')
-    level = logger.level
-    np.random.seed(int(rng.integers(SEED_LIMIT)))
-    logger.setLevel(logging.WARNING)
-    try:
-        with tempfile.TemporaryDirectory() as directory:
-            database = f'sqlite:///{Path(directory) / "abc.db"}'
-            abc.new(database, {f's{index}': float(value) for index, value in enumerate(observed)})
-            history = abc.run(minimum_epsilon=0.0, max_total_nr_simulations=budget)
-            frame, weights = history.get_distribution(m=0, t=history.max_t)
-            populations = history.get_all_populations()
-    finally:
-        np.random.set_state(state)
-        logger.setLevel(level)
+    with tempfile.TemporaryDirectory() as directory:
+        database = f'sqlite:///{Path(directory) / "abc.db"}'
+        abc.new(database, {f's{index}': float(value) for index, value in enumerate(observed)})
+        history = abc.run(minimum_epsilon=0.0, max_total_nr_simulations=max_simulations)
+        frame, weights = history.get_distribution(m=0, t=history.max_t)
+        populations = history.get_all_populations()
     populations = populations[populations['t'] >= 0]
     diagnostics: dict[str, object] = {
         'epsilons': np.asarray(populations['epsilon'], dtype=float),
@@ -734,8 +721,8 @@ def _fit_mcmc(
     objective: _CalibrationObjective,
     loss: str,
     n_samples: int,
-    chains: int,
-    random_state: int | None,
+    n_chains: int,
+    random_state: int,
 ) -> tuple[Array, dict[str, object], bool]:
     """Return the samples of MCMC with numpyro, their diagnostics, and convergence.
 
@@ -758,7 +745,7 @@ def _fit_mcmc(
                 residuals = predict(theta) - observed
                 numpyro.factor('likelihood', -0.5 * count * jnp.log(jnp.sum(residuals**2)))
 
-            sampler, walkers, method = NUTS(model), chains, 'sequential'
+            sampler, walkers, method = NUTS(model), n_chains, 'sequential'
         else:
             evaluate = objective.log_likelihood if loss == 'likelihood' else objective.get_event_log_likelihood
 
@@ -770,7 +757,7 @@ def _fit_mcmc(
                 shape = jax.ShapeDtypeStruct((), jnp.float32)
                 numpyro.factor('likelihood', jax.pure_callback(host, shape, theta, vmap_method='sequential'))
 
-            sampler, walkers, method = AIES(model), max(chains, 2 * len(names) + 2), 'vectorized'
+            sampler, walkers, method = AIES(model), max(n_chains, 2 * len(names) + 2), 'vectorized'
         mcmc = MCMC(
             sampler,
             num_warmup=n_samples,
@@ -779,7 +766,7 @@ def _fit_mcmc(
             chain_method=method,
             progress_bar=False,
         )
-        mcmc.run(jax.random.PRNGKey(0 if random_state is None else random_state))
+        mcmc.run(jax.random.PRNGKey(random_state))
         draws = mcmc.get_samples(group_by_chain=True)
     samples, diagnostics, success = _chain_diagnostics(draws, names)
     diagnostics['sampler'] = 'nuts' if differentiable else 'aies'
@@ -790,8 +777,8 @@ def _fit_variational(
     objective: _CalibrationObjective,
     loss: str,
     n_samples: int,
-    budget: int,
-    random_state: int | None,
+    n_steps: int,
+    random_state: int,
 ) -> tuple[Array, dict[str, object], bool]:
     """Return draws of a variational posterior fitted by numpyro SVI, and its losses.
 
@@ -816,12 +803,32 @@ def _fit_variational(
 
         guide = AutoMultivariateNormal(model)
         optimizer = numpyro.optim.optax_to_numpyro(optax.adam(LEARNING_RATE))
-        key, drawing = jax.random.split(jax.random.PRNGKey(0 if random_state is None else random_state))
-        fit = SVI(model, guide, optimizer, Trace_ELBO()).run(key, budget, progress_bar=False)
+        key, drawing = jax.random.split(jax.random.PRNGKey(random_state))
+        fit = SVI(model, guide, optimizer, Trace_ELBO()).run(key, n_steps, progress_bar=False)
         draws = guide.sample_posterior(drawing, fit.params, sample_shape=(n_samples,))
     losses = np.asarray(fit.losses, dtype=float)
     samples = np.stack([np.asarray(draws[name], dtype=float) for name in names], axis=1)
     return samples, {'losses': losses}, bool(np.isfinite(losses[-1]))
+
+
+def _check_scoring(scoring: Mapping[str, Metric] | None) -> Mapping[str, Metric]:
+    """Return the metrics of a calibration by name, the default ones for `None`.
+
+    Raises:
+        ValidationError:
+            The scoring is no dict of functions by name.
+    """
+    if scoring is None:
+        return SCORING
+    if not isinstance(scoring, Mapping) or not all(
+        isinstance(name, str) and callable(metric) for name, metric in scoring.items()
+    ):
+        error_msg = (
+            f'calibrate has scoring={scoring!r}. It takes a dict of metrics by name, functions of the observed and '
+            'the simulated values such as `sklearn.metrics.r2_score`, or `None` for r2, rmse, mae, and mape.'
+        )
+        raise ValidationError(error_msg)
+    return scoring
 
 
 def _check_differentiable(objective: _CalibrationObjective) -> None:
@@ -842,9 +849,10 @@ def _posterior_result(
     samples: Array,
     weights: Array,
     *,
+    scoring: Mapping[str, Metric],
     diagnostics: dict[str, object],
     success: bool,
-    random_state: int | None,
+    random_state: int,
 ) -> CalibrationResult:
     """Return the result of a posterior method with its medians and covariance.
 
@@ -852,12 +860,13 @@ def _posterior_result(
     """
     estimate = np.asarray([_weighted_median(column, weights) for column in samples.T])
     covariance = np.atleast_2d(np.cov(samples.T, aweights=weights)) if len(samples) > 1 else None
-    predictive = objective.get_predictive(samples, weights, loss, np.random.default_rng(random_state))
+    predictive = objective.get_predictive(samples, weights, loss, random_state)
     return _result(
         objective,
         estimate,
         covariance,
         success,
+        scoring=scoring,
         samples={name: samples[:, index] for index, name in enumerate(objective.names)},
         weights=weights,
         diagnostics=diagnostics,
@@ -871,28 +880,26 @@ def _result(
     covariance: Array | None,
     success: bool,
     *,
+    scoring: Mapping[str, Metric],
     samples: dict[str, Array] | None = None,
     weights: Array | None = None,
     diagnostics: dict[str, object] | None = None,
     predictive: dict[str, object] | None = None,
 ) -> CalibrationResult:
-    """Return the result of a calibration at an estimate, with its goodness of fit."""
+    """Return the result of a calibration at an estimate, with its scores.
+
+    The scores are `nan` when there is no data point, as for a calibration on recorded draws of no scalar state.
+    """
     simulated = objective.get_replayed(estimate) if objective.recorded is not None else objective.simulate(estimate)
-    differences = [simulated[path] - observed for path, (_, observed) in objective.series.items()]
-    final = np.concatenate(differences or [np.zeros(0)])
+    predicted = np.concatenate([simulated[path] for path in objective.series] or [np.zeros(0)])
     observed = objective.observed if objective.series else np.zeros(0)
-    nonzero = observed != 0
-    with np.errstate(divide='ignore', invalid='ignore'):
-        r2 = float(1 - np.sum(final**2) / np.sum((observed - observed.mean()) ** 2)) if observed.size else np.nan
-        rmse = float(np.sqrt(np.mean(final**2))) if final.size else np.nan
-        mae = float(np.mean(np.abs(final))) if final.size else np.nan
+    scores = {
+        name: float(metric(observed, predicted)) if observed.size else float('nan') for name, metric in scoring.items()
+    }
     return CalibrationResult(
         system=objective.build(estimate),
         estimates=dict(zip(objective.names, map(float, estimate), strict=True)),
-        r2=r2,
-        rmse=rmse,
-        mae=mae,
-        mape=float(100 * np.mean(np.abs(final[nonzero] / observed[nonzero]))) if nonzero.any() else float('nan'),
+        scores=scores,
         covariance=covariance,
         simulated=simulated,
         success=success,
@@ -910,16 +917,13 @@ def calibrate(
     bounds: Bounds,
     *,
     method: str = 'local',
-    initial: Mapping[str, float] | None = None,
+    method_params: Mapping[str, object] | None = None,
     loss: str = 'squares',
-    summary: Summary | None = None,
-    n_samples: int = 1000,
-    budget: int | None = None,
-    chains: int = 4,
+    scoring: Mapping[str, Metric] | None = None,
     replicates: int = 1,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
     random_state: int | None = None,
+    executor: str | Executor = 'serial',
 ) -> CalibrationResult:
     """Return the fit of the model parameters of a system to observed time series.
 
@@ -927,8 +931,9 @@ def calibrate(
     `'population.x'` to its observed times and values, and returns a copy of the system with them. Every candidate runs
     the system to the last data time and reads its values at the data times, and a random system averages `replicates`
     runs with fixed seeds. A point method returns one estimate, and a method that samples the likely values returns
-    their median with the samples. It fits the rates of an epidemic to case counts, the constants of a reaction to
-    measured concentrations, and a predator and prey model to the pelts traded by trappers.
+    their median with the samples. The scores of the fit compare the observed values with those the estimate
+    simulates, as `scoring` of scikit-learn does. It fits the rates of an epidemic to case counts, the constants of a
+    reaction to measured concentrations, and a predator and prey model to the pelts traded by trappers.
 
     Read more in the user guide, under Calibrate.
 
@@ -948,17 +953,24 @@ def calibrate(
 
         method:
             How to search or sample. `'local'` is a local SciPy fit, with the covariance from the Jacobian of the
-            residuals. `'global'` keeps the best of `budget` evaluations, 200 by default, chosen by the seeded
-            tree-structured Parzen estimator of Optuna, which copes with the rough losses of random runs. `'abc_smc'`
-            samples by approximate Bayesian computation with pyabc, comparing summaries of every run with the observed
-            ones, and stops after `budget` runs, 20000 by default. `'mcmc'` draws `chains` chains of `n_samples` with
-            numpyro, by NUTS through JAX for a system tagged `differentiable` with the Gaussian likelihood, and by an
-            ensemble sampler otherwise. `'variational'` fits a normal posterior by numpyro over `budget` steps, 2000 by
-            default, through JAX. A sampling method returns the samples, their medians as the estimates, and a check of
-            at most 200 simulated draws at the data times.
+            residuals. `'global'` keeps the best of `n_trials` evaluations chosen by the seeded tree-structured Parzen
+            estimator of Optuna, which copes with the rough losses of random runs. `'abc_smc'` samples by approximate
+            Bayesian computation with pyabc, comparing summaries of every run with the observed ones, and stops after
+            `max_simulations` runs. pyabc draws its particles from the global NumPy random state, so a run of ABC-SMC
+            repeats only when the user seeds NumPy. `'mcmc'` draws `n_chains` chains of `n_samples` with numpyro, by
+            NUTS through JAX for a system tagged `differentiable` with the Gaussian likelihood, and by an ensemble
+            sampler otherwise. `'variational'` fits a normal posterior by numpyro over `n_steps` steps through JAX. A
+            sampling method returns the samples, their medians as the estimates, and a check of at most 200 simulated
+            draws at the data times.
 
-        initial:
-            The starting values of the parameters of a local fit, or `None` for the medians of their priors.
+        method_params:
+            The settings of the method, or `None` for its defaults. `'local'` takes `initial`, the starting values of
+            the parameters, `None` for the medians of their priors. `'global'` takes `n_trials`, 200 by default.
+            `'abc_smc'` takes `n_samples`, the size of a population, 1000 by default, `max_simulations`, 20000 by
+            default, and `summary`, the function from simulated or observed series by path to the summary statistics
+            it compares, `None` for the concatenated series. `'mcmc'` takes `n_samples` per chain, 1000 by default,
+            and `n_chains`, 4 by default. `'variational'` takes `n_samples`, the draws of the fitted posterior, 1000 by
+            default, and `n_steps`, 2000 by default.
 
         loss:
             What scores a candidate, as the method allows. `'squares'` sums the squared gaps, `'likelihood'` is the
@@ -966,19 +978,10 @@ def calibrate(
             trajectory recorded with `simulate(..., record_draws=True)`, replayed under every candidate with
             `random_state`, the seed of the recorded run.
 
-        summary:
-            The function from simulated or observed series by path to summary statistics that ABC-SMC compares, or
-            `None` for the concatenated series.
-
-        n_samples:
-            The number of samples of a posterior method, per chain for MCMC.
-
-        budget:
-            The number of evaluations of a global fit, simulations of ABC-SMC, or steps of variational calibration, or
-            `None` for the default of the method.
-
-        chains:
-            The number of chains of MCMC.
+        scoring:
+            The metrics of the fit by name, functions of the observed and the simulated values such as those of
+            `sklearn.metrics`, or `None` for `r2_score`, `root_mean_squared_error`, `mean_absolute_error`, and
+            `mean_absolute_percentage_error` as `r2`, `rmse`, `mae`, and `mape`.
 
         replicates:
             The number of runs averaged per evaluation.
@@ -986,20 +989,25 @@ def calibrate(
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
         random_state:
-            The seed of the runs and of the method.
+            The seed of the seeds of the runs and of the method.
+
+        executor:
+            `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of every evaluation
+            and of the predictive check.
 
     Returns:
         result:
-            The fitted system, the estimates, and the goodness of fit.
+            The fitted system, the estimates, and the scores of the fit.
 
     Raises:
         ValidationError:
-            The system is a system name, the method or the loss is unknown or they do not fit, there is no data, the
-            replicates are bad, or a bound is neither a pair nor a SciPy distribution or has a dotted path.
+            The method, a setting of it, or the loss is unknown or they do not fit, there is no data, the replicates
+            are bad, the scoring is no dict of metrics, the executor is unknown, or a bound is neither a pair nor a
+            SciPy distribution or has a dotted path.
+
+        ExperimentError:
+            The system is a name.
 
     See Also:
         calibrate_individuals: Fits each individual to its own data.
@@ -1014,61 +1022,75 @@ def calibrate(
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'], 2)
         0.5
     """
-    _check_source(system)
-    _check_experiment(calibrate, system, solver)
+    _check_experiment(calibrate, _check_source(system))
     _check_settings(method, loss, data, bounds, replicates)
+    settings = _get_method_params('calibrate', method, method_params, METHOD_PARAMS)
+    for name in COUNTS:
+        if name in settings:
+            _check_count(name, settings[name])
+    metrics = _check_scoring(scoring)
+    _check_executor(executor)
     priors = _check_priors(bounds)
+    *seeds, method_seed, predictive_seed = _get_seeds(random_state, replicates + 2)
     objective = _CalibrationObjective(
         system,
         _series_of(data),
         priors,
-        replicates=replicates,
+        seeds=seeds,
         dt=dt,
-        solver=solver,
         random_state=random_state,
         recorded=data if loss == 'events' and isinstance(data, TrajectoryResult) else None,
-        summary=summary,
+        summary=settings.get('summary'),
+        executor=executor,
     )
-    budget = BUDGETS[method] if budget is None else budget
-    _check_count('n_samples', n_samples)
-    _check_count('chains', chains)
     if method == 'variational':
         _check_differentiable(objective)
     if method in {'mcmc', 'variational'}:
         for name, prior in priors.items():
             _numpyro_prior(name, prior)
-    if method == 'abc_smc':
-        samples, weights, diagnostics = _fit_abc(objective, n_samples, budget, random_state)
-        return _posterior_result(
-            objective,
-            loss,
-            samples,
-            weights,
-            diagnostics=diagnostics,
-            success=True,
-            random_state=random_state,
-        )
-    if method in {'mcmc', 'variational'}:
-        if method == 'mcmc':
-            samples, diagnostics, success = _fit_mcmc(objective, loss, n_samples, chains, random_state)
+    if method in {'abc_smc', 'mcmc', 'variational'}:
+        if method == 'abc_smc':
+            samples, weights, diagnostics = _fit_abc(
+                objective,
+                settings['n_samples'],
+                settings['max_simulations'],
+                method_seed,
+            )
+            success = True
+        elif method == 'mcmc':
+            samples, diagnostics, success = _fit_mcmc(
+                objective,
+                loss,
+                settings['n_samples'],
+                settings['n_chains'],
+                method_seed,
+            )
+            weights = np.full(len(samples), 1 / len(samples))
         else:
-            samples, diagnostics, success = _fit_variational(objective, loss, n_samples, budget, random_state)
-        weights = np.full(len(samples), 1 / len(samples))
+            samples, diagnostics, success = _fit_variational(
+                objective,
+                loss,
+                settings['n_samples'],
+                settings['n_steps'],
+                method_seed,
+            )
+            weights = np.full(len(samples), 1 / len(samples))
         return _posterior_result(
             objective,
             loss,
             samples,
             weights,
+            scoring=metrics,
             diagnostics=diagnostics,
             success=success,
-            random_state=random_state,
+            random_state=predictive_seed,
         )
     if method == 'global':
-        estimate = _fit_global(objective, loss, budget, random_state)
-        return _result(objective, estimate, objective.get_covariance(estimate, loss), success=True)
+        estimate = _fit_global(objective, loss, settings['n_trials'], method_seed)
+        return _result(objective, estimate, objective.get_covariance(estimate, loss), True, scoring=metrics)
     start = np.asarray(
-        [(initial or {}).get(name, float(prior.median())) for name, prior in priors.items()],
+        [(settings['initial'] or {}).get(name, float(prior.median())) for name, prior in priors.items()],
         dtype=float,
     )
     estimate, success = _fit_local(objective, loss, start)
-    return _result(objective, estimate, objective.get_covariance(estimate, loss), success)
+    return _result(objective, estimate, objective.get_covariance(estimate, loss), success, scoring=metrics)

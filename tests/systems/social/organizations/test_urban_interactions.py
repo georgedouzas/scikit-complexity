@@ -16,14 +16,15 @@ def _fit(internal: float) -> ScalingResult:
     """Return the allometric fit of the meetings of cities over a sweep of their size."""
     observables = UrbanScalingInteractionsSystem.observables
     result = sweep(
-        lambda **arguments: UrbanScalingInteractionsSystem(**arguments).prepare().system_,
+        lambda **arguments: UrbanScalingInteractionsSystem(**arguments).prepare().system_.set_params(
+            observables=observables,
+        ),
         {'population': SIZES, 'internal': [internal], 'random_state': SEEDS},
         until=float(max(SIZES)),
-        outputs=['total_meetings'],
-        observables=observables,
+        scoring={'meetings': 'total_meetings'},
         random_state=0,
     )
-    meetings = result.get_series('total_meetings')[:, -1]
+    meetings = result['score_meetings']
     samples = dict(zip(SIZES, meetings.reshape(len(SIZES), len(SEEDS)), strict=True))
     return scaling(samples, kind='allometric', resamples=300)
 

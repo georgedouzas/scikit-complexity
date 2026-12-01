@@ -814,6 +814,58 @@ Documented but ignored, for the user to decide:
   - `check_no_package_imports_a_private_name_of_another` covers the whole of `skcomplex.core` and `skcomplex.systems`,
     and reports no finding. Private method calls across packages, such as `PassCompiler()._get_declared_system`, are
     attribute reads the check does not cover, and remain for wave 4.
+- **Scoring (7.3.2.3, W3).** `sweep`, `ensemble` and `compare_scenarios` take `scoring`, a dict of scorers by name as
+  `scoring` of `cross_validate`, in place of `analyses=`, `outputs=` and `warmup=`. A scorer is the path of a state or
+  an observable, whose last value it gives, as scikit-learn names its scorers by string, or a function of a trajectory.
+  `None` scores the last value of every observable, or of every state when the system declares none. `sensitivity`
+  takes one scorer, as `validation_curve` does, and `virtual_population` a dict whose names its constraints and target
+  read. `bind_analysis` stays in the analysis for its other readers, and an experiment that needs an analysis writes
+  a scorer that calls it and returns the fields it wants, so no result stores the echoed input or a compiled problem.
+- **Dict result (7.3.2.3, S3).** `ExperimentResult` and `_RunResult` are gone. The three experiments return a dict
+  with one entry per run in every value, as `cross_validate` returns: `params`, the rows, `param_<name>` per name of
+  the rows, `scenario`, `replicate`, `random_state`, the seed of the run, and `score_<name>` per scorer. Numbers stack
+  into a vector, arrays of one shape into one row per run, and other values into an object vector. The summaries,
+  ensembles on common times and frames of the old methods are written with pandas or NumPy on this dict.
+- **No solver or observables (7.3.2.3, W3).** No experiment takes `solver=` or `observables=`. The system carries them,
+  through `set_params(solver=...)` or its parameter `observables`, and a ready-made system that does not take
+  `observables` yet records them through its prepared `system_` until wave 3 gives it the parameter.
+- **One seeding scheme (7.3.2.3, W3, R2).** Every experiment spawns its seeds from `np.random.SeedSequence(random_state)`
+  through the one helper `get_seeds` of `experiments/_utils.py`. A run of `sweep`, `ensemble` and `compare_scenarios`
+  takes the seed of its replicate, shared by every row and scenario of the replicate, so rows differ only through their
+  values as scenarios did before. The seed becomes the parameter `random_state` of a system that takes one, seeding its
+  build and its run, unless the row sets `random_state` itself. A system that does not take `random_state` yet receives
+  the seed through the private `BaseSystem._simulate` of `simulate_system`, until wave 3 gives every system the
+  parameter. Runs of one structure, the source, the parameters and the seed, still share one prepared system, so a
+  sweep of dotted paths prepares once per replicate. Calibration fixes the seeds of its replicates once per call, so
+  the loss stays smooth also for `random_state=None`, and seeds Optuna, numpyro and its predictive check from the same
+  spawn.
+- **No global state (7.3.2.3, W3).** `calibrate` and `identifiability` no longer seed NumPy's global generator nor set
+  the levels of the loggers of Optuna, pyabc and pyPESTO. The profile of `identifiability` draws its start points from
+  its seed and gives them to pyPESTO as `x_guesses`, so it stays reproducible. pyabc draws its particles from NumPy's
+  global generator and takes no seed, so ABC-SMC repeats only when the user seeds NumPy, and Optuna logs every trial
+  until the user lowers its verbosity, both said in the docstring of `calibrate`.
+- **One executor (7.3.2.3, W3).** `map_calls` of `experiments/_utils.py` is the one executor helper, with the message
+  for broken process pools, and every experiment that runs many calls goes through it. `calibrate` gained `executor`,
+  which runs the replicates of every evaluation and the draws of the predictive check.
+- **Methods with settings (7.3.2.3, S5).** The settings that only one method of an experiment reads moved to
+  `method_params`, checked by `get_method_params`, which names an unknown setting and the settings of the method.
+  `calibrate`: `'local'` takes `initial`, `'global'` `n_trials`, `'abc_smc'` `n_samples`, `max_simulations` and
+  `summary`, `'mcmc'` `n_samples` and `n_chains`, and `'variational'` `n_samples` and `n_steps`, so `budget`, which
+  counted three different things, is gone. `identifiability`: the profile takes `level` and `n_starts`, the refits
+  `noise` and `n_copies`. `sensitivity`: Morris takes `n_trajectories` and Sobol `n_samples`. `posterior_coverage` and
+  `calibrate_individuals` pass `method_params` to `calibrate`.
+- **Metrics of calibration (7.3.2.3, W3).** `CalibrationResult` holds `scores`, a dict, in place of `r2`, `rmse`,
+  `mae` and `mape`, and `calibrate(scoring=...)` takes metrics of the observed and simulated values by name, by default
+  `r2_score`, `root_mean_squared_error`, `mean_absolute_error` and `mean_absolute_percentage_error` of scikit-learn.
+  The MAPE is therefore a fraction, not a percent, and counts zero data points through the epsilon of scikit-learn.
+- **Tags at entry (7.3.2.3).** `compare_scenarios`, `posterior_coverage`, `identifiability`, `virtual_population` and
+  `calibrate_individuals` now carry their tags and call the entry check too, as the other experiments do.
+- **Left open (7.3.2.3).** `verbose` of W3 is not added: the lint rule T20 forbids `print` in the library and a logger
+  at the INFO level shows nothing by default, so the user should choose between them. Splitters of scikit-learn are
+  not taken yet, since no experiment splits data except the held-out share of the fitting analyses. The identification
+  experiment of W4 is not built, see the report of 7.3.2.3: the design names it in one line, the three fitting
+  analyses return results of different fields, which S4 forbids folding into one union result, and the analysis agent
+  of 7.3.2.2 edits the same modules in parallel.
 
 ### Duplicates across packages (decided by the user, 2026-11-29)
 

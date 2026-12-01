@@ -43,9 +43,9 @@ def test_flux_balance_parsimonious_uses_the_smallest_total():
 def test_flux_balance_oxygen_sweep_by_an_experiment():
     """Test that growth rises from 0.2117 without oxygen and stays at 0.8739 above the uptake of about 21.8."""
     levels = [0.0, 5.0, 10.0, 20.0, 25.0]
-    result = sweep(FluxBalanceSystem, {'oxygen': levels, 'network': ['ecoli']}, until=0.0, outputs=['cell.objective_0'])
-    rows = result.rows
-    growth = [-float(np.ravel(row['cell.objective_0'])[-1]) for row in rows]
+    scoring = {'objective': 'cell.objective_0'}
+    result = sweep(FluxBalanceSystem, {'oxygen': levels, 'network': ['ecoli']}, until=0.0, scoring=scoring)
+    growth = [-float(np.ravel(value)[-1]) for value in result['score_objective']]
     assert growth[0] == pytest.approx(0.2117, abs=1e-4)
     assert np.all(np.diff(growth) > 0)
     assert growth[-1] == pytest.approx(0.8739, abs=1e-4)

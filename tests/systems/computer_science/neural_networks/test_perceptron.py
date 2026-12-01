@@ -22,8 +22,9 @@ STEPS = 26
 def _satisfiable_shares(n_weights: int) -> np.ndarray:
     """Return the share of 20 seeds that are satisfiable at every number of patterns."""
     seeds = {'random_state': list(range(20))}
-    result = sweep(PerceptronSatisfiabilitySystem(n_weights), seeds, until=STEPS, outputs=['decide.satisfiable'])
-    return result.get_series('decide.satisfiable').mean(axis=0)
+    scoring = {'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')}
+    result = sweep(PerceptronSatisfiabilitySystem(n_weights), seeds, until=STEPS, scoring=scoring)
+    return result['score_satisfiable'].mean(axis=0)
 
 
 @pytest.mark.parametrize('n_weights', [15, 21])

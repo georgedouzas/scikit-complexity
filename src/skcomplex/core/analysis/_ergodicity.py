@@ -116,7 +116,7 @@ def ergodicity(
 ) -> ErgodicityResult:
     """Return whether a time average equals an ensemble average, of one kind.
 
-    The ensemble kinds read one row per run and one column per time, such as `ExperimentResult.get_ensemble` returns,
+    The ensemble kinds read one row per run and one column per time, such as a scorer of `ensemble` gives,
     and compare what one run visits over time with what all runs visit, such as a breaking of 0 for two runs that swap
     between 1 and -1. The density kinds read one long run or a map of the line and give the density it settles to. It
     asks whether the growth of one fortune, the motion of one gas molecule, or one firing neuron stands for the whole

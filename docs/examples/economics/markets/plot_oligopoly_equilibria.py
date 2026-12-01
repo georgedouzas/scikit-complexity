@@ -30,8 +30,12 @@ trajectory = system.prepare().simulate(until=1.0, observers=[observer])
 # gives the empirical distribution of the duopoly.
 
 bounds = {'n_firms': [2, 3], 'alpha': [0.2]}
-result = sweep(OligopolyEquilibriaSystem(), bounds, until=1.0, outputs=['prices.price', 'prices.distribution'])
-prices, distributions = result.get_series('prices.price')[:, 0], result.get_series('prices.distribution')[:, 0]
+scoring = {
+    'price': lambda trajectory: trajectory.get_values('prices.price')[0],
+    'distribution': lambda trajectory: trajectory.get_values('prices.distribution')[0],
+}
+result = sweep(OligopolyEquilibriaSystem(), bounds, until=1.0, scoring=scoring)
+prices, distributions = result['score_price'], result['score_distribution']
 played = OligopolyEquilibriaSystem(dynamics='fictitious-play', random_state=0).prepare().simulate(until=2000)
 charged = np.sort(np.concatenate([played.get_values('lower_price')[1:], played.get_values('higher_price')[1:]]))
 grid = np.linspace(1 / 3, 1.0, 100)

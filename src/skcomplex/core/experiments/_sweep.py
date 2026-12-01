@@ -3,18 +3,15 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor
+from typing import Any
 
 from .._tags import ExperimentTags, Tags, carry_tags
-from ..engine.runtime import TrajectoryResult
-from ..engine.solvers import BaseSolver
-from ..types import Observable
 from ._designs import _get_rows
-from ._results import ExperimentResult
 from ._runs import _run_experiment, _Scenario
 from ._utils import _check_experiment
-from .types import Bounds, Output, SystemSource
+from .types import Bounds, Scoring, SystemSource
 
 
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
@@ -25,16 +22,12 @@ def sweep(
     design: str = 'grid',
     n: int = 64,
     replicates: int = 1,
-    analyses: Sequence[Callable[[TrajectoryResult], object]] | None = None,
+    scoring: Scoring | None = None,
     until: float | None = None,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
-    outputs: Sequence[Output] | None = None,
-    warmup: float = 0.0,
-    observables: Sequence[Observable] = (),
     random_state: int | None = None,
     executor: str | Executor = 'serial',
-) -> ExperimentResult:
+) -> dict[str, Any]:
     """Return the runs of a system over rows of values.
 
     It runs a copy of the system for every row of values, as `validation_curve` of scikit-learn does, such as
@@ -65,12 +58,13 @@ def sweep(
             The number of rows of a sampled design.
 
         replicates:
-            The number of runs per row, each with its own random stream.
+            The number of runs per row, each with its own seed.
 
-        analyses:
-            The analyses of every run, functions of a trajectory that return a frozen result, such as analysis
-            functions bound with `bind_analysis`, or `None`. Every field of a result that is set becomes the output
-            `<function name>.<field>`, numbered `-1`, `-2`, ... when several analyses share a function.
+        scoring:
+            The scorers of every run by name, as `scoring` of `cross_validate`. A scorer is the path of a state or an
+            observable, whose last value it gives, or a function of a trajectory that returns a number or an array,
+            such as `{'peak': lambda trajectory: trajectory.get_values('I.x').max()}`. `None` scores the last value of
+            every observable, or of every state when the system declares none, by its path.
 
         until:
             The end time of every run, or `None` for the tuned end time of the system.
@@ -78,29 +72,19 @@ def sweep(
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
-        outputs:
-            The state and observable paths to keep as series, whose last values are scalar outputs, and functions of
-            a trajectory that return a scalar or a mapping of scalars. `None` keeps every observable, or every state
-            when the system declares none.
-
-        warmup:
-            The simulated time before which kept series are discarded.
-
-        observables:
-            The observables of every run, or none for the tuned ones.
-
         random_state:
-            The seed of the random streams, one per row and replicate.
+            The seed of the design and of the seeds of the replicates. Every row of a replicate runs with its seed,
+            which becomes the parameter `random_state` of a system that takes one, so the rows differ only through
+            their values.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.
 
     Returns:
         result:
-            The results of every run, one tidy row per run.
+            A dict with one entry per run in every value, as `cross_validate` returns: `params`, the rows,
+            `param_<name>` per name of the rows, `scenario`, `replicate`, `random_state`, the seed of the run, and
+            `score_<name>` per scorer. `pandas.DataFrame(result)` reads it as a table when every score is a number.
 
     Raises:
         ValidationError:
@@ -117,24 +101,20 @@ def sweep(
     Examples:
         >>> from skcomplex.core.experiments import sweep
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> result = sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, until=5, outputs=['population.x'])
-        >>> result.get_column('r').tolist()
-        [0.5, 1.0]
+        >>> result = sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, until=5, scoring={'size': 'population.x'})
+        >>> result['param_r'].tolist(), bool(result['score_size'][1] > result['score_size'][0])
+        ([0.5, 1.0], True)
     """
-    _check_experiment(sweep, system, solver)
+    _check_experiment(sweep, system)
     rows = _get_rows(parameters, design, n, random_state)
     return _run_experiment(
         system,
         rows,
         [_Scenario()],
         replicates,
-        analyses=analyses,
+        scoring=scoring,
         until=until,
         dt=dt,
-        solver=solver,
-        outputs=outputs,
-        warmup=warmup,
-        observables=observables,
         random_state=random_state,
         executor=executor,
     )

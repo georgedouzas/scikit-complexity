@@ -12,14 +12,25 @@ from skcomplex.systems.economics.resources import HarvestingSystem
 from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction
 
 
+def series_of(path):
+    """Return the scorer that gives the series of a path."""
+    return lambda trajectory: np.asarray(trajectory.get_values(path), dtype=float)
+
+
+def times(trajectory):
+    """Return the times of a run."""
+    return np.asarray(trajectory.times)
+
+
 def test_scenarios_override_model_parameters():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
     scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
-    result = compare_scenarios(SIRSystem(), scenarios, replicates=2, until=100, outputs=['I.x'], random_state=0)
-    assert [row['scenario'] for row in result.rows] == ['baseline', 'baseline', 'distancing', 'distancing']
-    baseline, _, distancing, _ = result.get_series('I.x')
+    scoring = {'I': series_of('I.x')}
+    result = compare_scenarios(SIRSystem(), scenarios, replicates=2, until=100, scoring=scoring, random_state=0)
+    assert result['scenario'].tolist() == ['baseline', 'baseline', 'distancing', 'distancing']
+    baseline, _, distancing, _ = result['score_I']
     assert distancing.max() < baseline.max()
-    assert result.runs[0].seed == result.runs[2].seed
+    assert result['random_state'][0] == result['random_state'][2]
 
 
 @pytest.mark.parametrize(
@@ -45,23 +56,25 @@ def _harvesting() -> System:
 def test_scenario_changes_a_parameter_at_its_scheduled_time():
     """Test that halving the effort at time 50 changes the stock only after time 50, with the same seeds."""
     scenarios = {'baseline': {}, 'quota': {'schedule': [(50.0, 'harvest.effort', 0.025)]}}
-    result = compare_scenarios(_harvesting, scenarios, until=80, outputs=['land/stock.n'], random_state=0)
-    baseline, quota = result.get_series('land/stock.n')
-    times = result.runs[0].times
-    assert np.array_equal(baseline[times <= 50], quota[times <= 50])
+    scoring = {'stock': series_of('land/stock.n'), 'times': times}
+    result = compare_scenarios(_harvesting, scenarios, until=80, scoring=scoring, random_state=0)
+    baseline, quota = result['score_stock']
+    frames = result['score_times'][0]
+    assert np.array_equal(baseline[frames <= 50], quota[frames <= 50])
     assert quota[-1] > baseline[-1]
-    assert result.runs[0].seed == result.runs[1].seed
+    assert result['random_state'][0] == result['random_state'][1]
 
 
 def test_scenario_keeps_the_initial_value_before_its_first_change():
     """Test that a parameter keeps its initial value before its first change and the last due change after it."""
     schedule = [(50.0, 'harvest.effort', 0.025), (20.0, 'harvest.effort', 0.04)]
     scenarios = {'baseline': {}, 'late': {'schedule': schedule}}
-    result = compare_scenarios(_harvesting, scenarios, until=80, outputs=['land/stock.n'], random_state=0)
-    baseline, late = result.get_series('land/stock.n')
-    times = result.runs[0].times
-    assert np.array_equal(baseline[times <= 20], late[times <= 20])
-    assert not np.array_equal(baseline[times > 21], late[times > 21])
+    scoring = {'stock': series_of('land/stock.n'), 'times': times}
+    result = compare_scenarios(_harvesting, scenarios, until=80, scoring=scoring, random_state=0)
+    baseline, late = result['score_stock']
+    frames = result['score_times'][0]
+    assert np.array_equal(baseline[frames <= 20], late[frames <= 20])
+    assert not np.array_equal(baseline[frames > 21], late[frames > 21])
 
 
 def _henon():
@@ -80,7 +93,7 @@ def test_scenarios_of_a_system_set_nested_parameters_and_schedules():
         'weaker': {'overrides': {'henon__a': 1.2}},
         'switched': {'schedule': [(0.0, 'henon.a', 1.2)]},
     }
-    result = compare_scenarios(_henon(), scenarios, until=10, outputs=['map.x'])
-    baseline, weaker, switched = result.get_series('map.x')
+    result = compare_scenarios(_henon(), scenarios, until=10, scoring={'x': series_of('map.x')})
+    baseline, weaker, switched = result['score_x']
     np.testing.assert_allclose(weaker, switched, atol=1e-12)
     assert not np.allclose(baseline, weaker)

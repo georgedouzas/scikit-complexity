@@ -34,7 +34,7 @@ def test_virtual_population_keeps_the_rows_inside_the_constraints():
     result = virtual_population(
         LogisticGrowthSystem(),
         {'r': (0.1, 1.0)},
-        ['population.x'],
+        {'population.x': 'population.x'},
         {'population.x': (50.0, 100.0)},
         n=20,
         until=5.0,
@@ -54,7 +54,7 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
         virtual_population(
             LogisticGrowthSystem(),
             {'r': (0.1, 1.0)},
-            ['population.x'],
+            {'population.x': 'population.x'},
             {'population.x': (1000.0, 2000.0)},
             n=10,
             until=5.0,
@@ -65,21 +65,21 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
 @pytest.mark.parametrize(
     ('settings', 'match'),
     [
-        ({'constraints': {'size': (0.0, 1.0)}}, 'names no output'),
+        ({'constraints': {'size': (0.0, 1.0)}}, 'names no scorer'),
         ({'constraints': {'population.x': (2.0, 1.0)}}, 'low < high'),
         ({'design': 'grid'}, 'Unknown design'),
-        ({'target': {'a': [1.0], 'b': [2.0]}}, 'one output'),
-        ({'target': {'size': [1.0, 2.0]}}, 'names no output'),
+        ({'target': {'a': [1.0], 'b': [2.0]}}, 'one scorer'),
+        ({'target': {'size': [1.0, 2.0]}}, 'names no scorer'),
     ],
 )
 def test_virtual_population_rejects_bad_settings(settings, match):
-    """Test that unknown outputs, bad ranges, grid designs, and targets of several outputs raise an error."""
+    """Test that unknown scorers, bad ranges, grid designs, and targets of several scorers raise an error."""
     arguments = {'constraints': {'population.x': (0.0, 200.0)}, **settings}
     with pytest.raises(ValidationError, match=match):
         virtual_population(
             LogisticGrowthSystem(),
             {'r': (0.1, 1.0)},
-            ['population.x'],
+            {'population.x': 'population.x'},
             n=10,
             until=5.0,
             random_state=0,
@@ -93,7 +93,7 @@ def test_virtual_population_needs_ten_plausible_rows_for_a_target():
         virtual_population(
             LogisticGrowthSystem(),
             {'r': (0.1, 1.0)},
-            ['population.x'],
+            {'population.x': 'population.x'},
             {'population.x': (0.0, 200.0)},
             n=5,
             target={'population.x': [20.0, 30.0]},
@@ -116,7 +116,7 @@ def test_virtual_patients_have_a_plausible_baseline_diameter():
     result = virtual_population(
         _get_patient(),
         QSP_BOUNDS,
-        ['diameter', log_ratio],
+        {'diameter': 'diameter', 'log_ratio': log_ratio},
         {'diameter': (1.0, 10.0)},
         n=500,
         until=BASELINE,
@@ -134,7 +134,7 @@ def test_virtual_patients_match_observed_log_ratios():
     result = virtual_population(
         _get_patient(),
         QSP_BOUNDS,
-        ['diameter', log_ratio],
+        {'diameter': 'diameter', 'log_ratio': log_ratio},
         {'diameter': (1.0, 10.0)},
         n=2000,
         target={'log_ratio': target},

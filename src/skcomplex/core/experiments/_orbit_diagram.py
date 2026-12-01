@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import functools
 from collections.abc import Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
@@ -11,11 +12,12 @@ import numpy as np
 import numpy.typing as npt
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime import TrajectoryResult
 from ..errors import ValidationError
 from ..types import Array
 from ._replicate import _run_replicated
-from ._runs import _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment
+from ._runs import TIME_TOLERANCE, _check_count, _check_source, _run_experiment, _Scenario
+from ._utils import _check_executor, _check_experiment
 from .types import SystemSource
 
 
@@ -135,8 +137,8 @@ def orbit_diagram(
         >>> diagram.periods.tolist()
         [1, 2]
     """
-    _check_source(system)
-    _check_experiment(orbit_diagram, system, None)
+    _check_experiment(orbit_diagram, _check_source(system))
+    _check_executor(executor)
     if not len(values):
         error_msg = 'An orbit diagram needs at least one value of the parameter.'
         raise ValidationError(error_msg)
@@ -154,19 +156,21 @@ def orbit_diagram(
             [{parameter: value} for value in values],
             [_Scenario()],
             1,
-            analyses=None,
+            scoring={'points': functools.partial(_get_points, observable=observable, transient=transient)},
             until=until,
             dt=dt,
-            solver=None,
-            outputs=[observable],
-            warmup=transient,
-            observables=(),
             random_state=random_state,
             executor=executor,
         )
-        points = [np.asarray(run.series[observable], dtype=float) for run in result.runs]
+        points = [np.asarray(series, dtype=float) for series in result['score_points']]
     periods = np.asarray([_get_period(np.round(series, decimals)) for series in points], dtype=np.int64)
     return OrbitDiagramResult(points, periods)
+
+
+def _get_points(trajectory: TrajectoryResult, observable: str, transient: float) -> Array:
+    """Return the values of an observable of a run from the transient on."""
+    keep = np.asarray(trajectory.times) >= transient - TIME_TOLERANCE
+    return np.asarray(trajectory.get_values(observable), dtype=float)[keep]
 
 
 def _get_period(series: Array) -> int:

@@ -35,6 +35,7 @@ from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, Lattice
 from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
@@ -1055,12 +1056,17 @@ def _random_levels(temperature: float = 1.0, random_state: int = 0) -> System:
     return System(elements=[levels, sums], interactions=[reader])
 
 
+def _first_entropy(trajectory: TrajectoryResult) -> float:
+    """Return the entropy of the first frame of a run of random levels."""
+    return float(np.ravel(trajectory.get_values('sums.entropy')[0])[0])
+
+
 @pytest.mark.slow
 def test_log_sum_exp_random_energy_system_entropy() -> None:
     """Test that the entropy of random levels over 10 seeds follows the theory above the glass temperature."""
     bounds = {'temperature': [1.0, 2.0, 0.3], 'random_state': list(range(10))}
-    result = sweep(_random_levels, bounds, until=1.0, outputs=['sums.entropy'])
-    entropies = result.get_series('sums.entropy')[:, 0].reshape(3, 10).mean(axis=1)
+    result = sweep(_random_levels, bounds, until=1.0, scoring={'entropy': _first_entropy})
+    entropies = result['score_entropy'].reshape(3, 10).mean(axis=1)
     assert entropies[0] == pytest.approx(math.log(2) - 1 / 4, abs=0.02)
     assert entropies[1] == pytest.approx(math.log(2) - 1 / 16, abs=0.02)
     assert entropies[2] < 0.1

@@ -1,6 +1,7 @@
 """Test the `_spins` module of `skcomplex.systems.physics.statistical_mechanics`."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from skcomplex.core.engine.problems import Frame
@@ -60,11 +61,11 @@ def test_ising_transition():
         replicates=4,
         until=1000,
         dt=50,
-        warmup=200,
-        outputs=[magnetization],
+        scoring={'magnetization': magnetization},
         random_state=0,
     )
-    means = {row['temperature']: row['magnetization.mean'] for row in result.get_summary()}
+    frame = pd.DataFrame({'temperature': result['param_temperature'], 'magnetization': result['score_magnetization']})
+    means = frame.groupby('temperature')['magnetization'].mean().to_dict()
     assert means[2.2] > 0.5 > means[2.4]
     assert means[1.5] > 0.95
     assert means[3.5] < 0.1

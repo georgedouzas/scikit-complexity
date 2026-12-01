@@ -145,7 +145,7 @@ def entropy(
             that do not overlap, of every scale of `scales`. `'spectral'` gives the Shannon entropy of the normalized
             periodogram. `'ensemble'` gives the Shannon entropy in bits of the outcomes of an ensemble at every frame,
             and their Kullback-Leibler divergence from the `reference` law, as in the H theorem. The ensemble has one
-            row per run and one column per frame of integer outcomes, such as `ExperimentResult.get_ensemble` returns.
+            row per run and one column per frame of integer outcomes, such as a scorer of `ensemble` gives.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.

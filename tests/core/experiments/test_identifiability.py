@@ -27,7 +27,12 @@ def test_identifiability_rejects_an_unknown_method():
 
 @pytest.mark.parametrize(
     ('settings', 'match'),
-    [({'level': 1.5}, 'level'), ({'noise': (0.0,)}, 'noise'), ({'n': 0}, 'n = 0')],
+    [
+        ({'method_params': {'level': 1.5}}, 'level'),
+        ({'method': 'refits', 'method_params': {'noise': (0.0,)}}, 'noise'),
+        ({'method': 'refits', 'method_params': {'n_copies': 0}}, 'n_copies = 0'),
+        ({'method_params': {'n_copies': 5}}, "which the method 'profile' does not take"),
+    ],
 )
 def test_identifiability_rejects_bad_settings(settings, match):
     """Test that a level outside (0, 1), a noise level that is not positive, or a bad count raise an error."""
@@ -83,8 +88,7 @@ def test_refits_of_saturating_data_find_both_parameters():
         _get_saturating_data(),
         BOUNDS,
         method='refits',
-        noise=(0.01,),
-        n=100,
+        method_params={'noise': (0.01,), 'n_copies': 100},
         random_state=0,
     )
     assert set(result.verdicts.values()) <= {'strong', 'weak'}
@@ -96,7 +100,7 @@ def test_refits_of_saturating_data_find_both_parameters():
 @pytest.mark.slow
 def test_refits_with_a_seed_are_reproducible():
     """Test that two refits with the seed 3 give the same relative errors, also on threads."""
-    settings = {'method': 'refits', 'noise': (0.01, 0.05), 'n': 5, 'random_state': 3}
+    settings = {'method': 'refits', 'method_params': {'noise': (0.01, 0.05), 'n_copies': 5}, 'random_state': 3}
     first = identifiability(LogisticGrowthSystem(), _get_saturating_data(), BOUNDS, **settings)
     second = identifiability(LogisticGrowthSystem(), _get_saturating_data(), BOUNDS, executor='thread', **settings)
     assert first.errors == second.errors

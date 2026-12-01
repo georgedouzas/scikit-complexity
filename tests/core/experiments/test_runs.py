@@ -1,20 +1,18 @@
 """Test the `_runs` module of `skcomplex.core.experiments`: the runs shared by the experiments, and the surface."""
 
 import inspect
-from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from skcomplex.core import experiments
-from skcomplex.core.analysis import bind_analysis
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.errors import ExperimentError, ValidationError
 from skcomplex.core.experiments import calibrate, ensemble, orbit_diagram, sweep
-from skcomplex.core.experiments._runs import _map_calls
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
@@ -33,22 +31,23 @@ def logistic_map():
     return System(elements=[Element('map', values={'x': 0.2, 'r': 3.0})], interactions=[logistic])
 
 
-@dataclass(frozen=True)
-class PeakResult:
-    """Height and time of the peak of one series."""
-
-    peak: float
-    peak_time: float
+def peak(trajectory):
+    """Return the height of the peak of the infected."""
+    return float(np.max(trajectory.get_values('I.x')))
 
 
-def peak(trajectory, *, variable='I.x'):
-    """Return the height and time of the peak of one series of a trajectory."""
-    values = np.asarray(trajectory.get_values(variable), dtype=float)
-    return PeakResult(float(values.max()), float(trajectory.times[values.argmax()]))
+def infected(trajectory):
+    """Return the series of the infected."""
+    return np.asarray(trajectory.get_values('I.x'), dtype=float)
+
+
+def population(trajectory):
+    """Return the series of the population."""
+    return np.asarray(trajectory.get_values('population.x'), dtype=float)
 
 
 def test_surface_holds_functions_and_results():
-    """Test that the public names are experiment functions, frozen results, and values, and none is an estimator."""
+    """Test that the public names are experiment functions and frozen results, and none is an estimator."""
     for name in experiments.__all__:
         item = getattr(experiments, name)
         if inspect.isclass(item):
@@ -56,94 +55,99 @@ def test_surface_holds_functions_and_results():
         else:
             assert inspect.isfunction(item), name
         assert not (inspect.isclass(item) and issubclass(item, BaseConfig)), name
-    for name in (
-        'Experiment',
-        'GridDesign',
-        'BaseExperiment',
-        'BasinStabilityExperiment',
-        'CalibrationExperiment',
-        'Calibration',
-    ):
-        assert not hasattr(experiments, name), name
 
 
 def test_system_and_factory_give_the_same_run():
     """Test that a model parameter set on a copy of a system, passed to a factory, or set by path gives one run."""
+    scoring = {'population': population}
     results = [
-        sweep(LogisticGrowthSystem(), {'r': [0.7]}, until=10, dt=0.1, outputs=['population.x']),
-        sweep(LogisticGrowthSystem, {'r': [0.7]}, until=10, dt=0.1, outputs=['population.x']),
-        sweep(
-            LogisticGrowthSystem().prepare().system_,
-            {'growth.r': [0.7]},
-            until=10,
-            dt=0.1,
-            outputs=['population.x'],
-        ),
+        sweep(LogisticGrowthSystem(), {'r': [0.7]}, until=10, dt=0.1, scoring=scoring),
+        sweep(LogisticGrowthSystem, {'r': [0.7]}, until=10, dt=0.1, scoring=scoring),
+        sweep(LogisticGrowthSystem().prepare().system_, {'growth.r': [0.7]}, until=10, dt=0.1, scoring=scoring),
     ]
     for result in results[1:]:
-        np.testing.assert_array_equal(results[0].get_series('population.x'), result.get_series('population.x'))
+        np.testing.assert_array_equal(results[0]['score_population'], result['score_population'])
 
 
 def test_a_sweep_leaves_the_system_unchanged():
     """Test that a sweep sets model parameters on copies, never on the system it is given."""
     system = LogisticGrowthSystem(r=0.3)
-    sweep(system, {'r': [0.7, 0.9]}, until=1, outputs=['population.x'])
+    sweep(system, {'r': [0.7, 0.9]}, until=1)
     assert system.r == 0.3
 
 
 def test_paths_of_states_and_parameters_change_one_run():
     """Test that a dotted state path changes the initial value and a parameter path the value for the whole run."""
     system = logistic_map()
-    result = sweep(system, [{'map.x': 0.5, 'map.r': 2.0}], until=3, outputs=['map.x'])
-    assert result.get_series('map.x')[0].tolist() == [0.5, 0.5, 0.5, 0.5]
+    result = sweep(system, [{'map.x': 0.5, 'map.r': 2.0}], until=3, scoring={'x': lambda run: run.get_values('map.x')})
+    assert result['score_x'][0].tolist() == [0.5, 0.5, 0.5, 0.5]
 
 
-def test_analyses_of_one_function_are_numbered():
-    """Test that two analyses of one function get numbered column prefixes."""
-    analyses = [bind_analysis(peak, variable='I.x'), bind_analysis(peak, variable='S.x')]
-    result = sweep(SIRSystem(), [{}], analyses=analyses, until=10)
-    row = result.rows[0]
-    assert row['peak-1.peak'] > 0
-    assert row['peak-2.peak'] == result.get_series('S.x')[0].max()
+def test_result_is_a_dict_of_one_entry_per_run():
+    """Test that the result holds the rows, one array per name and per scorer, and reads as a data frame."""
+    result = sweep(SIRSystem(), {'gamma': [0.1, 0.2]}, replicates=2, scoring={'peak': peak, 'last': 'I.x'}, until=10)
+    assert result['params'] == [{'gamma': 0.1}] * 2 + [{'gamma': 0.2}] * 2
+    assert result['param_gamma'].tolist() == [0.1, 0.1, 0.2, 0.2]
+    assert result['replicate'].tolist() == [0, 1, 0, 1]
+    assert result['score_peak'].shape == result['score_last'].shape == (4,)
+    assert result['score_peak'][0] > result['score_peak'][2]
+    frame = pd.DataFrame({name: value for name, value in result.items() if name != 'params'})
+    assert frame.groupby('param_gamma')['score_peak'].mean().size == 2
 
 
-def test_an_analysis_must_return_a_result():
-    """Test that an analysis that returns no frozen result raises an error naming it."""
-    with pytest.raises(ExperimentError, match='The analysis last returned float'):
-        sweep(SIRSystem(), [{}], analyses=[last], until=1)
+def test_default_scoring_reads_the_last_value_of_every_state():
+    """Test that no scoring gives the last value of every state of a system without observables, by its path."""
+    result = sweep(SIRSystem(), [{}], until=10)
+    assert {'score_S.x', 'score_I.x', 'score_R.x'} <= set(result)
 
 
-def last(trajectory):
-    """Return no result of an analysis."""
-    return 1.0
+def test_series_of_one_length_are_stacked():
+    """Test that a scorer that returns a series gives one row per run."""
+    result = ensemble(SIRSystem(stochastic=True), replicates=3, scoring={'I': infected}, until=10, dt=1.0)
+    assert result['score_I'].shape == (3, 11)
+
+
+def test_invalid_scoring_is_rejected():
+    """Test that a scoring that is no dict, or a scorer that is no path or function, raises an error naming it."""
+    with pytest.raises(ValidationError, match='It takes a dict of scorers by name'):
+        sweep(SIRSystem(), [{}], scoring=['I.x'], until=1)
+    with pytest.raises(ValidationError, match="The scorer 'peak' of `scoring` is 3"):
+        sweep(SIRSystem(), [{}], scoring={'peak': 3}, until=1)
+
+
+def test_replicates_share_their_seed_across_rows():
+    """Test that every row of a replicate runs with its seed, and the replicates with seeds of their own."""
+    result = sweep(SIRSystem(stochastic=True), {'gamma': [0.1, 0.2]}, replicates=2, until=5, random_state=0)
+    assert result['random_state'].tolist()[:2] == result['random_state'].tolist()[2:]
+    assert result['random_state'][0] != result['random_state'][1]
 
 
 @pytest.mark.slow
 def test_serial_and_process_runs_are_identical():
-    """Test that 20 stochastic runs with seed 7 and a peak analysis give identical results serially and on processes."""
+    """Test that 20 stochastic runs with seed 7 give identical scores serially and on processes."""
     results = [
         ensemble(
             SIRSystem(stochastic=True),
             replicates=20,
-            analyses=[peak],
+            scoring={'peak': peak, 'I': infected},
             until=50,
-            outputs=['I.x'],
             random_state=7,
             executor=executor,
         )
         for executor in ('serial', 'process')
     ]
-    np.testing.assert_array_equal(results[0].get_series('I.x'), results[1].get_series('I.x'))
-    assert results[0].rows == results[1].rows
+    np.testing.assert_array_equal(results[0]['score_I'], results[1]['score_I'])
+    np.testing.assert_array_equal(results[0]['score_peak'], results[1]['score_peak'])
 
 
 def test_thread_runs_equal_serial_runs():
     """Test that runs on threads give the same results as serial runs."""
+    scoring = {'I': infected}
     results = [
-        ensemble(SIRSystem(stochastic=True), replicates=4, until=20, outputs=['I.x'], random_state=7, executor=executor)
-        for executor in ('serial', 'thread')
+        ensemble(SIRSystem(stochastic=True), replicates=4, until=20, scoring=scoring, random_state=7, executor=item)
+        for item in ('serial', 'thread')
     ]
-    np.testing.assert_array_equal(results[0].get_series('I.x'), results[1].get_series('I.x'))
+    np.testing.assert_array_equal(results[0]['score_I'], results[1]['score_I'])
 
 
 @pytest.mark.parametrize(
@@ -184,7 +188,7 @@ def test_a_system_of_the_library_runs_as_an_instance_or_its_class():
 
 
 def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
-    """Test that runs differing by dotted paths and seeds share one preparation, and model parameters prepare each."""
+    """Test that runs differing by dotted paths share one preparation per seed, and model parameters prepare each."""
     calls = []
     prepare = SIRSystem.prepare
 
@@ -194,22 +198,11 @@ def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
 
     monkeypatch.setattr(SIRSystem, 'prepare', counted)
     rows = [{'I.x': value} for value in (1.0, 5.0, 10.0)]
-    result = sweep(SIRSystem(), rows, replicates=2, until=5, outputs=['I.x'], random_state=0)
-    assert len(calls) == 1
-    np.testing.assert_allclose(result.get_series('I.x')[::2, 0], [1.0, 5.0, 10.0])
-    sweep(SIRSystem(), rows, until=5, outputs=['I.x'])
+    start = {'start': lambda run: run.get_values('I.x')[0]}
+    result = sweep(SIRSystem(), rows, replicates=2, until=5, scoring=start, random_state=0)
     assert len(calls) == 2
-    sweep(SIRSystem(), [{'beta': 0.2}, {'beta': 0.4}, {'beta': 0.2}], until=5, outputs=['I.x'])
-    assert len(calls) == 4
-
-
-@pytest.mark.parametrize('executor', ['serial', 'thread'])
-def test_map_calls_keeps_the_order_of_the_arguments(executor):
-    """Test that the values of a function come back in the order of its arguments on every executor."""
-    assert _map_calls(abs, [-3, 1, -2], executor) == [3, 1, 2]
-
-
-def test_map_calls_rejects_an_unknown_executor():
-    """Test that an unknown executor raises an error naming the executors."""
-    with pytest.raises(ValidationError, match="'serial', 'thread', 'process'"):
-        _map_calls(abs, [1], 'cluster')
+    np.testing.assert_allclose(result['score_start'][::2], [1.0, 5.0, 10.0])
+    sweep(SIRSystem(), rows, until=5)
+    assert len(calls) == 3
+    sweep(SIRSystem(), [{'beta': 0.2}, {'beta': 0.4}, {'beta': 0.2}], until=5)
+    assert len(calls) == 5

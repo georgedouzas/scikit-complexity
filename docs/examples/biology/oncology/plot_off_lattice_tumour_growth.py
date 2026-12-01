@@ -62,8 +62,7 @@ posterior = calibrate(
     data,
     {'g_age2': (2.0, 24.0)},
     method='abc_smc',
-    n_samples=30,
-    budget=150,
+    method_params={'n_samples': 30, 'max_simulations': 150},
     dt=24,
     random_state=0,
 )

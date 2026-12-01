@@ -4,7 +4,6 @@
 # License: MIT
 
 import functools
-import logging
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass
@@ -15,14 +14,18 @@ import pypesto
 import pypesto.optimize
 import pypesto.profile
 
-from ..engine.solvers import BaseSolver
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
 from ..types import Array
-from ._calibration import SEED_LIMIT, _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
-from ._runs import _check_count, _check_source, _map_calls
+from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _series_of, calibrate
+from ._runs import _check_count, _check_source
+from ._utils import _check_executor, _check_experiment, _get_method_params, _get_seeds, _map_calls
 from .types import Bounds, SystemSource
 
-METHODS = ('profile', 'refits')
+METHOD_PARAMS: dict[str, dict[str, object]] = {
+    'profile': {'level': 0.95, 'n_starts': 5},
+    'refits': {'noise': (0.01,), 'n_copies': 100},
+}
 WEAK_FACTOR = 10.0
 VERDICTS = ('strong', 'weak', 'none')
 OPTIMIZER = 'L-BFGS-B'
@@ -103,41 +106,32 @@ def _get_profiles(
     objective: _CalibrationObjective,
     level: float,
     n_starts: int,
-    random_state: int | None,
+    random_state: int,
 ) -> IdentifiabilityResult:
     """Return the profile likelihood of every parameter with pyPESTO.
 
     Every parameter also gets its interval and its verdict. The best fit is the best of `n_starts` local fits of the
     negative Gaussian log-likelihood with finite-difference gradients. pyPESTO works on the bounds scaled to the unit
-    box, so its steps and differences are shares of the range of every parameter. pyPESTO draws its start points from
-    the global NumPy random state, which is seeded from `random_state` and restored after, and its log is silenced to
-    warnings.
+    box, so its steps and differences are shares of the range of every parameter. The start points are drawn from
+    `random_state` and given to pyPESTO as guesses, so it draws none from the global NumPy random state.
     """
     low, high = objective.box
     width = high - low
     function = pypesto.Objective(fun=lambda unit: -objective.log_likelihood(low + unit * width))
     gradient = pypesto.objective.FD(function, delta_fun=FD_STEP)
-    problem = pypesto.Problem(gradient, np.zeros(low.size), np.ones(low.size), x_names=objective.names)
+    starts = np.random.default_rng(random_state).random((n_starts, low.size))
+    problem = pypesto.Problem(
+        gradient,
+        np.zeros(low.size),
+        np.ones(low.size),
+        x_guesses=starts,
+        x_names=objective.names,
+    )
     optimizer = pypesto.optimize.ScipyOptimizer(method=OPTIMIZER)
     threshold = float(pypesto.profile.chi2_quantile_to_ratio(level))
     options = pypesto.profile.ProfileOptions(ratio_min=threshold / 2)
-    state = np.random.get_state()
-    logger = logging.getLogger('pypesto')
-    verbosity = logger.level
-    np.random.seed(np.random.default_rng(random_state).integers(SEED_LIMIT))
-    logger.setLevel(logging.ERROR)
-    try:
-        result = pypesto.optimize.minimize(problem, optimizer, n_starts=n_starts, progress_bar=False)
-        result = pypesto.profile.parameter_profile(
-            problem,
-            result,
-            optimizer,
-            profile_options=options,
-            progress_bar=False,
-        )
-    finally:
-        np.random.set_state(state)
-        logger.setLevel(verbosity)
+    result = pypesto.optimize.minimize(problem, optimizer, n_starts=n_starts, progress_bar=False)
+    result = pypesto.profile.parameter_profile(problem, result, optimizer, profile_options=options, progress_bar=False)
     best = low + np.asarray(result.optimize_result[0].x, dtype=float) * width
     profiles, intervals, verdicts = {}, {}, {}
     for index, (name, profile) in enumerate(zip(objective.names, result.profile_result.list[0], strict=True)):
@@ -168,10 +162,9 @@ def _get_refits(
     bounds: Bounds,
     *,
     noise: Sequence[float],
-    n: int,
+    n_copies: int,
     dt: float | None,
-    solver: BaseSolver | None,
-    random_state: int | None,
+    random_state: int,
     executor: str | Executor,
 ) -> IdentifiabilityResult:
     """Return the average relative errors of refits to noisy copies of the best fit.
@@ -179,17 +172,17 @@ def _get_refits(
     It also returns the verdicts. Every copy adds Gaussian noise of a relative level to the values the best fit
     simulates at the data times, and is refitted from the best fit. A parameter takes its worst verdict over the levels.
     """
-    best = calibrate(source, data, bounds, dt=dt, solver=solver, random_state=random_state)
+    fit_seed, noise_seed = _get_seeds(random_state, 2)
+    best = calibrate(source, data, bounds, dt=dt, random_state=fit_seed)
     series = _series_of(data)
-    rng = np.random.default_rng(random_state)
+    rng = np.random.default_rng(noise_seed)
     fit = functools.partial(
         calibrate,
         source,
         bounds=bounds,
-        initial=best.estimates,
+        method_params={'initial': best.estimates},
         dt=dt,
-        solver=solver,
-        random_state=random_state,
+        random_state=fit_seed,
     )
     errors: dict[str, dict[float, float]] = {name: {} for name in best.estimates}
     verdicts = dict.fromkeys(best.estimates, VERDICTS[0])
@@ -199,7 +192,7 @@ def _get_refits(
                 path: (times, best.simulated[path] * (1 + level * rng.standard_normal(times.size)))
                 for path, (times, _) in series.items()
             }
-            for _ in range(n)
+            for _ in range(n_copies)
         ]
         fits = _map_calls(fit, copies, executor)
         for name, value in best.estimates.items():
@@ -210,18 +203,15 @@ def _get_refits(
     return IdentifiabilityResult(best.estimates, verdicts, None, None, errors)
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def identifiability(
     system: SystemSource,
     data: Data,
     bounds: Bounds,
     *,
     method: str = 'profile',
-    level: float = 0.95,
-    n_starts: int = 5,
-    noise: Sequence[float] = (0.01,),
-    n: int = 100,
+    method_params: Mapping[str, object] | None = None,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> IdentifiabilityResult:
@@ -252,30 +242,22 @@ def identifiability(
             Gaussian likelihood, then fixes each parameter on both sides of it and fits the others again until the
             likelihood ratio falls below the threshold of `level` or the bound is reached. A parameter is
             `'identifiable'` when both ends of its interval lie inside its bounds. Refits, after Liyanage et al.
-            (2025), add noise at every level of `noise` to `n` copies of the best run and fit each again. A parameter
-            is `'strong'` when its average relative error is at most the level, `'weak'` when it is at most ten times
-            the level, and `'none'` above, taking its worst verdict over the levels.
+            (2025), add noise at every level of `noise` to `n_copies` copies of the best run and fit each again. A
+            parameter is `'strong'` when its average relative error is at most the level, `'weak'` when it is at most
+            ten times the level, and `'none'` above, taking its worst verdict over the levels.
 
-        level:
-            The confidence level of the likelihood-ratio intervals of a profile, between 0 and 1.
-
-        n_starts:
-            The number of local fits of a profile whose best is the best fit.
-
-        noise:
-            The relative noise levels of the refits, such as 0.01 for 1% of every value.
-
-        n:
-            The number of noisy copies per level of the refits.
+        method_params:
+            The settings of the method, or `None` for its defaults. A profile takes `level`, the confidence level of
+            its likelihood-ratio intervals between 0 and 1, 0.95 by default, and `n_starts`, the number of local fits
+            whose best is the best fit, 5 by default. Refits take `noise`, the relative noise levels such as 0.01 for
+            1% of every value, `(0.01,)` by default, and `n_copies`, the number of noisy copies per level, 100 by
+            default.
 
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
         random_state:
-            The seed of the start points, the runs, and the noise.
+            The seed of the seeds of the start points, the runs, and the noise.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the refits.
@@ -286,8 +268,8 @@ def identifiability(
 
     Raises:
         ValidationError:
-            The method is unknown, the level is not between 0 and 1, a noise level is not positive, a count is not a
-            positive integer, there is no data, or a bound is not valid.
+            The method or a setting of it is unknown, the level is not between 0 and 1, a noise level is not positive,
+            a count is not a positive integer, there is no data, the executor is unknown, or a bound is not valid.
 
         ExperimentError:
             The system is a name.
@@ -304,36 +286,30 @@ def identifiability(
         {'r': 'identifiable', 'K': 'identifiable'}
     """
     source = _check_source(system)
-    if method not in METHODS:
-        error_msg = f'Unknown method {method!r}. Use one of {", ".join(repr(item) for item in METHODS)}.'
-        raise ValidationError(error_msg)
-    if not 0 < level < 1:
-        error_msg = f'The level of the intervals must lie between 0 and 1, not {level!r}.'
-        raise ValidationError(error_msg)
-    if not noise or any(not float(item) > 0 for item in noise):
-        error_msg = f'The noise levels of the refits must be positive, not {tuple(noise)!r}.'
-        raise ValidationError(error_msg)
-    _check_count('n', n)
-    _check_count('n_starts', n_starts)
+    _check_experiment(identifiability, source)
+    settings = _get_method_params('identifiability', method, method_params, METHOD_PARAMS)
+    _check_executor(executor)
     _check_settings('local', 'likelihood', data, bounds, 1)
+    seed, run_seed = _get_seeds(random_state, 2)
     if method == 'refits':
+        noise = settings['noise']
+        if not noise or any(not float(item) > 0 for item in noise):
+            error_msg = f'identifiability has the noise levels {tuple(noise)!r}. They must be positive.'
+            raise ValidationError(error_msg)
+        _check_count('n_copies', settings['n_copies'])
         return _get_refits(
             source,
             data,
             bounds,
             noise=tuple(float(item) for item in noise),
-            n=n,
+            n_copies=settings['n_copies'],
             dt=dt,
-            solver=solver,
-            random_state=random_state,
+            random_state=seed,
             executor=executor,
         )
-    objective = _CalibrationObjective(
-        source,
-        _series_of(data),
-        _check_priors(bounds),
-        dt=dt,
-        solver=solver,
-        random_state=random_state,
-    )
-    return _get_profiles(objective, level, n_starts, random_state)
+    if not 0 < settings['level'] < 1:
+        error_msg = f'identifiability has level={settings["level"]!r}. It must lie between 0 and 1.'
+        raise ValidationError(error_msg)
+    _check_count('n_starts', settings['n_starts'])
+    objective = _CalibrationObjective(source, _series_of(data), _check_priors(bounds), seeds=[run_seed], dt=dt)
+    return _get_profiles(objective, settings['level'], settings['n_starts'], seed)

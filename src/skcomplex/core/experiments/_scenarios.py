@@ -1,36 +1,31 @@
-"""Run the scenarios of a system with shared random streams."""
+"""Run the scenarios of a system with shared seeds."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping
 from concurrent.futures import Executor
 from typing import Any
 
-from ..engine.runtime import TrajectoryResult
-from ..engine.solvers import BaseSolver
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
-from ..types import Observable
-from ._results import ExperimentResult
-from ._runs import SCENARIO_SETTINGS, _run_experiment, _Scenario
-from .types import Output, SystemSource
+from ._runs import SCENARIO_SETTINGS, _check_source, _run_experiment, _Scenario
+from ._utils import _check_experiment
+from .types import Scoring, SystemSource
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def compare_scenarios(
     system: SystemSource,
     scenarios: Mapping[str, Mapping[str, object]],
     *,
     replicates: int = 1,
-    analyses: Sequence[Callable[[TrajectoryResult], object]] | None = None,
+    scoring: Scoring | None = None,
     until: float | None = None,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
-    outputs: Sequence[Output] | None = None,
-    warmup: float = 0.0,
-    observables: Sequence[Observable] = (),
     random_state: int | None = None,
     executor: str | Executor = 'serial',
-) -> ExperimentResult:
+) -> dict[str, Any]:
     """Return the runs of every scenario of a system.
 
     It runs every scenario on a copy of the system, `replicates` times, and every scenario of a replicate draws the
@@ -56,10 +51,11 @@ def compare_scenarios(
         replicates:
             The number of runs per scenario.
 
-        analyses:
-            The analyses of every run, functions of a trajectory that return a frozen result, such as analysis
-            functions bound with `bind_analysis`, or `None`. Every field of a result that is set becomes the output
-            `<function name>.<field>`, numbered `-1`, `-2`, ... when several analyses share a function.
+        scoring:
+            The scorers of every run by name, as `scoring` of `cross_validate`. A scorer is the path of a state or an
+            observable, whose last value it gives, or a function of a trajectory that returns a number or an array,
+            such as `{'peak': lambda trajectory: trajectory.get_values('I.x').max()}`. `None` scores the last value of
+            every observable, or of every state when the system declares none, by its path.
 
         until:
             The end time of every run, or `None` for the tuned end time of the system.
@@ -67,29 +63,18 @@ def compare_scenarios(
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
-        outputs:
-            The state and observable paths to keep as series, whose last values are scalar outputs, and functions of
-            a trajectory that return a scalar or a mapping of scalars. `None` keeps every observable, or every state
-            when the system declares none.
-
-        warmup:
-            The simulated time before which kept series are discarded.
-
-        observables:
-            The observables of every run, or none for the tuned ones.
-
         random_state:
-            The seed of the random streams, one per row and replicate.
+            The seed of the seeds of the replicates. Every scenario of a replicate runs with its seed, which becomes
+            the parameter `random_state` of a system that takes one.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.
 
     Returns:
         result:
-            The results of every run, one tidy row per run with the name of its scenario.
+            A dict with one entry per run in every value, as `cross_validate` returns: `params`, `scenario`, the name
+            of the scenario of the run, `replicate`, `random_state`, the seed of the run, and `score_<name>` per
+            scorer.
 
     Raises:
         ValidationError:
@@ -106,22 +91,19 @@ def compare_scenarios(
         >>> from skcomplex.core.experiments import compare_scenarios
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
-        >>> result = compare_scenarios(SIRSystem(), scenarios, until=50, outputs=['I.x'])
-        >>> [row['scenario'] for row in result.rows]
+        >>> result = compare_scenarios(SIRSystem(), scenarios, until=50, scoring={'infected': 'I.x'})
+        >>> result['scenario'].tolist()
         ['baseline', 'distancing']
     """
+    _check_experiment(compare_scenarios, _check_source(system))
     return _run_experiment(
         system,
         [{}],
         _get_scenarios(scenarios),
         replicates,
-        analyses=analyses,
+        scoring=scoring,
         until=until,
         dt=dt,
-        solver=solver,
-        outputs=outputs,
-        warmup=warmup,
-        observables=observables,
         random_state=random_state,
         executor=executor,
     )

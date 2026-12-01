@@ -12,13 +12,14 @@ import numpy.typing as npt
 import pandas as pd
 from scipy import stats
 
-from ..engine.solvers import BaseSolver
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ExperimentError, ValidationError
 from ..types import Array
 from ._calibration import _check_priors
-from ._runs import _check_count
+from ._runs import _check_count, _check_source
 from ._sweep import sweep
-from .types import Bounds, Output, SystemSource
+from ._utils import _check_experiment, _get_seeds
+from .types import Bounds, Scoring, SystemSource
 
 DESIGNS = ('random', 'latin_hypercube')
 MIN_PLAUSIBLE = 10
@@ -28,7 +29,7 @@ MIN_PLAUSIBLE = 10
 class VirtualPopulationResult:
     """A result of `virtual_population`, the plausible rows and those selected.
 
-    It holds the sampled parameter rows whose runs look plausible, with their outputs, the share of samples that passed,
+    It holds the sampled parameter rows whose runs look plausible, with their scores, the share of samples that passed,
     and the rows selected to match observed values with their chance of selection. It holds virtual patients of a trial,
     plausible economies, and plausible ecosystems.
 
@@ -36,7 +37,7 @@ class VirtualPopulationResult:
 
     Args:
         plausible:
-            The plausible rows, with one column per parameter and per output.
+            The plausible rows, with one column per parameter and per scorer.
 
         acceptance:
             The share of the sampled rows that are plausible.
@@ -65,27 +66,27 @@ class VirtualPopulationResult:
 
 
 def _check_constraints(constraints: Mapping[str, Sequence[float]], names: list[str]) -> dict[str, tuple[float, float]]:
-    """Return the `(low, high)` range of every constrained output, after checking it.
+    """Return the `(low, high)` range of every constrained score, after checking it.
 
     Args:
         constraints:
-            The range of each constrained output, by the name of the output, such as `{'peak': (10.0, 50.0)}`.
+            The range of each constrained score, by the name of its scorer, such as `{'peak': (10.0, 50.0)}`.
 
         names:
-            The names of the outputs.
+            The names of the scorers.
 
     Returns:
         ranges:
-            The `(low, high)` range of every constrained output, as floats.
+            The `(low, high)` range of every constrained score, as floats.
 
     Raises:
         ValidationError:
-            An output is not one of the outputs, or a range is not an increasing pair.
+            A constraint names no scorer, or a range is not an increasing pair.
     """
     checked = {}
     for name, bound in constraints.items():
         if name not in names:
-            error_msg = f'The constraint {name!r} names no output. The outputs are {", ".join(names)}.'
+            error_msg = f'The constraint {name!r} names no scorer. The scorers are {", ".join(names)}.'
             raise ValidationError(error_msg)
         low, high = (float(item) for item in bound)
         if not low < high:
@@ -105,10 +106,11 @@ def _get_inclusion(observed: Array, values: Array) -> Array:
     return np.asarray(ratio / ratio.max(), dtype=float)
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def virtual_population(
     system: SystemSource,
     bounds: Bounds,
-    outputs: Sequence[Output],
+    scoring: Scoring,
     constraints: Mapping[str, Sequence[float]],
     *,
     n: int = 1000,
@@ -116,15 +118,14 @@ def virtual_population(
     design: str = 'random',
     until: float | None = None,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> VirtualPopulationResult:
     """Return plausible parameter sets of a system, and those matching observed values.
 
     It draws `n` rows of parameters from the priors that `bounds` give, runs the system once per row with `sweep`, and
-    keeps the rows whose outputs all lie in their `constraints` ranges. With `target`, the observed values of one
-    output, it picks among them with the chance of Allen et al. (2016), so the picked outputs follow the observed
+    keeps the rows whose scores all lie in their `constraints` ranges. With `target`, the observed values of one
+    score, it picks among them with the chance of Allen et al. (2016), so the picked scores follow the observed
     spread. It samples virtual patients whose tumours look like those of a trial, economies whose growth lies in
     historical ranges, and ecosystems whose populations stay within observed counts.
 
@@ -137,18 +138,18 @@ def virtual_population(
         bounds:
             A mapping from model parameter or dotted path to its `(low, high)` bounds or its SciPy prior.
 
-        outputs:
-            The outputs of every run, state and observable paths whose last values are the outputs, and functions of a
-            trajectory that return a scalar, named by the function.
+        scoring:
+            The scorers of every run by name, as `sweep` takes them: paths of states or observables, whose last values
+            they give, or functions of a trajectory that return a number.
 
         constraints:
-            A mapping from output name to its plausible `(low, high)` range.
+            A mapping from the name of a scorer to its plausible `(low, high)` range.
 
         n:
             The number of sampled rows.
 
         target:
-            A mapping from one output name to its observed values, or `None` for no selection.
+            A mapping from the name of one scorer to its observed values, or `None` for no selection.
 
         design:
             `'random'` or `'latin_hypercube'`.
@@ -159,26 +160,24 @@ def virtual_population(
         dt:
             The time between frames, or `None` for the tuned one.
 
-        solver:
-            The solver, or `None` for the tuned one.
-
         random_state:
-            The seed of the rows, the runs, and the selection.
+            The seed of the rows, and of the seeds of the runs and the selection.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor that runs the rows.
 
     Returns:
         result:
-            The plausible rows, the acceptance rate, and the selected rows and their probabilities of inclusion.
+            The plausible rows, with one column per parameter and per scorer, the acceptance rate, and the selected rows
+            and their probabilities of inclusion.
 
     Raises:
         ValidationError:
-            The design is not a sampled one, a constraint or the target names no output, a range is not increasing,
-            the target names more than one output, or `n` is not a positive integer.
+            The design is not a sampled one, a constraint or the target names no scorer, a range is not increasing,
+            the target names more than one scorer, or `n` is not a positive integer.
 
         ExperimentError:
-            No row is plausible, or fewer than ten rows are plausible with a target.
+            The system is a name, no row is plausible, or fewer than ten rows are plausible with a target.
 
     See Also:
         sweep: Runs a system over rows of values.
@@ -187,17 +186,18 @@ def virtual_population(
     Examples:
         >>> from skcomplex.core.experiments import virtual_population
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> bounds, ranges, system = {'r': (0.1, 1.0)}, {'population.x': (50.0, 100.0)}, LogisticGrowthSystem()
-        >>> result = virtual_population(system, bounds, list(ranges), ranges, n=20, until=5.0, random_state=0)
+        >>> scoring, run = {'size': 'population.x'}, {'n': 20, 'until': 5.0, 'random_state': 0}
+        >>> result = virtual_population(LogisticGrowthSystem(), {'r': (0.1, 1.0)}, scoring, {'size': (50, 100)}, **run)
         >>> result.acceptance
         0.65
     """
+    _check_experiment(virtual_population, _check_source(system))
     _check_count('n', n)
     if design not in DESIGNS:
         error_msg = f'Unknown design {design!r}. A virtual population samples with one of {", ".join(DESIGNS)}.'
         raise ValidationError(error_msg)
     if target is not None and len(target) != 1:
-        error_msg = f'The target holds the observed values of one output, not of {len(target)}.'
+        error_msg = f'The target holds the observed values of one scorer, not of {len(target)}.'
         raise ValidationError(error_msg)
     names = list(_check_priors(bounds))
     result = sweep(
@@ -207,14 +207,17 @@ def virtual_population(
         n=n,
         until=until,
         dt=dt,
-        solver=solver,
-        outputs=outputs,
+        scoring=scoring,
         random_state=random_state,
         executor=executor,
     )
-    frame = result.convert_to_frame()
-    kept = [column for column in frame.columns if column not in {*names, 'scenario', 'replicate', 'seed'}]
-    frame = frame[[*names, *kept]]
+    kept = list(scoring)
+    frame = pd.DataFrame(
+        {
+            **{name: result[f'param_{name}'] for name in names},
+            **{name: np.asarray(result[f'score_{name}'], dtype=float) for name in kept},
+        },
+    )
     ranges = _check_constraints(constraints, kept)
     inside = {name: frame[name].between(low, high).to_numpy() for name, (low, high) in ranges.items()}
     plausible_rows = np.logical_and.reduce([*inside.values(), np.ones(len(frame), dtype=bool)])
@@ -232,7 +235,7 @@ def virtual_population(
         return VirtualPopulationResult(plausible, acceptance, None, None)
     [(name, observed)] = target.items()
     if name not in kept:
-        error_msg = f'The target {name!r} names no output. The outputs are {", ".join(kept)}.'
+        error_msg = f'The target {name!r} names no scorer. The scorers are {", ".join(kept)}.'
         raise ValidationError(error_msg)
     if len(plausible) < MIN_PLAUSIBLE:
         error_msg = (
@@ -241,6 +244,6 @@ def virtual_population(
         )
         raise ExperimentError(error_msg)
     inclusion = _get_inclusion(np.asarray(observed, dtype=float), plausible[name].to_numpy(dtype=float))
-    rng = np.random.default_rng(np.random.SeedSequence(random_state).spawn(1)[0])
+    rng = np.random.default_rng(_get_seeds(random_state, 1)[0])
     selected = plausible[rng.random(len(plausible)) < inclusion].reset_index(drop=True)
     return VirtualPopulationResult(plausible, acceptance, selected, inclusion)

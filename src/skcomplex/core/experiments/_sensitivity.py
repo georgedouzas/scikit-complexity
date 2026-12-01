@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping
 from concurrent.futures import Executor
 from dataclasses import dataclass
 
@@ -12,16 +12,18 @@ from SALib.analyze import morris as morris_analysis
 from SALib.analyze import sobol as sobol_analysis
 
 from .._tags import ExperimentTags, Tags, carry_tags
-from ..engine.solvers import BaseSolver
-from ..errors import AnalysisError
-from ..types import Array, Observable
+from ..errors import ValidationError
+from ..types import Array
 from ._designs import _get_sensitivity_rows
-from ._runs import _run_experiment, _Scenario
-from ._utils import _check_experiment
-from .types import Bounds, SystemSource
+from ._runs import _check_count, _check_scorer, _check_source, _run_experiment, _Scenario
+from ._utils import _check_experiment, _get_method_params
+from .types import Bounds, Scorer, SystemSource
 
-METHODS = ('oat', 'morris', 'sobol')
-SIZES = {'oat': 0, 'morris': 10, 'sobol': 1024}
+METHOD_PARAMS: dict[str, dict[str, object]] = {
+    'oat': {},
+    'morris': {'n_trajectories': 10},
+    'sobol': {'n_samples': 1024},
+}
 
 
 @dataclass(frozen=True)
@@ -79,7 +81,7 @@ class SensitivityResult:
         >>> from skcomplex.core.experiments import sensitivity
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> sensitivity(LogisticGrowthSystem(), bounds, output='population.x', method='oat', until=20).ranking[0]
+        >>> sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', until=20).ranking[0]
         'growth.K'
     """
 
@@ -102,20 +104,18 @@ def sensitivity(
     system: SystemSource,
     bounds: Bounds,
     *,
-    output: str,
+    scoring: Scorer,
     method: str = 'sobol',
-    n: int | None = None,
+    method_params: Mapping[str, object] | None = None,
     until: float | None = None,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
-    observables: Sequence[Observable] = (),
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> SensitivityResult:
-    """Return the sensitivity of a scalar output of a system to its inputs, with SALib.
+    """Return the sensitivity of a score of a system to its inputs, with SALib.
 
     It varies the inputs within `bounds`, runs the system once per row of the design of the method, as `sweep` does, and
-    measures how much each input moves the last value of `output`. One at a time moves each input alone, Morris averages
+    measures how much each input moves the score of every run. One at a time moves each input alone, Morris averages
     many such moves, and Sobol splits the variance of the output among the inputs. It ranks the rates of an epidemic by
     their effect on its peak, the inputs of a climate model by their effect on warming, and the costs of a supply chain
     by their effect on profit.
@@ -131,29 +131,25 @@ def sensitivity(
             A pair `(low, high)` per input, a name `set_params` takes or a dotted path of a state or a parameter of a
             component.
 
-        output:
-            The state or observable path whose last value is the scalar output.
+        scoring:
+            The scorer of every run, as `scoring` of `validation_curve`: the path of a state or an observable, whose
+            last value it gives, or a function of a trajectory that returns a number.
 
         method:
             `'oat'` moves every input from its lower to its upper bound with the others at their midpoints.
-            `'morris'` runs `n` Morris trajectories on four levels, 10 by default, and gives the elementary effects.
-            `'sobol'` runs the sample of Saltelli of `n` base points, 1024 by default and best a power of 2, and gives
-            the first-order and total Sobol indices.
+            `'morris'` runs Morris trajectories on four levels and gives the elementary effects. `'sobol'` runs the
+            sample of Saltelli and gives the first-order and total Sobol indices.
 
-        n:
-            The number of Morris trajectories or of base points of Saltelli's sample, or `None` for the default.
+        method_params:
+            The settings of the method, or `None` for its defaults: `n_trajectories`, the number of Morris
+            trajectories, 10 by default, and `n_samples`, the number of base points of Saltelli's sample, 1024 by
+            default and best a power of 2.
 
         until:
             The end time of every run, or `None` for the tuned end time of the system.
 
         dt:
             The time between frames, or `None` for the tuned one.
-
-        solver:
-            The solver, or `None` for the tuned one.
-
-        observables:
-            The observables of every run, or none for the tuned ones.
 
         random_state:
             The seed of the design, of the runs, and of the bootstrap confidence intervals.
@@ -166,11 +162,9 @@ def sensitivity(
             The inputs of every run, the outputs, the indices of the method, and the ranking of the inputs.
 
     Raises:
-        AnalysisError:
-            The method is unknown or the output is not a name.
-
         ValidationError:
-            A bound is not a pair, or an input is no parameter of the system and no state or parameter of a component.
+            The method or a setting of it is unknown, the scorer is neither a path nor a function of numbers, a bound
+            is not a pair, or an input is no parameter of the system and no state or parameter of a component.
 
     See Also:
         sweep: Runs a system over values of its parameters.
@@ -179,37 +173,32 @@ def sensitivity(
         >>> from skcomplex.core.experiments import sensitivity
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> result = sensitivity(LogisticGrowthSystem(), bounds, output='population.x', method='oat', until=20)
+        >>> result = sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', until=20)
         >>> result.ranking[0]
         'growth.K'
     """
-    _check_experiment(sensitivity, system, solver)
-    if method not in METHODS:
-        error_msg = f'Unknown sensitivity method {method!r}. Use one of {", ".join(METHODS)}.'
-        raise AnalysisError(error_msg)
-    if not isinstance(output, str):
-        error_msg = f'output = {output!r} must be the name of a state or an observable of the system.'
-        raise AnalysisError(error_msg)
-    size = n if n is not None else SIZES[method]
-    rows = _get_sensitivity_rows(bounds, method, size, random_state)
+    _check_experiment(sensitivity, _check_source(system))
+    settings = _get_method_params('sensitivity', method, method_params, METHOD_PARAMS)
+    for name, count in settings.items():
+        _check_count(name, count)
+    rows = _get_sensitivity_rows(bounds, method, next(iter(settings.values()), 0), random_state)
     result = _run_experiment(
         system,
         rows,
         [_Scenario()],
         1,
-        analyses=None,
+        scoring={'score': _check_scorer('score', scoring)},
         until=until,
         dt=dt,
-        solver=solver,
-        outputs=[output],
-        warmup=0.0,
-        observables=observables,
         random_state=random_state,
         executor=executor,
     )
     names = list(bounds)
     inputs = np.asarray([[row[name] for name in names] for row in rows], dtype=float)
-    outputs = np.asarray(result.get_column(output), dtype=float)
+    outputs = np.asarray(result['score_score'], dtype=float)
+    if outputs.ndim != 1:
+        error_msg = f'The scorer of sensitivity gives one number per run, not values of shape {outputs.shape[1:]}.'
+        raise ValidationError(error_msg)
     problem = {'num_vars': len(names), 'names': names}
     if method == 'oat':
         effects = dict(zip(names, map(float, outputs[1::2] - outputs[0::2]), strict=True))

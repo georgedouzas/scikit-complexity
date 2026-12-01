@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
+from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -144,15 +145,14 @@ def _mean_error(system, particles, solution, replicates):
         return float(np.abs(trajectory.get_values('wealth.x')[-1] - solution).sum())
 
     result = ensemble(
-        system,
+        clone(system).set_params(solver=KineticSolver(n=particles, dt=0.002)),
         replicates=replicates,
         until=HORIZON,
         dt=HORIZON,
-        solver=KineticSolver(n=particles, dt=0.002),
-        outputs=[error],
+        scoring={'error': error},
         random_state=0,
     )
-    return float(np.mean(result.get_column('error')))
+    return float(np.mean(result['score_error']))
 
 
 def test_particles_converge_to_the_ode_solution():

@@ -15,6 +15,7 @@ node, after domains have formed from random spins.
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
+import pandas as pd
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.experiments import sweep
@@ -49,13 +50,13 @@ result = sweep(
     replicates=4,
     until=300,
     dt=10,
-    warmup=100,
-    outputs=[magnetization],
+    scoring={'magnetization': magnetization},
     random_state=0,
 )
-rows = sorted(result.get_summary(), key=lambda row: row['temperature'])
+frame = pd.DataFrame({'temperature': result['param_temperature'], 'magnetization': result['score_magnetization']})
+means = frame.groupby('temperature')['magnetization'].mean()
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.plot([row['temperature'] for row in rows], [row['magnetization.mean'] for row in rows], 'o-', label='simulation')
+ax.plot(means.index, means.to_numpy(), 'o-', label='simulation')
 ax.axvline(2 / np.log(2), color='black', linestyle='--', label='Bethe T_c = 2 / ln 2')
 ax.set_xlabel('temperature T / J')
 ax.set_ylabel('mean |m|')

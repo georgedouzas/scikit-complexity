@@ -9,20 +9,16 @@ from collections.abc import Hashable, Mapping
 from concurrent.futures import Executor
 from dataclasses import dataclass
 
-import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from ..engine.solvers import BaseSolver
+from .._tags import ExperimentTags, Tags, carry_tags
 from ..errors import ValidationError
 from ..systems import BaseSystem
 from ._calibration import CalibrationResult, calibrate
-from ._runs import _check_source, _map_calls
-from ._utils import build_system
+from ._runs import _check_source
+from ._utils import _check_experiment, _get_seeds, _map_calls, build_system
 from .types import Bounds, SystemSource
-
-SEED_RANGE = 2**31
-
 
 type Data = Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]]
 
@@ -60,6 +56,7 @@ class IndividualCalibrationResult:
     estimates: pd.DataFrame
 
 
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def calibrate_individuals(
     system: SystemSource,
     data: Mapping[Hashable, Data],
@@ -67,14 +64,10 @@ def calibrate_individuals(
     *,
     known: Mapping[Hashable, Mapping[str, object]] | None = None,
     method: str = 'local',
+    method_params: Mapping[str, object] | None = None,
     loss: str = 'squares',
-    initial: Mapping[str, float] | None = None,
-    n_samples: int = 1000,
-    budget: int | None = None,
-    chains: int = 4,
     replicates: int = 1,
     dt: float | None = None,
-    solver: BaseSolver | None = None,
     random_state: int | None = None,
     executor: str | Executor = 'serial',
 ) -> IndividualCalibrationResult:
@@ -104,29 +97,17 @@ def calibrate_individuals(
         method:
             The method of `calibrate`.
 
+        method_params:
+            The settings of the method, as `calibrate` takes them, or `None` for its defaults.
+
         loss:
             The loss of `calibrate`.
-
-        initial:
-            The starting values of a local fit, or `None` for the medians of the priors.
-
-        n_samples:
-            The number of samples of a posterior method.
-
-        budget:
-            The budget of the method, or `None` for its default.
-
-        chains:
-            The number of chains of MCMC.
 
         replicates:
             The number of runs averaged per evaluation.
 
         dt:
             The time between frames, or `None` for the tuned one.
-
-        solver:
-            The solver, or `None` for the tuned one.
 
         random_state:
             The seed of the seeds of the individuals.
@@ -158,6 +139,7 @@ def calibrate_individuals(
         {'a': 0.4, 'b': 0.7}
     """
     source = _check_source(system)
+    _check_experiment(calibrate_individuals, source)
     if not data:
         error_msg = 'Calibrating individuals needs the data of at least one individual.'
         raise ValidationError(error_msg)
@@ -180,8 +162,7 @@ def calibrate_individuals(
             sources.append(build_system(source, values))
         else:
             sources.append(functools.partial(source, **values))
-    rng = np.random.default_rng(random_state)
-    seeds = [None if random_state is None else int(seed) for seed in rng.integers(SEED_RANGE, size=len(data))]
+    seeds = _get_seeds(random_state, len(data))
     fits = [
         functools.partial(
             calibrate,
@@ -189,14 +170,10 @@ def calibrate_individuals(
             individual_data,
             bounds,
             method=method,
+            method_params=method_params,
             loss=loss,
-            initial=initial,
-            n_samples=n_samples,
-            budget=budget,
-            chains=chains,
             replicates=replicates,
             dt=dt,
-            solver=solver,
             random_state=seed,
         )
         for individual_source, individual_data, seed in zip(sources, data.values(), seeds, strict=True)

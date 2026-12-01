@@ -18,7 +18,7 @@ from ..errors import ValidationError
 from ._designs import _get_rows
 from ._replicate import _run_replicated
 from ._runs import _check_count, _check_source, _run_experiment, _Scenario
-from ._utils import _check_experiment, build_system, get_problem
+from ._utils import _check_executor, _check_experiment, build_system, get_problem
 from .types import Row, SystemSource
 
 INTEGER_KINDS = (DomainKind.INTEGER, DomainKind.BOOLEAN)
@@ -136,8 +136,8 @@ def basin_stability(
         >>> basin_stability(LogisticGrowthSystem(), bounds, lambda run: 'capacity', n=5, until=5).fractions
         {'capacity': 1.0}
     """
-    _check_source(system)
-    _check_experiment(basin_stability, system, None)
+    _check_experiment(basin_stability, _check_source(system))
+    _check_executor(executor)
     if not bounds:
         error_msg = 'Basin stability needs the bounds of at least one initial state.'
         raise ValidationError(error_msg)
@@ -154,26 +154,18 @@ def basin_stability(
             raise ValidationError(error_msg)
         labels = [classifier(trajectory.get_member(index, original)) for index in range(n)]
     else:
-
-        def attractor(trajectory: TrajectoryResult) -> object:
-            return classifier(trajectory)
-
         result = _run_experiment(
             system,
             rows,
             [_Scenario()],
             1,
-            analyses=None,
+            scoring={'label': classifier},
             until=until,
             dt=dt,
-            solver=None,
-            outputs=[attractor],
-            warmup=0.0,
-            observables=(),
             random_state=random_state,
             executor=executor,
         )
-        labels = [row['attractor'] for row in result.rows]
+        labels = result['score_label'].tolist()
     fractions = {label: count / n for label, count in Counter(labels).items()}
     errors = {label: float(np.sqrt(fraction * (1 - fraction) / n)) for label, fraction in fractions.items()}
     return BasinStabilityResult(rows, labels, fractions, errors)

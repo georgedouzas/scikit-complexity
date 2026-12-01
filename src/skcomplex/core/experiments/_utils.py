@@ -3,26 +3,37 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from sklearn.base import clone
 
 from .._tags import ExperimentTags, SystemTags, Tags, check_compatible, get_tags
 from ..engine.problems import BaseProblem
 from ..engine.runtime import TrajectoryResult
 from ..engine.solvers import BaseSolver
+from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
 from .types import SystemSource
 
 
-def build_system(source: SystemSource, arguments: Mapping[str, object], solver: BaseSolver | None = None) -> BaseSystem:
+def build_system(
+    source: SystemSource,
+    arguments: Mapping[str, object],
+    random_state: int | None = None,
+) -> BaseSystem:
     """Return a copy of the system of a source with parameters set.
 
     It clones a system and sets the parameters with `set_params`, as `cross_val_score` clones an estimator, so the
     system of the user never changes, or it calls a factory with them, such as `{'r': 0.3}` for the growth rate of a
-    population. Every experiment builds its runs with it, for an epidemic, a market, or a magnet alike.
+    population. A seed becomes the parameter `random_state` of a system that takes one, which seeds what it draws when
+    it is built and its runs, unless the parameters set `random_state` themselves. Every experiment builds its runs
+    with it, for an epidemic, a market, or a magnet alike.
 
     Read more in the user guide, under Run experiments.
 
@@ -33,8 +44,8 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
         arguments:
             The parameters by name.
 
-        solver:
-            The solver that replaces the one of the system, or `None` to keep it.
+        random_state:
+            The seed of the copy, or `None` to keep the seed of the system.
 
     Returns:
         system:
@@ -71,9 +82,184 @@ def build_system(source: SystemSource, arguments: Mapping[str, object], solver: 
         if not isinstance(system, BaseSystem):
             error_msg = f'The factory of an experiment returns a system, not {type(system).__name__}.'
             raise ExperimentError(error_msg)
-    if solver is not None:
-        system.set_params(solver=solver)
+    if random_state is not None and 'random_state' not in arguments and _takes_seed(system):
+        system.set_params(random_state=random_state)
     return system
+
+
+def _takes_seed(system: BaseSystem) -> bool:
+    """Return whether a system takes the parameter `random_state`.
+
+    Args:
+        system:
+            The system.
+
+    Returns:
+        takes:
+            Whether `set_params` takes `random_state`.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import _takes_seed
+        >>> from skcomplex.systems.biology.epidemiology import SIRSystem
+        >>> _takes_seed(SIRSystem())
+        True
+    """
+    return 'random_state' in system.get_params(deep=False)
+
+
+def _get_seeds(random_state: int | None, n: int) -> list[int]:
+    """Return the seeds of the runs of an experiment.
+
+    They are spawned from `np.random.SeedSequence(random_state)` in a fixed order, so the runs are independent, a seed
+    gives the same seeds every time, and they do not depend on the executor. Every experiment seeds its runs, its draws,
+    and the libraries it calls with them, for an epidemic, a market, or a magnet alike.
+
+    Args:
+        random_state:
+            The seed of the experiment, or `None` for fresh entropy.
+
+        n:
+            The number of seeds.
+
+    Returns:
+        seeds:
+            The seeds, one per run.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import _get_seeds
+        >>> _get_seeds(0, 2) == _get_seeds(0, 2)
+        True
+    """
+    return [int(child.generate_state(1)[0]) for child in np.random.SeedSequence(random_state).spawn(n)]
+
+
+def _map_calls[Argument, Value](
+    function: Callable[[Argument], Value],
+    arguments: Sequence[Argument],
+    executor: str | Executor,
+) -> list[Value]:
+    """Return the values of a function at every argument, run on an executor.
+
+    Every experiment runs its runs and fits through it, one after the other, on threads, or on processes, in the role
+    of `n_jobs` of scikit-learn. The values keep the order of the arguments, such as the runs of an epidemic over its
+    rates of infection.
+
+    Args:
+        function:
+            The function of one argument, a module function or a partial of one for processes.
+
+        arguments:
+            The arguments, one per call.
+
+        executor:
+            `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.
+
+    Returns:
+        values:
+            The value of every call, in the order of the arguments.
+
+    Raises:
+        ValidationError:
+            The executor is unknown.
+
+        ExperimentError:
+            The worker processes stop before finishing their calls.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import _map_calls
+        >>> _map_calls(abs, [-1, 2], 'thread')
+        [1, 2]
+    """
+    _check_executor(executor)
+    if executor == 'serial':
+        return [function(argument) for argument in arguments]
+    pool = executor if isinstance(executor, Executor) else None
+    if pool is None:
+        pool = ThreadPoolExecutor() if executor == 'thread' else ProcessPoolExecutor()
+    try:
+        return list(pool.map(function, arguments))
+    except BrokenProcessPool as error:
+        error_msg = (
+            'The worker processes of the experiment stopped before finishing their tasks. On macOS and Windows every '
+            'worker imports the main script again, so a script that runs an experiment on processes must guard it '
+            "with `if __name__ == '__main__':`. Use executor='thread' or executor='serial' to run without processes."
+        )
+        raise ExperimentError(error_msg) from error
+    finally:
+        if not isinstance(executor, Executor):
+            pool.shutdown()
+
+
+def _check_executor(executor: object) -> None:
+    """Raise an error for an executor that is unknown.
+
+    Args:
+        executor:
+            `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor.
+
+    Raises:
+        ValidationError:
+            The executor is unknown.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import _check_executor
+        >>> _check_executor('thread')
+    """
+    if not isinstance(executor, Executor) and executor not in ExecutorKind:
+        error_msg = f"executor = {executor!r} must be 'serial', 'thread', 'process', or an executor."
+        raise ValidationError(error_msg)
+
+
+def _get_method_params(
+    experiment: str,
+    method: str,
+    method_params: Mapping[str, object] | None,
+    defaults: Mapping[str, Mapping[str, object]],
+) -> dict[str, Any]:
+    """Return the settings of a method of an experiment, with its defaults.
+
+    A method takes its settings in `method_params`, as a solver takes those of its method, such as the number of chains
+    of MCMC in `calibrate`. Every experiment with methods reads them through it, for an epidemic or a market alike.
+
+    Args:
+        experiment:
+            The name of the experiment, which the messages name.
+
+        method:
+            The method.
+
+        method_params:
+            The settings given by name, or `None` for the defaults.
+
+        defaults:
+            The default settings of every method by name.
+
+    Returns:
+        settings:
+            The settings of the method by name.
+
+    Raises:
+        ValidationError:
+            The method is unknown, or a setting is not one of the method.
+
+    Examples:
+        >>> from skcomplex.core.experiments._utils import _get_method_params
+        >>> _get_method_params('sensitivity', 'sobol', {'n_samples': 64}, {'sobol': {'n_samples': 1024}})
+        {'n_samples': 64}
+    """
+    if method not in defaults:
+        error_msg = f'{experiment} has method={method!r}. Use one of {", ".join(map(repr, defaults))}.'
+        raise ValidationError(error_msg)
+    given = dict(method_params or {})
+    unknown = sorted(set(given) - set(defaults[method]))
+    if unknown:
+        allowed = ', '.join(defaults[method]) or 'none'
+        error_msg = (
+            f'{experiment} has the setting {", ".join(unknown)} in `method_params`, which the method {method!r} does '
+            f'not take. Its settings are {allowed}.'
+        )
+        raise ValidationError(error_msg)
+    return {**defaults[method], **given}
 
 
 def get_problem(system: BaseSystem) -> BaseProblem:
@@ -111,14 +297,17 @@ def simulate_system(
     until: float | None,
     *,
     dt: float | None = None,
-    random_state: int | np.random.Generator | None = None,
+    random_state: int | None = None,
+    initial_state: Mapping[str, object] | None = None,
+    schedule: Mapping[str, Callable[[float], npt.ArrayLike]] | None = None,
     replay: TrajectoryResult | None = None,
 ) -> TrajectoryResult:
     """Return one run of a system.
 
     It prepares the system the first time it runs and reuses it later, then simulates it to `until`, such as five units
-    of time of a growing population. Every experiment runs its systems through it, for an epidemic, a market, or a
-    magnet alike.
+    of time of a growing population. The seed of the run is the seed `build_system` gave the system, which a system
+    that does not take `random_state` yet receives here. Every experiment runs its systems through it, for an epidemic,
+    a market, or a magnet alike.
 
     Read more in the user guide, under Run experiments.
 
@@ -132,9 +321,14 @@ def simulate_system(
         dt:
             The time between frames, or `None` for the tuned one.
 
-
         random_state:
-            The seed or the generator of the run.
+            The seed of the run, or `None` for the seed of the system.
+
+        initial_state:
+            The initial values by dotted state path, or `None` for those of the system.
+
+        schedule:
+            The functions of time of parameters by dotted path, or `None` for those of the system.
 
         replay:
             A trajectory whose recorded draws the run replays, or `None`.
@@ -153,7 +347,14 @@ def simulate_system(
         5.0
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()
-    return prepared._simulate(until, dt=dt, random_state=random_state, replay=replay)
+    return prepared._simulate(
+        until,
+        dt=dt,
+        initial_state=initial_state,
+        schedule=schedule,
+        random_state=prepared.random_state if random_state is None else random_state,
+        replay=replay,
+    )
 
 
 def _get_system_tags(system: BaseSystem) -> SystemTags:
@@ -173,11 +374,7 @@ def _get_system_tags(system: BaseSystem) -> SystemTags:
     return held or SystemTags(laws=None, law_forms=None, randomness=None)
 
 
-def _check_experiment(
-    experiment: Callable[..., object],
-    source: SystemSource,
-    solver: BaseSolver | None = None,
-) -> None:
+def _check_experiment(experiment: Callable[..., object], source: SystemSource) -> None:
     """Raise an error for a system that does not fit the tags an experiment carries.
 
     A solver that draws random numbers whatever laws it solves gives randomness to any system. A system that the
@@ -190,9 +387,6 @@ def _check_experiment(
         source:
             The system or the factory of systems.
 
-        solver:
-            The solver of the runs, or `None` for that of the system.
-
     Raises:
         TagError:
             The system does not fit, named in the message.
@@ -200,9 +394,8 @@ def _check_experiment(
     needs = get_tags(experiment).experiment_tags
     if needs is None or needs == ExperimentTags():
         return
-    system = build_system(source, {}, solver)
-    stepper = system.solver if solver is None else solver
-    drawn = stepper.get_tags().solver_tags if isinstance(stepper, BaseSolver) else None
+    system = build_system(source, {})
+    drawn = system.solver.get_tags().solver_tags if isinstance(system.solver, BaseSolver) else None
     if needs.randomness == 'stochastic' and drawn is not None and drawn.draws:
         return
     check_compatible(experiment, Tags('system', system_tags=_get_system_tags(system)))

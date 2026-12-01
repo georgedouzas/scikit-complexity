@@ -1,6 +1,7 @@
 """Test the `_graph_spins` module of `skcomplex.systems.physics.statistical_mechanics`."""
 
 import networkx as nx
+import pandas as pd
 
 from skcomplex.core.experiments import sweep
 from skcomplex.systems.physics.statistical_mechanics import GraphIsingSystem
@@ -17,10 +18,10 @@ def test_graph_ising_orders_at_low_temperature():
         replicates=4,
         until=400,
         dt=20,
-        warmup=100,
-        outputs=[magnetization],
+        scoring={'magnetization': magnetization},
         random_state=0,
     )
-    means = {row['temperature']: row['magnetization.mean'] for row in result.get_summary()}
+    frame = pd.DataFrame({'temperature': result['param_temperature'], 'magnetization': result['score_magnetization']})
+    means = frame.groupby('temperature')['magnetization'].mean().to_dict()
     assert means[1.0] > 0.9
     assert means[6.0] < 0.1

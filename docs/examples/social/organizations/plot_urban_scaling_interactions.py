@@ -23,7 +23,6 @@ SYSTEM = 'urban_scaling_interactions'
 
 system = UrbanScalingInteractionsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-observables = system.observables
 trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
@@ -45,11 +44,10 @@ for rate in rates:
         UrbanScalingInteractionsSystem(),
         bounds,
         until=float(max(sizes)),
-        outputs=['total_meetings'],
-        observables=observables,
+        scoring={'meetings': 'total_meetings'},
         random_state=0,
     )
-    meetings = result.get_series('total_meetings')[:, -1]
+    meetings = result['score_meetings']
     samples = dict(zip(sizes, meetings.reshape(len(sizes), len(seeds)), strict=True))
     fit = scaling(samples, kind='allometric', resamples=500)
     label = f'internal {rate}: exponent {fit.exponent:.2f} [{fit.interval[0]:.2f}, {fit.interval[1]:.2f}]'

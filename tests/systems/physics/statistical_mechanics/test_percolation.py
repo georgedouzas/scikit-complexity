@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from skcomplex.core.analysis import bind_analysis, clusters
+from skcomplex.core.analysis import clusters
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.statistical_mechanics import ContinuumPercolationSystem
@@ -16,6 +17,11 @@ def _disks(**parameters: object) -> System:
     return ContinuumPercolationSystem(**parameters).prepare().system_
 
 
+def _spans(trajectory: TrajectoryResult) -> bool:
+    """Return whether a cluster of the disks of a run spans the square."""
+    return bool(clusters(trajectory, kind='percolation', radius=1.0).spanning)
+
+
 def _spanning_shares(side: float) -> np.ndarray:
     """Return the share of seeds with a spanning cluster at every filling factor, for a side of the square."""
     bounds = {'side': [side], 'filling': FILLINGS, 'random_state': SEEDS}
@@ -23,10 +29,9 @@ def _spanning_shares(side: float) -> np.ndarray:
         _disks,
         bounds,
         until=1.0,
-        analyses=[bind_analysis(clusters, kind='percolation', radius=1.0)],
-        outputs=[],
+        scoring={'spanning': _spans},
     )
-    spans = result.get_column('clusters.spanning').astype(float)
+    spans = result['score_spanning'].astype(float)
     return spans.reshape(len(FILLINGS), len(SEEDS)).mean(axis=1)
 
 

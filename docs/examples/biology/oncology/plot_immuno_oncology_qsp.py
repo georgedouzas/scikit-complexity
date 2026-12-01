@@ -74,7 +74,7 @@ observed = np.random.default_rng(1).normal(1.5, 0.4, 100)
 population = virtual_population(
     patient,
     BOUNDS,
-    ['diameter', log_ratio],
+    {'diameter': 'diameter', 'log_ratio': log_ratio},
     {'diameter': (1.0, 10.0)},
     n=80,
     target={'log_ratio': observed},
@@ -116,7 +116,7 @@ profile = identifiability(
     patient(growth=truth['growth'], **known),
     data,
     {'kill': FITTED['kill']},
-    n_starts=1,
+    method_params={'n_starts': 1},
     random_state=0,
 )
 values, ratio = profile.profiles['kill']

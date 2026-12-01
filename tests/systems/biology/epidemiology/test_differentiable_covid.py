@@ -72,8 +72,7 @@ def test_variational_calibration_recovers_the_three_betas():
         dict.fromkeys(BETAS, (0.0, 2.0)),
         method='variational',
         loss='likelihood',
-        n_samples=300,
-        budget=4000,
+        method_params={'n_samples': 300, 'n_steps': 4000},
         random_state=0,
     )
     for name, truth in zip(BETAS, (0.9, 0.6, 0.3), strict=True):

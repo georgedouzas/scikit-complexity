@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 from scipy import stats
+from sklearn.metrics import r2_score
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import CalibrationResult, calibrate
@@ -39,10 +40,19 @@ def test_calibration_recovers_logistic_parameters():
     assert isinstance(result.system, LogisticGrowthSystem)
     assert result.system.get_params() == {**system.get_params(), **result.estimates}
     assert system.r == 1.0
-    assert result.r2 > 0.99
+    assert result.scores['r2'] > 0.99
     assert result.covariance is not None
-    assert 0 < result.mape < 5
-    assert result.rmse >= result.mae > 0
+    assert 0 < result.scores['mape'] < 0.05
+    assert result.scores['rmse'] >= result.scores['mae'] > 0
+
+
+def test_calibration_scores_the_fit_with_given_metrics():
+    """Test that `scoring` takes metrics of scikit-learn by name, and rejects what is no dict of functions."""
+    result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring={'r2': r2_score})
+    assert list(result.scores) == ['r2']
+    assert result.scores['r2'] > 0.99
+    with pytest.raises(ValidationError, match='It takes a dict of metrics by name'):
+        calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring=['r2'])
 
 
 @pytest.mark.parametrize(
@@ -56,13 +66,28 @@ def test_calibration_recovers_logistic_parameters():
         ({'bounds': {'r': 'wide'}}, 'a pair'),
         ({'bounds': {'r': (2.0, 0.1)}}, 'low < high'),
         ({'replicates': 0}, 'replicates = 0'),
+        ({'method_params': {'n_chains': 2}}, "n_chains in `method_params`, which the method 'local' does not take"),
+        ({'method': 'mcmc', 'loss': 'likelihood', 'method_params': {'n_chains': 0}}, 'n_chains = 0'),
         ({'data': {}}, 'observed series'),
         ({'bounds': {'growth.r': (0.1, 2.0)}}, r'not the dotted paths growth\.r'),
     ],
-    ids=['loss', 'method', 'abc-loss', 'mcmc-loss', 'events-data', 'string', 'order', 'replicates', 'data', 'path'],
+    ids=[
+        'loss',
+        'method',
+        'abc-loss',
+        'mcmc-loss',
+        'events-data',
+        'string',
+        'order',
+        'replicates',
+        'setting',
+        'count',
+        'data',
+        'path',
+    ],
 )
 def test_calibration_rejects_invalid_settings(arguments, message):
-    """Test that bad methods, losses, bounds, replicates, data, or dotted paths raise a named error."""
+    """Test that bad methods, settings, losses, bounds, replicates, data, or dotted paths raise a named error."""
     settings = {'data': {'population.x': ([0.0, 1.0], [1.0, 2.0])}, 'bounds': {'r': (0.1, 2.0)}, **arguments}
     with pytest.raises(ValidationError, match=message):
         calibrate(LogisticGrowthSystem(), **settings)
@@ -108,10 +133,11 @@ def _brock_hommes_data():
 def test_global_fit_is_reproducible_and_beats_the_midpoints():
     """Test that two seeded global fits of Brock-Hommes agree and beat the midpoints of the bounds."""
     data, bounds = _brock_hommes_data(), {'intensity': (0.5, 8.0), 'strength': (1.0, 1.6)}
-    first = calibrate(BrockHommesSystem(20), data, bounds, method='global', budget=200, random_state=0)
-    second = calibrate(BrockHommesSystem(20), data, bounds, method='global', budget=200, random_state=0)
+    settings = {'method': 'global', 'method_params': {'n_trials': 200}, 'random_state': 0}
+    first = calibrate(BrockHommesSystem(20), data, bounds, **settings)
+    second = calibrate(BrockHommesSystem(20), data, bounds, **settings)
     assert first.estimates == second.estimates
-    objective = _CalibrationObjective(BrockHommesSystem(20), _series_of(data), _check_priors(bounds), random_state=0)
+    objective = _CalibrationObjective(BrockHommesSystem(20), _series_of(data), _check_priors(bounds), seeds=[0])
     best = objective.get_loss(list(first.estimates.values()), 'squares')
     assert best < objective.get_loss([4.25, 1.3], 'squares')
 
@@ -141,7 +167,7 @@ def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     result = calibrate(SIRSystem(stochastic=True), recorded, bounds, loss='events', random_state=0)
     assert result.estimates['beta'] == pytest.approx(0.0003, rel=0.1)
     assert result.estimates['gamma'] == pytest.approx(0.1, rel=0.1)
-    assert result.r2 == pytest.approx(1.0)
+    assert result.scores['r2'] == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize(
@@ -180,8 +206,7 @@ def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
         LOGISTIC_BOUNDS,
         method='mcmc',
         loss='likelihood',
-        n_samples=500,
-        chains=4,
+        method_params={'n_samples': 500, 'n_chains': 4},
         random_state=0,
     )
     assert result.diagnostics['sampler'] == 'nuts'
@@ -203,7 +228,7 @@ def test_mcmc_with_a_normal_prior_narrows_it():
         bounds,
         method='mcmc',
         loss='likelihood',
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     assert np.std(result.samples['r']) < 0.05
@@ -222,7 +247,7 @@ def test_mcmc_of_the_event_likelihood_runs_the_ensemble_sampler():
         bounds,
         method='mcmc',
         loss='events',
-        n_samples=100,
+        method_params={'n_samples': 100},
         random_state=0,
     )
     assert result.diagnostics['sampler'] == 'aies'
@@ -254,8 +279,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
         data,
         bounds,
         method='abc_smc',
-        n_samples=150,
-        budget=3000,
+        method_params={'n_samples': 150, 'max_simulations': 3000},
         random_state=0,
     )
     for name, value in (('beta', 0.0015), ('gamma', 0.1)):
@@ -282,9 +306,7 @@ def test_abc_smc_compares_summary_statistics():
         data,
         {'beta': (0.001, 0.02)},
         method='abc_smc',
-        summary=finals,
-        n_samples=50,
-        budget=300,
+        method_params={'summary': finals, 'n_samples': 50, 'max_simulations': 300},
         random_state=0,
     )
     assert result.diagnostics['summaries'] == 3
@@ -306,7 +328,7 @@ def test_variational_calibration_recovers_the_logistic_parameters(loss):
         LOGISTIC_BOUNDS,
         method='variational',
         loss=loss,
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
@@ -324,7 +346,7 @@ def test_predictive_band_covers_a_well_specified_model():
         LOGISTIC_BOUNDS,
         method='mcmc',
         loss='likelihood',
-        n_samples=300,
+        method_params={'n_samples': 300},
         random_state=0,
     )
     predictive = result.predictive

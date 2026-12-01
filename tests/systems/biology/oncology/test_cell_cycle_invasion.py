@@ -63,9 +63,7 @@ def test_abc_smc_compares_the_three_phase_counts():
         data,
         {'Rr': (0.01, 0.5)},
         method='abc_smc',
-        summary=finals,
-        n_samples=40,
-        budget=200,
+        method_params={'summary': finals, 'n_samples': 40, 'max_simulations': 200},
         random_state=0,
     )
     assert result.diagnostics['summaries'] == 3

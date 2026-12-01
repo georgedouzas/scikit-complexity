@@ -71,9 +71,7 @@ posterior = calibrate(
     data,
     {'Rr': (0.01, 0.5)},
     method='abc_smc',
-    summary=final_counts,
-    n_samples=60,
-    budget=400,
+    method_params={'summary': final_counts, 'n_samples': 60, 'max_simulations': 400},
     random_state=0,
 )
 fig, ax = plt.subplots(figsize=(6, 4))

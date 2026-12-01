@@ -58,8 +58,7 @@ posterior = calibrate(
     dict.fromkeys(BETAS, (0.0, 2.0)),
     method='variational',
     loss='likelihood',
-    n_samples=500,
-    budget=4000,
+    method_params={'n_samples': 500, 'n_steps': 4000},
     random_state=0,
 )
 fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
