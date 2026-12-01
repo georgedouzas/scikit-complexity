@@ -224,7 +224,7 @@ def check_coverage(folder: Path, systems: dict[str, type[BaseSystem]] | None = N
         True
     """
     systems = library_systems() if systems is None else systems
-    fields = {name: system.field for name, system in systems.items()}
+    fields = {name: system.get_field() for name, system in systems.items()}
     examples = find_examples(folder)
     counts = Counter(example.system for example in examples)
     orphans = []
@@ -394,8 +394,8 @@ def scaffold_examples(folder: Path, inventory: Path, *, overwrite: bool = False)
         example = existing.get(name)
         if example is not None and not (overwrite and example.scaffolded):
             continue
-        _write_readmes(folder, system.field)
-        path = folder / system.field / f'{EXAMPLE_PREFIX}{name}.py'
+        _write_readmes(folder, system.get_field())
+        path = folder / system.get_field() / f'{EXAMPLE_PREFIX}{name}.py'
         title = titles.get(name, _title(name))
         path.write_text(scaffold_example(name, system, title))
         written.append(path)
@@ -464,7 +464,7 @@ def system_sources(system: str) -> list[Path]:
         >>> sources[0].parent.name, sources[-1].parent.name
         ('ecology', 'core')
     """
-    package = importlib.import_module('skcomplex.systems.' + library_systems()[system].field.replace('/', '.'))
+    package = importlib.import_module('skcomplex.systems.' + library_systems()[system].get_field().replace('/', '.'))
     return [
         *sorted(Path(str(files(package.__name__))).rglob('*.py')),
         *sorted(Path(str(files('skcomplex.core'))).rglob('*.py')),

@@ -151,7 +151,7 @@ def test_all_systems_filters_by_field():
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
     assert all(
-        system.get_field() == 'biology/ecology' and '\n    References:\n' in str(system.__doc__)
+        system.get_field() == 'biology/ecology' and '\nReferences:\n' in str(system.__doc__)
         for _, system in ecology
     )
     biology = all_systems(field='biology')

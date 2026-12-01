@@ -33,7 +33,7 @@ def test_all_systems_lists_the_network_systems(field, names):
     """Test that `all_systems` lists the network systems of every subfield with descriptions and references."""
     systems = dict(all_systems(field=field))
     assert names <= set(systems)
-    assert all('\n    References:\n' in str(systems[name].__doc__) for name in names)
+    assert all('\nReferences:\n' in str(systems[name].__doc__) for name in names)
 
 
 def test_quenched_mean_field_threshold_is_the_inverse_spectral_radius():
