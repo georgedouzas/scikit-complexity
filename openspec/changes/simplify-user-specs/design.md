@@ -1387,3 +1387,7 @@ such as `Lars.method`. References sit in the docstring's References section, nev
   then covers the whole core.
 - Wave 2 runs in two steps: first the engine pieces the others read (`TrajectoryResult`, the moves to `core/types.py`,
   public names for the engine records read across packages), then analysis and experiments in parallel.
+- Answers of the user after 7.3.2.1 (2026-12-01): `AgentView` and `SystemView` stay in the Mesa solver, since they read
+  its internals and the import layers keep `core/types.py` below the engine. Rules of agents keep typing against
+  `AgentViewProtocol` and `SystemViewProtocol`. `TrajectoryResult` keeps its accessors `get_values`, `get_lattice`,
+  `get_network` and `get_structure`, as every user call reads through them, and S3 applies to the other results.
