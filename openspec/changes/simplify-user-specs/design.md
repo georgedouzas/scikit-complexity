@@ -1165,6 +1165,67 @@ future cases.
   until those are given public names.
 - **Observables of three kinetic systems.** `BoltzmannEquationSystem`, `EnskogSystem` and `BertinDrozGregoireSystem`
   take `observables=()` as earlier waves gave it to other systems, so their gallery examples set it with `set_params`.
+- **References and topics (7.3.3, C4).** Every ready-made system lists its references in a References section of its
+  docstring, after the arguments and before the examples, one item `- Author Year` per line, and has no attribute
+  `references`. Its topics are the private class attribute `_topics`, which marks a system class for `all_systems`
+  and for the conventions. The catalog pages and the gallery read the references through `system_references` of
+  `docs/gallery_tools`, which parses the section, and the topics from `_topics`. A script moved them, and the module
+  constants that held only references went.
+- **Shared hooks (7.3.3, S6).** The core declares no hook of an interaction, so the core did not change. The hooks
+  of the general and common interactions that other modules override or call, `act` of `PolicyRuleInteraction`,
+  `react` of `ReactionInteraction`, `choose` of `ChoiceInteraction`, `match` of `MatchingInteraction`, and `trade`,
+  `transfer` and `report_trades` of `ExchangeInteraction`, became private with every override, by script. A subclass
+  customises an interaction by overriding the private hook. A rule given as a parameter stays only on a class meant to
+  be used without a subclass, as `PolicyRuleInteraction(rule=...)`.
+- **Shared renames (7.3.3, N1).** `relax(max_iterations=)`, its record and the cascade kernel, and
+  `OptimalControlSolver(max_iterations=)` take `max_iter`, as scikit-learn does. `pulse_train(count=)` takes
+  `n_pulses` and `periodic_guard(count=)` takes `n_crossings`, which systems of biology, engineering and physics call.
+- **Run settings check (7.3.3, C1 and R3).** `BaseSystem` takes `random_state`, `until`, `dt`, `observables` and
+  `invariants`, and `simulate` reads them, so a ready-made system passes them to `super().__init__` with its tuned
+  values as defaults, as the test system `SettingsMeadowSystem` shows. The check
+  `check_systems_take_run_settings_as_parameters` reports every class attribute `until`, `dt`, `observables` or
+  `invariants` of a class named `...System` under `skcomplex.systems`. It reports 730 systems in 1452 places when
+  wave 3 starts, and fails until the field agents clear it. The fallback of `BaseSystem` to these class attributes,
+  `_get_end`, `_get_dt`, `_get_invariants` and the class defaults, goes last, after the check passes.
+- **Wave 3 plan.** Four field agents work in parallel, each on its own fields: biology, physics, economics with
+  chemistry, and social, engineering, computer science, mathematics and general. Each applies to the systems of its
+  fields, with their tests, gallery examples and inventory entries:
+  - R1, a `_check` for every string option and model parameter, with the checks of `_prepare` moved into it.
+  - R2 and R3 with C1, every system taking `random_state=None`, `until`, `dt`, `observables` and `invariants` as
+    keyword parameters passed to `super().__init__`, its class values as their defaults, and no such class attribute
+    left. A system that hard codes a seed or a tuned solver in `_prepare`, or builds a graph of a hidden size, takes
+    them as parameters. The order is the model parameters, then `label`, `random_state`, `until`, `dt`,
+    `observables`, `invariants`, `solver` and `backend`.
+  - S1, keyword only constructors, S7, the model parameters on interactions rather than elements, and S6, the
+    other public methods of its interactions made private, about 80 names, none shared across fields.
+  - B3, subclasses of the general systems and of `PolicyRuleInteraction` with only their own public parameters, such
+    as the unused `rule` of the policy subclasses of economics.
+  - S5, `stochastic` folded into the option of the reactions, in five biology modules and one chemistry module.
+  - N1 in its fields, such as `n_*` for counts, `graph` for networks, `temperature`, and the `count` of
+    `PulseInteraction` and `DosingInteraction`, which now pass `n_pulses` and `n_crossings` to the core.
+  - W6, no subfield package re-exporting names of its `common` package, and W5, the pairs below.
+  - B1 where its fields hold the bugs: the four tumour elements, `therapy` of `StemCellDifferentiationSystem` and
+    `previous` of `FibonacciRabbitsSystem` for biology, and `previous` of `MultiplierAcceleratorSystem` for economics.
+- **Pairs of the same model (W5).** Each pair lies in one field group, so no two agents share one.
+  - Biology: `BoidsSystem` and `Boids3dSystem` in `collective_behaviour`, and `FitzhughNagumoSystem` of `physiology`
+    with `FitzhughNagumoODESystem` of `neuroscience`, which crosses two subfields of biology. The merged class lives in
+    one of the two existing modules, so no package moves.
+  - Physics: `IsingSystem` and `GraphIsingSystem` in `statistical_mechanics`, `KuramotoSystem` and
+    `KuramotoOnNetworksSystem` in `synchronization`, and `VanDerPolSystem` and `ForcedVanDerPolSystem` in
+    `nonlinear_oscillators`.
+  - Social: `VoterSystem` and `VoterVariantsSystem` in `opinion_dynamics`.
+  - Candidates outside the accepted list, left for the user: `BrusselatorSystem` of `chemistry/pattern_formation`
+    with `BrusselatorODESystem` of `chemistry/kinetics`, `KuramotoSystem` with `DelayedKuramotoSystem`, `SIRSystem`
+    with `NetworkSIRSystem`, `RandomWalkSystem` of `mathematics/stochastic_processes` with `NetworkRandomWalkSystem` of
+    `mathematics/networks`, and `SchellingSystem` with `StochasticSchellingSystem`, each within one group, and two that
+    cross groups, `FractionalVanDerPolSystem` of mathematics with `VanDerPolSystem` of physics, and
+    `CoupledRosslerSystem` of physics with `RosslerSystem` of mathematics.
+- **Shared files in wave 3.** The field agents edit no file of `src/skcomplex/core`,
+  `src/skcomplex/systems/_catalog.py`, `src/skcomplex/systems/__init__.py`, `src/skcomplex/systems/_extras.py`,
+  `tests/conftest.py`, `tests/systems/conftest.py`, `tests/core`, `openspec/scripts`, `docs/gallery_tools`, the doc
+  generators and hooks under `docs`, the README, or the pages of the user guide, whose words on `until` and `dt` as
+  class attributes change with the fallback. Only the fourth agent edits `src/skcomplex/systems/general`, and each agent edits only the tables
+  of its fields in `docs/overview/inventory.toml`. A change one of these files needs is reported, not made.
 
 ## Audit for the scikit-learn way (task 7.1)
 
