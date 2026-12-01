@@ -304,7 +304,7 @@ def network_measures(
 
 
 def _check_params(kind: str, params: dict[str, Any]) -> None:
-    """Raise an error for an unknown choice, a setting the centrality or method ignores, or no partition."""
+    """Raise an error for an unknown choice, an ignored setting, or no partition."""
     if kind == 'summary':
         for name in params['measures'] or ():
             _check_choice('network_measures', 'measures', name, SUMMARY_MEASURES)
@@ -337,7 +337,7 @@ def _detect_communities(
     params: dict[str, Any],
     random_state: int | None,
 ) -> NetworkMeasuresResult:
-    """Return the communities, their modularity, and their agreement with a reference of every frame."""
+    """Return the communities of every frame, their modularity, and their agreement."""
     found = [
         _communities(
             graph,
@@ -554,7 +554,7 @@ def _neighbor_degree(graph: nx.Graph) -> tuple[npt.NDArray[np.int64], npt.NDArra
 
 
 def _measure_spectra(graphs: list[nx.Graph], weight: str | None) -> NetworkMeasuresResult:
-    """Return the spectra, the Fiedler vector, and the modularity matrix of every frame."""
+    """Return the spectra, Fiedler vector, and modularity matrix of every frame."""
     undirected = [graph.to_undirected() for graph in graphs]
     return NetworkMeasuresResult(
         adjacency_spectrum=[_adjacency_spectrum(graph, weight) for graph in graphs],

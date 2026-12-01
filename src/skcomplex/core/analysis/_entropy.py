@@ -228,7 +228,7 @@ def _compute(
 
 
 def _compute_distribution(values: npt.NDArray[np.generic], kind: str, params: dict[str, Any]) -> float:
-    """Return the Shannon, Rényi, or Tsallis entropy of symbols or of a probability vector."""
+    """Return the Shannon, Rényi, or Tsallis entropy of symbols or probabilities."""
     if kind == 'renyi':
         return _renyi(values, params['order'], base=params['base'], probabilities=params['probabilities'])
     if kind == 'tsallis':

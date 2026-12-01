@@ -4,7 +4,7 @@
 # License: MIT
 
 import inspect
-from collections.abc import Callable, Collection, Mapping, Sequence, Set
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -218,7 +218,7 @@ def _get_kind_params(
     kind_params: Mapping[str, object] | None,
     kinds: Mapping[str, Mapping[str, object]],
 ) -> dict[str, Any]:
-    """Return the settings of the kind of an analysis, from `kind_params` or else their defaults.
+    """Return the settings of a kind, from `kind_params` or else their defaults.
 
     The kinds map every kind to the defaults of the settings it reads, as `metric_params` holds the settings of a
     metric in scikit-learn.
@@ -258,55 +258,6 @@ def _get_kind_params(
         )
         raise AnalysisError(error_msg)
     return {**defaults, **given}
-
-
-def _check_settings(analysis: Callable[..., object], name: str, read: Set[str], **settings: object) -> None:
-    """Raise an error for a changed setting that the choice of `name` ignores.
-
-    A changed setting differs from its default, and the choice of `name` does not read it.
-
-    Args:
-        analysis:
-            The analysis function, whose signature gives the defaults.
-
-        name:
-            The setting of the choice, such as `'kind'`.
-
-        read:
-            The settings the choice reads, besides `name`.
-
-        **settings:
-            Every setting of the call by name, `name` included.
-
-    Raises:
-        AnalysisError:
-            A setting differs from its default, and the choice does not read it.
-    """
-    defaults = inspect.signature(analysis).parameters
-    ignored = [
-        key
-        for key, value in settings.items()
-        if key != name and key not in read and _is_changed(value, defaults[key].default)
-    ]
-    if ignored:
-        error_msg = (
-            f'{analysis.__name__} of {name} {settings[name]!r} does not read {", ".join(ignored)}. It reads '
-            f'{", ".join(sorted(read)) or "no other setting"}.'
-        )
-        raise AnalysisError(error_msg)
-
-
-def _is_changed(value: object, default: object) -> bool:
-    """Return whether a setting differs from its default.
-
-    Arrays and sequences are compared by their items.
-    """
-    if value is None or default is None:
-        return value is not default
-    try:
-        return not np.array_equal(np.asarray(value, dtype=object), np.asarray(default, dtype=object))
-    except (TypeError, ValueError):
-        return value is not default
 
 
 def _get_system(source: DataSource) -> DataSource:
