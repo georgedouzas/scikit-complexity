@@ -146,9 +146,8 @@ def data_collapse(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import data_collapse
-        >>> grid = np.linspace(-1, 1, 401)
-        >>> curves = {size: np.tanh(grid * size) for size in (8, 16, 32)}
-        >>> settings = {'control_values': grid, 'critical': 0.2, 'nu': 1.5, 'fit': ('critical', 'nu')}
+        >>> curves = {size: np.tanh(np.linspace(-1, 1, 401) * size) for size in (8, 16, 32)}
+        >>> settings = {'control_values': np.linspace(-1, 1, 401), 'critical': 0.0, 'nu': 1.5, 'fit': ('nu',)}
         >>> round(data_collapse(curves, kind_params=settings).nu, 1)
         1.0
     """

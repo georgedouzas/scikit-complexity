@@ -193,9 +193,9 @@ def markov(
 
 
 def _check(params: dict[str, Any]) -> None:
-    """Raise an error for an unknown matrix, settings out of range, or metastable sets of irreversible fits.
+    """Raise an error for an unknown matrix or settings out of range.
 
-    The settings checked are lags, timescales, or a step.
+    The settings checked are lags, timescales, a step, and metastable sets of irreversible fits.
     """
     if params.get('matrix') is not None:
         _check_choice('markov', 'matrix', params['matrix'], MATRICES)

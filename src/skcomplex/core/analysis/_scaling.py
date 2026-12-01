@@ -262,7 +262,10 @@ def scaling(
 
 
 def _check(kind: str, params: dict[str, Any]) -> None:
-    """Validate the settings of a kind: the order, the control values, the confidence level, and the resamples."""
+    """Raise an error for settings of the kind that are out of range.
+
+    The settings checked are the order, the control values, the confidence level, and the resamples.
+    """
     _check_choice('scaling', 'against', params.get('against', 'mean'), AGAINST)
     if params.get('order', 0) < 0:
         error_msg = f'scaling has order={params["order"]!r}. Use 0 or more.'

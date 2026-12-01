@@ -111,7 +111,11 @@ def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     system = SandpileSystem((32, 32), neighbors='random', conservation=0.999, random_state=0).prepare()
     trajectory = system.simulate(until=110_000, dt=1000)
     sizes = np.asarray([event.size for event in trajectory.events if event.time > 10_000])
-    fitted = fit_law(sizes, kind='power', kind_params={'minimum': 1, 'maximum': 300, 'discrete': True, 'n_resamples': 0})
+    fitted = fit_law(
+        sizes,
+        kind='power',
+        kind_params={'minimum': 1, 'maximum': 300, 'discrete': True, 'n_resamples': 0},
+    )
     assert trajectory.get_lattice('pile.height').max() < 4
     assert fitted.exponent == pytest.approx(1.5, abs=0.15)
 

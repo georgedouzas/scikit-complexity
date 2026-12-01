@@ -196,7 +196,7 @@ def passage(
 
 
 def _check(kind: str, params: dict[str, Any]) -> None:
-    """Raise an error for a missing set of a kind, an unknown direction, or a lag or step not positive."""
+    """Raise an error for a missing set, an unknown direction, or a bad lag or step."""
     threshold, target, origin = params.get('threshold'), params.get('target'), params.get('origin')
     lag, dt = params.get('lag', 1), params.get('dt', 1.0)
     _check_choice('passage', 'direction', params.get('direction', 'up'), DIRECTIONS)
