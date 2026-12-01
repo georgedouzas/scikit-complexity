@@ -118,9 +118,9 @@ crossings = data_collapse(dict(zip(sizes, binder)), kind='crossings', parameters
 collapse = data_collapse(
     dict(zip(sizes, chi)), parameters=temperatures, critical=tc, nu=1.0, exponent=1.75, fit=('nu', 'exponent')
 )
-growth = scaling(dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', resamples=200)
+growth = scaling(dict(zip(sizes, chi_runs.max(axis=1))), kind='allometric', kind_params={'n_resamples': 200}, random_state=0)
 below = temperatures < tc
-decay = scaling(m[-1].mean(axis=1)[below], kind='power', parameters=temperatures[below], critical=tc)
+decay = scaling(m[-1].mean(axis=1)[below], kind='power', kind_params={'control_values': temperatures[below], 'critical': tc})
 (
     crossings.round(2).tolist(),
     round(collapse.nu, 2),

@@ -27,12 +27,12 @@ def test_cluster_sizes_at_the_threshold_on_two_kinds_of_data():
     rng = np.random.default_rng(0)
     grids = [rng.random((1024, 1024)) < THRESHOLD for _ in range(6)]
     sizes = np.concatenate([_clusters('sizes', grid, periodic=True).sizes[1:] for grid in grids])
-    fit = fit_law(sizes, minimum=100, maximum=100_000, discrete=True, bootstrap=0)
+    fit = fit_law(sizes, kind_params={'minimum': 100, 'maximum': 100_000, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(187 / 91, abs=0.1)
     components = np.concatenate(
         [_clusters('sizes', nx.fast_gnp_random_graph(100_000, 1 / 100_000, seed=seed)).sizes for seed in range(5)],
     )
-    fit = fit_law(components, minimum=5, discrete=True, bootstrap=0)
+    fit = fit_law(components, kind_params={'minimum': 5, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(2.5, abs=0.1)
 
 

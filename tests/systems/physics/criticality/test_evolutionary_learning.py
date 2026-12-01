@@ -50,7 +50,7 @@ def test_evolutionary_sk_game_self_organisation():
     fitness = np.asarray(evolved.get_values('agents.fitness'))[::3][TRANSIENT // 3 :]
     threshold = np.quantile(fitness.min(axis=1), 0.97)
     sizes = events((fitness < threshold).sum(axis=1), kind='excursions').sizes
-    fit = fit_law(sizes, minimum=5, discrete=True)
+    fit = fit_law(sizes, kind_params={'minimum': 5, 'discrete': True}, random_state=0)
     assert fit.exponent == pytest.approx(1.5, abs=0.15)
     reward = np.asarray(evolved.get_values('agents.reward'))[STEPS // 2 :].mean()
     for temperature in SWEEP:

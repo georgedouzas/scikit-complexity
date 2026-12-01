@@ -66,7 +66,7 @@ def test_return_times_of_a_random_walk():
     rng = np.random.default_rng(1)
     walk = np.cumsum(rng.choice([-1, 1], 2_000_000))
     returns = _passage('return-times', walk).return_times / 2
-    fit = fit_law(returns, minimum=10, discrete=True, bootstrap=0)
+    fit = fit_law(returns, kind_params={'minimum': 10, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(1.5, abs=0.1)
 
 

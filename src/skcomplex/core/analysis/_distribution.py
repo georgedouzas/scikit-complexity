@@ -4,8 +4,9 @@
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -14,31 +15,20 @@ from scipy import stats
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array
-from ._base import _check_choice, _check_settings, _read_real, _read_samples_of, _validate_source
+from ._base import _get_kind_params, _read_real, _read_samples_of, _validate_source
 from .types import DataSource
 
 ORDER_COUNT = 2
-KINDS = (
-    'histogram',
-    'ccdf',
-    'moments',
-    'moment-ratio',
-    'dispersion-index',
-    'gini',
-    'tail-index',
-    'records',
-    'total-variation',
-)
-SETTINGS = {
-    'histogram': {'bins', 'log'},
-    'ccdf': set(),
-    'moments': {'absolute'},
-    'moment-ratio': {'orders'},
-    'dispersion-index': set(),
-    'gini': set(),
-    'tail-index': {'tail'},
-    'records': set(),
-    'total-variation': set(),
+KINDS: dict[str, dict[str, object]] = {
+    'histogram': {'bins': 30, 'log': False},
+    'ccdf': {},
+    'moments': {'absolute': False},
+    'moment-ratio': {'orders': (4, 2)},
+    'dispersion-index': {},
+    'gini': {},
+    'tail-index': {'n_tail': 10},
+    'records': {},
+    'total-variation': {},
 }
 POOLED = ('histogram', 'ccdf', 'gini', 'tail-index')
 GROUPS = 2
@@ -57,9 +47,6 @@ class DistributionResult:
     Read more in the user guide, under Analyse.
 
     Args:
-        values:
-            The pooled sample, or the samples, one per column.
-
         labels:
             The label of every sample.
 
@@ -117,7 +104,6 @@ class DistributionResult:
         0.75
     """
 
-    values: Array
     labels: list[str]
     edges: Array | None = None
     density: Array | None = None
@@ -141,13 +127,9 @@ def distribution(
     source: DataSource,
     *,
     kind: str = 'histogram',
+    kind_params: Mapping[str, object] | None = None,
     variables: Sequence[str] | None = None,
     group: str | None = None,
-    bins: int = 30,
-    log: bool = False,
-    absolute: bool = False,
-    orders: tuple[int, int] = (4, 2),
-    tail: int = 10,
 ) -> DistributionResult:
     """Return the distribution of the values of a source, of one kind.
 
@@ -163,15 +145,22 @@ def distribution(
             The trajectory, or an array with one column per sample.
 
         kind:
-            Pooled kinds: `'histogram'` gives the edges and density of `bins` bins, spaced in the logarithm with
-            `log=True`. `'ccdf'` gives the share of values at or above every distinct value. `'gini'` gives the Gini
-            coefficient of nonnegative values. `'tail-index'` gives the Hill estimate of the tail index from the `tail`
-            largest values. Per sample kinds: `'moments'` gives the mean, variance, skewness, and excess kurtosis, of
-            the absolute values with `absolute=True`. `'moment-ratio'` gives `<x^p> / <x^q>^(p / q)` of the even
-            `orders` and the cumulant `1 - ratio / ratio_gauss`, 0 for Gaussian samples. `'dispersion-index'` gives the
-            variance over the mean of counts, 1 for Poisson counts. `'records'` counts the values larger than all before
-            them. `'total-variation'` gives the distance `1/2 sum |a_u / A - b_u / B|` between the distributions of two
-            groups across units, from one row per item with its group and unit.
+            Pooled kinds: `'histogram'` gives the edges and density of `bins` bins. `'ccdf'` gives the share of values
+            at or above every distinct value. `'gini'` gives the Gini coefficient of nonnegative values. `'tail-index'`
+            gives the Hill estimate of the tail index from the `n_tail` largest values. Per sample kinds: `'moments'`
+            gives the mean, variance, skewness, and excess kurtosis. `'moment-ratio'` gives `<x^p> / <x^q>^(p / q)` of
+            the even `orders` and the cumulant `1 - ratio / ratio_gauss`, 0 for Gaussian samples.
+            `'dispersion-index'` gives the variance over the mean of counts, 1 for Poisson counts. `'records'` counts
+            the values larger than all before them. `'total-variation'` gives the distance
+            `1/2 sum |a_u / A - b_u / B|` between the distributions of two groups across units, from one row per item
+            with its group and unit.
+
+        kind_params:
+            The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `bins` is the
+            number of bins of the histogram, and `log` whether they are equally spaced in the logarithm of the values,
+            which needs positive values. `absolute` is whether the moments are those of the absolute values. `orders`
+            is the positive even orders `(p, q)` of the moment ratio, and `n_tail` the number of largest samples of the
+            Hill estimate.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series.
@@ -180,30 +169,14 @@ def distribution(
             The path of the agent or particle group whose speeds are read, or `None` for the series of a trajectory, or
             the first group of a trajectory without series.
 
-        bins:
-            The number of bins of the histogram.
-
-        log:
-            Whether the bins of the histogram are equally spaced in the logarithm of the values, which needs positive
-            values.
-
-        absolute:
-            Whether the moments are those of the absolute values.
-
-        orders:
-            The positive even orders `(p, q)` of the moment ratio.
-
-        tail:
-            The number of largest samples of the Hill estimate.
-
     Returns:
         result:
-            The samples and their description.
+            The description of the samples.
 
     Raises:
         AnalysisError:
-            The kind is unknown, a setting the kind does not read is changed, a setting is out of range, or the
-            samples do not suit the kind.
+            The kind is unknown, a setting the kind does not read is given, a setting is out of range, or the samples
+            do not suit the kind.
 
     See Also:
         scaling: Fits power laws and exponents.
@@ -215,23 +188,11 @@ def distribution(
         [1.0, 0.5, 0.25]
     """
     _validate_source(distribution, source)
-    _check_choice('distribution', 'kind', kind, KINDS)
-    _check_settings(
-        distribution,
-        'kind',
-        SETTINGS[kind] | {'variables', 'group'},
-        kind=kind,
-        variables=variables,
-        group=group,
-        bins=bins,
-        log=log,
-        absolute=absolute,
-        orders=orders,
-        tail=tail,
-    )
-    if bins < 1 or tail < 1:
-        error_msg = f'distribution has bins={bins!r} and tail={tail!r}. Use 1 or more.'
+    params = _get_kind_params('distribution', kind, kind_params, KINDS)
+    if params.get('bins', 1) < 1 or params.get('n_tail', 1) < 1:
+        error_msg = f'distribution has the settings {params!r}. Use bins and n_tail of 1 or more.'
         raise AnalysisError(error_msg)
+    orders = params.get('orders', (2, 2))
     if len(orders) != ORDER_COUNT or any(order <= 0 or order % 2 for order in orders):
         error_msg = f'distribution has orders={orders!r}. Use two positive even orders.'
         raise AnalysisError(error_msg)
@@ -246,44 +207,28 @@ def distribution(
         )
         raise AnalysisError(error_msg)
     if kind in POOLED:
-        return _describe_pooled(values, labels, kind, bins, tail, log=log)
-    return _describe_samples(values, labels, kind, orders, absolute=absolute)
+        return _describe_pooled(values, labels, kind, params)
+    return _describe_samples(values, labels, kind, params)
 
 
-def _describe_pooled(
-    values: Array,
-    labels: list[str],
-    kind: str,
-    bins: int,
-    tail: int,
-    *,
-    log: bool,
-) -> DistributionResult:
+def _describe_pooled(values: Array, labels: list[str], kind: str, params: dict[str, Any]) -> DistributionResult:
     """Return the description of a kind that pools every sample into one."""
     if kind == 'histogram':
-        edges, density = _histogram(values, bins, log=log)
-        return DistributionResult(values, labels, edges=edges, density=density)
+        edges, density = _histogram(values, params['bins'], log=params['log'])
+        return DistributionResult(labels, edges=edges, density=density)
     if kind == 'ccdf':
         support, survival = _ccdf(values)
-        return DistributionResult(values, labels, support=support, survival=survival)
+        return DistributionResult(labels, support=support, survival=survival)
     if kind == 'gini':
-        return DistributionResult(values, labels, gini=_gini(values))
-    return DistributionResult(values, labels, tail_index=_tail_index(values, tail))
+        return DistributionResult(labels, gini=_gini(values))
+    return DistributionResult(labels, tail_index=_tail_index(values, params['n_tail']))
 
 
-def _describe_samples(
-    values: Array,
-    labels: list[str],
-    kind: str,
-    orders: tuple[int, int],
-    *,
-    absolute: bool,
-) -> DistributionResult:
+def _describe_samples(values: Array, labels: list[str], kind: str, params: dict[str, Any]) -> DistributionResult:
     """Return the description of a kind that describes every sample."""
     if kind == 'moments':
-        measured = np.abs(values) if absolute else values
+        measured = np.abs(values) if params['absolute'] else values
         return DistributionResult(
-            values,
             labels,
             mean=np.asarray([column.mean() for column in measured.T]),
             variance=np.asarray([column.var() for column in measured.T]),
@@ -291,13 +236,13 @@ def _describe_samples(
             kurtosis=stats.kurtosis(measured, axis=0),
         )
     if kind == 'moment-ratio':
-        ratio, cumulant = _moment_ratio(values, orders)
-        return DistributionResult(values, labels, ratio=ratio, cumulant=cumulant)
+        ratio, cumulant = _moment_ratio(values, params['orders'])
+        return DistributionResult(labels, ratio=ratio, cumulant=cumulant)
     if kind == 'dispersion-index':
-        return DistributionResult(values, labels, index=np.asarray([_dispersion_index(column) for column in values.T]))
+        return DistributionResult(labels, index=np.asarray([_dispersion_index(column) for column in values.T]))
     if kind == 'records':
-        return DistributionResult(values, labels, records=_record_counts(values.T))
-    return DistributionResult(values, labels, distance=_total_variation(values[:, 0], values[:, 1]))
+        return DistributionResult(labels, records=_record_counts(values.T))
+    return DistributionResult(labels, distance=_total_variation(values[:, 0], values[:, 1]))
 
 
 def _histogram(array: Array, bins: int, *, log: bool) -> tuple[Array, Array]:
@@ -364,7 +309,7 @@ def _tail_index(array: Array, tail: int) -> float:
     """Return the Hill estimate of the tail index from the `tail` largest samples."""
     array = np.sort(array)[::-1]
     if not 0 < tail < array.size:
-        error_msg = f'tail = {tail} must lie between 1 and the number of samples minus 1, {array.size - 1}.'
+        error_msg = f'n_tail = {tail} must lie between 1 and the number of samples minus 1, {array.size - 1}.'
         raise AnalysisError(error_msg)
     return float(1 / np.mean(np.log(array[:tail] / array[tail])))
 

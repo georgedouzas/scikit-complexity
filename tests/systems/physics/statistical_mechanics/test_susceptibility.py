@@ -31,7 +31,7 @@ def test_susceptibility_scales_the_variance_of_absolute_samples():
     samples = np.random.default_rng(0).standard_normal((500, 5)) * 0.3 + 0.2
     temperatures = np.linspace(1.0, 2.0, 5)
     result = susceptibility(samples, size=64, temperatures=temperatures)
-    general = distribution(samples, kind='moments', absolute=True)
+    general = distribution(samples, kind='moments', kind_params={'absolute': True})
     for name in ('mean', 'variance', 'skewness', 'kurtosis'):
         np.testing.assert_array_equal(getattr(result, name), getattr(general, name))
     np.testing.assert_allclose(result.susceptibility, 64 * general.variance / temperatures, rtol=1e-15)

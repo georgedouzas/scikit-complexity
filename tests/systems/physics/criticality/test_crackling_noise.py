@@ -16,7 +16,7 @@ SHAPE_MIDDLE = slice(20, 30)
 
 def _exponent(values: np.ndarray, minimum: float) -> FitLawResult:
     """Return the discrete power law fitted above a fixed lower cutoff."""
-    return fit_law(values, law='power', minimum=minimum, discrete=True, bootstrap=0)
+    return fit_law(values, kind='power', kind_params={'minimum': minimum, 'discrete': True, 'n_resamples': 0})
 
 
 def _galton_watson(rng: np.random.Generator, trees: int) -> np.ndarray:

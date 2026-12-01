@@ -34,7 +34,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 steady = HexagonalForestFireSystem(shape=(64, 64), random_state=1).prepare().simulate(until=5000, dt=1)
 burning = (steady.get_values('forest.cover')[1000:] == 2).sum(axis=1)
-histogram = distribution(burning[burning > 0], kind='histogram', bins=15, log=True)
+histogram = distribution(burning[burning > 0], kind='histogram', kind_params={'bins': 15, 'log': True})
 bins, density = histogram.edges, histogram.density
 centers = np.sqrt(bins[1:] * bins[:-1])
 

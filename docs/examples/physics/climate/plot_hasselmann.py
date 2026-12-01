@@ -32,7 +32,7 @@ lam, sigma = 0.5, 0.3
 run = HasselmannSystem(random_state=1).prepare().simulate(until=2000)
 anomaly = run.get_values('ocean.T')[100:]
 lags = np.arange(80) * 0.1
-histogram = distribution(anomaly, kind='histogram', bins=40)
+histogram = distribution(anomaly, kind='histogram', kind_params={'bins': 40})
 edges, density = histogram.edges, histogram.density
 variance = sigma**2 / (2 * lam)
 grid = np.linspace(edges[0], edges[-1], 200)

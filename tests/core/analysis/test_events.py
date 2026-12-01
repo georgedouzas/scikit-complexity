@@ -23,7 +23,7 @@ def _events(kind: str, source: object, **settings: object) -> EventsResult:
 
 def _exponent(values: np.ndarray, minimum: float) -> FitLawResult:
     """Return the discrete power law fitted above a fixed lower cutoff."""
-    return fit_law(values, law='power', minimum=minimum, discrete=True, bootstrap=0)
+    return fit_law(values, kind='power', kind_params={'minimum': minimum, 'discrete': True, 'n_resamples': 0})
 
 
 def _galton_watson(rng: np.random.Generator, trees: int) -> np.ndarray:
@@ -91,7 +91,7 @@ def test_laminar_durations_of_on_off_intermittency():
     for t in range(1, size):
         values[t] = max(factors[t] * values[t - 1] * (1 - values[t - 1]), 1e-12)
     durations = _events('laminar-durations', values, threshold=1e-3).durations
-    fit = fit_law(durations, minimum=10, discrete=True, bootstrap=0)
+    fit = fit_law(durations, kind_params={'minimum': 10, 'discrete': True, 'n_resamples': 0})
     assert fit.exponent == pytest.approx(1.5, abs=0.1)
     assert _events('laminar-durations', [1, 0, 0, 1, 0, 1], threshold=0.5).durations.tolist() == [2.0, 1.0]
 

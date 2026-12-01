@@ -29,7 +29,7 @@ def test_sandpile_avalanches_follow_power_law():
     assert observer.passed_
     assert sizes.max() > 1000
     assert {event.label for event in observer.events_} == {'avalanche'}
-    histogram = distribution(sizes, kind='histogram', bins=20, log=True)
+    histogram = distribution(sizes, kind='histogram', kind_params={'bins': 20, 'log': True})
     edges, density = histogram.edges, histogram.density
     centers = np.sqrt(edges[1:] * edges[:-1])
     decades = (centers >= 1) & (centers <= 100) & (density > 0)
@@ -111,7 +111,7 @@ def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     system = SandpileSystem((32, 32), neighbors='random', conservation=0.999, random_state=0).prepare()
     trajectory = system.simulate(until=110_000, dt=1000)
     sizes = np.asarray([event.size for event in trajectory.events if event.time > 10_000])
-    fitted = fit_law(sizes, law='power', minimum=1, maximum=300, discrete=True, bootstrap=0)
+    fitted = fit_law(sizes, kind='power', kind_params={'minimum': 1, 'maximum': 300, 'discrete': True, 'n_resamples': 0})
     assert trajectory.get_lattice('pile.height').max() < 4
     assert fitted.exponent == pytest.approx(1.5, abs=0.15)
 

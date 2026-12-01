@@ -19,7 +19,7 @@ def test_chaos_game_draws_the_sierpinski_triangle():
     cells = np.clip((points * 128).astype(int), 0, 127)
     grid = np.zeros((128, 128), dtype=bool)
     grid[cells[:, 1], cells[:, 0]] = True
-    dimension = scaling(grid, kind='box-counting', scales=[1, 2, 4, 8, 16, 32]).exponent
+    dimension = scaling(grid, kind='box-counting', kind_params={'scales': [1, 2, 4, 8, 16, 32]}).exponent
     assert dimension == pytest.approx(np.log(3) / np.log(2), abs=0.05)
 
 

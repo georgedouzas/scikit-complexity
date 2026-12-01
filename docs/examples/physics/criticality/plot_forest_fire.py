@@ -53,7 +53,7 @@ plt.show()
 # spread over several decades.
 
 sizes = np.asarray([event.size for event in steady.events if event.time > 1000])
-histogram = distribution(sizes, kind='histogram', bins=20, log=True)
+histogram = distribution(sizes, kind='histogram', kind_params={'bins': 20, 'log': True})
 centers = np.sqrt(histogram.edges[1:] * histogram.edges[:-1])
 
 fig, ax = plt.subplots(figsize=(6, 4))

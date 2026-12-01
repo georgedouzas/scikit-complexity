@@ -25,7 +25,7 @@ def _fit(internal: float) -> ScalingResult:
     )
     meetings = result.get_series('total_meetings')[:, -1]
     samples = dict(zip(SIZES, meetings.reshape(len(SIZES), len(SEEDS)), strict=True))
-    return scaling(samples, kind='allometric', resamples=300)
+    return scaling(samples, kind='allometric', kind_params={'n_resamples': 300}, random_state=0)
 
 
 def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links():

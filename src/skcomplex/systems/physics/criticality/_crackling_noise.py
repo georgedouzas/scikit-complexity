@@ -88,7 +88,7 @@ def crackling_noise(
 
     It finds the avalanches as the events of kind `'excursions'`, then fits the exponent `gamma` of the mean size
     against the duration, `<S>(T) ~ T^gamma`, predicts it as `(tau_T - 1) / (tau_S - 1)` from the exponents of the
-    size and duration laws, such as those `fit_law(..., law='power')` fits, and collapses the mean shapes of the chosen
+    size and duration laws, such as those `fit_law(..., kind='power')` fits, and collapses the mean shapes of the chosen
     `durations`, which agree after scaling at a critical point.
 
     Args:

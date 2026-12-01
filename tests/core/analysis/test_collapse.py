@@ -24,7 +24,7 @@ def _susceptibilities(magnetizations: dict[int, list[np.ndarray]]) -> dict[int, 
     """Return the susceptibility `N var(|m|) / T` of every size at every temperature."""
     return {
         side: side**2
-        * distribution(np.column_stack(samples), kind='moments', absolute=True).variance
+        * distribution(np.column_stack(samples), kind='moments', kind_params={'absolute': True}).variance
         / np.asarray(ISING_TEMPERATURES)
         for side, samples in magnetizations.items()
     }

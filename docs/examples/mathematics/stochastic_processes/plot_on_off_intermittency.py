@@ -41,7 +41,7 @@ step = float(np.median(np.diff(ensemble.times)))
 durations = step * np.concatenate(
     [events(-values[:, index], threshold=-0.05).durations[1:-1] for index in range(values.shape[1])],
 )
-histogram = distribution(durations[durations >= 0.5], kind='histogram', bins=12, log=True)
+histogram = distribution(durations[durations >= 0.5], kind='histogram', kind_params={'bins': 12, 'log': True})
 edges, density = histogram.edges, histogram.density
 centers = np.sqrt(edges[1:] * edges[:-1])
 
