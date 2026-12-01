@@ -169,14 +169,17 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Thurner, Klimek, and Hanel 2010
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import SequentiallyLinearEcosystemSystem
         >>> [component.label for component in SequentiallyLinearEcosystemSystem(n=10).prepare().system_.elements]
         ['species', 'influences']
     """
 
-    topics = ('adaptive network', 'extinction', 'diversity', 'linear dynamics', 'stochastic map')
-    references = ('Thurner et al. 2018', 'Thurner, Klimek, and Hanel 2010')
+    _topics = ('adaptive network', 'extinction', 'diversity', 'linear dynamics', 'stochastic map')
     until = 300
     dt = 1.0
 

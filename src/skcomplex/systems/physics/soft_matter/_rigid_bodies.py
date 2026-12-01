@@ -355,14 +355,18 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         ParameterError:
             The coupling exceeds `sqrt(D_par D_spin)`.
 
+    References:
+        - Perrin 1934
+        - Han et al. 2006
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnisotropicBrownianParticlesSystem
         >>> AnisotropicBrownianParticlesSystem(5, D_par=1.5, D_perp=0.8).prepare().system_.interactions[0].D_perp
         0.8
     """
 
-    topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
-    references = ('Perrin 1934', 'Han et al. 2006', 'Argun et al. 2021')
+    _topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
     until = 10.0
     dt = 0.05
 
@@ -475,14 +479,16 @@ class RigidDimersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import RigidDimersSystem
         >>> RigidDimersSystem(5, L=2.0).prepare().system_.interactions[0].L
         2.0
     """
 
-    topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
-    references = ('Argun et al. 2021',)
+    _topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
     until = 20.0
     dt = 0.1
 

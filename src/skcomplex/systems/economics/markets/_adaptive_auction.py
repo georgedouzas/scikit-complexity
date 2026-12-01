@@ -222,14 +222,16 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodingDoubleAuctionSystem
         >>> [group.size for group in GoodingDoubleAuctionSystem(4, 3).prepare().system_.elements]
         [4, 3]
     """
 
-    topics = ('double auction', 'agents', 'price discovery', 'equilibrium', 'adaptive quotes')
-    references = ('Gooding 2019',)
+    _topics = ('double auction', 'agents', 'price discovery', 'equilibrium', 'adaptive quotes')
     until = 300
 
     def __init__(

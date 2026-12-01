@@ -94,6 +94,10 @@ class ExplosivePercolationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Achlioptas, D'Souza, and Spencer 2009
+        - Artime et al. 2025
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
         >>> trajectory = ExplosivePercolationSystem(100, random_state=0).prepare().simulate(until=50)
@@ -101,8 +105,7 @@ class ExplosivePercolationSystem(BaseSystem):
         50
     """
 
-    topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
-    references = ("Achlioptas, D'Souza, and Spencer 2009", 'Artime et al. 2025')
+    _topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
     until = 1000
     observables = (Observable('largest', group='nodes', variable='cluster_size', kind='max'),)
 

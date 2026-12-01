@@ -64,6 +64,9 @@ class IdealGasSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Maxwell 1860
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
         >>> gas = IdealGasSystem(1000, random_state=0).prepare().system_.elements[0]
@@ -71,8 +74,7 @@ class IdealGasSystem(BaseSystem):
         ('gas', 'GasMoleculeElement', 1000)
     """
 
-    topics = ('gas', 'ode', 'boundary')
-    references = ('Maxwell 1860',)
+    _topics = ('gas', 'ode', 'boundary')
     until = 2.0
     dt = 0.01
 
@@ -153,14 +155,17 @@ class LennardJonesFluidSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lennard-Jones 1924
+        - Verlet 1967
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
         >>> LennardJonesFluidSystem(100).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('molecular dynamics', 'pair potential', 'ode')
-    references = ('Lennard-Jones 1924', 'Verlet 1967')
+    _topics = ('molecular dynamics', 'pair potential', 'ode')
     until = 0.5
     dt = 0.005
 

@@ -210,14 +210,17 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Argun et al. 2016
+
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryMeasurementErrorsSystem
         >>> FisheryMeasurementErrorsSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
-    references = ('Argun et al. 2021', 'Argun et al. 2016')
+    _topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
     until = 5000
     observables = (
         Observable('extinct', group='fisheries', variable='x', kind=_get_extinct_share),

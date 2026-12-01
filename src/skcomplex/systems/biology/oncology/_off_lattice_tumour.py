@@ -304,14 +304,18 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wang et al. 2024
+        - Jenner et al. 2020
+        - Meineke et al. 2001
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
         >>> OffLatticeTumourGrowthSystem(side=6).prepare().system_.space.extent
         (6.0, 6.0)
     """
 
-    topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
-    references = ('Wang et al. 2024', 'Jenner et al. 2020', 'Meineke et al. 2001')
+    _topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
     until = 240.0
     observables = (Observable('tumour_area', group='cells', variable='cancer', kind=_get_tumour_area),)
 

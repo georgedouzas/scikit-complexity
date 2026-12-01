@@ -246,14 +246,17 @@ class BoltzmannEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Mouhot and Pareschi 2006
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
         >>> BoltzmannEquationSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
         256
     """
 
-    topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    references = ('Bellomo et al. 2017', 'Mouhot and Pareschi 2006')
+    _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
     until = 0.5
     dt = 0.1
 
@@ -379,14 +382,17 @@ class EnskogSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Enskog 1922
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import EnskogSystem
         >>> EnskogSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
         256
     """
 
-    topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    references = ('Bellomo et al. 2017', 'Enskog 1922')
+    _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
     until = 0.5
     dt = 0.1
 
@@ -481,14 +487,18 @@ class BGKEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bhatnagar, Gross, and Krook 1954
+        - Mieussens 2000
+        - Sod 1978
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
         >>> BGKEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
         128
     """
 
-    topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
-    references = ('Bhatnagar, Gross, and Krook 1954', 'Mieussens 2000', 'Sod 1978')
+    _topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
     until = 0.2
     dt = 0.05
 
@@ -597,14 +607,17 @@ class VlasovEquationSystem(BaseSystem):
         ValidationError:
             The set-up is unknown.
 
+    References:
+        - Bellomo et al. 2017
+        - Cheng and Knorr 1976
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
         >>> VlasovEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
         128
     """
 
-    topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
-    references = ('Bellomo et al. 2017', 'Cheng and Knorr 1976')
+    _topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
     until = 30.0
     dt = 0.25
 

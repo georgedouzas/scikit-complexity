@@ -305,6 +305,11 @@ class GaltonWatsonSystem(BaseSystem):
         ValidationError:
             The offspring law is unknown, or its probabilities are negative or do not sum to 1.
 
+    References:
+        - Watson and Galton 1875
+        - Gros 2015
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import GaltonWatsonSystem
         >>> GaltonWatsonSystem(5, m=1.2).prepare().system_.elements[0].size
@@ -314,8 +319,7 @@ class GaltonWatsonSystem(BaseSystem):
         40.0
     """
 
-    topics = ('branching process', 'agents', 'extinction', 'criticality')
-    references = ('Watson and Galton 1875', 'Gros 2015', 'Jensen 2023')
+    _topics = ('branching process', 'agents', 'extinction', 'criticality')
     until = 20
 
     def __init__(

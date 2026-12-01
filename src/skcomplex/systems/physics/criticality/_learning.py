@@ -156,6 +156,11 @@ class SKGameSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lesmana et al. 2026
+        - Sherrington and Kirkpatrick 1975
+        - Watkins and Dayan 1992
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import SKGameSystem
         >>> couplings = SKGameSystem(10).prepare().system_.interactions[0].couplings
@@ -163,8 +168,7 @@ class SKGameSystem(BaseSystem):
         True
     """
 
-    topics = ('spin glass', 'reinforcement learning', 'game', 'disorder', 'discrete map')
-    references = ('Lesmana et al. 2026', 'Sherrington and Kirkpatrick 1975', 'Watkins and Dayan 1992')
+    _topics = ('spin glass', 'reinforcement learning', 'game', 'disorder', 'discrete map')
     until = 200
     dt = 1
 

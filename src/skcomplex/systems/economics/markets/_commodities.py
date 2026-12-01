@@ -201,14 +201,16 @@ class CommodityCycleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CommodityCycleSystem
         >>> CommodityCycleSystem(construction_delay=5.0).prepare().system_.elements[0].construction_delay
         5.0
     """
 
-    topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
     until = 60.0
     dt = 0.25
     observables = (

@@ -314,6 +314,9 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Iacopini et al. 2020
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.economics.innovation import InteractingUrnsNetworkSystem
@@ -322,8 +325,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         [3, 6]
     """
 
-    topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
-    references = ('Iacopini et al. 2020',)
+    _topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
     until = 100
 
     def __init__(

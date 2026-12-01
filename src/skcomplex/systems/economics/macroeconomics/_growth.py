@@ -129,14 +129,16 @@ class SolowSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Solow 1956
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import SolowSystem
         >>> SolowSystem(s=0.3).prepare().system_.interactions[0].s
         0.3
     """
 
-    topics = ('growth', 'ode')
-    references = ('Solow 1956',)
+    _topics = ('growth', 'ode')
     until = 200.0
     dt = 1.0
 
@@ -200,14 +202,16 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Samuelson 1939
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import MultiplierAcceleratorSystem
         >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.elements[0].values['v']
         0.5
     """
 
-    topics = ('business cycle', 'discrete map', 'second order')
-    references = ('Samuelson 1939',)
+    _topics = ('business cycle', 'discrete map', 'second order')
     until = 40
     dt = 1
 

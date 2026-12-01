@@ -153,14 +153,18 @@ class NeutralClusteringSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Houchmandzadeh 2002
+        - Houchmandzadeh 2009
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralClusteringSystem
         >>> len(NeutralClusteringSystem(8).prepare().system_.elements[0].x)
         8
     """
 
-    topics = ('neutral theory', 'clustering', 'jump process', 'lattice', 'birth-death', 'diffusion')
-    references = ('Bertin 2021', 'Houchmandzadeh 2002', 'Houchmandzadeh 2009')
+    _topics = ('neutral theory', 'clustering', 'jump process', 'lattice', 'birth-death', 'diffusion')
     until = 50.0
     dt = 0.5
     observables = (

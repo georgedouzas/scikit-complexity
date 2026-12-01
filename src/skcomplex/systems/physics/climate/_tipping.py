@@ -147,6 +147,10 @@ class TippingCascadeNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wunderling et al. 2021
+        - Klose et al. 2020
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
@@ -155,8 +159,7 @@ class TippingCascadeNetworkSystem(BaseSystem):
         (11, 5)
     """
 
-    topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
-    references = ('Wunderling et al. 2021', 'Klose et al. 2020')
+    _topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
     until = 40.0
     dt = 0.1
 

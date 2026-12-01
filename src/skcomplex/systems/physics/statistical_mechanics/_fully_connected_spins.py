@@ -167,6 +167,10 @@ class CurieWeissSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Glauber 1963
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
         >>> trajectory = CurieWeissSystem(10, random_state=0).prepare().simulate(until=2.0)
@@ -174,8 +178,7 @@ class CurieWeissSystem(BaseSystem):
         (3, 10)
     """
 
-    topics = ('mean field', 'phase transition', 'spins', 'jump process')
-    references = ('Bertin 2021', 'Glauber 1963')
+    _topics = ('mean field', 'phase transition', 'spins', 'jump process')
     until = 30.0
     dt = 1.0
     observables = (_get_magnetization(),)
@@ -262,6 +265,11 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sherrington and Kirkpatrick 1975
+        - Bertin 2021
+        - Mezard, Parisi, and Virasoro 1987
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SherringtonKirkpatrickSystem
         >>> couplings = SherringtonKirkpatrickSystem(10).prepare().system_.interactions[0].couplings
@@ -269,8 +277,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         (True, 0.0)
     """
 
-    topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
-    references = ('Sherrington and Kirkpatrick 1975', 'Bertin 2021', 'Mezard, Parisi, and Virasoro 1987')
+    _topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
     until = 50.0
     dt = 0.5
     observables = (_get_magnetization(),)

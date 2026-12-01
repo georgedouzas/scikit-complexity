@@ -352,14 +352,16 @@ class MeadowCapacitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import MeadowCapacitySystem
         >>> [group.size for group in MeadowCapacitySystem(10, 10, cows=5).prepare().system_.elements]
         [100, 5]
     """
 
-    topics = ('carrying capacity', 'agents', 'grid', 'grazing', 'commons')
-    references = ('Hamill and Gilbert 2016',)
+    _topics = ('carrying capacity', 'agents', 'grid', 'grazing', 'commons')
     until = 25
 
     def __init__(

@@ -304,14 +304,17 @@ class DuffingSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Duffing 1918
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
         >>> DuffingSystem(gamma=0.3).prepare().system_.elements[0].values['gamma']
         0.3
     """
 
-    topics = ('chaos', 'ode', 'second order', 'forcing')
-    references = ('Duffing 1918', 'Trzaska 2023')
+    _topics = ('chaos', 'ode', 'second order', 'forcing')
     until = 200.0
     dt = 0.05
 
@@ -397,14 +400,17 @@ class VanDerPolSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - van der Pol 1926
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import VanDerPolSystem
         >>> VanDerPolSystem(mu=3.0).prepare().system_.interactions[0].mu
         3.0
     """
 
-    topics = ('limit cycle', 'ode', 'second order', 'oscillation')
-    references = ('van der Pol 1926', 'Gros 2015')
+    _topics = ('limit cycle', 'ode', 'second order', 'oscillation')
     until = 50.0
     dt = 0.05
 
@@ -475,14 +481,17 @@ class HenonHeilesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hénon and Heiles 1964
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
         >>> HenonHeilesSystem(px=0.3).prepare().system_.elements[0].px
         0.3
     """
 
-    topics = ('chaos', 'ode', 'hamiltonian')
-    references = ('Hénon and Heiles 1964', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'hamiltonian')
     until = 200.0
     dt = 0.05
     invariants: Mapping[str, float] | None = {'star.energy': 1e-6}
@@ -629,14 +638,17 @@ class StuartLandauSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import StuartLandauSystem
         >>> StuartLandauSystem(mu=0.5).prepare().system_.interactions[0].mu
         0.5
     """
 
-    topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
-    references = ('Gros 2015', 'Dilão 2023')
+    _topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
     until = 30.0
     dt = 0.05
 
@@ -761,14 +773,17 @@ class ForcedVanDerPolSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - van der Pol and van der Mark 1927
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedVanDerPolSystem
         >>> ForcedVanDerPolSystem(A=0.5).prepare().system_.interactions[0].A
         0.5
     """
 
-    topics = ('limit cycle', 'ode', 'second order', 'forcing', 'synchronization')
-    references = ('van der Pol and van der Mark 1927', 'Trzaska 2023')
+    _topics = ('limit cycle', 'ode', 'second order', 'forcing', 'synchronization')
     until = 100.0
     dt = 0.05
 
@@ -873,14 +888,17 @@ class AdlerEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Adler 1946
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
         >>> AdlerEquationSystem(detuning=2.0).prepare().system_.interactions[0].detuning
         2.0
     """
 
-    topics = ('synchronization', 'ode', 'phase', 'oscillation')
-    references = ('Adler 1946', 'Datseris and Parlitz 2022')
+    _topics = ('synchronization', 'ode', 'phase', 'oscillation')
     until = 50.0
     dt = 0.1
 
@@ -1005,14 +1023,17 @@ class NuclearQuadrupoleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Baran and Raduta 1998
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import NuclearQuadrupoleSystem
         >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.elements[0].B
         0.3
     """
 
-    topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
-    references = ('Baran and Raduta 1998', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
     until = 200.0
     dt = 0.05
     invariants: Mapping[str, float] | None = {'nucleus.energy': 1e-6}
@@ -1146,14 +1167,18 @@ class ForcedTodaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Toda 1967
+        - Kurz and Lauterborn 1988
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedTodaSystem
         >>> ForcedTodaSystem(a=1.2).prepare().system_.interactions[0].a
         1.2
     """
 
-    topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
-    references = ('Toda 1967', 'Kurz and Lauterborn 1988', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
     until = 300.0
     dt = 0.05
 
@@ -1309,14 +1334,17 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         ParameterError:
             The spring is unknown, the quarter period is not positive, or the shift is outside `(-1, 1)`.
 
+    References:
+        - Pilipchuk 2010
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ImpulsiveOscillatorSystem
         >>> ImpulsiveOscillatorSystem(a=0.5, gamma=0.5).prepare().system_.interactions[1].start
         0.25
     """
 
-    topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
-    references = ('Pilipchuk 2010', 'Trzaska 2023')
+    _topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
     until = 10.0
     dt = 0.01
 

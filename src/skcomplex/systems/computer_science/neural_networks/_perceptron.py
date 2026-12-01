@@ -285,14 +285,17 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         ValidationError:
             The number of weights is even, so a pattern can tie.
 
+    References:
+        - Bertin 2021
+        - Krauth and Mezard 1989
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import PerceptronSatisfiabilitySystem
         >>> PerceptronSatisfiabilitySystem(3, load=1.0).prepare().system_.interactions[0].cardinalities[0][1]
         2
     """
 
-    topics = ('perceptron', 'satisfiability', 'disorder', 'critical load')
-    references = ('Bertin 2021', 'Krauth and Mezard 1989')
+    _topics = ('perceptron', 'satisfiability', 'disorder', 'critical load')
     until = 31
 
     def __init__(

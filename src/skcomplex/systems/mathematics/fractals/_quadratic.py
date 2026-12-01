@@ -225,14 +225,16 @@ class MandelbrotSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import MandelbrotSystem
         >>> MandelbrotSystem((3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].c[3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
 
-    topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    references = ('Dilão 2023',)
+    _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     until = 100
     dt = 1
 
@@ -329,14 +331,16 @@ class JuliaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import JuliaSystem
         >>> JuliaSystem(0.0, (3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].z[:3].tolist()
         [(-1+1j), 1j, (1+1j)]
     """
 
-    topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    references = ('Dilão 2023',)
+    _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
     until = 100
     dt = 1
 
@@ -397,14 +401,17 @@ class InverseJuliaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Barnsley 1988
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import InverseJuliaSystem
         >>> InverseJuliaSystem(0.0, n_points=10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
-    references = ('Barnsley 1988', 'Dilão 2023')
+    _topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
     until = 30
     dt = 1
 

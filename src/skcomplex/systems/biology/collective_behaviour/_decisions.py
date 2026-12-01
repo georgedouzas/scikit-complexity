@@ -308,14 +308,17 @@ class BinaryAntDecisionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Deneubourg et al. 1990
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BinaryAntDecisionSystem
         >>> [branch.label for branch in BinaryAntDecisionSystem().prepare().system_.elements]
         ['left', 'right']
     """
 
-    topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
-    references = ('Deneubourg et al. 1990', 'Gros 2015')
+    _topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
     until = 200.0
     dt = 1.0
 
@@ -412,14 +415,16 @@ class RatsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import RatsSystem
         >>> [group.x for group in RatsSystem().prepare().system_.elements]
         [95.0, 5.0]
     """
 
-    topics = ('contagion', 'phase transition', 'jump process')
-    references = ('Gros 2015',)
+    _topics = ('contagion', 'phase transition', 'jump process')
     until = 20.0
     dt = 0.1
 

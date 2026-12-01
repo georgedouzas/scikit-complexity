@@ -171,6 +171,11 @@ class FixedEnergySandpileSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dickman, Vespignani, and Zapperi 1998
+        - Vespignani et al. 2000
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import FixedEnergySandpileSystem
         >>> trajectory = FixedEnergySandpileSystem((8, 8), density=2.0).prepare().simulate(until=2)
@@ -178,8 +183,7 @@ class FixedEnergySandpileSystem(BaseSystem):
         (3, 64)
     """
 
-    topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
-    references = ('Dickman, Vespignani, and Zapperi 1998', 'Vespignani et al. 2000', 'Gros 2015')
+    _topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
     until = 500
     dt = 1
     observables = (Observable('activity', _get_active, group='pile'),)
@@ -250,14 +254,17 @@ class ZhangSandpileSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Zhang 1989
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import ZhangSandpileSystem
         >>> ZhangSandpileSystem((8, 8)).prepare().system_.interactions[0].mode
         'reset'
     """
 
-    topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
-    references = ('Zhang 1989', 'Jensen 2023')
+    _topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
     until = 10000
     dt = 100
 
@@ -414,6 +421,10 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Zapperi, Lauritsen, and Stanley 1995
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
         >>> SelfOrganizedBranchingSystem(0.4).prepare().system_.elements[0].values['p']
@@ -423,8 +434,7 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         1
     """
 
-    topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
-    references = ('Zapperi, Lauritsen, and Stanley 1995', 'Jensen 2023')
+    _topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
     until = 30000
     dt = 1
 

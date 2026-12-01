@@ -27,7 +27,6 @@ from ....core.types import Array, Role
 from ..common.networks import BooleanNodeElement
 from .types import Rule
 
-RAMAN = 'Raman 2021'
 THREE_GENE_RULES: dict[str, tuple[tuple[str, ...], Rule]] = {
     'g1': (('g2', 'g3'), lambda g2, g3: g2 and not g3),
     'g2': (('g1',), lambda g1: not g1),
@@ -262,14 +261,16 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ThreeGeneBooleanNetworkSystem
         >>> ThreeGeneBooleanNetworkSystem().prepare().system_.interactions[2].table
         (1, 0, 1, 1)
     """
 
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
-    references = (RAMAN,)
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
     until = 10
     dt = 1
 
@@ -365,14 +366,17 @@ class MammalianCellCycleSystem(BaseSystem):
         ValidationError:
             A name is not one of the ten proteins.
 
+    References:
+        - Raman 2021
+        - Faure et al. 2006
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MammalianCellCycleSystem
         >>> [node.label for node in MammalianCellCycleSystem().prepare().system_.elements if node.x]
         ['CycD', 'Rb', 'p27', 'Cdh1']
     """
 
-    topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
-    references = (RAMAN, 'Faure et al. 2006')
+    _topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
     until = 21
     dt = 1
 
@@ -436,14 +440,17 @@ class BooleanRepressilatorSystem(BaseSystem):
         ValidationError:
             The delay is negative.
 
+    References:
+        - Raman 2021
+        - Elowitz and Leibler 2000
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BooleanRepressilatorSystem
         >>> [node.label for node in BooleanRepressilatorSystem(delay=1).prepare().system_.elements]
         ['LacI', 'TetR', 'cI', 'LacI_1', 'TetR_1', 'cI_1']
     """
 
-    topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
-    references = (RAMAN, 'Elowitz and Leibler 2000')
+    _topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
     until = 24
     dt = 1
 
@@ -531,14 +538,17 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         ValidationError:
             The number of inputs is even.
 
+    References:
+        - Huepe and Aldana-González 2002
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NoisyBooleanNetworkSystem
         >>> NoisyBooleanNetworkSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
-    references = ('Huepe and Aldana-González 2002', 'Gros 2015')
+    _topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
     until = 200
     dt = 1
 

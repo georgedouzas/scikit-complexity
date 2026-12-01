@@ -308,14 +308,16 @@ class WolfSheepSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wilensky 1997
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfSheepSystem
         >>> [group.label for group in WolfSheepSystem(10, 10).prepare().system_.elements]
         ['grass', 'sheep', 'wolves']
     """
 
-    topics = ('predator-prey', 'agents', 'grid')
-    references = ('Wilensky 1997',)
+    _topics = ('predator-prey', 'agents', 'grid')
     until = 100
 
     def __init__(

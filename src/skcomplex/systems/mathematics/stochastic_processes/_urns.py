@@ -184,6 +184,10 @@ class PolyaUrnSystem(BaseSystem):
         ValidationError:
             The time is unknown, or there are fewer than two colours.
 
+    References:
+        - Eggenberger and Pólya 1923
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PolyaUrnSystem
         >>> PolyaUrnSystem(3).prepare().system_.elements[0].size
@@ -193,8 +197,7 @@ class PolyaUrnSystem(BaseSystem):
         [6.0, 6.0, 6.0]
     """
 
-    topics = ('urn', 'reinforcement', 'jump process', 'history dependence')
-    references = ('Eggenberger and Pólya 1923', 'Thurner et al. 2018')
+    _topics = ('urn', 'reinforcement', 'jump process', 'history dependence')
     until = 100.0
     dt = 1.0
 

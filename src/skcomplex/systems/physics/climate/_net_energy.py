@@ -170,14 +170,16 @@ class EnergyReturnSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mobus 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyReturnSystem
         >>> EnergyReturnSystem(initial_eroi=20.0).prepare().system_.elements[0].initial_eroi
         20.0
     """
 
-    topics = ('energy', 'net energy', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Mobus 2022',)
+    _topics = ('energy', 'net energy', 'stocks and flows', 'system dynamics', 'ode')
     until = 250.0
     dt = 1.0
     observables = (

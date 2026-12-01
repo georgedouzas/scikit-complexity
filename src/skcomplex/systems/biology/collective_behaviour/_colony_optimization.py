@@ -331,14 +331,17 @@ class AntColonyOptimizationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dorigo 1992
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import AntColonyOptimizationSystem
         >>> AntColonyOptimizationSystem(10).prepare().system_.interactions[0].ants
         20
     """
 
-    topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
-    references = ('Dorigo 1992', 'Argun et al. 2021')
+    _topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
     until = 100
 
     def __init__(

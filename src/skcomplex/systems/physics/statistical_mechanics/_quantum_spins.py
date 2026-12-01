@@ -341,14 +341,17 @@ class QuantumHeisenbergSystem(BaseSystem):
         ValidationError:
             The boundary or the initial state is unknown.
 
+    References:
+        - Heisenberg 1928
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
         >>> len(QuantumHeisenbergSystem(6).prepare().system_.elements[0].psi)
         6
     """
 
-    topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
-    references = ('Heisenberg 1928', 'Mihailović et al. 2023')
+    _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
     until = 8.0
     dt = 0.05
     observables = (

@@ -496,14 +496,18 @@ class BrownianMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Li et al. 2010
+        - Volpe and Volpe 2013
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BrownianMotionSystem
         >>> type(BrownianMotionSystem(10, inertial=False).prepare().system_.elements[0]).__name__
         'BrownianParticleElement'
     """
 
-    topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
-    references = ('Argun et al. 2021', 'Li et al. 2010', 'Volpe and Volpe 2013')
+    _topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
     until = 10.0
     dt = 0.1
 
@@ -608,14 +612,18 @@ class OpticalTrapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Ashkin et al. 1986
+        - Jones, Maragò, and Volpe 2015
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import OpticalTrapSystem
         >>> OpticalTrapSystem(10, blink_period=2.0).prepare().system_.interactions[0].blink_period
         2.0
     """
 
-    topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
-    references = ('Argun et al. 2021', 'Ashkin et al. 1986', 'Jones, Maragò, and Volpe 2015')
+    _topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
     until = 20.0
     dt = 0.1
 
@@ -706,14 +714,18 @@ class KramersEscapeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kramers 1940
+        - Hänggi, Talkner, and Borkovec 1990
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import KramersEscapeSystem
         >>> KramersEscapeSystem(10, D=0.2).prepare().system_.interactions[0].D
         0.2
     """
 
-    topics = ('noise', 'sde', 'escape', 'double well', 'rates')
-    references = ('Kramers 1940', 'Hänggi, Talkner, and Borkovec 1990', 'Gros 2015')
+    _topics = ('noise', 'sde', 'escape', 'double well', 'rates')
     until = 100.0
     dt = 1.0
 
@@ -785,14 +797,17 @@ class MultiplicativeNoiseSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Volpe and Wehr 2016
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import MultiplicativeNoiseSystem
         >>> MultiplicativeNoiseSystem(10, convention='ito').prepare().system_.interactions[0].convention
         'ito'
     """
 
-    topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
-    references = ('Argun et al. 2021', 'Volpe and Wehr 2016')
+    _topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
     until = 100.0
     dt = 0.05
 
@@ -875,14 +890,18 @@ class ScaledBrownianMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Lim and Muniandy 2002
+        - Jeon et al. 2014
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ScaledBrownianMotionSystem
         >>> ScaledBrownianMotionSystem(10, alpha=1.5).prepare().system_.interactions[0].alpha
         1.5
     """
 
-    topics = ('anomalous diffusion', 'sde', 'non-ergodic')
-    references = ('Argun et al. 2021', 'Lim and Muniandy 2002', 'Jeon et al. 2014')
+    _topics = ('anomalous diffusion', 'sde', 'non-ergodic')
     until = 10.0
     dt = 0.1
 
@@ -965,14 +984,17 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Volpe, Volpe, and Gigan 2014
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import DiffusionInASpeckleFieldSystem
         >>> len(DiffusionInASpeckleFieldSystem(5, n_hotspots=3).prepare().system_.interactions[0].centers)
         3
     """
 
-    topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
-    references = ('Argun et al. 2021', 'Volpe, Volpe, and Gigan 2014')
+    _topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
     until = 60.0
     dt = 0.5
 

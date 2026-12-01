@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import mkdocs_gen_files
-from gallery_tools import Example, build_from_environment, library_systems
+from gallery_tools import Example, build_from_environment, library_systems, system_references
 from inventory_checks import InventoryError, inventory_problems
 
 from skcomplex.core import SystemTags
@@ -312,9 +312,9 @@ def system_page(name: str, title: str, examples: dict[str, Example]) -> str:
         f'- Class: `{system_class.__name__}`',
         f'- Import: `{_import_line(system_class)}`',
         f'- Field: `{system_class.get_field()}`',
-        f'- Topics: {", ".join(f"`{topic}`" for topic in system_class.topics)}',
+        f'- Topics: {", ".join(f"`{topic}`" for topic in system_class._topics)}',
         '- References:',
-        *(f'    - {reference}' for reference in system_class.references),
+        *(f'    - {reference}' for reference in system_references(system_class)),
         '',
         *_gallery_lines(name, examples),
         *_selection_lines(system_class),
@@ -448,8 +448,8 @@ def catalog_page(inventory: dict[str, Any], titles: dict[str, str]) -> str:
         rows = (_catalog_row(name, system, titles) for name, system in listed)
         lines += ['', f'### {field}', '', f'`{statement}`', '', *_table(header, rows)]
     lines += ['', '## By topic']
-    for topic in sorted({topic for _, system in entries for topic in system.topics}):
-        tagged = sorted((entry for entry in entries if topic in entry[1].topics), key=lambda entry: titles[entry[0]])
+    for topic in sorted({topic for _, system in entries for topic in system._topics}):
+        tagged = sorted((entry for entry in entries if topic in entry[1]._topics), key=lambda entry: titles[entry[0]])
         lines += ['', f'### {topic}', '', *(_catalog_entry(name, system, titles) for name, system in tagged)]
     return '\n'.join(lines) + '\n'
 

@@ -189,14 +189,17 @@ class WatchmakersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Simon 1962
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import WatchmakersSystem
         >>> WatchmakersSystem().prepare().system_.elements[0].size
         2
     """
 
-    topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
-    references = ('Simon 1962', 'Meadows 2008')
+    _topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
     until = 5000
 
     def __init__(

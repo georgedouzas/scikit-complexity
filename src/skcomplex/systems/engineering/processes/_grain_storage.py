@@ -59,14 +59,16 @@ class GrainStorageSystem(StockFlowSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import GrainStorageSystem
         >>> GrainStorageSystem(receiving_delay=5.0).prepare().system_.elements[0].values['receiving_delay']
         5.0
     """
 
-    topics = ('agriculture', 'storage', 'stocks and flows', 'system dynamics', 'oscillation', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('agriculture', 'storage', 'stocks and flows', 'system dynamics', 'oscillation', 'ode')
     until = 100.0
     dt = 0.25
 

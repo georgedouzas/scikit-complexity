@@ -214,14 +214,17 @@ class MinimumTimeControlSystem(BaseSystem):
         ParameterError:
             The plant is unknown, or the interval is not positive.
 
+    References:
+        - Pontryagin et al. 1962
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.control import MinimumTimeControlSystem
         >>> MinimumTimeControlSystem(plant='saddle', x=0.5, v=0.0).prepare().system_.elements[0].u
         -1.0
     """
 
-    topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
-    references = ('Pontryagin et al. 1962', 'Dilão 2023')
+    _topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
     until = 10.0
     dt = 0.01
 

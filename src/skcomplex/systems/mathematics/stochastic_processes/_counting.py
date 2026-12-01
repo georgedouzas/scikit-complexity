@@ -201,14 +201,16 @@ class BernoulliProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BernoulliProcessSystem
         >>> BernoulliProcessSystem(3).prepare().system_.elements[0].size
         3
     """
 
-    topics = ('counting process', 'agents', 'independent trials')
-    references = ('Thurner et al. 2018',)
+    _topics = ('counting process', 'agents', 'independent trials')
     until = 100
 
     def __init__(
@@ -264,14 +266,16 @@ class PoissonProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
         >>> PoissonProcessSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('counting process', 'jump process', 'waiting times')
-    references = ('Thurner et al. 2018',)
+    _topics = ('counting process', 'jump process', 'waiting times')
     until = 50.0
     dt = 1.0
 

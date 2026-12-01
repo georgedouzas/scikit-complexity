@@ -52,14 +52,16 @@ class RiccatiPricesSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Forrest 2018
+
     Examples:
         >>> from skcomplex.systems.economics.markets import RiccatiPricesSystem
         >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.elements[0].values['gamma']
         -0.2
     """
 
-    topics = ('market', 'riccati', 'ode')
-    references = ('Forrest 2018',)
+    _topics = ('market', 'riccati', 'ode')
     until = 10.0
     dt = 0.1
 

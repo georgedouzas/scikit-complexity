@@ -208,6 +208,14 @@ class BarabasiAlbertSystem(BaseSystem):
         ValidationError:
             The attachment is unknown, or the offset leaves `k + offset` not positive for the smallest degree.
 
+    References:
+        - Barabási and Albert 1999
+        - Bianconi and Barabási 2001
+        - Argun et al. 2021
+        - Gros 2015
+        - Thurner et al. 2018
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
         >>> trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=10)
@@ -215,15 +223,7 @@ class BarabasiAlbertSystem(BaseSystem):
         23
     """
 
-    topics = ('network', 'growth', 'preferential attachment', 'scale-free')
-    references = (
-        'Barabási and Albert 1999',
-        'Bianconi and Barabási 2001',
-        'Argun et al. 2021',
-        'Gros 2015',
-        'Thurner et al. 2018',
-        'Raman 2021',
-    )
+    _topics = ('network', 'growth', 'preferential attachment', 'scale-free')
     until = 300
 
     @staticmethod
@@ -385,14 +385,17 @@ class HolmeKimSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Holme and Kim 2002
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import HolmeKimSystem
         >>> type(HolmeKimSystem().prepare().system_.elements[0]).__name__
         'VertexElement'
     """
 
-    topics = ('network', 'growth', 'preferential attachment', 'clustering', 'triad formation')
-    references = ('Holme and Kim 2002', 'Downey 2018')
+    _topics = ('network', 'growth', 'preferential attachment', 'clustering', 'triad formation')
     until = 300
 
     def __init__(
@@ -459,14 +462,18 @@ class VertexCopyingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kleinberg et al. 1999
+        - Krapivsky and Redner 2005
+        - Ramasco 2020
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import VertexCopyingSystem
         >>> VertexCopyingSystem().prepare().system_.interactions[0].laws[0].request_params['edges']
         3
     """
 
-    topics = ('network', 'growth', 'copying', 'scale-free')
-    references = ('Kleinberg et al. 1999', 'Krapivsky and Redner 2005', 'Ramasco 2020')
+    _topics = ('network', 'growth', 'copying', 'scale-free')
     until = 300
 
     def __init__(
@@ -543,6 +550,10 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         ValidationError:
             The exponent is not above 2, or the temperature is not between 0 and 1.
 
+    References:
+        - Papadopoulos et al. 2012, arXiv 1106.0286
+        - Gabrielli, Garlaschelli, Patil, and Serrano 2024, arXiv 2412.12988
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import PopularitySimilarityNetworkSystem
         >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(until=10)
@@ -550,11 +561,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         23
     """
 
-    topics = ('network', 'growth', 'hyperbolic', 'popularity-similarity', 'scale-free', 'clustering')
-    references = (
-        'Papadopoulos et al. 2012, arXiv 1106.0286',
-        'Gabrielli, Garlaschelli, Patil, and Serrano 2024, arXiv 2412.12988',
-    )
+    _topics = ('network', 'growth', 'hyperbolic', 'popularity-similarity', 'scale-free', 'clustering')
     until = 297
 
     def __init__(
@@ -672,6 +679,10 @@ class GraphletArrivalSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Filkov et al. 2009
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GraphletArrivalSystem
         >>> trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(until=10)
@@ -679,8 +690,7 @@ class GraphletArrivalSystem(BaseSystem):
         (22, 21)
     """
 
-    topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
-    references = ('Filkov et al. 2009', 'Raman 2021')
+    _topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
     until = 300
 
     def __init__(

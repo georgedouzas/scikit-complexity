@@ -132,6 +132,11 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         ValidationError:
             The exponent is not above 2, or the temperature is not between 0 and 1.
 
+    References:
+        - Ribeiro and Netto 2024, arXiv 2404.02642
+        - Papadopoulos et al. 2012, arXiv 1106.0286
+        - Papadopoulos et al. 2015
+
     Examples:
         >>> from skcomplex.systems.social.organizations import UrbanScalingInteractionsSystem
         >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0, random_state=0).prepare().simulate(until=10)
@@ -139,12 +144,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         23
     """
 
-    topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
-    references = (
-        'Ribeiro and Netto 2024, arXiv 2404.02642',
-        'Papadopoulos et al. 2012, arXiv 1106.0286',
-        'Papadopoulos et al. 2015',
-    )
+    _topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
     until = 297
     observables = (Observable('total_meetings', group='residents', variable='meetings', kind='sum'),)
 

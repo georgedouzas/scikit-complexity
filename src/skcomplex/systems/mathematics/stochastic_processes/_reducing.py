@@ -286,14 +286,17 @@ class SampleSpaceReducingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Corominas-Murtra, Hanel, and Thurner 2015
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import SampleSpaceReducingSystem
         >>> SampleSpaceReducingSystem(4).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('sample space reduction', 'agents', 'zipf', 'power law')
-    references = ('Corominas-Murtra, Hanel, and Thurner 2015', 'Thurner et al. 2018')
+    _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
     until = 100
 
     def __init__(
@@ -356,14 +359,16 @@ class FragmentationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import FragmentationSystem
         >>> FragmentationSystem(50).prepare().system_.elements[0].size
         1
     """
 
-    topics = ('fragmentation', 'agents', 'sample space reduction')
-    references = ('Thurner et al. 2018',)
+    _topics = ('fragmentation', 'agents', 'sample space reduction')
     until = 30
 
     def __init__(
@@ -431,14 +436,17 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Corominas-Murtra, Hanel, and Thurner 2017
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import CascadingSampleSpaceReducingSystem
         >>> CascadingSampleSpaceReducingSystem(4).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('sample space reduction', 'agents', 'cascade', 'power law')
-    references = ('Corominas-Murtra, Hanel, and Thurner 2017', 'Thurner et al. 2018')
+    _topics = ('sample space reduction', 'agents', 'cascade', 'power law')
     until = 100
 
     def __init__(

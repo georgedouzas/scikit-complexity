@@ -170,14 +170,17 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brauns and Marchetti 2024
+        - arXiv:2306.08868
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveViscoelasticGelSystem
         >>> ActiveViscoelasticGelSystem(16).prepare().system_.elements[0].eta
         1.0
     """
 
-    topics = ('active gel', 'contractile', 'viscoelastic', 'field', 'inversion', 'pattern formation', 'pde')
-    references = ('Brauns and Marchetti 2024', 'arXiv:2306.08868')
+    _topics = ('active gel', 'contractile', 'viscoelastic', 'field', 'inversion', 'pattern formation', 'pde')
     until = 30.0
     dt = 0.1
     observables = (

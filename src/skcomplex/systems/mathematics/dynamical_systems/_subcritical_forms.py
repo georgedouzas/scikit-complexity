@@ -132,14 +132,16 @@ class SubcriticalHopfFormSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SubcriticalHopfFormSystem
         >>> SubcriticalHopfFormSystem(alpha=0.1).prepare().system_.interactions[0].alpha
         0.1
     """
 
-    topics = ('bifurcation', 'normal form', 'ode', 'limit cycle', 'bistability', 'hysteresis')
-    references = ('Bertin 2021',)
+    _topics = ('bifurcation', 'normal form', 'ode', 'limit cycle', 'bistability', 'hysteresis')
     until = 50.0
     dt = 0.1
 

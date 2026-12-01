@@ -223,14 +223,18 @@ class IsingSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ising 1925
+        - Onsager 1944
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> IsingSystem(8, temperature=1.5).prepare().system_.elements[0].temperature
         1.5
     """
 
-    topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
-    references = ('Ising 1925', 'Onsager 1944', 'Jensen 2023')
+    _topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
     until = 200
     dt = 1
 
@@ -352,14 +356,17 @@ class PottsSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Potts 1952
+        - Wu 1982
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import PottsSystem
         >>> PottsSystem(8, q=4).prepare().system_.interactions[0].q
         4
     """
 
-    topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
-    references = ('Potts 1952', 'Wu 1982')
+    _topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
     until = 200
     dt = 1
 
@@ -460,14 +467,17 @@ class XYSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kosterlitz and Thouless 1973
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import XYSystem
         >>> XYSystem(8).prepare().system_.solver.width
         1.0
     """
 
-    topics = ('lattice', 'Monte Carlo', 'vortices', 'spins')
-    references = ('Kosterlitz and Thouless 1973', 'Jensen 2023')
+    _topics = ('lattice', 'Monte Carlo', 'vortices', 'spins')
     until = 200
     dt = 1
 

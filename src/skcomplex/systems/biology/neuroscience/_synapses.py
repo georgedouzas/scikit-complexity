@@ -56,14 +56,17 @@ class AdaptrodeSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mobus 1994
+        - Mobus 2022
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
         >>> AdaptrodeSystem(stop=50.0).prepare().system_.elements[0].values['stop']
         50.0
     """
 
-    topics = ('synapse', 'learning', 'memory', 'discrete map')
-    references = ('Mobus 1994', 'Mobus 2022')
+    _topics = ('synapse', 'learning', 'memory', 'discrete map')
     until = 400
     dt = 1
 

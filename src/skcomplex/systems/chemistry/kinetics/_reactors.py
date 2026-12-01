@@ -215,14 +215,17 @@ class CatalystPelletSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+        - Aris 1975
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CatalystPelletSystem
         >>> CatalystPelletSystem(k=5.0).prepare().system_.elements[0].k
         5.0
     """
 
-    topics = ('ode', 'catalysis', 'bistability', 'Langmuir-Hinshelwood')
-    references = ('Trzaska 2023', 'Aris 1975')
+    _topics = ('ode', 'catalysis', 'bistability', 'Langmuir-Hinshelwood')
     until = 100.0
     dt = 1.0
 
@@ -322,6 +325,10 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+        - Bard and Faulkner 2001
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import PulsedElectrochemicalReactorSystem
         >>> PulsedElectrochemicalReactorSystem(width=1.0).prepare().system_.interactions[0].width
@@ -330,8 +337,7 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         ['rate']
     """
 
-    topics = ('ode', 'electrochemistry', 'pulses', 'driven')
-    references = ('Trzaska 2023', 'Bard and Faulkner 2001')
+    _topics = ('ode', 'electrochemistry', 'pulses', 'driven')
     until = 60.0
     dt = 0.1
 

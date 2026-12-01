@@ -56,6 +56,10 @@ class GraphIsingSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Dorogovtsev, Goltsev, and Mendes 2008
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.statistical_mechanics import GraphIsingSystem
@@ -63,8 +67,7 @@ class GraphIsingSystem(systems.BaseSystem):
         10
     """
 
-    topics = ('network', 'Monte Carlo', 'phase transition', 'spins')
-    references = ('Argun et al. 2021', 'Dorogovtsev, Goltsev, and Mendes 2008')
+    _topics = ('network', 'Monte Carlo', 'phase transition', 'spins')
     until = 200
     dt = 1
 

@@ -167,14 +167,16 @@ class ThreeStateOpinionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeStateOpinionSystem
         >>> ThreeStateOpinionSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('opinion', 'agents', 'network', 'undecided')
-    references = ('Jensen 2023',)
+    _topics = ('opinion', 'agents', 'network', 'undecided')
     until = 50
 
     @staticmethod
@@ -285,14 +287,16 @@ class UndecidedFlowsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsSystem
         >>> UndecidedFlowsSystem(driven=False).prepare().system_.elements[0].drive
         0.0
     """
 
-    topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
-    references = ('Jensen 2023',)
+    _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
     until = 20.0
     dt = 0.1
     observables = (Observable('critical_size', _get_critical_size, element='population'),)

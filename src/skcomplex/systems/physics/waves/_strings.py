@@ -364,14 +364,16 @@ class SpringChainSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringChainSystem
         >>> len(SpringChainSystem(4).prepare().system_.interactions)
         5
     """
 
-    topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
-    references = ('Argun et al. 2021',)
+    _topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
     until = 20.0
     dt = 0.05
 
@@ -494,6 +496,9 @@ class StandingWavesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Starkovich 2021
+
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
         >>> trajectory = StandingWavesSystem(9).prepare().simulate(until=0.1)
@@ -501,8 +506,7 @@ class StandingWavesSystem(BaseSystem):
         (3, 9)
     """
 
-    topics = ('waves', 'field', 'pde', 'normal modes')
-    references = ('Starkovich 2021',)
+    _topics = ('waves', 'field', 'pde', 'normal modes')
     until = 4.0
     dt = 0.05
 

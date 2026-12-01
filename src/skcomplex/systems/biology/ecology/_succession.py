@@ -280,14 +280,17 @@ class MangroveSuccessionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+        - Tietjen and Huth 2006
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import MangroveSuccessionSystem
         >>> [element.mature for element in MangroveSuccessionSystem().prepare().system_.elements]
         [196.11, 80.0, 320.0]
     """
 
-    topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
-    references = ('Bala et al. 2017', 'Tietjen and Huth 2006')
+    _topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
     until = 300.0
     dt = 1.0
 

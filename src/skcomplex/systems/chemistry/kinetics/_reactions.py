@@ -124,6 +124,11 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Michaelis and Menten 1913
+        - Gillespie 1977
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import MichaelisMentenSystem
         >>> [element.label for element in MichaelisMentenSystem().prepare().system_.elements]
@@ -132,8 +137,7 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         ['jump']
     """
 
-    topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
-    references = ('Michaelis and Menten 1913', 'Gillespie 1977', 'Trzaska 2023')
+    _topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
     until = 50.0
     dt = 0.5
 
@@ -233,14 +237,18 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schlögl 1972
+        - Gillespie 2000
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import ChemicalLangevinEquationSystem
         >>> ChemicalLangevinEquationSystem(c4=3.0).prepare().system_.elements[0].c4
         3.0
     """
 
-    topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
-    references = ('Schlögl 1972', 'Gillespie 2000', 'Trzaska 2023')
+    _topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
     until = 200.0
     dt = 0.05
 
@@ -370,14 +378,17 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Michaelis and Menten 1913
+        - Gillespie 2000
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import ChemicalLangevinNetworkSystem
         >>> [reaction.mode for reaction in ChemicalLangevinNetworkSystem().prepare().system_.interactions]
         ['langevin', 'langevin', 'langevin']
     """
 
-    topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
-    references = ('Michaelis and Menten 1913', 'Gillespie 2000')
+    _topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
     until = 50.0
     dt = 0.5
 

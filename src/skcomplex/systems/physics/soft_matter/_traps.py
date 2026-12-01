@@ -175,14 +175,17 @@ class BiasedTrapWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Bouchaud and Georges 1990
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BiasedTrapWalkSystem
         >>> BiasedTrapWalkSystem(4, n_sites=10).prepare().system_.elements[0].space.prepare().size_
         40
     """
 
-    topics = ('lattice', 'anomalous diffusion', 'disorder', 'traps', 'subdiffusion')
-    references = ('Bertin 2021', 'Bouchaud and Georges 1990')
+    _topics = ('lattice', 'anomalous diffusion', 'disorder', 'traps', 'subdiffusion')
     until = 2000
     dt = 10
     observables = (

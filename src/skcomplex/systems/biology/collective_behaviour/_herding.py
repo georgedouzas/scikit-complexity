@@ -334,14 +334,17 @@ class ShepherdingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Strömbom et al. 2014
+        - Long et al. 2020
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ShepherdingSystem
         >>> [group.label for group in ShepherdingSystem(10).prepare().system_.elements]
         ['sheep', 'shepherds']
     """
 
-    topics = ('shepherding', 'herding', 'agents', 'swarm control')
-    references = ('Strömbom et al. 2014', 'Long et al. 2020')
+    _topics = ('shepherding', 'herding', 'agents', 'swarm control')
     until = 300
 
     def __init__(

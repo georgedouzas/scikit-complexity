@@ -122,6 +122,10 @@ class NextGenerationReservoirSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gauthier et al. 2021
+        - Cestnik and Martens 2025
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.computer_science.neural_networks import NextGenerationReservoirSystem
@@ -130,8 +134,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         ('reservoir.v', 'reservoir.v[-1]')
     """
 
-    topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
-    references = ('Gauthier et al. 2021', 'Cestnik and Martens 2025')
+    _topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
     until = 200
     dt = 1
 

@@ -170,6 +170,10 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Pastor-Satorras et al. 2015
+        - Wang et al. 2003
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import QuenchedMeanFieldSISSystem
@@ -177,8 +181,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         (1, 10)
     """
 
-    topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
-    references = ('Pastor-Satorras et al. 2015', 'Wang et al. 2003')
+    _topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
     until = 40.0
     dt = 0.2
 
@@ -271,14 +274,18 @@ class AdaptiveSISSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gross, Dommar D'Lima, and Blasius 2006
+        - Thurner et al. 2018
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import AdaptiveSISSystem
         >>> [component.label for component in AdaptiveSISSystem(n=20).prepare().system_.elements]
         ['hosts', 'contacts']
     """
 
-    topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
-    references = ("Gross, Dommar D'Lima, and Blasius 2006", 'Thurner et al. 2018', 'Pastor-Satorras et al. 2015')
+    _topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
     until = 30.0
     dt = 0.25
 
@@ -399,14 +406,17 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Perra et al. 2012
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ActivityDrivenEpidemicsSystem
         >>> float(ActivityDrivenEpidemicsSystem(n=10, random_state=0).prepare().system_.elements[0].a.min()) >= 0.01
         True
     """
 
-    topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
-    references = ('Perra et al. 2012', 'Pastor-Satorras et al. 2015')
+    _topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
     until = 150
     dt = 1.0
 
@@ -530,6 +540,11 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         ValidationError:
             The compartments are unknown.
 
+    References:
+        - Pastor-Satorras et al. 2015
+        - Newman 2002
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
@@ -540,8 +555,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """
 
-    topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
-    references = ('Pastor-Satorras et al. 2015', 'Newman 2002', 'Datseris and Parlitz 2022')
+    _topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
     until = 30.0
     dt = 0.25
 

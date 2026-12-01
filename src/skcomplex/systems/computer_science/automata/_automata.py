@@ -219,6 +219,10 @@ class ElementaryAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wolfram 1983
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
         >>> trajectory = ElementaryAutomatonSystem(90, size=7).prepare().simulate(until=2)
@@ -226,8 +230,7 @@ class ElementaryAutomatonSystem(BaseSystem):
         [0, 1, 0, 0, 0, 1, 0]
     """
 
-    topics = ('lattice', 'elementary', 'chaos')
-    references = ('Wolfram 1983', 'Charbonneau 2017')
+    _topics = ('lattice', 'elementary', 'chaos')
     until = 100
     dt = 1
 
@@ -292,14 +295,17 @@ class GameOfLifeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gardner 1970
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
         >>> GameOfLifeSystem((20, 30)).prepare().simulate(until=1).get_lattice('cells.alive').shape
         (2, 20, 30)
     """
 
-    topics = ('lattice', 'life', 'emergence')
-    references = ('Gardner 1970', 'Downey 2018')
+    _topics = ('lattice', 'life', 'emergence')
     until = 100
     dt = 1
 
@@ -379,6 +385,9 @@ class LangtonsAntSystem(BaseSystem):
             The colours are not 0 or 1 with the shape of the torus, the black cells of the plane are not pairs of
             integers, or the start lies outside the torus.
 
+    References:
+        - Langton 1986
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntSystem
         >>> trajectory = LangtonsAntSystem((9, 9)).prepare().simulate(until=2, dt=1)
@@ -389,8 +398,7 @@ class LangtonsAntSystem(BaseSystem):
         [(0, 0), (0, 1)]
     """
 
-    topics = ('lattice', 'ant', 'emergence')
-    references = ('Langton 1986',)
+    _topics = ('lattice', 'ant', 'emergence')
     until = 11000
     dt = 100
 

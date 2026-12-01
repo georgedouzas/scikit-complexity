@@ -84,6 +84,10 @@ class LogisticMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - May 1976
+        - Satz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
         >>> LogisticMapSystem(r=3.2).prepare().simulate(until=2).get_values('map.x').round(3).tolist()
@@ -93,8 +97,7 @@ class LogisticMapSystem(BaseSystem):
         [[0.2, 0.5], [0.512, 0.8]]
     """
 
-    topics = ('chaos', 'discrete map', 'period doubling')
-    references = ('May 1976', 'Satz 2022')
+    _topics = ('chaos', 'discrete map', 'period doubling')
     until = 200
     dt = 1
 
@@ -204,14 +207,17 @@ class HenonMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hénon 1976
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HenonMapSystem
         >>> HenonMapSystem(a=1.2).prepare().system_.interactions[0].a
         1.2
     """
 
-    topics = ('chaos', 'discrete map', 'strange attractor')
-    references = ('Hénon 1976', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'discrete map', 'strange attractor')
     until = 1000
     dt = 1
 
@@ -311,6 +317,12 @@ class StandardMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chirikov 1979
+        - Datseris and Parlitz 2022
+        - Dilão 2023
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import StandardMapSystem
         >>> system = StandardMapSystem(K=0.5).prepare()
@@ -320,8 +332,7 @@ class StandardMapSystem(BaseSystem):
         [3.883, 3.883, 3.545]
     """
 
-    topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
-    references = ('Chirikov 1979', 'Datseris and Parlitz 2022', 'Dilão 2023', 'Lindgren 2024')
+    _topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
     until = 1000
     dt = 1
 
@@ -376,14 +387,18 @@ class CircleMapSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Arnold 1965
+        - Datseris and Parlitz 2022
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
         >>> CircleMapSystem(K=1.0).prepare().system_.elements[0].values['K']
         1.0
     """
 
-    topics = ('discrete map', 'mode locking', 'arnold tongues')
-    references = ('Arnold 1965', 'Datseris and Parlitz 2022', 'Dilão 2023')
+    _topics = ('discrete map', 'mode locking', 'arnold tongues')
     until = 500
     dt = 1
 
@@ -456,14 +471,17 @@ class TentMapSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Datseris and Parlitz 2022
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TentMapSystem
         >>> TentMapSystem(mu=1.5).prepare().system_.elements[0].values['mu']
         1.5
     """
 
-    topics = ('chaos', 'discrete map', 'piecewise linear')
-    references = ('Datseris and Parlitz 2022', 'Dilão 2023')
+    _topics = ('chaos', 'discrete map', 'piecewise linear')
     until = 200
     dt = 1
 
@@ -614,14 +632,18 @@ class BakerMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Farmer, Ott, and Yorke 1983
+        - Datseris and Parlitz 2022
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import BakerMapSystem
         >>> BakerMapSystem(lambda_a=0.2).prepare().system_.interactions[0].lambda_a
         0.2
     """
 
-    topics = ('chaos', 'discrete map', 'mixing', 'fractal')
-    references = ('Farmer, Ott, and Yorke 1983', 'Datseris and Parlitz 2022', 'Lindgren 2024')
+    _topics = ('chaos', 'discrete map', 'mixing', 'fractal')
     until = 500
     dt = 1
 
@@ -749,14 +771,17 @@ class TowelMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rössler 1979
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TowelMapSystem
         >>> TowelMapSystem(a=3.7).prepare().system_.interactions[0].a
         3.7
     """
 
-    topics = ('chaos', 'discrete map', 'hyperchaos')
-    references = ('Rössler 1979', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'discrete map', 'hyperchaos')
     until = 1000
     dt = 1
 
@@ -859,14 +884,18 @@ class IntermittencyMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Pomeau and Manneville 1980
+        - Dilão 2023
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import IntermittencyMapSystem
         >>> IntermittencyMapSystem(z=1.5).prepare().system_.interactions[0].z
         1.5
     """
 
-    topics = ('chaos', 'discrete map', 'intermittency')
-    references = ('Pomeau and Manneville 1980', 'Dilão 2023', 'Jensen 2023')
+    _topics = ('chaos', 'discrete map', 'intermittency')
     until = 1000
     dt = 1
 
@@ -959,14 +988,16 @@ class NewtonRaphsonMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import NewtonRaphsonMapSystem
         >>> NewtonRaphsonMapSystem(x=1.5).prepare().system_.elements[0].values['x']
         1.5
     """
 
-    topics = ('discrete map', 'basins', 'fractal')
-    references = ('Dilão 2023',)
+    _topics = ('discrete map', 'basins', 'fractal')
     until = 50
     dt = 1
 
@@ -1058,14 +1089,17 @@ class CatMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Arnold and Avez 1968
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CatMapSystem
         >>> CatMapSystem(x=0.5).prepare().system_.elements[0].values['x']
         0.5
     """
 
-    topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
-    references = ('Arnold and Avez 1968', 'Dilão 2023')
+    _topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
     until = 200
     dt = 1
 
@@ -1175,14 +1209,17 @@ class LoziMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lozi 1978
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LoziMapSystem
         >>> LoziMapSystem(a=1.5).prepare().system_.interactions[0].a
         1.5
     """
 
-    topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
-    references = ('Lozi 1978', 'Dilão 2023')
+    _topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
     until = 1000
     dt = 1
 
@@ -1291,14 +1328,17 @@ class ConservativeHenonMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hénon 1969
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import ConservativeHenonMapSystem
         >>> ConservativeHenonMapSystem(nu=0.25).prepare().system_.interactions[0].nu
         0.25
     """
 
-    topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
-    references = ('Hénon 1969', 'Dilão 2023')
+    _topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
     until = 1000
     dt = 1
 
@@ -1410,14 +1450,18 @@ class FermiUlamMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ulam 1961
+        - Lichtenberg and Lieberman 1992
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import FermiUlamMapSystem
         >>> FermiUlamMapSystem(epsilon=0.2).prepare().system_.interactions[0].epsilon
         0.2
     """
 
-    topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
-    references = ('Ulam 1961', 'Lichtenberg and Lieberman 1992', 'Datseris and Parlitz 2022')
+    _topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
     until = 1000
     dt = 1
 
@@ -1475,14 +1519,17 @@ class CDNMapSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Cascais, Dilão, and Noronha da Costa 1983
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CDNMapSystem
         >>> CDNMapSystem(beta=-0.3).prepare().system_.elements[0].values['beta']
         -0.3
     """
 
-    topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
-    references = ('Cascais, Dilão, and Noronha da Costa 1983', 'Dilão 2023')
+    _topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
     until = 200
     dt = 1
 

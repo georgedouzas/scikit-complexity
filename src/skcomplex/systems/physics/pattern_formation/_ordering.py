@@ -26,8 +26,6 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.gradients import GradientInteraction
 
-REFERENCES = ('Brauns and Marchetti 2024', 'Allen and Cahn 1979', 'Cahn and Hilliard 1958', 'Bray 1994')
-
 
 class PhaseFieldElement(Element):
     """Sites of a phase field.
@@ -157,14 +155,19 @@ class AllenCahnSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brauns and Marchetti 2024
+        - Allen and Cahn 1979
+        - Cahn and Hilliard 1958
+        - Bray 1994
+
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import AllenCahnSystem
         >>> AllenCahnSystem((8, 8), kappa=2.0).prepare().system_.interactions[0].kappa
         2.0
     """
 
-    topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
-    references = REFERENCES
+    _topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
     until = 100.0
     dt = 1.0
 
@@ -291,6 +294,12 @@ class CahnHilliardSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brauns and Marchetti 2024
+        - Allen and Cahn 1979
+        - Cahn and Hilliard 1958
+        - Bray 1994
+
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import CahnHilliardSystem
         >>> CahnHilliardSystem((8, 8), mean=0.3).prepare().system_.interactions[0].conserved
@@ -300,8 +309,7 @@ class CahnHilliardSystem(BaseSystem):
         ['energy', 'noise']
     """
 
-    topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
-    references = REFERENCES
+    _topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
     until = 1000.0
     dt = 10.0
 

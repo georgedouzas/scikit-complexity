@@ -167,14 +167,18 @@ class KellerSegelSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - te Vrugt and Wittkowski 2024
+        - Keller and Segel 1970
+        - Horstmann 2003
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import KellerSegelSystem
         >>> KellerSegelSystem((8, 8), chi=0.5).prepare().system_.interactions[0].chi
         0.5
     """
 
-    topics = ('field', 'chemotaxis', 'aggregation', 'collapse', 'pde')
-    references = ('te Vrugt and Wittkowski 2024', 'Keller and Segel 1970', 'Horstmann 2003')
+    _topics = ('field', 'chemotaxis', 'aggregation', 'collapse', 'pde')
     until = 10.5
     dt = 0.25
 

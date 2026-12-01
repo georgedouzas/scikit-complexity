@@ -393,6 +393,12 @@ class LatticeYangMillsSystem(BaseSystem):
         ValidationError:
             The number of colors is not 2 or 3, or the initial links do not hold one matrix of the group per link.
 
+    References:
+        - Satz 2022
+        - Schwichtenberg 2020
+        - Wilson 1974
+        - Creutz 1980
+
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeYangMillsSystem
         >>> [element.label for element in LatticeYangMillsSystem(2, dimension=2).prepare().system_.elements]
@@ -401,8 +407,7 @@ class LatticeYangMillsSystem(BaseSystem):
         'ColorLinkElement'
     """
 
-    topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
-    references = ('Satz 2022', 'Schwichtenberg 2020', 'Wilson 1974', 'Creutz 1980')
+    _topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
     until = 100
     dt = 1
 

@@ -40,14 +40,17 @@ class SoilTemperatureSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mimić, Mihailović, and Budinčević 2013
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.physics.climate import SoilTemperatureSystem
         >>> SoilTemperatureSystem(r=2.5).prepare().system_.elements[0].values['r']
         2.5
     """
 
-    topics = ('discrete map', 'coupled maps', 'chaos', 'land surface')
-    references = ('Mimić, Mihailović, and Budinčević 2013', 'Mihailović et al. 2023')
+    _topics = ('discrete map', 'coupled maps', 'chaos', 'land surface')
     until = 200
     dt = 1
 

@@ -198,14 +198,16 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         ValidationError:
             A flux is given on a network without faces.
 
+    References:
+        - Mihaylov and Cacciatori 2025
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GaugeNetworkAgentsSystem
         >>> [element.label for element in GaugeNetworkAgentsSystem(4).prepare().system_.elements]
         ['agents', 'links']
     """
 
-    topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
-    references = ('Mihaylov and Cacciatori 2025',)
+    _topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
     until = 100.0
     dt = 0.5
 

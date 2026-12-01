@@ -108,14 +108,17 @@ class DelayedSIRSSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - He and Stone 2003
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DelayedSIRSSystem
         >>> DelayedSIRSSystem().prepare().system_.elements[0].x
         0.01
     """
 
-    topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
-    references = ('Gros 2015', 'He and Stone 2003')
+    _topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
     until = 200
     dt = 1
 

@@ -137,14 +137,18 @@ class BenardMarangoniSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Satz 2022
+        - Bestehorn 1993
+        - Cross and Hohenberg 1993
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import BenardMarangoniSystem
         >>> BenardMarangoniSystem((8, 8), g=0.5).prepare().system_.interactions[0].g
         0.5
     """
 
-    topics = ('field', 'convection', 'hexagons', 'surface tension', 'spectral', 'pde')
-    references = ('Satz 2022', 'Bestehorn 1993', 'Cross and Hohenberg 1993')
+    _topics = ('field', 'convection', 'hexagons', 'surface tension', 'spectral', 'pde')
     until = 300.0
     dt = 5.0
 

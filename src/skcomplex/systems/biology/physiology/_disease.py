@@ -333,14 +333,17 @@ class TwoLayerSepsisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sawicki et al. 2022
+        - Berner et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import TwoLayerSepsisSystem
         >>> TwoLayerSepsisSystem(5).prepare().system_.elements[0].phi.size
         10
     """
 
-    topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
-    references = ('Sawicki et al. 2022', 'Berner et al. 2023')
+    _topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
     until = 200.0
     dt = 1.0
 

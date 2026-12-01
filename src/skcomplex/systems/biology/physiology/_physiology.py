@@ -141,14 +141,18 @@ class FitzhughNagumoSystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - FitzHugh 1961
+        - Nagumo, Arimoto, and Yoshizawa 1962
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import FitzhughNagumoSystem
         >>> FitzhughNagumoSystem((20, 20)).prepare().system_.interactions[0].epsilon
         0.02
     """
 
-    topics = ('field', 'excitable media', 'spirals', 'pde')
-    references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Gros 2015')
+    _topics = ('field', 'excitable media', 'spirals', 'pde')
     until = 200.0
     dt = 2.0
 
@@ -244,14 +248,17 @@ class MackeyGlassSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mackey and Glass 1977
+        - Erneux 2009
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import MackeyGlassSystem
         >>> MackeyGlassSystem(tau=6.0).prepare().system_.interactions[0].tau
         6.0
     """
 
-    topics = ('chaos', 'delay', 'physiology')
-    references = ('Mackey and Glass 1977', 'Erneux 2009')
+    _topics = ('chaos', 'delay', 'physiology')
     until = 500.0
     dt = 0.5
 

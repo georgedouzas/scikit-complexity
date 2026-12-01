@@ -223,14 +223,17 @@ class EigenQuasispeciesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Eigen 1971
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import EigenQuasispeciesSystem
         >>> [element.label for element in EigenQuasispeciesSystem(2).prepare().system_.elements]
         ['master', 'k1', 'k2']
     """
 
-    topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
-    references = ('Eigen 1971', 'Gros 2015')
+    _topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
     until = 100
     dt = 1
 
@@ -347,14 +350,17 @@ class HypercyclesSystem(BaseSystem):
         ValidationError:
             The topology is unknown.
 
+    References:
+        - Eigen and Schuster 1977
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import HypercyclesSystem
         >>> HypercyclesSystem(3).prepare().system_.interactions[0].topology
         ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     """
 
-    topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
-    references = ('Eigen and Schuster 1977', 'Gros 2015')
+    _topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
     until = 50.0
     dt = 0.5
 

@@ -273,14 +273,17 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Bouchaud 2013
+
     Examples:
         >>> from skcomplex.systems.economics.markets import PerishableGoodsDuopolySystem
         >>> PerishableGoodsDuopolySystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
-    references = ('Bertin 2021', 'Bouchaud 2013')
+    _topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
     until = 300
     observables = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
 

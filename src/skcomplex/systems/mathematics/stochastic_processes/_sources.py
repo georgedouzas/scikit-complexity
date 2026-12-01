@@ -174,14 +174,16 @@ class MarkovSourceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
         >>> MarkovSourceSystem(random_state=0).prepare().simulate(5).get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
-    references = ('Lindgren 2024',)
+    _topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
     until = 300
     dt = 1
 
@@ -239,14 +241,16 @@ class HiddenMarkovSourceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import HiddenMarkovSourceSystem
         >>> HiddenMarkovSourceSystem().prepare().states_
         ('source.hidden', 'source.symbol')
     """
 
-    topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
-    references = ('Lindgren 2024',)
+    _topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
     until = 300
     dt = 1
 

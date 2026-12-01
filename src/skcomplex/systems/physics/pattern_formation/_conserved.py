@@ -169,14 +169,18 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brauns and Marchetti 2024
+        - Saha, Agudo-Canalejo, and Golestanian 2020
+        - Frohoff-Hülsmann 2021
+
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import NonreciprocalCahnHilliardSystem
         >>> NonreciprocalCahnHilliardSystem((16,), alpha=0.5).prepare().system_.interactions[0].alpha
         0.5
     """
 
-    topics = ('field', 'conserved', 'nonreciprocal', 'traveling waves', 'phase separation', 'pde')
-    references = ('Brauns and Marchetti 2024', 'Saha, Agudo-Canalejo, and Golestanian 2020', 'Frohoff-Hülsmann 2021')
+    _topics = ('field', 'conserved', 'nonreciprocal', 'traveling waves', 'phase separation', 'pde')
     until = 400.0
     dt = 2.0
 

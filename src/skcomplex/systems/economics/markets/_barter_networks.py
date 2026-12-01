@@ -351,6 +351,10 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         ValueError:
             The topology is unknown.
 
+    References:
+        - Wilhite 2001
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.economics.markets import WilhiteTradeNetworksSystem
         >>> system = WilhiteTradeNetworksSystem(40, topology='isolated', n_groups=4).prepare().system_
@@ -358,8 +362,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         40
     """
 
-    topics = ('barter', 'trade', 'network', 'small world', 'agents')
-    references = ('Wilhite 2001', 'Gooding 2019')
+    _topics = ('barter', 'trade', 'network', 'small world', 'agents')
     until = 60
     observables = (
         Observable('dispersion', group='traders', variable='mrs', kind=_log_spread),

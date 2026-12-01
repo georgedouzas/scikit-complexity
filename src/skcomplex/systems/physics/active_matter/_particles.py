@@ -552,14 +552,18 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Bechinger et al. 2016
+        - Volpe, Gigan, and Volpe 2014
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveBrownianParticlesSystem
         >>> ActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
-    references = ('Argun et al. 2021', 'Bechinger et al. 2016', 'Volpe, Gigan, and Volpe 2014')
+    _topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
     until = 20.0
     dt = 0.5
 
@@ -660,14 +664,17 @@ class ChiralActiveParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bechinger et al. 2016
+        - van Teeffelen and Löwen 2008
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ChiralActiveParticlesSystem
         >>> ChiralActiveParticlesSystem(10, omega=1.0).prepare().system_.interactions[0].omega
         1.0
     """
 
-    topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
-    references = ('Bechinger et al. 2016', 'van Teeffelen and Löwen 2008')
+    _topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
     until = 20.0
     dt = 0.5
 
@@ -761,14 +768,17 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bechinger et al. 2016
+        - Fodor et al. 2016
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveOrnsteinUhlenbeckParticlesSystem
         >>> ActiveOrnsteinUhlenbeckParticlesSystem(10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
 
-    topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
-    references = ('Bechinger et al. 2016', 'Fodor et al. 2016')
+    _topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
     until = 20.0
     dt = 0.5
 
@@ -860,14 +870,17 @@ class RunAndTumbleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Berg 2004
+        - Bechinger et al. 2016
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
         >>> RunAndTumbleSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
-    references = ('Berg 2004', 'Bechinger et al. 2016')
+    _topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
     until = 100
     dt = 1
 
@@ -952,14 +965,17 @@ class DepotBrownianParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schweitzer, Ebeling, and Tilch 1998
+        - Helbing 2001
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DepotBrownianParticlesSystem
         >>> DepotBrownianParticlesSystem(5).prepare().system_.interactions[0].q
         10.0
     """
 
-    topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
-    references = ('Schweitzer, Ebeling, and Tilch 1998', 'Helbing 2001')
+    _topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
     until = 10.0
     dt = 0.1
 
@@ -1067,14 +1083,18 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Löwen 2020
+        - Scholz et al. 2018
+        - Bechinger et al. 2016
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import InertialActiveBrownianParticlesSystem
         >>> InertialActiveBrownianParticlesSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
-    references = ('Löwen 2020', 'Scholz et al. 2018', 'Bechinger et al. 2016')
+    _topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
     until = 20.0
     dt = 0.5
 

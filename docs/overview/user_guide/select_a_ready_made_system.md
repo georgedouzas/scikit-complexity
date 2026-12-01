@@ -24,9 +24,9 @@ run. Its method `get_values` returns the values of a state, an observable, or a 
 
 A system class says what it is through plain attributes and methods.
 
-- The first line of its docstring describes it.
-- `topics` and `references` are class attributes, and `get_field()` returns the field path, the package of its
-  module.
+- The first line of its docstring describes it, and its References section lists the works the model comes from.
+- `get_field()` returns the field path, the package of its module, and `all_systems(topics=...)` selects systems
+  by topic.
 - `get_params()` returns the parameters of its model with their defaults, as for any scikit-learn estimator.
 - `get_tags()` returns its capability [tags](glossary.md#tag), such as its time, its space, the kinds of its laws, and
   its randomness.
@@ -34,11 +34,11 @@ A system class says what it is through plain attributes and methods.
   them out.
 
 ```python continuation
-SIRSystem.__doc__.splitlines()[0], SIRSystem.get_field(), SIRSystem.topics, SIRSystem.references
+SIRSystem.__doc__.splitlines()[0], SIRSystem.get_field(), 'Kermack' in SIRSystem.__doc__
 ```
 
 The docstring reads "An epidemic that moves individuals from susceptible to infected to recovered." The field path is
-`'biology/epidemiology'`, the topics are `'compartments'`, `'ode'`, and `'jump'`, and the reference is Kermack and
+`'biology/epidemiology'`, and the References section of the docstring names Kermack and
 McKendrick (1927).
 
 ```python continuation

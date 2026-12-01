@@ -301,14 +301,16 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Konieczny et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import GlucoseDualHormoneControlSystem
         >>> GlucoseDualHormoneControlSystem(glucagon=False).prepare().system_.elements[0].k_n
         0.0
     """
 
-    topics = ('homeostasis', 'hormones', 'insulin', 'glucagon', 'negative feedback', 'ode')
-    references = ('Konieczny et al. 2023',)
+    _topics = ('homeostasis', 'hormones', 'insulin', 'glucagon', 'negative feedback', 'ode')
     until = 24.0
     dt = 0.05
 
@@ -451,14 +453,16 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Konieczny et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import CoagulationPositiveFeedbackSystem
         >>> CoagulationPositiveFeedbackSystem(injury=0.2).prepare().system_.elements[0].injury
         0.2
     """
 
-    topics = ('coagulation', 'positive feedback', 'threshold', 'excitable', 'fibrinolysis', 'ode')
-    references = ('Konieczny et al. 2023',)
+    _topics = ('coagulation', 'positive feedback', 'threshold', 'excitable', 'fibrinolysis', 'ode')
     until = 120.0
     dt = 0.1
 
@@ -609,14 +613,17 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wach et al. 2015
+        - Konieczny et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import SteerableFeedbackLoopSystem
         >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.elements[0].values['tau']
         3.0
     """
 
-    topics = ('negative feedback', 'homeostasis', 'set point', 'fever', 'delay')
-    references = ('Wach et al. 2015', 'Konieczny et al. 2023')
+    _topics = ('negative feedback', 'homeostasis', 'set point', 'fever', 'delay')
     until = 60.0
     dt = 0.1
 

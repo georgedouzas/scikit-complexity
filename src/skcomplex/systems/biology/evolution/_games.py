@@ -129,6 +129,12 @@ class ReplicatorDynamicsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Taylor and Jonker 1978
+        - Maynard Smith 1982
+        - Gros 2015
+        - Szabó and Fáth 2007
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
         >>> system = ReplicatorDynamicsSystem(payoff=((0, -1, 1), (1, 0, -1), (-1, 1, 0))).prepare().system_
@@ -136,8 +142,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
         3
     """
 
-    topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
-    references = ('Taylor and Jonker 1978', 'Maynard Smith 1982', 'Gros 2015', 'Szabó and Fáth 2007')
+    _topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
     until = 30.0
     dt = 0.1
 
@@ -262,14 +267,17 @@ class RockPaperScissorsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Szabó and Fáth 2007
+        - Reichenbach, Mobilia, and Frey 2007
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import RockPaperScissorsSystem
         >>> RockPaperScissorsSystem((10, 10)).prepare().system_.elements[0].strategy.shape
         (10, 10)
     """
 
-    topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
-    references = ('Szabó and Fáth 2007', 'Reichenbach, Mobilia, and Frey 2007')
+    _topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
     until = 100
     dt = 1
 

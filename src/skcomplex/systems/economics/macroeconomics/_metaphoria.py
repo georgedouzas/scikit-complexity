@@ -1120,14 +1120,16 @@ class MetaphoriaSystem(BaseSystem):
         ValueError:
             The mode is unknown.
 
+    References:
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import MetaphoriaSystem
         >>> [group.label for group in MetaphoriaSystem(10, mode='monetary', shape=(5, 5)).prepare().system_.elements]
         ['patches', 'people', 'businesses', 'bank']
     """
 
-    topics = ('agents', 'mortality', 'evolution', 'money', 'hunter-gatherers', 'stock-flow consistent')
-    references = ('Gooding 2019',)
+    _topics = ('agents', 'mortality', 'evolution', 'money', 'hunter-gatherers', 'stock-flow consistent')
     until = 300
 
     @staticmethod

@@ -482,6 +482,12 @@ class VicsekSystem(BaseSystem):
         ParameterError:
             Both `neighbors` and `vision` are given, or the delay or the memory exceeds the 25 kept headings.
 
+    References:
+        - Vicsek et al. 1995
+        - Argun et al. 2021
+        - Jensen 2023
+        - Vicsek and Zafeiris 2012
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
         >>> VicsekSystem(10).prepare().system_.elements[0].size
@@ -490,8 +496,7 @@ class VicsekSystem(BaseSystem):
         'nearest'
     """
 
-    topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
-    references = ('Vicsek et al. 1995', 'Argun et al. 2021', 'Jensen 2023', 'Vicsek and Zafeiris 2012')
+    _topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
     until = 200.0
     dt = 1.0
     observables: Sequence[Observable] = tuple(_get_orders('flock'))
@@ -628,14 +633,17 @@ class GregoireChateSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Grégoire and Chaté 2004
+        - Vicsek and Zafeiris 2012
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GregoireChateSystem
         >>> GregoireChateSystem(10, beta=2.0).prepare().system_.interactions[1].beta
         2.0
     """
 
-    topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
-    references = ('Grégoire and Chaté 2004', 'Vicsek and Zafeiris 2012')
+    _topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
     until = 300.0
     dt = 1.0
     observables: Sequence[Observable] = tuple(_get_orders('flock'))
@@ -738,14 +746,17 @@ class GinelliNematicsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ginelli et al. 2010
+        - Chaté 2020
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GinelliNematicsSystem
         >>> GinelliNematicsSystem(10).prepare().system_.elements[0].eta
         0.08
     """
 
-    topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
-    references = ('Ginelli et al. 2010', 'Chaté 2020')
+    _topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
     until = 300.0
     dt = 1.0
     observables: Sequence[Observable] = tuple(_get_orders('flock'))

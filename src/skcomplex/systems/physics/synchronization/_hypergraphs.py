@@ -130,6 +130,10 @@ class HypergraphKuramotoSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Skardal and Arenas 2019
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HypergraphKuramotoSystem
         >>> system = HypergraphKuramotoSystem(6).prepare().system_
@@ -137,8 +141,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         35
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
-    references = ('Skardal and Arenas 2019', 'Majhi et al. 2022')
+    _topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
     until = 40.0
     dt = 0.1
     observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))

@@ -598,6 +598,11 @@ class Q2rSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Vichniac 1984
+        - Pomeau 1984
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import Q2rSystem
         >>> trajectory = Q2rSystem((8,)).prepare().simulate(until=1)
@@ -605,8 +610,7 @@ class Q2rSystem(BaseSystem):
         (2, 8)
     """
 
-    topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
-    references = ('Vichniac 1984', 'Pomeau 1984', 'Lindgren 2024')
+    _topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
     until = 100
     dt = 1
 
@@ -676,6 +680,11 @@ class SitePercolationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Broadbent and Hammersley 1957
+        - Stauffer and Aharony 1994
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SitePercolationSystem
         >>> trajectory = SitePercolationSystem((10, 10)).prepare().simulate(until=1)
@@ -683,8 +692,7 @@ class SitePercolationSystem(BaseSystem):
         (2, 100)
     """
 
-    topics = ('lattice', 'percolation', 'phase transition', 'fire')
-    references = ('Broadbent and Hammersley 1957', 'Stauffer and Aharony 1994', 'Charbonneau 2017')
+    _topics = ('lattice', 'percolation', 'phase transition', 'fire')
     until = 200
     dt = 1
 
@@ -756,14 +764,18 @@ class ContactProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Harris 1974
+        - Marro and Dickman 1999
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
         >>> ContactProcessSystem((10, 10), rate=1.0).prepare().system_.elements[0].rate
         1.0
     """
 
-    topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
-    references = ('Harris 1974', 'Marro and Dickman 1999', 'Pastor-Satorras et al. 2015')
+    _topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
     until = 200
     dt = 1
 
@@ -850,14 +862,18 @@ class TASEPSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Derrida, Domany, and Mukamel 1992
+        - Schütz 2001
+        - Helbing 2001
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TASEPSystem
         >>> [interaction.label for interaction in TASEPSystem(20).prepare().system_.interactions]
         ['hops', 'entry', 'exit']
     """
 
-    topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
-    references = ('Derrida, Domany, and Mukamel 1992', 'Schütz 2001', 'Helbing 2001')
+    _topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
     until = 500
     dt = 1
 
@@ -933,14 +949,17 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Witten and Sander 1981
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiffusionLimitedAggregationSystem
         >>> DiffusionLimitedAggregationSystem(10, size=11).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('agents', 'aggregation', 'fractal', 'random walk')
-    references = ('Witten and Sander 1981', 'Charbonneau 2017')
+    _topics = ('agents', 'aggregation', 'fractal', 'random walk')
     until = 200
     dt = 1
 

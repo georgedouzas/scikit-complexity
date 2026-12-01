@@ -102,14 +102,17 @@ class RepressilatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Elowitz and Leibler 2000
+        - arXiv:2111.04508
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RepressilatorSystem
         >>> [interaction.modifiers for interaction in RepressilatorSystem().prepare().system_.interactions[:3]]
         [{('gene_2', 'p'): 1}, {('gene_0', 'p'): 1}, {('gene_1', 'p'): 1}]
     """
 
-    topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
-    references = ('Elowitz and Leibler 2000', 'arXiv:2111.04508')
+    _topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
     until = 200.0
     dt = 0.5
 
@@ -282,14 +285,17 @@ class ToggleSwitchSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gardner, Cantor, and Collins 2000
+        - arXiv:2111.04508
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ToggleSwitchSystem
         >>> [element.p for element in ToggleSwitchSystem((0.0, 50.0)).prepare().system_.elements]
         [0.0, 50.0]
     """
 
-    topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
-    references = ('Gardner, Cantor, and Collins 2000', 'arXiv:2111.04508')
+    _topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
     until = 100.0
     dt = 0.5
 
@@ -385,14 +391,18 @@ class NegativeAutoregulationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thattai and van Oudenaarden 2001
+        - Becskei and Serrano 2000
+        - arXiv:1608.06582
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NegativeAutoregulationSystem
         >>> NegativeAutoregulationSystem().prepare().system_.interactions[0].modifiers
         {('gene', 'p'): 1}
     """
 
-    topics = ('gene regulation', 'noise', 'bursts', 'jump process')
-    references = ('Thattai and van Oudenaarden 2001', 'Becskei and Serrano 2000', 'arXiv:1608.06582')
+    _topics = ('gene regulation', 'noise', 'bursts', 'jump process')
     until = 200.0
     dt = 1.0
 

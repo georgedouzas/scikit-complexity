@@ -269,14 +269,17 @@ class KeplerianDumbbellSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão and Murteira 2020
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KeplerianDumbbellSystem
         >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.elements[0].epsilon
         0.2
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
-    references = ('Dilão and Murteira 2020', 'Dilão 2023')
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
     until = 60.0
     dt = 0.05
     invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
@@ -430,6 +433,10 @@ class RelativisticOrbitSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Einstein 1915
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RelativisticOrbitSystem
         >>> trajectory = RelativisticOrbitSystem(u=1.5).prepare().simulate(until=1.0)
@@ -437,8 +444,7 @@ class RelativisticOrbitSystem(BaseSystem):
         1.5
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
-    references = ('Einstein 1915', 'Dilão 2023')
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
     until = 60.0
     dt = 0.02
 

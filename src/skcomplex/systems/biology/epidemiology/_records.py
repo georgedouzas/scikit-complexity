@@ -201,14 +201,16 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import RecordDynamicsEpidemicSystem
         >>> RecordDynamicsEpidemicSystem(100).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
-    references = ('Jensen 2023',)
+    _topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
     until = 1000
     dt = 1
 

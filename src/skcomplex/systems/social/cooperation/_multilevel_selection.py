@@ -30,7 +30,6 @@ PAIRWISE_VICTORIES = ('fermi', 'local', 'tullock')
 TRIMORPHIC_VICTORIES = ('defectors', 'payoff')
 ADDITIVE_VICTORIES = ('punishers', 'payoff')
 SIMPLEX_SAMPLES = 401
-REFERENCES = ('Cooney 2024',)
 DISCRETIZED_OPERATORS = ('laplacian', 'partial', 'upwind', 'inverse_helmholtz')
 
 
@@ -319,14 +318,16 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         ValidationError:
             The victory probability is unknown.
 
+    References:
+        - Cooney 2024
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import NonlinearPairwiseGroupConflictSystem
         >>> NonlinearPairwiseGroupConflictSystem(40).prepare().system_.elements[0].x.size
         40
     """
 
-    topics = ('field', 'multilevel selection', 'punishment', 'integral operator', 'pde')
-    references = REFERENCES
+    _topics = ('field', 'multilevel selection', 'punishment', 'integral operator', 'pde')
     until = 15.0
     dt = 0.5
 
@@ -511,14 +512,16 @@ class TwoLevelReplicatorSystem(BaseSystem):
         ValidationError:
             The victory probability is unknown.
 
+    References:
+        - Cooney 2024
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelReplicatorSystem
         >>> TwoLevelReplicatorSystem(40).prepare().system_.elements[0].x.size
         40
     """
 
-    topics = ('field', 'multilevel selection', 'punishment', 'two-level replicator', 'pde')
-    references = REFERENCES
+    _topics = ('field', 'multilevel selection', 'punishment', 'two-level replicator', 'pde')
     until = 40.0
     dt = 1.0
 
@@ -649,14 +652,16 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         ValidationError:
             The victory probability is unknown.
 
+    References:
+        - Cooney 2024
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
         >>> TrimorphicMultilevelSelectionSystem(10).prepare().system_.elements[0].x.size
         100
     """
 
-    topics = ('field', 'multilevel selection', 'punishment', 'simplex', 'integral operator', 'pde')
-    references = REFERENCES
+    _topics = ('field', 'multilevel selection', 'punishment', 'simplex', 'integral operator', 'pde')
     until = 30.0
     dt = 1.0
 

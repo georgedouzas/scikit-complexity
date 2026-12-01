@@ -114,14 +114,17 @@ class GrayScottSystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gray and Scott 1984
+        - Pearson 1993
+
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
         >>> GrayScottSystem((32, 32), F=0.04).prepare().system_.elements[0].values['F']
         0.04
     """
 
-    topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
-    references = ('Gray and Scott 1984', 'Pearson 1993')
+    _topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
     until = 2000.0
     dt = 20.0
 
@@ -242,14 +245,17 @@ class BrusselatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Prigogine and Lefever 1968
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
         >>> BrusselatorSystem((8, 8), b=2.5).prepare().system_.elements[0].b
         2.5
     """
 
-    topics = ('field', 'reaction-diffusion', 'Turing', 'oscillation', 'pde')
-    references = ('Prigogine and Lefever 1968', 'Gros 2015')
+    _topics = ('field', 'reaction-diffusion', 'Turing', 'oscillation', 'pde')
     until = 100.0
     dt = 1.0
 
@@ -374,14 +380,18 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schnakenberg 1979
+        - Turing 1952
+        - Murray 2003
+
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
         >>> SchnakenbergSystem((8, 8)).prepare().system_.elements[0].values['Dv']
         40.0
     """
 
-    topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
-    references = ('Schnakenberg 1979', 'Turing 1952', 'Murray 2003')
+    _topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
     until = 200.0
     dt = 5.0
 

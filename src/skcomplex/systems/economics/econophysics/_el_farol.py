@@ -379,14 +379,18 @@ class ElFarolSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Arthur 1994
+        - Yakovenko and Rosser 2009
+        - Carmichael and Hadzikadic 2019 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolSystem
         >>> ElFarolSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
-    references = ('Arthur 1994', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
+    _topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
     until = 200
     observables = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 

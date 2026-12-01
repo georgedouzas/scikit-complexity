@@ -39,14 +39,16 @@ class GeometricBrownianMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Black and Scholes 1973
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
         >>> GeometricBrownianMotionSystem(sigma=0.3).prepare().system_.interactions[0].sigma
         0.3
     """
 
-    topics = ('asset', 'sde')
-    references = ('Black and Scholes 1973',)
+    _topics = ('asset', 'sde')
     until = 1.0
     dt = 0.01
 

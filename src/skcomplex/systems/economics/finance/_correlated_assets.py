@@ -44,14 +44,17 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Black and Scholes 1973
+        - Merton 1973
+
     Examples:
         >>> from skcomplex.systems.economics.finance import CorrelatedGeometricBrownianMotionSystem
         >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process[2]
         [[1.0, 0.5], [0.5, 1.0]]
     """
 
-    topics = ('asset', 'sde', 'correlated noise')
-    references = ('Black and Scholes 1973', 'Merton 1973')
+    _topics = ('asset', 'sde', 'correlated noise')
     until = 1.0
     dt = 0.01
 

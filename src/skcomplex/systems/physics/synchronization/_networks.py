@@ -248,6 +248,10 @@ class KuramotoOnNetworksSystem(BaseSystem):
         ValueError:
             The network is unknown.
 
+    References:
+        - Arenas et al. 2008
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoOnNetworksSystem
         >>> system = KuramotoOnNetworksSystem(20, degree=4).prepare().system_
@@ -255,8 +259,7 @@ class KuramotoOnNetworksSystem(BaseSystem):
         40
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'network')
-    references = ('Arenas et al. 2008', 'Jensen 2023')
+    _topics = ('synchronization', 'oscillators', 'phase', 'network')
     until = 40.0
     dt = 0.2
     observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
@@ -381,14 +384,17 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         ValueError:
             The network is unknown.
 
+    References:
+        - Arenas et al. 2008
+        - Kaneko 1989
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import CoupledMapLatticesOnNetworksSystem
         >>> CoupledMapLatticesOnNetworksSystem(20).prepare().system_.elements[0].space.graph.number_of_nodes()
         20
     """
 
-    topics = ('synchronization', 'map', 'chaos', 'network')
-    references = ('Arenas et al. 2008', 'Kaneko 1989')
+    _topics = ('synchronization', 'map', 'chaos', 'network')
     until = 100.0
     dt = 1.0
     observables: Sequence[Observable] = (Observable('spread', group='maps', variable='x', kind='var'),)

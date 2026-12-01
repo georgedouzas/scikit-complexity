@@ -290,14 +290,16 @@ class InfluentialsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluentialsSystem
         >>> InfluentialsSystem(5, 4, n_influentials=2, random_state=0).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('opinion', 'agents', 'grid', 'influentials')
-    references = ('Chesney 2021',)
+    _topics = ('opinion', 'agents', 'grid', 'influentials')
     until = 20
 
     def __init__(
@@ -417,14 +419,17 @@ class ThresholdAdoptionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Granovetter 1978
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThresholdAdoptionSystem
         >>> ThresholdAdoptionSystem(40, size=60.0, random_state=0).prepare().system_.elements[0].size
         40
     """
 
-    topics = ('opinion', 'agents', 'innovation', 'threshold')
-    references = ('Granovetter 1978', 'Hamill and Gilbert 2016')
+    _topics = ('opinion', 'agents', 'innovation', 'threshold')
     until = 25
 
     def __init__(

@@ -254,6 +254,11 @@ class HighlifeSystem(BaseSystem):
         ParameterError:
             The rule is not in the notation `B<births>/S<survivals>`.
 
+    References:
+        - Bell 1994
+        - Charbonneau 2017
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HighlifeSystem
         >>> rule = HighlifeSystem((10, 10), rule='B2/S').prepare().system_.interactions[0]
@@ -261,8 +266,7 @@ class HighlifeSystem(BaseSystem):
         ((2,), ())
     """
 
-    topics = ('lattice', 'life', 'replicator')
-    references = ('Bell 1994', 'Charbonneau 2017', 'Downey 2018')
+    _topics = ('lattice', 'life', 'replicator')
     until = 100
     dt = 1
 
@@ -339,14 +343,16 @@ class NoisyAutomataSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NoisyAutomataSystem
         >>> NoisyAutomataSystem(184, size=11).prepare().simulate(until=3).get_values('cells.alive').shape
         (4, 11)
     """
 
-    topics = ('lattice', 'elementary', 'noise', 'stochastic')
-    references = ('Lindgren 2024',)
+    _topics = ('lattice', 'elementary', 'noise', 'stochastic')
     until = 100
     dt = 1
 
@@ -405,14 +411,16 @@ class DiffusionAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import DiffusionAutomatonSystem
         >>> float(DiffusionAutomatonSystem((20, 20), width=4).prepare().system_.elements[0].level.sum())
         16.0
     """
 
-    topics = ('lattice', 'diffusion', 'conservation')
-    references = ('Downey 2018',)
+    _topics = ('lattice', 'diffusion', 'conservation')
     until = 100
     dt = 1
 
@@ -467,14 +475,16 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import UnboundedAlphabetAutomatonSystem
         >>> int(UnboundedAlphabetAutomatonSystem(9).prepare().system_.elements[0].value.sum())
         1
     """
 
-    topics = ('lattice', 'integers', 'additive', 'pascal triangle')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'integers', 'additive', 'pascal triangle')
     until = 50
     dt = 1
 

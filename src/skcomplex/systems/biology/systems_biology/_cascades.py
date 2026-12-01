@@ -138,14 +138,17 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         ValidationError:
             The activation and inactivation rates do not give one value per stage.
 
+    References:
+        - Konieczny et al. 2023
+        - Heinrich, Neel, and Rapoport 2002
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import HormoneCascadeAmplifierSystem
         >>> [element.label for element in HormoneCascadeAmplifierSystem().prepare().system_.elements][-1]
         'phosphorylase'
     """
 
-    topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
-    references = ('Konieczny et al. 2023', 'Heinrich, Neel, and Rapoport 2002')
+    _topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
     until = 30.0
     dt = 0.2
 

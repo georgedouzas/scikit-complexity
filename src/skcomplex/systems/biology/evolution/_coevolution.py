@@ -184,6 +184,11 @@ class BakSneppenSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bak and Sneppen 1993
+        - Gros 2015
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import BakSneppenSystem
         >>> BakSneppenSystem(50).prepare().system_.interactions[0].neighbors
@@ -193,8 +198,7 @@ class BakSneppenSystem(BaseSystem):
         True
     """
 
-    topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
-    references = ('Bak and Sneppen 1993', 'Gros 2015', 'Jensen 2023')
+    _topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
     until = 400_000
     dt = 2_000
 

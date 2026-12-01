@@ -128,6 +128,11 @@ class ImmunoOncologyQspSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wang et al. 2024
+        - Jafarnejad et al. 2019
+        - Milberg et al. 2019
+
     Examples:
         Treatment shrinks the tumour of the default patient within six months.
         >>> from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
@@ -137,8 +142,7 @@ class ImmunoOncologyQspSystem(BaseSystem):
         (1.7, 3.85)
     """
 
-    topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
-    references = ('Wang et al. 2024', 'Jafarnejad et al. 2019', 'Milberg et al. 2019')
+    _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
     until = 180.0
     dt = 1.0
     observables = (

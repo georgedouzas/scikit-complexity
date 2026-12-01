@@ -229,14 +229,18 @@ class CompetitionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lotka 1925
+        - Volterra 1926
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import CompetitionSystem
         >>> CompetitionSystem(alpha12=0.2).prepare().system_.interactions[0].alpha12
         0.2
     """
 
-    topics = ('competition', 'ode', 'exclusion')
-    references = ('Lotka 1925', 'Volterra 1926', 'Argun et al. 2021')
+    _topics = ('competition', 'ode', 'exclusion')
     until = 50.0
     dt = 0.1
 
@@ -339,14 +343,18 @@ class MutualismSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - May 1981
+        - Wright 1989
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import MutualismSystem
         >>> [interaction.label for interaction in MutualismSystem().prepare().system_.interactions]
         ['growth_first', 'growth_second', 'mutualism']
     """
 
-    topics = ('mutualism', 'ode', 'handling time')
-    references = ('May 1981', 'Wright 1989', 'Argun et al. 2021')
+    _topics = ('mutualism', 'ode', 'handling time')
     until = 50.0
     dt = 0.1
 
@@ -434,14 +442,17 @@ class FoodWebsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Pimm 1982
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import FoodWebsSystem
         >>> [element.label for element in FoodWebsSystem().prepare().system_.elements]
         ['frogs', 'mice', 'snakes', 'hawks']
     """
 
-    topics = ('food web', 'predator-prey', 'ode')
-    references = ('Argun et al. 2021', 'Pimm 1982')
+    _topics = ('food web', 'predator-prey', 'ode')
     until = 100.0
     dt = 0.5
 

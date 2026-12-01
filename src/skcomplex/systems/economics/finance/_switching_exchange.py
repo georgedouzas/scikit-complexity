@@ -79,14 +79,17 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016 §1.3.2
+        - Kirman 1993
+
     Examples:
         >>> from skcomplex.systems.economics.finance import KirmanExchangeRateSystem
         >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.elements[0].values['g']
         1.2
     """
 
-    topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
-    references = ('Caiani et al. 2016 §1.3.2', 'Kirman 1993')
+    _topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     until = 20000
     _draws = True
     observables = (Observable('fundamentalists', _get_share, element='market'),)

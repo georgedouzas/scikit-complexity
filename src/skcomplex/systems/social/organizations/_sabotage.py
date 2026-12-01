@@ -244,14 +244,17 @@ class InsiderSabotageSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ardiles Cruz et al. 2019
+        - Carmichael et al. 2019
+
     Examples:
         >>> from skcomplex.systems.social.organizations import InsiderSabotageSystem
         >>> [group.size for group in InsiderSabotageSystem(n_employees=20, n_supervisors=2).prepare().system_.elements]
         [20, 2]
     """
 
-    topics = ('organizations', 'agents', 'grid', 'insider threat')
-    references = ('Ardiles Cruz et al. 2019', 'Carmichael et al. 2019')
+    _topics = ('organizations', 'agents', 'grid', 'insider threat')
     until = 365
 
     def __init__(

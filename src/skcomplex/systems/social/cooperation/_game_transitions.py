@@ -327,14 +327,16 @@ class GameTransitionsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Su, McAvoy, Wang, and Nowak 2019
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import GameTransitionsSystem
         >>> GameTransitionsSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
-    references = ('Su, McAvoy, Wang, and Nowak 2019',)
+    _topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
     until = 100
 
     def __init__(

@@ -183,14 +183,18 @@ class AdaptiveKuramotoSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Berner et al. 2023
+        - Berner et al. 2019
+        - Kasatkin et al. 2017
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AdaptiveKuramotoSystem
         >>> AdaptiveKuramotoSystem(5).prepare().system_.elements[1].space.graph.number_of_edges()
         20
     """
 
-    topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
-    references = ('Berner et al. 2023', 'Berner et al. 2019', 'Kasatkin et al. 2017')
+    _topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
     until = 2000.0
     dt = 1.0
 

@@ -63,6 +63,11 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brauns and Marchetti 2024
+        - Halatek and Frey 2018
+        - Huang, Meir, and Wingreen 2003
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MinProteinSkeletonSystem
         >>> values = MinProteinSkeletonSystem(32).prepare().system_.elements[0].values
@@ -70,8 +75,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         120.0
     """
 
-    topics = ('field', 'min proteins', 'mass conserving', 'reaction-diffusion', 'traveling waves', 'pde')
-    references = ('Brauns and Marchetti 2024', 'Halatek and Frey 2018', 'Huang, Meir, and Wingreen 2003')
+    _topics = ('field', 'min proteins', 'mass conserving', 'reaction-diffusion', 'traveling waves', 'pde')
     until = 400.0
     dt = 4.0
 

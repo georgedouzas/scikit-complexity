@@ -159,14 +159,17 @@ class PowerGridSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Witthaut and Timme 2012
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import PowerGridSystem
         >>> len(PowerGridSystem(added_line=(0, 2)).prepare().system_.interactions)
         17
     """
 
-    topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
-    references = ('Witthaut and Timme 2012', 'Datseris and Parlitz 2022')
+    _topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
     until = 300.0
     dt = 1.0
 

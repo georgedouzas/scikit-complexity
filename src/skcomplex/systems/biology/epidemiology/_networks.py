@@ -109,14 +109,17 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Pastor-Satorras and Vespignani 2001
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSISSystem
         >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
-    references = ('Pastor-Satorras and Vespignani 2001', 'Pastor-Satorras et al. 2015')
+    _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
     until = 50.0
     dt = 0.5
 
@@ -226,6 +229,10 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Colizza, Pastor-Satorras, and Vespignani 2007
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import MetapopulationSystem
@@ -233,8 +240,7 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         (1, 4)
     """
 
-    topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
-    references = ('Colizza, Pastor-Satorras, and Vespignani 2007', 'Pastor-Satorras et al. 2015')
+    _topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
     until = 150.0
     dt = 1.0
 

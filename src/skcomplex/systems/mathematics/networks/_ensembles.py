@@ -325,6 +325,11 @@ class NetworkAttackSystem(BaseSystem):
         ValidationError:
             The strategy is unknown.
 
+    References:
+        - Albert, Jeong, and Barabási 2000
+        - Cohen et al. 2000
+        - Ramasco 2020
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
         >>> trajectory = NetworkAttackSystem(50, random_state=0).prepare().simulate(until=3)
@@ -332,8 +337,7 @@ class NetworkAttackSystem(BaseSystem):
         True
     """
 
-    topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
-    references = ('Albert, Jeong, and Barabási 2000', 'Cohen et al. 2000', 'Ramasco 2020')
+    _topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
     until = 100
 
     def __init__(
@@ -434,6 +438,12 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             The ensemble is unknown, an ensemble other than Erdős-Rényi is directed, or the Erdős-Rényi mean degree
             needs more than `steps` steps.
 
+    References:
+        - Erdős and Rényi 1959
+        - Watts and Strogatz 1998
+        - Newman and Watts 1999
+        - Barabási 2016
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
         >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5, random_state=0).prepare()
@@ -446,8 +456,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         160
     """
 
-    topics = ('network', 'random graph', 'small world', 'giant component')
-    references = ('Erdős and Rényi 1959', 'Watts and Strogatz 1998', 'Newman and Watts 1999', 'Barabási 2016')
+    _topics = ('network', 'random graph', 'small world', 'giant component')
     until = 100
 
     def __init__(
@@ -632,6 +641,10 @@ class KroneckerGraphSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Leskovec et al. 2010
+        - Gros 2015
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
@@ -639,8 +652,7 @@ class KroneckerGraphSystem(BaseSystem):
         6
     """
 
-    topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
-    references = ('Leskovec et al. 2010', 'Gros 2015')
+    _topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
     until = 1
     dt = 1
 
@@ -736,6 +748,11 @@ class ConfigurationModelSystem(BaseSystem):
             The degree sum of a given sequence is odd, the in-degrees and out-degrees of a directed graph have
             different sums, or rewiring cannot make the graph simple.
 
+    References:
+        - Molloy and Reed 1995
+        - Jensen 2023
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ConfigurationModelSystem
         >>> system = ConfigurationModelSystem([3, 3, 2, 2, 2]).prepare().system_
@@ -746,8 +763,7 @@ class ConfigurationModelSystem(BaseSystem):
         [1, 2, 1, 0]
     """
 
-    topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
-    references = ('Molloy and Reed 1995', 'Jensen 2023', 'Thurner et al. 2018')
+    _topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
     until = 1
     dt = 1
 
@@ -956,6 +972,10 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Buldyrev et al. 2010
+        - Artime et al. 2025
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
         >>> system = InterdependentNetworkCascadeSystem(200, p=0.3).prepare()
@@ -963,8 +983,7 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         0
     """
 
-    topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
-    references = ('Buldyrev et al. 2010', 'Artime et al. 2025')
+    _topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
     until = 40
 
     def __init__(

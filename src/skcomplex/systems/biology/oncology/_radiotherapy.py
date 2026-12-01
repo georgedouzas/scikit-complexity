@@ -20,8 +20,6 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Role
 from ...general.reactions import ReactionInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
-
 
 class IrradiatedTumourElement(Element):
     """Tumour in six compartments under radiation and a radiosensitizer.
@@ -364,14 +362,18 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Belostotski and Freedman 2005
+        - Liu and Yang 2014
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import RadiotherapyCompetitionSystem
         >>> RadiotherapyCompetitionSystem(a2=0.1).prepare().system_.elements[0].a2
         0.1
     """
 
-    topics = ('radiotherapy', 'ode', 'competition', 'dosing')
-    references = (BOOK, 'Belostotski and Freedman 2005', 'Liu and Yang 2014')
+    _topics = ('radiotherapy', 'ode', 'competition', 'dosing')
     until = 1400.0
     dt = 5.0
 
@@ -535,14 +537,17 @@ class LQRadiosensitizerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Cardilin et al. 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import LQRadiosensitizerSystem
         >>> LQRadiosensitizerSystem(Us=0.0).prepare().system_.elements[0].Us
         0.0
     """
 
-    topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
-    references = (BOOK, 'Cardilin et al. 2019')
+    _topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
     until = 120.0
     dt = 0.5
 

@@ -601,14 +601,16 @@ class BeerGameSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sterman 1989
+
     Examples:
         >>> from skcomplex.systems.economics.markets import BeerGameSystem
         >>> [element.label for element in BeerGameSystem().prepare().system_.elements]
         ['retailer', 'wholesaler', 'distributor', 'factory']
     """
 
-    topics = ('supply chain', 'bullwhip effect', 'delay', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Sterman 1989',)
+    _topics = ('supply chain', 'bullwhip effect', 'delay', 'stocks and flows', 'system dynamics', 'ode')
     until = 36.0
     dt = 0.5
     observables = (

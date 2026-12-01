@@ -183,14 +183,17 @@ class SwarmalatorsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - O'Keeffe, Ceron, and Petersen 2017
+        - te Vrugt and Wittkowski 2024
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import SwarmalatorsSystem
         >>> SwarmalatorsSystem(10, K=-0.1).prepare().system_.interactions[0].K
         -0.1
     """
 
-    topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
-    references = ("O'Keeffe, Ceron, and Petersen 2017", 'te Vrugt and Wittkowski 2024')
+    _topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
     until = 100.0
     dt = 1.0
 

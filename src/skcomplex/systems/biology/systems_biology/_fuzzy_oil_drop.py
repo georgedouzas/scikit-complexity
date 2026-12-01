@@ -543,14 +543,17 @@ class FuzzyOilDropSystem(BaseSystem):
         ValidationError:
             The dynamics are unknown.
 
+    References:
+        - Konieczny et al. 2023
+        - Levitt 1976
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FuzzyOilDropSystem
         >>> FuzzyOilDropSystem().prepare().system_.elements[0].space.shape
         (20, 3)
     """
 
-    topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
-    references = ('Konieczny et al. 2023', 'Levitt 1976')
+    _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
     until = 37
 
     @staticmethod

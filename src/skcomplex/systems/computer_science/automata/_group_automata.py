@@ -323,14 +323,16 @@ class FreeGroupAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
         >>> FreeGroupAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 53)
     """
 
-    topics = ('group', 'cellular automaton', 'majority', 'free group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'majority', 'free group')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -395,14 +397,17 @@ class LamplighterAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Grigorchuk and Zuk 2001
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem
         >>> LamplighterAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 39)
     """
 
-    topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk and Zuk 2001')
+    _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -462,14 +467,16 @@ class HeisenbergAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HeisenbergAutomatonSystem
         >>> HeisenbergAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 17)
     """
 
-    topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -538,14 +545,17 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Baumslag and Solitar 1962
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import BaumslagSolitarAutomatonSystem
         >>> BaumslagSolitarAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 17)
     """
 
-    topics = ('group', 'cellular automaton', 'majority', 'solvable')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Baumslag and Solitar 1962')
+    _topics = ('group', 'cellular automaton', 'majority', 'solvable')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -612,14 +622,16 @@ class LinearRingAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
         >>> LinearRingAutomatonSystem(11).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 11)
     """
 
-    topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
     until = 40
     dt = 1
     observables = (Observable('mean', group='cells', variable='value'),)
@@ -672,14 +684,17 @@ class SubshiftsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Lind and Marcus 1995
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubshiftsSystem
         >>> SubshiftsSystem(10).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 10)
     """
 
-    topics = ('group', 'subshift', 'golden mean', 'Markov chain')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Lind and Marcus 1995')
+    _topics = ('group', 'subshift', 'golden mean', 'Markov chain')
     until = 50
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -731,14 +746,17 @@ class GrigorchukAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Grigorchuk 1984
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem
         >>> GrigorchukAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 23)
     """
 
-    topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
-    references = ('Ceccherini-Silberstein and Coornaert 2023', 'Grigorchuk 1984')
+    _topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)

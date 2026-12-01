@@ -206,6 +206,10 @@ class HypergraphConsensusSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Neuhäuser, Mellor, and Lambiotte 2020
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import HypergraphConsensusSystem
         >>> system = HypergraphConsensusSystem(8, triangles=0.5).prepare().system_
@@ -213,8 +217,7 @@ class HypergraphConsensusSystem(BaseSystem):
         8
     """
 
-    topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
-    references = ('Neuhäuser, Mellor, and Lambiotte 2020', 'Majhi et al. 2022')
+    _topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
     until = 10.0
     dt = 0.1
     observables = (

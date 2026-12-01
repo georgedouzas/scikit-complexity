@@ -89,14 +89,17 @@ class ContinuumPercolationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Satz 2022
+        - Mertens and Moore 2012
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContinuumPercolationSystem
         >>> ContinuumPercolationSystem(1.0, side=10.0).prepare().system_.elements[0].size
         32
     """
 
-    topics = ('percolation', 'disorder', 'clusters', 'static')
-    references = ('Satz 2022', 'Mertens and Moore 2012')
+    _topics = ('percolation', 'disorder', 'clusters', 'static')
 
     def __init__(
         self,

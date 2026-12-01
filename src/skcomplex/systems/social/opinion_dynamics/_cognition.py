@@ -212,6 +212,10 @@ class CognitiveConsistencySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lakkaraju and Speed 2019
+        - Carmichael et al. 2019
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import CognitiveConsistencySystem
@@ -220,8 +224,7 @@ class CognitiveConsistencySystem(BaseSystem):
         6
     """
 
-    topics = ('opinion', 'agents', 'network', 'cognition')
-    references = ('Lakkaraju and Speed 2019', 'Carmichael et al. 2019')
+    _topics = ('opinion', 'agents', 'network', 'cognition')
     until = 30
 
     def __init__(

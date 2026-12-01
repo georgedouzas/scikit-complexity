@@ -621,14 +621,17 @@ class DryActiveNematicsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for Numba.
 
+    References:
+        - Marchetti et al. 2013
+        - arXiv:1207.2929
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DryActiveNematicsSystem
         >>> DryActiveNematicsSystem((8, 8)).prepare().system_.interactions[0].beta
         0.5
     """
 
-    topics = ('field', 'active matter', 'nematic', 'tensor', 'liquid crystal', 'giant number fluctuations', 'pde')
-    references = ('Marchetti et al. 2013', 'arXiv:1207.2929')
+    _topics = ('field', 'active matter', 'nematic', 'tensor', 'liquid crystal', 'giant number fluctuations', 'pde')
     until = 100.0
     dt = 5.0
 
@@ -804,6 +807,14 @@ class ActiveGelsSystem(BaseSystem):
         ValidationError:
             The order is unknown, or a nematic is asked to lie in a film.
 
+    References:
+        - Marchetti et al. 2013
+        - arXiv:1207.2929
+        - Kruse et al. 2005
+        - Voituriez, Joanny, and Prost 2005
+        - Giomi et al. 2012
+        - arXiv:1110.4338
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveGelsSystem
         >>> ActiveGelsSystem((8, 8), order='polar').prepare().system_.elements[0].zeta
@@ -812,15 +823,7 @@ class ActiveGelsSystem(BaseSystem):
         (32, 32)
     """
 
-    topics = ('field', 'active matter', 'nematic', 'polar', 'tensor', 'gel', 'stokes flow', 'active turbulence', 'pde')
-    references = (
-        'Marchetti et al. 2013',
-        'arXiv:1207.2929',
-        'Kruse et al. 2005',
-        'Voituriez, Joanny, and Prost 2005',
-        'Giomi et al. 2012',
-        'arXiv:1110.4338',
-    )
+    _topics = ('field', 'active matter', 'nematic', 'polar', 'tensor', 'gel', 'stokes flow', 'active turbulence', 'pde')
     until = 0.5
     dt = 0.025
     observables = (

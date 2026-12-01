@@ -234,6 +234,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         ValidationError:
             The dynamics are unknown, or the charges do not hold one value per site of total 0.
 
+    References:
+        - Schwichtenberg 2020
+        - Wilson 1974
+
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
         >>> [element.label for element in LatticeGaugeFieldsSystem(4).prepare().system_.elements]
@@ -243,8 +247,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         ['links', 'charges']
     """
 
-    topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
-    references = ('Schwichtenberg 2020', 'Wilson 1974')
+    _topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
     until = 5000
     dt = 1
 

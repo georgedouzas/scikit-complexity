@@ -228,6 +228,9 @@ class IntrinsicInstabilitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import IntrinsicInstabilitySystem
         >>> IntrinsicInstabilitySystem().prepare().system_.interactions[1].beta
@@ -236,8 +239,7 @@ class IntrinsicInstabilitySystem(BaseSystem):
 
     _draws = True
 
-    topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
-    references = ('Jensen 2023',)
+    _topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
     until = 2000
     dt = 10
 

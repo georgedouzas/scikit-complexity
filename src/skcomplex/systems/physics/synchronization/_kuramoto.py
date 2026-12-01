@@ -243,14 +243,17 @@ class DelayedKuramotoSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Yeung and Strogatz 1999
+        - Kuramoto 1984
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import DelayedKuramotoSystem
         >>> len(DelayedKuramotoSystem(n_oscillators=3).prepare().system_.interactions)
         9
     """
 
-    topics = ('synchronization', 'delay', 'oscillators')
-    references = ('Yeung and Strogatz 1999', 'Kuramoto 1984')
+    _topics = ('synchronization', 'delay', 'oscillators')
     until = 50.0
     dt = 0.1
 
@@ -346,6 +349,12 @@ class KuramotoSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kuramoto 1984
+        - Datseris and Parlitz 2022
+        - Gros 2015
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
         >>> system = KuramotoSystem(10).prepare().system_
@@ -353,8 +362,7 @@ class KuramotoSystem(BaseSystem):
         (10, None)
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'mean field')
-    references = ('Kuramoto 1984', 'Datseris and Parlitz 2022', 'Gros 2015', 'Jensen 2023')
+    _topics = ('synchronization', 'oscillators', 'phase', 'mean field')
     until = 50.0
     dt = 0.5
     observables = tuple(order_parameter('order', 'oscillators'))
@@ -497,14 +505,17 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Abrams et al. 2008
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSakaguchiChimeraSystem
         >>> len(KuramotoSakaguchiChimeraSystem(4).prepare().system_.interactions)
         4
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'chimera')
-    references = ('Abrams et al. 2008', 'Jensen 2023')
+    _topics = ('synchronization', 'oscillators', 'phase', 'chimera')
     until = 100.0
     dt = 1.0
     observables = (
@@ -604,14 +615,17 @@ class NonlocalRingChimeraSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kuramoto and Battogtokh 2002
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
         >>> NonlocalRingChimeraSystem(20, R=3).prepare().system_.interactions[1].neighborhood.kind_params['radius']
         3.5
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
-    references = ('Kuramoto and Battogtokh 2002', 'Datseris and Parlitz 2022')
+    _topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
     until = 100.0
     dt = 1.0
     observables = tuple(order_parameter('order', 'ring'))
@@ -700,14 +714,17 @@ class OttAntonsenSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ott and Antonsen 2008
+        - Bick et al. 2020
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OttAntonsenSystem
         >>> OttAntonsenSystem(K=3.0).prepare().system_.elements[0].values['kappa']
         1.5
     """
 
-    topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
-    references = ('Ott and Antonsen 2008', 'Bick et al. 2020')
+    _topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
     until = 30.0
     dt = 0.1
 

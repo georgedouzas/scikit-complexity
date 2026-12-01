@@ -122,14 +122,17 @@ class MagneticLevitationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Pilipchuk 2010
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import MagneticLevitationSystem
         >>> round(MagneticLevitationSystem(b=1.0, m=0.2).prepare().system_.elements[0].v, 4)
         0.0648
     """
 
-    topics = ('mechatronics', 'levitation', 'impulses', 'events', 'ode')
-    references = ('Pilipchuk 2010', 'Trzaska 2023')
+    _topics = ('mechatronics', 'levitation', 'impulses', 'events', 'ode')
     until = 20.0
     dt = 0.01
 

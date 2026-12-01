@@ -157,14 +157,18 @@ class BrusselatorODESystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Prigogine and Lefever 1968
+        - Datseris and Parlitz 2022
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import BrusselatorODESystem
         >>> BrusselatorODESystem(b=1.5).prepare().system_.elements[0].b
         1.5
     """
 
-    topics = ('ode', 'oscillation', 'limit cycle', 'autocatalysis')
-    references = ('Prigogine and Lefever 1968', 'Datseris and Parlitz 2022', 'Trzaska 2023')
+    _topics = ('ode', 'oscillation', 'limit cycle', 'autocatalysis')
     until = 50.0
     dt = 0.1
 
@@ -250,14 +254,19 @@ class OregonatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Field and Noyes 1974
+        - Field, Körös, and Noyes 1972
+        - Tyson 1985
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import OregonatorSystem
         >>> OregonatorSystem(f=0.8).prepare().system_.elements[0].f
         0.8
     """
 
-    topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
-    references = ('Field and Noyes 1974', 'Field, Körös, and Noyes 1972', 'Tyson 1985', 'Trzaska 2023')
+    _topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
     until = 30.0
     dt = 0.05
 
@@ -402,14 +411,17 @@ class CubicAutocatalysisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gray and Scott 1983
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisSystem
         >>> CubicAutocatalysisSystem(k=0.06).prepare().system_.elements[0].k
         0.06
     """
 
-    topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
-    references = ('Gray and Scott 1983', 'Trzaska 2023')
+    _topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
     until = 500.0
     dt = 1.0
 

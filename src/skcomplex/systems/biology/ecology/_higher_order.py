@@ -119,14 +119,16 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sidhom and Galla 2024
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import HigherOrderRandomLotkaVolterraSystem
         >>> HigherOrderRandomLotkaVolterraSystem(5).prepare().system_.interactions[1].a.shape
         (5, 5, 5)
     """
 
-    topics = ('random community', 'Lotka-Volterra', 'higher-order interactions', 'coupling tensor', 'ode')
-    references = ('Sidhom and Galla 2024',)
+    _topics = ('random community', 'Lotka-Volterra', 'higher-order interactions', 'coupling tensor', 'ode')
     until = 1000.0
     dt = 10.0
 

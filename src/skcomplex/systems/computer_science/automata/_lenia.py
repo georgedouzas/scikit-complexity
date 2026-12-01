@@ -274,14 +274,17 @@ class LeniaSystem(BaseSystem):
             The world has fewer than two axes or not one to three channels, Orbium does not fit a default world, the
             initial values do not have the shape, or a kernel names a channel the world does not have.
 
+    References:
+        - Chan 2019
+        - Chan 2020
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LeniaSystem
         >>> LeniaSystem().prepare().system_.elements[0].A.shape
         (4096,)
     """
 
-    topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
-    references = ('Chan 2019', 'Chan 2020')
+    _topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
     until = 200
     dt = 1
     observables = tuple(

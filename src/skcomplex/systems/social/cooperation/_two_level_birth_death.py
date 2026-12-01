@@ -258,14 +258,17 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Cooney 2024
+        - Luo 2014
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelBirthDeathSystem
         >>> TwoLevelBirthDeathSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
-    references = ('Cooney 2024', 'Luo 2014')
+    _topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
     until = 100
 
     def __init__(

@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 from types import ModuleType
 
 import numpy as np
-from gallery_tools import build_from_environment, check_coverage, find_examples, library_systems
+from gallery_tools import build_from_environment, check_coverage, find_examples, library_systems, system_references
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
 from mkdocs.plugins import event_priority
@@ -184,7 +184,7 @@ def on_page_markdown(markdown: str, page: Page, **kwargs: object) -> str:
         return EMPTY_SUBSECTION.sub('', markdown)
     system_class = library_systems()[system]
     description = (inspect.getdoc(system_class) or '').split('\n', maxsplit=1)[0]
-    references = '\n'.join(f'- {reference}' for reference in system_class.references)
+    references = '\n'.join(f'- {reference}' for reference in system_references(system_class))
     head, marker, tail = markdown.partition(RUNNING_TIME)
     return f'{head}## About the system\n\n{description}\n\n## References\n\n{references}\n\n{marker}{tail}'
 

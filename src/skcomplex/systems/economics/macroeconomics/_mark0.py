@@ -515,14 +515,26 @@ class Mark0System(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sharma et al. 2020
+        - Gualdi et al. 2015
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import Mark0System
         >>> Mark0System(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('agents', 'macroeconomics', 'unemployment', 'crises', 'covid', 'policy', 'firms', 'stock-flow consistent')
-    references = ('Sharma et al. 2020', 'Gualdi et al. 2015')
+    _topics = (
+        'agents',
+        'macroeconomics',
+        'unemployment',
+        'crises',
+        'covid',
+        'policy',
+        'firms',
+        'stock-flow consistent',
+    )
     until = 300
 
     def __init__(

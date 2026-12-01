@@ -60,6 +60,12 @@ class CommunityFBASystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Khandelwal et al. 2013
+        - Chan et al. 2017
+        - Diener et al. 2020
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import CommunityFBASystem
         >>> trajectory = CommunityFBASystem().prepare().simulate(until=0.0)
@@ -67,8 +73,7 @@ class CommunityFBASystem(BaseSystem):
         0.862
     """
 
-    topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Khandelwal et al. 2013', 'Chan et al. 2017', 'Diener et al. 2020')
+    _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
     until = 0.0
 
     def __init__(

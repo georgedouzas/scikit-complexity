@@ -172,14 +172,17 @@ class PriorityQueuesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Barabási 2005
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.organizations import PriorityQueuesSystem
         >>> PriorityQueuesSystem(3, random_state=0).prepare().system_.elements[0].size
         3
     """
 
-    topics = ('queues', 'agents', 'bursts', 'power law')
-    references = ('Barabási 2005', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('queues', 'agents', 'bursts', 'power law')
     until = 200
 
     def __init__(

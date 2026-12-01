@@ -115,14 +115,14 @@ def test_all_systems_filters_by_capability_tags():
 
 
 def test_listing_rejects_a_system_class_without_suffix_or_with_computed_topics(tmp_path: Path):
-    """Test that a class giving `topics` needs the suffix `System` and literal topics."""
+    """Test that a class giving `_topics` needs the suffix `System` and literal topics."""
     module = tmp_path / 'physics' / 'mechanics' / '_classes.py'
     module.parent.mkdir(parents=True)
-    module.write_text("class Pendulum:\n    topics = ('pendulum',)\n")
+    module.write_text("class Pendulum:\n    _topics = ('pendulum',)\n")
     with pytest.raises(RegistryError, match='Name it with the suffix `System`'):
         _SystemClasses(tmp_path).get_classes()
-    module.write_text("class PendulumSystem:\n    topics = tuple(['pendulum'])\n")
-    with pytest.raises(RegistryError, match="defines the class variable 'topics' with a value computed at run time"):
+    module.write_text("class PendulumSystem:\n    _topics = tuple(['pendulum'])\n")
+    with pytest.raises(RegistryError, match="defines the class variable '_topics' with a value computed at run time"):
         _SystemClasses(tmp_path).get_classes()
 
 
@@ -151,7 +151,8 @@ def test_all_systems_filters_by_field():
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
     assert all(
-        system.get_field() == 'biology/ecology' and system.references and system.__doc__ for _, system in ecology
+        system.get_field() == 'biology/ecology' and '\n    References:\n' in str(system.__doc__)
+        for _, system in ecology
     )
     biology = all_systems(field='biology')
     assert set(names) < {name for name, _ in biology}

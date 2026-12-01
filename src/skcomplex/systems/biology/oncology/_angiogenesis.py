@@ -344,14 +344,17 @@ class TumourAngiogenesisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carmichael and Hadžikadić 2019
+        - Anderson and Chaplain 1998
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourAngiogenesisSystem
         >>> [group.label for group in TumourAngiogenesisSystem().prepare().system_.systems[0].elements]
         ['tumour', 'vessels', 'sprouts']
     """
 
-    topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
-    references = ('Carmichael and Hadžikadić 2019', 'Anderson and Chaplain 1998')
+    _topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
     until = 120
     dt = 1
 

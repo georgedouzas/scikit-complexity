@@ -326,14 +326,17 @@ class DiscreteMasterEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+        - van Kampen 2007
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiscreteMasterEquationSystem
         >>> DiscreteMasterEquationSystem(10).prepare().system_.elements[0].space.prepare().size_
         10
     """
 
-    topics = ('master equation', 'probability', 'detailed balance', 'lattice')
-    references = ('Jensen 2023', 'van Kampen 2007')
+    _topics = ('master equation', 'probability', 'detailed balance', 'lattice')
     until = 500
     dt = 10
 
@@ -403,14 +406,16 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Barsky 2020
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TwoPhaseZoneExchangeSystem
         >>> TwoPhaseZoneExchangeSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
-    references = ('Barsky 2020',)
+    _topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
     until = 20.0
     dt = 0.5
 
@@ -487,14 +492,17 @@ class LandauRelaxationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Landau 1937
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationSystem
         >>> LandauRelaxationSystem(T=2.0).prepare().system_.interactions[0].T
         2.0
     """
 
-    topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
-    references = ('Landau 1937', 'Gros 2015')
+    _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
     until = 20.0
     dt = 0.1
 

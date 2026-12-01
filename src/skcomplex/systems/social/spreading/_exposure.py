@@ -179,14 +179,17 @@ class HypergraphExposureSisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - St-Onge et al. 2021
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.social.spreading import HypergraphExposureSisSystem
         >>> len(HypergraphExposureSisSystem(40).prepare().system_.elements[0].infected)
         40
     """
 
-    topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
-    references = ('St-Onge et al. 2021', 'Majhi et al. 2022')
+    _topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
     until = 200
     dt = 1
     observables = (Observable('prevalence', group='participants', variable='infected'),)

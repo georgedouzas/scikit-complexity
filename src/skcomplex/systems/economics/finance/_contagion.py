@@ -192,6 +192,10 @@ class DebtrankSystem(BaseSystem):
         capital_:
             The capital of every bank the cascade uses, given or drawn, set by `prepare`.
 
+    References:
+        - Thurner et al. 2018
+        - Battiston et al. 2012
+
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtrankSystem
         >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].size
@@ -200,8 +204,7 @@ class DebtrankSystem(BaseSystem):
         (10, 10)
     """
 
-    topics = ('systemic risk', 'network', 'contagion', 'agents')
-    references = ('Thurner et al. 2018', 'Battiston et al. 2012')
+    _topics = ('systemic risk', 'network', 'contagion', 'agents')
     until = 10
     observables = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
 

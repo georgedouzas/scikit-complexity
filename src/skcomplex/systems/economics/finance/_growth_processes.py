@@ -397,6 +397,11 @@ class GibratProcessSystem(BaseSystem):
         ValidationError:
             The weights come without factors, differ in number from them, are negative, or do not sum to 1.
 
+    References:
+        - Caiani et al. 2016
+        - Thurner et al. 2018
+        - Gibrat 1931
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
         >>> GibratProcessSystem(10).prepare().system_.elements[0].size
@@ -406,8 +411,7 @@ class GibratProcessSystem(BaseSystem):
         [0.6, 1.5]
     """
 
-    topics = ('multiplicative process', 'lognormal', 'agents')
-    references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Gibrat 1931')
+    _topics = ('multiplicative process', 'lognormal', 'agents')
     until = 100
     observables = tuple(_get_size_observables())
 
@@ -482,14 +486,18 @@ class MultiplicativeProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016
+        - Thurner et al. 2018
+        - Levy and Solomon 1996
+
     Examples:
         >>> from skcomplex.systems.economics.finance import MultiplicativeProcessSystem
         >>> MultiplicativeProcessSystem(c=0.5).prepare().system_.interactions[-1].c
         0.5
     """
 
-    topics = ('multiplicative process', 'power law', 'agents')
-    references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Levy and Solomon 1996')
+    _topics = ('multiplicative process', 'power law', 'agents')
     until = 100
     observables = tuple(_get_size_observables())
 
@@ -566,14 +574,18 @@ class KestenProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016
+        - Thurner et al. 2018
+        - Kesten 1973
+
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenProcessSystem
         >>> KestenProcessSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('multiplicative process', 'power law', 'agents')
-    references = ('Caiani et al. 2016', 'Thurner et al. 2018', 'Kesten 1973')
+    _topics = ('multiplicative process', 'power law', 'agents')
     until = 100
     observables = tuple(_get_size_observables())
 

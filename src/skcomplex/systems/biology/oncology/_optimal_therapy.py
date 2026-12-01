@@ -24,7 +24,6 @@ from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 from ._tumour_immune_chemotherapy import TumourImmuneChemotherapyElement, TumourImmuneChemotherapyInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 MAX_DOSE = 1.0
 
 
@@ -332,14 +331,17 @@ class OptimalChemotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - de Pillis and Radunskaya 2001
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalChemotherapySystem
         >>> OptimalChemotherapySystem(w=1.0).prepare().system_.elements[0].w
         1.0
     """
 
-    topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
-    references = (BOOK, 'de Pillis and Radunskaya 2001')
+    _topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
     until = 30.0
     dt = 0.25
     observables = (Observable('tumour_share', _get_tumour_share),)
@@ -441,14 +443,17 @@ class OptimalImmunotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Kirschner and Panetta 1998
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalImmunotherapySystem
         >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.elements[0].w1
         0.5
     """
 
-    topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
-    references = (BOOK, 'Kirschner and Panetta 1998')
+    _topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
     until = 50.0
     dt = 0.5
     observables = (Observable('immune_ratio', _get_immune_ratio),)

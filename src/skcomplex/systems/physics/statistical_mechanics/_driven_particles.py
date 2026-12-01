@@ -377,6 +377,10 @@ class ZeroRangeProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Evans and Hanney 2005
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ZeroRangeProcessSystem
         >>> system = ZeroRangeProcessSystem(10, density=2.0).prepare().system_
@@ -384,8 +388,7 @@ class ZeroRangeProcessSystem(BaseSystem):
         (20.0, 1)
     """
 
-    topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
-    references = ('Evans and Hanney 2005', 'Bertin 2021')
+    _topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
     until = 2000.0
     dt = 10.0
 
@@ -484,6 +487,10 @@ class DissipativeZeroRangeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Bertin 2005
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DissipativeZeroRangeSystem
         >>> system = DissipativeZeroRangeSystem(3, branches=3).prepare().system_
@@ -491,8 +498,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
         (13, 14)
     """
 
-    topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
-    references = ('Bertin 2021', 'Bertin 2005')
+    _topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
     until = 200.0
     dt = 1.0
 
@@ -625,14 +631,17 @@ class ASEPSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Derrida, Evans, Hakim, and Pasquier 1993
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ASEPSystem
         >>> len(ASEPSystem(10).prepare().system_.interactions)
         3
     """
 
-    topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
-    references = ('Derrida, Evans, Hakim, and Pasquier 1993', 'Bertin 2021')
+    _topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
     until = 500.0
     dt = 2.0
     backend = NumbaBackend()

@@ -345,6 +345,9 @@ class GapSubshiftSystem(BaseSystem):
         ParameterError:
             No allowed gap lies below ten times the size.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapSubshiftSystem
         >>> cells = GapSubshiftSystem(40).prepare().system_.elements[0].alive
@@ -353,8 +356,7 @@ class GapSubshiftSystem(BaseSystem):
         True
     """
 
-    topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
     until = 100
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -469,14 +471,16 @@ class ContextFreeSubshiftSystem(BaseSystem):
         ParameterError:
             The initial ring is not admissible.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeSubshiftSystem
         >>> ContextFreeSubshiftSystem(12).prepare().system_.elements[0].symbol.tolist()
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
-    topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
     until = 50
     dt = 1
 
@@ -542,14 +546,16 @@ class MorseSubshiftSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MorseSubshiftSystem
         >>> MorseSubshiftSystem().prepare().simulate(until=3).get_values('morse.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
     until = 10
     dt = 1
 
@@ -615,14 +621,16 @@ class AddingMachineSystem(BaseSystem):
         ParameterError:
             The base is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
         >>> AddingMachineSystem(3).prepare().simulate(until=5).get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
 
-    topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
     until = 64
     dt = 1
 

@@ -307,14 +307,18 @@ class MinorityGameSystem(BaseSystem):
         ValueError:
             The number of agents is even.
 
+    References:
+        - Challet and Zhang 1997
+        - Yakovenko and Rosser 2009
+        - Carmichael and Hadzikadic 2019 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityGameSystem
         >>> MinorityGameSystem(11, memory=2).prepare().system_.interactions[1].memory
         2
     """
 
-    topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
-    references = ('Challet and Zhang 1997', 'Yakovenko and Rosser 2009', 'Carmichael and Hadzikadic 2019 ch. 9')
+    _topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
     until = 500
 
     def __init__(

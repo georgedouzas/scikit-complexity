@@ -619,6 +619,13 @@ class FLRWCosmologySystem(BaseSystem):
         ValidationError:
             The universe does not expand at the initial scale factor.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Friedmann 1922
+        - Lemaître 1927
+        - Carroll 2004
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FLRWCosmologySystem
         >>> system = FLRWCosmologySystem(1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
@@ -626,8 +633,7 @@ class FLRWCosmologySystem(BaseSystem):
         1.0
     """
 
-    topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Friedmann 1922', 'Lemaître 1927', 'Carroll 2004')
+    _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
     until = 2.0
     dt = 0.02
 
@@ -741,14 +747,20 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         ValidationError:
             The ball starts inside its Schwarzschild radius.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Oppenheimer and Snyder 1939
+        - Tolman 1934
+        - Bondi 1947
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import OppenheimerSnyderCollapseSystem
         >>> round(float(OppenheimerSnyderCollapseSystem(4).prepare().system_.elements[0].energy[-1]), 3)
         -0.1
     """
 
-    topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Oppenheimer and Snyder 1939', 'Tolman 1934', 'Bondi 1947')
+    _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
     until = 34.5
     dt = 0.1
 

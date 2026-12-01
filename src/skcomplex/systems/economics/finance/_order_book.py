@@ -501,14 +501,17 @@ class OrderBookSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lux and Marchesi 1999
+        - Caiani et al. 2016 §3.2.1
+
     Examples:
         >>> from skcomplex.systems.economics.finance import OrderBookSystem
         >>> OrderBookSystem(5, 5).prepare().system_.elements[0].size
         25
     """
 
-    topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
-    references = ('Lux and Marchesi 1999', 'Caiani et al. 2016 §3.2.1')
+    _topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
     until = 200
     invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = (

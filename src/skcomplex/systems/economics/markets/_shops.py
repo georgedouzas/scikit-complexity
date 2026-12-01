@@ -531,14 +531,16 @@ class ShopsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016 sec. 6.3-6.4
+
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopsSystem
         >>> [group.size for group in ShopsSystem(4, width=5, height=5).prepare().system_.elements]
         [25, 4]
     """
 
-    topics = ('market', 'agents', 'retail', 'digital market', 'grid')
-    references = ('Hamill and Gilbert 2016 sec. 6.3-6.4',)
+    _topics = ('market', 'agents', 'retail', 'digital market', 'grid')
     until = 100
     observables = (
         Observable('open_shops', group='shops', variable='price', kind='count'),

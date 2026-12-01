@@ -308,14 +308,17 @@ class LorenzSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lorenz 1963
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
         >>> LorenzSystem(rho=20.0).prepare().system_.elements[0].rho
         20.0
     """
 
-    topics = ('chaos', 'ode', 'strange attractor')
-    references = ('Lorenz 1963', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'strange attractor')
     until = 50.0
     dt = 0.01
 
@@ -382,14 +385,16 @@ class RosslerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rössler 1976
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
         >>> RosslerSystem(c=4.0).prepare().system_.interactions[0].c
         4.0
     """
 
-    topics = ('chaos', 'ode', 'strange attractor')
-    references = ('Rössler 1976',)
+    _topics = ('chaos', 'ode', 'strange attractor')
     until = 200.0
     dt = 0.05
 
@@ -490,14 +495,17 @@ class SprottJerkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sprott 1997
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SprottJerkSystem
         >>> SprottJerkSystem(A=0.5).prepare().system_.interactions[0].A
         0.5
     """
 
-    topics = ('chaos', 'ode', 'third order')
-    references = ('Sprott 1997', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'third order')
     until = 200.0
     dt = 0.1
 
@@ -606,14 +614,16 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Forrest 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem
         >>> FiniteTimeBlowUpSystem(p=3.0).prepare().system_.interactions[0].p
         3.0
     """
 
-    topics = ('ode', 'singularity', 'hyperbolic growth')
-    references = ('Forrest 2018',)
+    _topics = ('ode', 'singularity', 'hyperbolic growth')
     until = 0.9
     dt = 0.01
 
@@ -750,14 +760,17 @@ class HyperchaoticRosslerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rössler 1979
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HyperchaoticRosslerSystem
         >>> HyperchaoticRosslerSystem(c=0.1).prepare().system_.interactions[0].c
         0.1
     """
 
-    topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
-    references = ('Rössler 1979', 'Dilão 2023')
+    _topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
     until = 300.0
     dt = 0.05
 
@@ -834,14 +847,17 @@ class NoseHooverSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hoover 1995
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import NoseHooverSystem
         >>> NoseHooverSystem(y=1.0).prepare().system_.elements[0].values['y']
         1.0
     """
 
-    topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
-    references = ('Hoover 1995', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
     until = 200.0
     dt = 0.05
 
@@ -901,14 +917,17 @@ class SprottMixedFlowSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sprott 2014
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SprottMixedFlowSystem
         >>> SprottMixedFlowSystem(1.0).prepare().system_.elements[0].values['x']
         1.0
     """
 
-    topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
-    references = ('Sprott 2014', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
     until = 200.0
     dt = 0.05
 
@@ -985,14 +1004,17 @@ class LangfordSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Langford 1984
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LangfordSystem
         >>> LangfordSystem(f=0.0).prepare().system_.interactions[0].f
         0.0
     """
 
-    topics = ('chaos', 'ode', 'torus', 'strange attractor')
-    references = ('Langford 1984', 'Dilão 2023')
+    _topics = ('chaos', 'ode', 'torus', 'strange attractor')
     until = 200.0
     dt = 0.05
 
@@ -1124,14 +1146,17 @@ class ThomasSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thomas 1999
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import ThomasSystem
         >>> ThomasSystem(a=0.2).prepare().system_.interactions[0].a
         0.2
     """
 
-    topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
-    references = ('Thomas 1999', 'Dilão 2023')
+    _topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
     until = 500.0
     dt = 0.1
 
@@ -1239,14 +1264,17 @@ class IkedaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ikeda and Matsumoto 1987
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import IkedaSystem
         >>> IkedaSystem(tau=1.0).prepare().system_.interactions[0].tau
         1.0
     """
 
-    topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
-    references = ('Ikeda and Matsumoto 1987', 'Dilão 2023')
+    _topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
     until = 100.0
     dt = 0.1
 

@@ -255,14 +255,18 @@ class KuramotoSivashinskySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kuramoto 1978
+        - Sivashinsky 1977
+        - Kassam and Trefethen 2005
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
         >>> KuramotoSivashinskySystem(32).prepare().system_.elements[0].space.discretization
         'spectral'
     """
 
-    topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
-    references = ('Kuramoto 1978', 'Sivashinsky 1977', 'Kassam and Trefethen 2005')
+    _topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
     until = 150.0
     dt = 1.0
 
@@ -470,14 +474,17 @@ class DecayingTurbulenceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kraichnan 1967
+        - Satz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import DecayingTurbulenceSystem
         >>> DecayingTurbulenceSystem((16, 16)).prepare().system_.elements[0].space.prepare().size_
         256
     """
 
-    topics = ('field', 'turbulence', 'spectral', 'pde')
-    references = ('Kraichnan 1967', 'Satz 2022')
+    _topics = ('field', 'turbulence', 'spectral', 'pde')
     until = 20.0
     dt = 1.0
 
@@ -567,14 +574,18 @@ class RayleighBenardSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rayleigh 1916
+        - Chandrasekhar 1961
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import RayleighBenardSystem
         >>> RayleighBenardSystem(500.0).prepare().system_.elements[0].Ra
         500.0
     """
 
-    topics = ('field', 'convection', 'instability', 'spectral', 'pde')
-    references = ('Rayleigh 1916', 'Chandrasekhar 1961', 'Mihailović et al. 2023')
+    _topics = ('field', 'convection', 'instability', 'spectral', 'pde')
     until = 10.0
     dt = 0.5
 
@@ -646,14 +657,17 @@ class BurgersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Burgers 1948
+        - LeVeque 2002
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
         >>> BurgersSystem(16).prepare().system_.elements[0].space.prepare().size_
         16
     """
 
-    topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
-    references = ('Burgers 1948', 'LeVeque 2002')
+    _topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
     until = 2.0
     dt = 0.1
 
@@ -730,14 +744,17 @@ class ShallowWaterSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Stoker 1957
+        - LeVeque 2002
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import ShallowWaterSystem
         >>> float(ShallowWaterSystem(10).prepare().system_.elements[0].h[0])
         2.0
     """
 
-    topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
-    references = ('Stoker 1957', 'LeVeque 2002')
+    _topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
     until = 0.5
     dt = 0.05
 

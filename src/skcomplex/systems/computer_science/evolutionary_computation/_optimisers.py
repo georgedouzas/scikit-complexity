@@ -546,14 +546,18 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         ValidationError:
             The algorithm or the landscape is unknown, or annealing is given `algorithm_params`.
 
+    References:
+        - Raman 2021
+        - Storn and Price 1997
+        - Kirkpatrick, Gelatt, and Vecchi 1983
+
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
         >>> EvolutionaryOptimisersSystem(10).prepare().system_.interactions[0].label
         'search'
     """
 
-    topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
-    references = ('Raman 2021', 'Storn and Price 1997', 'Kirkpatrick, Gelatt, and Vecchi 1983')
+    _topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
     until = 100
 
     def __init__(

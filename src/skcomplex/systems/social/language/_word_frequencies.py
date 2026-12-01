@@ -147,6 +147,10 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Giordano 2024, arXiv 2407.02181
+        - Mandelbrot 1953
+
     Examples:
         >>> from skcomplex.systems.social.language import MandelbrotLeastEffortSystem
         >>> trajectory = MandelbrotLeastEffortSystem(50).prepare().simulate(until=1.0)
@@ -154,8 +158,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         1.0
     """
 
-    topics = ('power law', 'least effort', 'entropy', 'static')
-    references = ('Giordano 2024, arXiv 2407.02181', 'Mandelbrot 1953')
+    _topics = ('power law', 'least effort', 'entropy', 'static')
 
     def __init__(
         self,

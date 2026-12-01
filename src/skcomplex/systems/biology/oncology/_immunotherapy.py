@@ -23,7 +23,6 @@ from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
-BOOK_REFERENCE = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 STIFF_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
 
@@ -1161,14 +1160,17 @@ class KirschnerPanettaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Kirschner and Panetta 1998
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import KirschnerPanettaSystem
         >>> KirschnerPanettaSystem(u1=1.0).prepare().system_.elements[0].u1
         1.0
     """
 
-    topics = ('immunotherapy', 'ode', 'adoptive therapy', 'IL-2', 'oscillations')
-    references = (BOOK_REFERENCE, 'Kirschner and Panetta 1998')
+    _topics = ('immunotherapy', 'ode', 'adoptive therapy', 'IL-2', 'oscillations')
     until = 1000.0
     dt = 1.0
 
@@ -1325,14 +1327,17 @@ class DendriticCellVaccineSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Castiglione and Piccoli 2006
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DendriticCellVaccineSystem
         >>> DendriticCellVaccineSystem(dose=0.0).prepare().system_.elements[0].dose
         0.0
     """
 
-    topics = ('immunotherapy', 'ode', 'vaccine', 'dendritic cells', 'dosing')
-    references = (BOOK_REFERENCE, 'Castiglione and Piccoli 2006')
+    _topics = ('immunotherapy', 'ode', 'vaccine', 'dendritic cells', 'dosing')
     until = 2880.0
     dt = 2.0
 
@@ -1519,14 +1524,17 @@ class AntiPD1CheckpointSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Nikolopoulou et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import AntiPD1CheckpointSystem
         >>> AntiPD1CheckpointSystem(u_ap=0.0).prepare().system_.elements[0].u_ap
         0.0
     """
 
-    topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing')
-    references = (BOOK_REFERENCE, 'Nikolopoulou et al. 2018')
+    _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing')
     until = 150.0
     dt = 0.5
 
@@ -1692,14 +1700,17 @@ class DelayedDCVaccineSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Qomlaqi et al. 2017
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedDCVaccineSystem
         >>> DelayedDCVaccineSystem(tau2=0.5).prepare().system_.elements[0].tau2
         0.5
     """
 
-    topics = ('immunotherapy', 'delay', 'vaccine', 'dendritic cells', 'regulatory T cells')
-    references = (BOOK_REFERENCE, 'Qomlaqi et al. 2017')
+    _topics = ('immunotherapy', 'delay', 'vaccine', 'dendritic cells', 'regulatory T cells')
     until = 30.0
     dt = 0.1
 
@@ -2048,14 +2059,17 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Robertson-Tessi, El-Kareh, and Goriely 2012
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourImmuneSuppressionSystem
         >>> TumourImmuneSuppressionSystem(alpha_a=1.0).prepare().system_.elements[0].alpha_a
         1.0
     """
 
-    topics = ('immunotherapy', 'ode', 'immunosuppression', 'cytokines', 'antigenicity')
-    references = (BOOK_REFERENCE, 'Robertson-Tessi, El-Kareh, and Goriely 2012')
+    _topics = ('immunotherapy', 'ode', 'immunosuppression', 'cytokines', 'antigenicity')
     until = 200.0
     dt = 0.5
 

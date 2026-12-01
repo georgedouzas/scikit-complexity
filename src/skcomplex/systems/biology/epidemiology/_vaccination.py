@@ -78,14 +78,16 @@ class SIRVaccinationSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lenhart and Workman 2007
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
         >>> SIRVaccinationSystem(beta=0.3).prepare().system_.elements[0].get_params()['beta']
         0.3
     """
 
-    topics = ('optimal control', 'vaccination', 'sir', 'pontryagin', 'ode')
-    references = ('Lenhart and Workman 2007',)
+    _topics = ('optimal control', 'vaccination', 'sir', 'pontryagin', 'ode')
     until = 30.0
     dt = 0.2
     observables = (

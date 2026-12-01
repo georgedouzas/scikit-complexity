@@ -225,14 +225,17 @@ class DNAComputationSystem(BaseSystem):
         ParameterError:
             The graph has no links, or the start or the end is not a node of it.
 
+    References:
+        - Adleman 1994
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import DNAComputationSystem
         >>> DNAComputationSystem(10).prepare().system_.elements[0].path.shape
         (10, 7)
     """
 
-    topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
-    references = ('Adleman 1994', 'Raman 2021')
+    _topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
     until = 60
     observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 

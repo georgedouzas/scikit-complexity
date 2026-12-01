@@ -212,14 +212,17 @@ class SugarscapeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021 sec. 16.2
+        - Downey 2018 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarscapeSystem
         >>> [group.size for group in SugarscapeSystem(10, 10, n_foragers=20).prepare().system_.elements]
         [100, 20]
     """
 
-    topics = ('sugarscape', 'wealth', 'agents', 'grid')
-    references = ('Argun et al. 2021 sec. 16.2', 'Downey 2018 ch. 9')
+    _topics = ('sugarscape', 'wealth', 'agents', 'grid')
     until = 100
     observables = (
         Observable('population', group='foragers', variable='sugar', kind='count'),

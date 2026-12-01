@@ -206,14 +206,16 @@ class CccModelSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import CccModelSystem
         >>> CccModelSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
-    references = ('Thurner et al. 2018',)
+    _topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
     until = 1000
 
     def __init__(

@@ -166,14 +166,18 @@ class KochCurveSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Prusinkiewicz and Lindenmayer 1990
+        - Thurner, Hanel, and Klimek 2018
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import KochCurveSystem
         >>> KochCurveSystem().prepare().simulate(until=3).get_values('koch.F').tolist()
         [1.0, 4.0, 16.0, 64.0]
     """
 
-    topics = ('fractal', 'L-system', 'rewriting system', 'turtle')
-    references = ('Prusinkiewicz and Lindenmayer 1990', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
+    _topics = ('fractal', 'L-system', 'rewriting system', 'turtle')
     until = 5
     dt = 1
 
@@ -232,14 +236,18 @@ class CantorSetSystem(BaseSystem):
         ValidationError:
             The ratio is not between 0 and 1/2.
 
+    References:
+        - Cantor 1883
+        - Thurner, Hanel, and Klimek 2018
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
         >>> CantorSetSystem().prepare().simulate(until=3).get_values('cantor.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
 
-    topics = ('fractal', 'substitution', 'rewriting system')
-    references = ('Cantor 1883', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
+    _topics = ('fractal', 'substitution', 'rewriting system')
     until = 8
     dt = 1
 
@@ -308,14 +316,19 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         ValidationError:
             The shape is unknown.
 
+    References:
+        - Sierpiński 1915
+        - Sierpiński 1916
+        - Thurner, Hanel, and Klimek 2018
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import SierpinskiSubstitutionSystem
         >>> SierpinskiSubstitutionSystem().prepare().simulate(until=2).get_values('sierpinski.size').tolist()
         [1.0, 3.0, 9.0]
     """
 
-    topics = ('fractal', 'substitution', 'rewriting system')
-    references = ('Sierpiński 1915', 'Sierpiński 1916', 'Thurner, Hanel, and Klimek 2018', 'Trzaska 2023')
+    _topics = ('fractal', 'substitution', 'rewriting system')
     until = 6
     dt = 1
 

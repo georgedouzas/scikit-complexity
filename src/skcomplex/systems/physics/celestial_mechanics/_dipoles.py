@@ -172,14 +172,17 @@ class StormerProblemSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Störmer 1955
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import StormerProblemSystem
         >>> StormerProblemSystem(alpha=2.0).prepare().system_.elements[0].alpha
         2.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
-    references = ('Störmer 1955', 'Dilão 2023')
+    _topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
     until = 20.0
     dt = 0.02
 

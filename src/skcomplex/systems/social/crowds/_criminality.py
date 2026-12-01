@@ -27,7 +27,6 @@ from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
 
 CRIMINAL_THRESHOLD = 0.5
-CRIMINALITY_REFERENCES = ('Bellomo et al. 2017', 'Bellomo, Colasuonno, Knopoff, and Soler 2015')
 
 
 class SecurityAgentsElement(ActivityDensityElement):
@@ -480,14 +479,17 @@ class CriminalitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Bellomo, Colasuonno, Knopoff, and Soler 2015
+
     Examples:
         >>> from skcomplex.systems.social.crowds import CriminalitySystem
         >>> [item.label for item in CriminalitySystem().prepare().system_.interactions]
         ['contagion', 'deterrence', 'recruitment']
     """
 
-    topics = ('criminality', 'security', 'kinetic', 'distribution')
-    references = CRIMINALITY_REFERENCES
+    _topics = ('criminality', 'security', 'kinetic', 'distribution')
     until = 60
     dt = 0.5
 

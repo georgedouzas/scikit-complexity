@@ -133,6 +133,12 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Newman 2010
+        - Milo et al. 2002
+        - Blondel et al. 2008
+        - Bertin 2021
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkStructureAnalysisSystem
@@ -141,8 +147,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         34
     """
 
-    topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
-    references = ('Newman 2010', 'Milo et al. 2002', 'Blondel et al. 2008', 'Bertin 2021')
+    _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
     until = 1
     dt = 1
     observables = (

@@ -201,6 +201,11 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Tian et al. 2022
+        - Henkel, Hinrichsen, and Lübeck 2008
+        - Bonachela and Muñoz 2009
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import DirectedPercolationLangevinSystem
         >>> system = DirectedPercolationLangevinSystem((8, 8), energy=0.5).prepare().system_
@@ -208,8 +213,7 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         0.5
     """
 
-    topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
-    references = ('Tian et al. 2022', 'Henkel, Hinrichsen, and Lübeck 2008', 'Bonachela and Muñoz 2009')
+    _topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
     until = 100.0
     dt = 1.0
 

@@ -249,14 +249,16 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import ClosedContourCellExchangeSystem
         >>> ClosedContourCellExchangeSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
-    references = ('Mihailović et al. 2023',)
+    _topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
     until = 200
     dt = 1
 
@@ -345,6 +347,9 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mihailović et al. 2023
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.physiology import NanotubeGapJunctionExchangeSystem
@@ -352,8 +357,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         6
     """
 
-    topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
-    references = ('Mihailović et al. 2023',)
+    _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
     until = 100.0
     dt = 0.5
 

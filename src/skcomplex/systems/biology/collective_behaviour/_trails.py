@@ -225,14 +225,17 @@ class ActiveWalkersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Helbing, Keltsch, and Molnár 1997
+        - arXiv:cond-mat/0012229
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ActiveWalkersSystem
         >>> [child.label for child in ActiveWalkersSystem().prepare().system_.systems]
         ['people', 'land']
     """
 
-    topics = ('agents', 'field', 'trail formation', 'co-simulation')
-    references = ('Helbing, Keltsch, and Molnár 1997', 'arXiv:cond-mat/0012229')
+    _topics = ('agents', 'field', 'trail formation', 'co-simulation')
     until = 300
     dt = 1
 

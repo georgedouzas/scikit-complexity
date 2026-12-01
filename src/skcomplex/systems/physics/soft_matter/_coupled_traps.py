@@ -220,14 +220,19 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Batchelor 1976
+        - Rotne and Prager 1969
+        - Magazzù et al. 2019
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import HydrodynamicallyCoupledTrapsSystem
         >>> HydrodynamicallyCoupledTrapsSystem(4.0).prepare().system_.elements[0].center
         [[-2.0, 0.0], [2.0, 0.0]]
     """
 
-    topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
-    references = ('Argun et al. 2021', 'Batchelor 1976', 'Rotne and Prager 1969', 'Magazzù et al. 2019')
+    _topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
     until = 20000
     dt = 1
 

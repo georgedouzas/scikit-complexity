@@ -177,14 +177,16 @@ class BathtubSystem(StockFlowSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
         >>> BathtubSystem(water=20.0).prepare().system_.elements[0].values['water']
         20.0
     """
 
-    topics = ('stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('stocks and flows', 'system dynamics', 'ode')
     until = 10.0
     dt = 0.5
 
@@ -277,14 +279,16 @@ class CascadeClassifierSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Barsky 2020
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import CascadeClassifierSystem
         >>> len(CascadeClassifierSystem(n_stages=4).prepare().system_.interactions)
         5
     """
 
-    topics = ('separation', 'cascade', 'stocks and flows', 'ode')
-    references = ('Barsky 2020',)
+    _topics = ('separation', 'cascade', 'stocks and flows', 'ode')
     until = 50.0
     dt = 0.5
 

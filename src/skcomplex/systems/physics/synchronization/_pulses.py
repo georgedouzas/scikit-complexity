@@ -229,14 +229,18 @@ class WinfreeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Winfree 1967
+        - Ariaratnam and Strogatz 2001
+        - Bick et al. 2020
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import WinfreeSystem
         >>> len(WinfreeSystem(5).prepare().system_.interactions)
         1
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'oscillator death')
-    references = ('Winfree 1967', 'Ariaratnam and Strogatz 2001', 'Bick et al. 2020')
+    _topics = ('synchronization', 'oscillators', 'phase', 'oscillator death')
     until = 50.0
     dt = 0.5
     observables = tuple(order_parameter('order', 'oscillators'))
@@ -313,14 +317,17 @@ class MirolloStrogatzSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mirollo and Strogatz 1990
+        - Arenas et al. 2008
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import MirolloStrogatzSystem
         >>> MirolloStrogatzSystem(3).prepare().system_.elements[0].size
         3
     """
 
-    topics = ('synchronization', 'events', 'pulse coupling', 'integrate and fire')
-    references = ('Mirollo and Strogatz 1990', 'Arenas et al. 2008')
+    _topics = ('synchronization', 'events', 'pulse coupling', 'integrate and fire')
     until = 20.0
     dt = 0.1
 

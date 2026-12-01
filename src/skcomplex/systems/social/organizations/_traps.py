@@ -196,14 +196,16 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import SuccessToTheSuccessfulSystem
         >>> SuccessToTheSuccessfulSystem(a=60.0).prepare().system_.elements[0].a
         60.0
     """
 
-    topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 0.5
     observables = (
@@ -326,14 +328,16 @@ class ShiftingTheBurdenSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import ShiftingTheBurdenSystem
         >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.elements[0].fix_rate
         0.0
     """
 
-    topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
     until = 60.0
     dt = 0.5
     observables = (Observable('symptom', _get_symptom, element='burden'),)
@@ -455,14 +459,16 @@ class EscalationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import EscalationSystem
         >>> EscalationSystem(margin=0.2).prepare().system_.elements[0].margin
         0.2
     """
 
-    topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 0.5
     observables = (
@@ -573,14 +579,16 @@ class PolicyResistanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import PolicyResistanceSystem
         >>> PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().system_.elements[0].strength_b
         0.0
     """
 
-    topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 0.5
     observables = (Observable('compromise', _get_compromise, element='standoff'),)
@@ -721,14 +729,16 @@ class DriftToLowPerformanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.social.organizations import DriftToLowPerformanceSystem
         >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.elements[0].erosion
         0.0
     """
 
-    topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 0.5
     observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)

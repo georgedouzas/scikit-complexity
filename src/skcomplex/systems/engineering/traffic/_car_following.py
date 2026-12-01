@@ -272,6 +272,10 @@ class OptimalVelocitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bando et al. 1995
+        - Chowdhury, Santen, and Schadschneider 2000
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
         >>> system = OptimalVelocitySystem(n_cars=5).prepare().system_
@@ -279,8 +283,7 @@ class OptimalVelocitySystem(BaseSystem):
         (5, 1)
     """
 
-    topics = ('traffic', 'jams', 'ode', 'car following')
-    references = ('Bando et al. 1995', 'Chowdhury, Santen, and Schadschneider 2000')
+    _topics = ('traffic', 'jams', 'ode', 'car following')
     until = 200.0
     dt = 1.0
 
@@ -386,14 +389,17 @@ class IntelligentDriverSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Treiber, Hennecke, and Helbing 2000
+        - Chowdhury, Santen, and Schadschneider 2000
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import IntelligentDriverSystem
         >>> IntelligentDriverSystem(n_cars=4).prepare().system_.interactions[0].road_length
         500.0
     """
 
-    topics = ('traffic', 'jams', 'ode', 'car following')
-    references = ('Treiber, Hennecke, and Helbing 2000', 'Chowdhury, Santen, and Schadschneider 2000')
+    _topics = ('traffic', 'jams', 'ode', 'car following')
     until = 100.0
     dt = 1.0
 
@@ -493,14 +499,17 @@ class DelayedCarFollowingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Chandler, Herman, and Montroll 1958
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import DelayedCarFollowingSystem
         >>> DelayedCarFollowingSystem(n_cars=3).prepare().system_.elements[2].x
         -20.0
     """
 
-    topics = ('traffic', 'delay', 'car following', 'instability')
-    references = ('Gros 2015', 'Chandler, Herman, and Montroll 1958')
+    _topics = ('traffic', 'delay', 'car following', 'instability')
     until = 60.0
     dt = 0.5
 

@@ -75,14 +75,16 @@ class VibratingTableSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import VibratingTableSystem
         >>> VibratingTableSystem(linear=True).get_params()['linear']
         True
     """
 
-    topics = ('mechatronics', 'electromagnet', 'vibration', 'forcing', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('mechatronics', 'electromagnet', 'vibration', 'forcing', 'ode')
     until = 40.0
     dt = 0.01
 

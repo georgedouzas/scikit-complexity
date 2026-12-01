@@ -25,8 +25,6 @@ from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
 
-EVACUATION_REFERENCES = ('Bellomo et al. 2017 §3.4', 'Bellomo and Gibelli 2015')
-
 
 def crowding_table(rooms: int, speeds: int, step: int) -> tuple[npt.NDArray[np.float64], ...]:
     """Return the rate pattern and the transition table of crowding encounters.
@@ -477,14 +475,17 @@ class EvacuationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017 §3.4
+        - Bellomo and Gibelli 2015
+
     Examples:
         >>> from skcomplex.systems.social.crowds import EvacuationSystem
         >>> EvacuationSystem().prepare().system_.elements[0].x.size
         24
     """
 
-    topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
-    references = EVACUATION_REFERENCES
+    _topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
     until = 40
     dt = 0.5
 

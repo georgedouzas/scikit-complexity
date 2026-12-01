@@ -206,14 +206,17 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         ValidationError:
             The strategy is unknown.
 
+    References:
+        - Mobus 2022
+        - Mobus 1999
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponseCostsSystem
         >>> AdaptiveResponseCostsSystem('stimulus-response').prepare().system_.elements[0].eta
         0.0
     """
 
-    topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
-    references = ('Mobus 2022', 'Mobus 1999')
+    _topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
     until = 200.0
     dt = 0.1
 

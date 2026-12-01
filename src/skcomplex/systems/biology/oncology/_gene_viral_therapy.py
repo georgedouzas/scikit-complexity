@@ -19,8 +19,6 @@ from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
-
 
 class OncolyticVirusElement(Element):
     """Uninfected and infected tumour cells that share a carrying capacity.
@@ -529,14 +527,17 @@ class TCRGeneTherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Tsygvintsev, Marino, and Kirschner 2013
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import TCRGeneTherapySystem
         >>> TCRGeneTherapySystem().prepare().system_.elements[0].g2
         100000.0
     """
 
-    topics = ('gene therapy', 'immunotherapy', 'ode', 'predator-prey')
-    references = (BOOK, 'Tsygvintsev, Marino, and Kirschner 2013')
+    _topics = ('gene therapy', 'immunotherapy', 'ode', 'predator-prey')
     until = 1500.0
     dt = 5.0
 
@@ -683,14 +684,17 @@ class SirnaTGFBetaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Arciero, Jackson, and Kirschner 2004
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import SirnaTGFBetaSystem
         >>> SirnaTGFBetaSystem(u=1e6).prepare().system_.elements[0].u
         1000000.0
     """
 
-    topics = ('gene therapy', 'immunotherapy', 'cytokines', 'ode')
-    references = (BOOK, 'Arciero, Jackson, and Kirschner 2004')
+    _topics = ('gene therapy', 'immunotherapy', 'cytokines', 'ode')
     until = 200.0
     dt = 0.5
 
@@ -870,14 +874,17 @@ class OncolyticVirusSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Novozhilov et al. 2006
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import OncolyticVirusSystem
         >>> OncolyticVirusSystem(alpha=1.5).prepare().system_.elements[0].alpha
         1.5
     """
 
-    topics = ('virotherapy', 'ode', 'infection', 'competition')
-    references = (BOOK, 'Novozhilov et al. 2006')
+    _topics = ('virotherapy', 'ode', 'infection', 'competition')
     until = 60.0
     dt = 0.2
 
@@ -982,14 +989,17 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Wares et al. 2015
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import OncolyticVirusDendriticSystem
         >>> OncolyticVirusDendriticSystem(ud=0.0).prepare().system_.elements[0].ud
         0.0
     """
 
-    topics = ('virotherapy', 'immunotherapy', 'dendritic cells', 'ode')
-    references = (BOOK, 'Wares et al. 2015')
+    _topics = ('virotherapy', 'immunotherapy', 'dendritic cells', 'ode')
     until = 30.0
     dt = 0.1
 

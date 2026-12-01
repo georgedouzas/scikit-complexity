@@ -138,14 +138,17 @@ class KimuraDiffusionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kimura 1955
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
         >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
-    references = ('Kimura 1955', 'Bertin 2021')
+    _topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
     until = 10.0
     dt = 0.05
 

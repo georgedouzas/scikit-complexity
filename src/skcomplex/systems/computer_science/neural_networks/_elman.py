@@ -312,14 +312,17 @@ class ElmanNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015 §10.5.1
+        - Elman 1990
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
         >>> [item.label for item in ElmanNetworkSystem().prepare().system_.systems]
         ['net']
     """
 
-    topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
-    references = ('Gros 2015 §10.5.1', 'Elman 1990')
+    _topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
     until = 200
     dt = 1
 

@@ -95,14 +95,17 @@ class FractionalRelaxationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Podlubny 1999
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
         >>> FractionalRelaxationSystem(order=0.5).prepare().system_.interactions[0].lam
         1.0
     """
 
-    topics = ('fractional', 'memory', 'anomalous relaxation')
-    references = ('Podlubny 1999', 'Trzaska 2023')
+    _topics = ('fractional', 'memory', 'anomalous relaxation')
     until = 20.0
     dt = 0.1
 
@@ -231,14 +234,17 @@ class FractionalOscillatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Podlubny 1999
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalOscillatorSystem
         >>> FractionalOscillatorSystem(order=0.9).prepare().system_.interactions[0].omega
         1.0
     """
 
-    topics = ('fractional', 'memory', 'oscillator')
-    references = ('Podlubny 1999', 'Trzaska 2023')
+    _topics = ('fractional', 'memory', 'oscillator')
     until = 30.0
     dt = 0.1
 
@@ -363,14 +369,17 @@ class FractionalVanDerPolSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Podlubny 1999
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalVanDerPolSystem
         >>> FractionalVanDerPolSystem(mu=2.0).prepare().system_.interactions[0].mu
         2.0
     """
 
-    topics = ('fractional', 'memory', 'limit cycle')
-    references = ('Podlubny 1999', 'Trzaska 2023')
+    _topics = ('fractional', 'memory', 'limit cycle')
     until = 40.0
     dt = 0.1
 
@@ -514,14 +523,17 @@ class FractionalLorenzSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Grigorenko and Grigorenko 2003
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalLorenzSystem
         >>> FractionalLorenzSystem(rho=20.0).prepare().system_.interactions[0].rho
         20.0
     """
 
-    topics = ('fractional', 'memory', 'chaos', 'strange attractor')
-    references = ('Grigorenko and Grigorenko 2003', 'Trzaska 2023')
+    _topics = ('fractional', 'memory', 'chaos', 'strange attractor')
     until = 30.0
     dt = 0.05
 

@@ -477,14 +477,17 @@ class DelayedLIFNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brunel and Hakim 1999
+        - arXiv:2112.12147
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import DelayedLIFNetworkSystem
         >>> len(DelayedLIFNetworkSystem(5).prepare().system_.elements)
         5
     """
 
-    topics = ('neuron', 'spiking', 'network', 'delay', 'events')
-    references = ('Brunel and Hakim 1999', 'arXiv:2112.12147')
+    _topics = ('neuron', 'spiking', 'network', 'delay', 'events')
     until = 100.0
     dt = 0.5
 
@@ -610,14 +613,18 @@ class LegionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Terman and Wang 1995
+        - Wang and Terman 1995
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import LegionSystem
         >>> LegionSystem().prepare().system_.elements[0].space.shape
         (4, 4)
     """
 
-    topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
-    references = ('Terman and Wang 1995', 'Wang and Terman 1995', 'Gros 2015')
+    _topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
     until = 150.0
     dt = 0.5
 

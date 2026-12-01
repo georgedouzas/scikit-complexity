@@ -179,14 +179,17 @@ class WestBrownEnquistSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - West, Brown, and Enquist 1997
+        - Ribeiro and Netto 2024
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import WestBrownEnquistSystem
         >>> WestBrownEnquistSystem(3).prepare().system_.elements[0].level.size
         14
     """
 
-    topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
-    references = ('West, Brown, and Enquist 1997', 'Ribeiro and Netto 2024')
+    _topics = ('allometry', 'kleiber law', 'fractal network', 'static', 'metabolic scaling')
     observables = (
         Observable('blood_volume', group='vessels', variable='volume', kind='sum'),
         Observable('capillaries', group='vessels', variable='terminal', kind='sum'),

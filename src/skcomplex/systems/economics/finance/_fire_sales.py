@@ -259,6 +259,10 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bardoscia et al. 2021
+        - Caccioli et al. 2014
+
     Examples:
         >>> from skcomplex.systems.economics.finance import OverlappingPortfolioFireSalesSystem
         >>> system = OverlappingPortfolioFireSalesSystem(10, 5, diversification=2).prepare().system_
@@ -266,8 +270,7 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         [10, 5]
     """
 
-    topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
-    references = ('Bardoscia et al. 2021', 'Caccioli et al. 2014')
+    _topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
     until = 30
 
     def __init__(

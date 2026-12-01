@@ -307,14 +307,17 @@ class AjanisChoiceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+        - Chesney, Evans, Gold, and Trautrims 2018
+
     Examples:
         >>> from skcomplex.systems.social.organizations import AjanisChoiceSystem
         >>> AjanisChoiceSystem(5, n_workers=10).prepare().system_.elements[1].size
         20
     """
 
-    topics = ('agents', 'labour exploitation', 'wages', 'emergence')
-    references = ('Chesney 2021', 'Chesney, Evans, Gold, and Trautrims 2018')
+    _topics = ('agents', 'labour exploitation', 'wages', 'emergence')
     until = 60
 
     def __init__(

@@ -39,6 +39,7 @@ from ._examples import (
     library_systems,
     scaffold_example,
     scaffold_examples,
+    system_references,
     system_sources,
 )
 from ._runner import RunReport, run_example, run_examples, summarize
@@ -93,6 +94,7 @@ __all__: list[str] = [
     'scaffold_example',
     'scaffold_examples',
     'summarize',
+    'system_references',
     'system_sources',
     'thumbnail_blueprint',
     'thumbnail_of',

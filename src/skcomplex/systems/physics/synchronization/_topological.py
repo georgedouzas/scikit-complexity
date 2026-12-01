@@ -220,6 +220,10 @@ class TopologicalKuramotoSystem(BaseSystem):
         ValidationError:
             The model is neither `'NL'` nor `'NLT'`.
 
+    References:
+        - Majhi, Perc, and Ghosh 2022
+        - Ghorbanchian et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
         >>> system = TopologicalKuramotoSystem(6, density=0.8).prepare().system_
@@ -227,8 +231,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         [6, 13]
     """
 
-    topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
-    references = ('Majhi, Perc, and Ghosh 2022', 'Ghorbanchian et al. 2021')
+    _topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
     until = 40.0
     dt = 0.2
 

@@ -199,14 +199,16 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristiveMixedModeOscillatorSystem
         >>> MemristiveMixedModeOscillatorSystem(a=-0.5).prepare().system_.elements[0].a
         -0.5
     """
 
-    topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
     until = 150.0
     dt = 0.02
 

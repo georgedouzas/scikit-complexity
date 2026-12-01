@@ -188,6 +188,10 @@ class WattsCascadesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Watts 2002
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.spreading import WattsCascadesSystem
@@ -195,8 +199,7 @@ class WattsCascadesSystem(BaseSystem):
         10
     """
 
-    topics = ('cascades', 'agents', 'network', 'threshold')
-    references = ('Watts 2002', 'Pastor-Satorras et al. 2015')
+    _topics = ('cascades', 'agents', 'network', 'threshold')
     until = 30
 
     def __init__(

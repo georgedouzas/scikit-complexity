@@ -608,14 +608,18 @@ class MoranProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Moran 1958
+        - Nowak 2006
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import MoranProcessSystem
         >>> float(MoranProcessSystem(10, mutants=3).prepare().system_.elements[0].trait.sum())
         3.0
     """
 
-    topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
-    references = ('Moran 1958', 'Nowak 2006', 'Jensen 2023')
+    _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
     until = 100
 
     def __init__(
@@ -702,14 +706,17 @@ class TangledNatureSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Christensen et al. 2002
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import TangledNatureSystem
         >>> TangledNatureSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
-    references = ('Christensen et al. 2002', 'Jensen 2023')
+    _topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
     until = 50
 
     def __init__(
@@ -798,14 +805,16 @@ class AdaptiveClimbingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AdaptiveClimbingSystem
         >>> AdaptiveClimbingSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
-    references = ('Gros 2015',)
+    _topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
     until = 200
 
     def __init__(
@@ -884,14 +893,18 @@ class NKLandscapeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kauffman and Levin 1987
+        - Downey 2018
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKLandscapeSystem
         >>> NKLandscapeSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
-    references = ('Kauffman and Levin 1987', 'Downey 2018', 'Thurner et al. 2018')
+    _topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
     until = 50
 
     def __init__(

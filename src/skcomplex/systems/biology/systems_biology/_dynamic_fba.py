@@ -70,14 +70,18 @@ class DynamicFBASystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Mahadevan et al. 2002
+        - Varma and Palsson 1994
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import DynamicFBASystem
         >>> [system.label for system in DynamicFBASystem().prepare().system_.systems]
         ['fba', 'culture']
     """
 
-    topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
-    references = ('Raman 2021', 'Mahadevan et al. 2002', 'Varma and Palsson 1994')
+    _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
     until = 10.0
     dt = SYNCHRONISATION
 

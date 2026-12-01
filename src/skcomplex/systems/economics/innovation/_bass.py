@@ -53,14 +53,16 @@ class BassDiffusionSystem(StockFlowSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bass 1969
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
         >>> BassDiffusionSystem(market=500.0, adopters=10.0).prepare().system_.elements[0].values['P']
         490.0
     """
 
-    topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bass 1969',)
+    _topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
     until = 20.0
     dt = 0.25
 

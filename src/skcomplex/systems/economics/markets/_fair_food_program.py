@@ -231,14 +231,16 @@ class FairFoodProgramSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodProgramSystem
         >>> [group.size for group in FairFoodProgramSystem(5, 3).prepare().system_.elements]
         [5, 3]
     """
 
-    topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
-    references = ('Chesney 2021',)
+    _topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
     until = 5000
 
     def __init__(

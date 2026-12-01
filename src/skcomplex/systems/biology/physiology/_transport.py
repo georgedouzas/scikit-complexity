@@ -201,14 +201,18 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hu and Cai 2013
+        - Martens and Klemm 2017
+        - Berner et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveFlowNetworkSystem
         >>> AdaptiveFlowNetworkSystem(3).prepare().system_.elements[0].C.size
         12
     """
 
-    topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
-    references = ('Hu and Cai 2013', 'Martens and Klemm 2017', 'Berner et al. 2023')
+    _topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
     until = 20.0
     dt = 0.1
 

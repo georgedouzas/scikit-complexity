@@ -150,14 +150,18 @@ class TrapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bouchaud 1992
+        - Monthus and Bouchaud 1996
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TrapSystem
         >>> TrapSystem(10, T=0.8).prepare().system_.elements[0].T
         0.8
     """
 
-    topics = ('trap system', 'renewal process', 'aging', 'glass')
-    references = ('Bouchaud 1992', 'Monthus and Bouchaud 1996', 'Bertin 2021')
+    _topics = ('trap system', 'renewal process', 'aging', 'glass')
     until = 10000.0
     dt = 50.0
 

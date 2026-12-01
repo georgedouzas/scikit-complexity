@@ -201,14 +201,17 @@ class RandomTypewritingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Miller 1957
+        - Thurner, Hanel, and Klimek 2018
+
     Examples:
         >>> from skcomplex.systems.social.language import RandomTypewritingSystem
         >>> RandomTypewritingSystem().prepare().system_.elements[0].size
         1
     """
 
-    topics = ('agents', 'power law', 'zipf', 'language')
-    references = ('Miller 1957', 'Thurner, Hanel, and Klimek 2018')
+    _topics = ('agents', 'power law', 'zipf', 'language')
     until = 50
 
     def __init__(

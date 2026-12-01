@@ -170,14 +170,17 @@ class BarterSystem(BaseSystem):
         ValueError:
             There are fewer than two barterers.
 
+    References:
+        - Hamill and Gilbert 2016 ch. 5
+        - Radford 1945
+
     Examples:
         >>> from skcomplex.systems.economics.markets import BarterSystem
         >>> BarterSystem().prepare().system_.elements[0].size
         2
     """
 
-    topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
-    references = ('Hamill and Gilbert 2016 ch. 5', 'Radford 1945')
+    _topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
     until = 20
     observables = (
         Observable('utility', _get_utility, group='barterers', kind='mean'),

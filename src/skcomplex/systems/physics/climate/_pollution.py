@@ -102,14 +102,16 @@ class PopulationPollutionSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.physics.climate import PopulationPollutionSystem
         >>> PopulationPollutionSystem(pollution_normal=0.5).prepare().system_.elements[0].values['pollution_normal']
         0.5
     """
 
-    topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
     until = 50.0
     dt = 0.25
     observables = (

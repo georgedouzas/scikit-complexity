@@ -122,14 +122,17 @@ class SupplyChainDiffusionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+        - Gold, Chesney, Gruchmann, and Trautrims 2020
+
     Examples:
         >>> from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
         >>> SupplyChainDiffusionSystem(factories=10).prepare().system_.elements[0].size
         13
     """
 
-    topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
-    references = ('Chesney 2021', 'Gold, Chesney, Gruchmann, and Trautrims 2020')
+    _topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
     until = 10
 
     def __init__(

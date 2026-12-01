@@ -169,14 +169,16 @@ class FairFoodSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brock and Durlauf 2001
+
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodSystem
         >>> FairFoodSystem(5, 4).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('consumer choice', 'social influence', 'agents', 'grid')
-    references = ('Brock and Durlauf 2001',)
+    _topics = ('consumer choice', 'social influence', 'agents', 'grid')
     until = 50
     observables = (Observable('fair_share', group='consumers', variable='fair'),)
 

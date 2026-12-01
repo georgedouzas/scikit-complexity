@@ -480,6 +480,9 @@ class RotatingSwingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import RotatingSwingSystem
         >>> trajectory = RotatingSwingSystem(omega=1.0).prepare().simulate(until=1.0)
@@ -487,8 +490,7 @@ class RotatingSwingSystem(BaseSystem):
         1.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
     until = 20.0
     dt = 0.05
 
@@ -576,14 +578,16 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import RotatingBallsOnRodsSystem
         >>> RotatingBallsOnRodsSystem(omega=2.0).prepare().system_.elements[0].H
         2.0
     """
 
-    topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
     until = 10.0
     dt = 0.02
 
@@ -672,6 +676,9 @@ class GimballedGyroscopeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import GimballedGyroscopeSystem
         >>> trajectory = GimballedGyroscopeSystem(spin=10.0).prepare().simulate(until=0.1)
@@ -679,8 +686,7 @@ class GimballedGyroscopeSystem(BaseSystem):
         10.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
     until = 10.0
     dt = 0.01
 

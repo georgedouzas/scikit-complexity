@@ -206,14 +206,17 @@ class ChaosGameSystem(BaseSystem):
         ValidationError:
             The preset is unknown.
 
+    References:
+        - Barnsley 1988
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import ChaosGameSystem
         >>> len(ChaosGameSystem('barnsley', n_points=10).prepare().system_.interactions[0].maps)
         4
     """
 
-    topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
-    references = ('Barnsley 1988', 'Dilão 2023')
+    _topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
     until = 30
     dt = 1
 

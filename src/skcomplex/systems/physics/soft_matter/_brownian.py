@@ -146,14 +146,17 @@ class StochasticResonanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Benzi, Sutera, and Vulpiani 1981
+        - Gammaitoni et al. 1998
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import StochasticResonanceSystem
         >>> StochasticResonanceSystem(D=0.2).prepare().system_.interactions[0].D
         0.2
     """
 
-    topics = ('noise', 'sde', 'forcing', 'resonance')
-    references = ('Benzi, Sutera, and Vulpiani 1981', 'Gammaitoni et al. 1998')
+    _topics = ('noise', 'sde', 'forcing', 'resonance')
     until = 500.0
     dt = 0.5
 
@@ -232,14 +235,17 @@ class BrownianNearWallSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brenner 1961
+        - Volpe and Wehr 2016
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BrownianNearWallSystem
         >>> BrownianNearWallSystem(convention='ito').prepare().system_.interactions[0].convention
         'ito'
     """
 
-    topics = ('brownian motion', 'sde', 'multiplicative noise', 'hydrodynamics')
-    references = ('Brenner 1961', 'Volpe and Wehr 2016')
+    _topics = ('brownian motion', 'sde', 'multiplicative noise', 'hydrodynamics')
     until = 10.0
     dt = 0.1
 

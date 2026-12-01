@@ -40,6 +40,12 @@ class MetabolicPerturbationsSystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Segre et al. 2002
+        - Shlomi et al. 2005
+        - Burgard et al. 2003
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MetabolicPerturbationsSystem
         >>> trajectory = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(until=0.0)
@@ -47,8 +53,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
         0.863
     """
 
-    topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Segre et al. 2002', 'Shlomi et al. 2005', 'Burgard et al. 2003')
+    _topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
     until = 0.0
 
     def __init__(

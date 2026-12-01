@@ -212,6 +212,11 @@ class EvolutionarySKGameSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lesmana, Feng, Chen, and Lai 2026
+        - Bak and Sneppen 1993
+        - Sherrington and Kirkpatrick 1975
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import EvolutionarySKGameSystem
         >>> system = EvolutionarySKGameSystem(16).prepare().system_
@@ -220,8 +225,13 @@ class EvolutionarySKGameSystem(BaseSystem):
         (16, True, 0.0)
     """
 
-    topics = ('self-organized criticality', 'reinforcement learning', 'spin glass', 'extremal dynamics', 'discrete map')
-    references = ('Lesmana, Feng, Chen, and Lai 2026', 'Bak and Sneppen 1993', 'Sherrington and Kirkpatrick 1975')
+    _topics = (
+        'self-organized criticality',
+        'reinforcement learning',
+        'spin glass',
+        'extremal dynamics',
+        'discrete map',
+    )
     until = 3000
     dt = 1
     observables = (

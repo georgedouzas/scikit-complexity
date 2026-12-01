@@ -291,14 +291,16 @@ class SIRSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kermack and McKendrick 1927
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
         >>> [element.label for element in SIRSystem().prepare().system_.elements]
         ['S', 'I', 'R']
     """
 
-    topics = ('compartments', 'ode', 'jump')
-    references = ('Kermack and McKendrick 1927',)
+    _topics = ('compartments', 'ode', 'jump')
     until = 160.0
     dt = 1.0
 
@@ -384,14 +386,18 @@ class SISSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kermack and McKendrick 1932
+        - Argun et al. 2021
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SISSystem
         >>> [element.label for element in SISSystem().prepare().system_.elements]
         ['S', 'I']
     """
 
-    topics = ('compartments', 'ode', 'jump', 'endemic')
-    references = ('Kermack and McKendrick 1932', 'Argun et al. 2021', 'Datseris and Parlitz 2022')
+    _topics = ('compartments', 'ode', 'jump', 'endemic')
     until = 100.0
     dt = 1.0
 
@@ -480,14 +486,17 @@ class SIRSSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kermack and McKendrick 1932
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRSSystem
         >>> SIRSSystem(xi=0.1).prepare().system_.interactions[-1].xi
         0.1
     """
 
-    topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
-    references = ('Kermack and McKendrick 1932', 'Argun et al. 2021')
+    _topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
     until = 300.0
     dt = 1.0
 
@@ -591,14 +600,17 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Munz et al. 2009
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ZombieOutbreakSystem
         >>> [element.label for element in ZombieOutbreakSystem().prepare().system_.elements]
         ['S', 'Z', 'R']
     """
 
-    topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
-    references = ('Munz et al. 2009', 'Raman 2021')
+    _topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
     until = 10.0
     dt = 0.05
 

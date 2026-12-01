@@ -215,14 +215,18 @@ class OriginFixationWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Sella and Hirsh 2005
+        - Drossel 2001
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
         >>> OriginFixationWalkSystem(8).prepare().system_.elements[0].h.shape
         (8,)
     """
 
-    topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
-    references = ('Bertin 2021', 'Sella and Hirsh 2005', 'Drossel 2001')
+    _topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
     until = 640.0
     dt = 10.0
 

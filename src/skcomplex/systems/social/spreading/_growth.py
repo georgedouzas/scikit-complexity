@@ -167,14 +167,18 @@ class SimonYuleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Simon 1955
+        - Yule 1925
+        - Thurner, Hanel, and Klimek 2018
+
     Examples:
         >>> from skcomplex.systems.social.spreading import SimonYuleSystem
         >>> SimonYuleSystem().prepare().system_.elements[0].size
         1
     """
 
-    topics = ('agents', 'growth', 'power law', 'language')
-    references = ('Simon 1955', 'Yule 1925', 'Thurner, Hanel, and Klimek 2018')
+    _topics = ('agents', 'growth', 'power law', 'language')
     until = 20
 
     def __init__(

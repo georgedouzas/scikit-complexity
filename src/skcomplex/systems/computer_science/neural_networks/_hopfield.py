@@ -166,14 +166,17 @@ class HopfieldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hopfield 1982
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import HopfieldSystem
         >>> HopfieldSystem(n_neurons=16, n_patterns=2).prepare().system_.elements[0].size
         16
     """
 
-    topics = ('neural network', 'associative memory', 'agents', 'attractor')
-    references = ('Hopfield 1982', 'Trzaska 2023')
+    _topics = ('neural network', 'associative memory', 'agents', 'attractor')
     until = 10
 
     def __init__(

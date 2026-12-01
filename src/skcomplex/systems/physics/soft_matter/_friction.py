@@ -215,14 +215,18 @@ class ShakenSpringBlockSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Edwards and Oakeshott 1989
+        - Bertin, Dauchot, and Droz 2004
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenSpringBlockSystem
         >>> ShakenSpringBlockSystem(5).prepare().simulate(until=10.0).get_values('chain.x').shape
         (2, 5)
     """
 
-    topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
-    references = ('Bertin 2021', 'Edwards and Oakeshott 1989', 'Bertin, Dauchot, and Droz 2004')
+    _topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
     until = 200.0
     dt = 10.0
 

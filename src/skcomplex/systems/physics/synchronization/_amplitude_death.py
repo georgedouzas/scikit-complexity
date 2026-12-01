@@ -136,14 +136,18 @@ class OscillatorDeathSystem(BaseSystem):
         ValidationError:
             The distribution is neither `'lorentzian'` nor `'quartic'`.
 
+    References:
+        - Ermentrout 1990
+        - Mirollo and Strogatz 1990
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OscillatorDeathSystem
         >>> OscillatorDeathSystem(4, distribution='quartic').prepare().system_.elements[0].size
         4
     """
 
-    topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
-    references = ('Ermentrout 1990', 'Mirollo and Strogatz 1990', 'Bertin 2021')
+    _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
     until = 20.0
     dt = 0.2
     observables = (
@@ -285,14 +289,17 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - De Monte, d'Ovidio, and Mosekilde 2003
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HeterogeneousGlobalCouplingSystem
         >>> HeterogeneousGlobalCouplingSystem(4).prepare().system_.elements[0].values['tau']
         array([0.4, 0.8, 1.2, 1.6])
     """
 
-    topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
-    references = ("De Monte, d'Ovidio, and Mosekilde 2003", 'Bertin 2021')
+    _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
     until = 40.0
     dt = 0.2
     observables = (

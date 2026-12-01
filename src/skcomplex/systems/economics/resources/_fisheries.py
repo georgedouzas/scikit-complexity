@@ -254,14 +254,16 @@ class HilsaFisherySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.economics.resources import HilsaFisherySystem
         >>> HilsaFisherySystem(adult_harvest=0.5).prepare().system_.elements[0].adult_harvest
         0.5
     """
 
-    topics = ('fishery', 'life cycle', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('fishery', 'life cycle', 'stocks and flows', 'system dynamics', 'ode')
     until = 120.0
     dt = 0.5
     observables = (

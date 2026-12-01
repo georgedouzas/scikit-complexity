@@ -207,19 +207,19 @@ class SquirmersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lighthill 1952
+        - Blake 1971
+        - Ishikawa, Simmonds, and Pedley 2006
+        - te Vrugt and Wittkowski 2024
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import SquirmersSystem
         >>> SquirmersSystem(8, beta=2.0).prepare().system_.interactions[0].B2
         3.0
     """
 
-    topics = ('active matter', 'microswimmers', 'squirmers', 'hydrodynamics', 'stokes flow', 'pushers', 'pullers')
-    references = (
-        'Lighthill 1952',
-        'Blake 1971',
-        'Ishikawa, Simmonds, and Pedley 2006',
-        'te Vrugt and Wittkowski 2024',
-    )
+    _topics = ('active matter', 'microswimmers', 'squirmers', 'hydrodynamics', 'stokes flow', 'pushers', 'pullers')
     until = 40.0
     dt = 0.5
 

@@ -66,14 +66,16 @@ class TapCatalysisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hordijk and Kauffman 2022
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import TapCatalysisSystem
         >>> [element.label for element in TapCatalysisSystem(goods=50).prepare().system_.elements]
         ['goods', 'catalysis', 'functions']
     """
 
-    topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
-    references = ('Hordijk and Kauffman 2022',)
+    _topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
     until = 400
 
     def __init__(

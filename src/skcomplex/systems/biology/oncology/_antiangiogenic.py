@@ -23,7 +23,6 @@ from ...general.reactions import ReactionInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
 INHIBITOR_CLEARANCE = math.log(2) / 3.9
-BOOK_REFERENCE = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 
 
 class AngiogenicTumourElement(Element):
@@ -181,14 +180,17 @@ class HahnfeldtSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Hahnfeldt et al. 1999
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import HahnfeldtSystem
         >>> HahnfeldtSystem(dose=0.0).prepare().system_.elements[0].dose
         0.0
     """
 
-    topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
-    references = (BOOK_REFERENCE, 'Hahnfeldt et al. 1999')
+    _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
     until = 30.0
     dt = 0.1
 
@@ -343,14 +345,17 @@ class VascularCorePeripherySystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Csercsik et al. 2017
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import VascularCorePeripherySystem
         >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.elements[0].values['dose']
         0.0
     """
 
-    topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
-    references = (BOOK_REFERENCE, 'Csercsik et al. 2017')
+    _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
     until = 60.0
     dt = 0.2
 

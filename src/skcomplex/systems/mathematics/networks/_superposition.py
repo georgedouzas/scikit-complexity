@@ -107,6 +107,10 @@ class NetworkSuperpositionSystem(BaseSystem):
         ValidationError:
             The bounds of the linking probabilities are not `0 < low <= high <= 1`.
 
+    References:
+        - Abe and Thurner 2005
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkSuperpositionSystem
         >>> system = NetworkSuperpositionSystem(10, n_subgraphs=3).prepare().system_
@@ -114,8 +118,7 @@ class NetworkSuperpositionSystem(BaseSystem):
         30
     """
 
-    topics = ('network', 'superposition', 'random graph', 'superstatistics', 'degree distribution')
-    references = ('Abe and Thurner 2005', 'Thurner et al. 2018')
+    _topics = ('network', 'superposition', 'random graph', 'superstatistics', 'degree distribution')
     until = 1
     dt = 1
 

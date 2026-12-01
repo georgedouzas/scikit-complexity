@@ -263,14 +263,20 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         ValidationError:
             The eccentricity is outside `[0, 1)`, or the orbit comes closer than the innermost stable circular orbit.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Schwarzschild 1916
+        - Einstein 1915
+        - Carroll 2004
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SchwarzschildPrecessionSystem
         >>> round(SchwarzschildPrecessionSystem().prepare().system_.elements[0].x[1], 6)
         50.0
     """
 
-    topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Schwarzschild 1916', 'Einstein 1915', 'Carroll 2004')
+    _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
     until = 20000.0
     dt = 10.0
 
@@ -365,14 +371,19 @@ class LightBendingSystem(BaseSystem):
             The ray would be captured by the mass, its impact parameter being at most `3 √3 M`, or it starts closer
             than its impact parameter.
 
+    References:
+        - Schwichtenberg 2020
+        - Satz 2022
+        - Einstein 1915
+        - Dyson, Eddington, and Davidson 1920
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import LightBendingSystem
         >>> round(LightBendingSystem().prepare().system_.elements[0].values["x'"][0], 4)
         1.001
     """
 
-    topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
-    references = ('Schwichtenberg 2020', 'Satz 2022', 'Einstein 1915', 'Dyson, Eddington, and Davidson 1920')
+    _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
     until = 4000.0
     dt = 4.0
 
@@ -462,14 +473,18 @@ class KerrFrameDraggingSystem(BaseSystem):
         ValidationError:
             The particle starts inside the ergosphere, at a radius of at most `2 M`.
 
+    References:
+        - Schwichtenberg 2020
+        - Kerr 1963
+        - Bardeen, Press, and Teukolsky 1972
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KerrFrameDraggingSystem
         >>> round(KerrFrameDraggingSystem().prepare().system_.elements[0].values["x'"][3], 5)
         0.00199
     """
 
-    topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
-    references = ('Schwichtenberg 2020', 'Kerr 1963', 'Bardeen, Press, and Teukolsky 1972')
+    _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
     until = 33.0
     dt = 0.1
 

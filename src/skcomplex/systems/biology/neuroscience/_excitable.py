@@ -122,6 +122,10 @@ class KinouchiCopelliSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kinouchi and Copelli 2006
+        - Larremore et al. 2011
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.neuroscience import KinouchiCopelliSystem
@@ -130,8 +134,7 @@ class KinouchiCopelliSystem(BaseSystem):
         0.25
     """
 
-    topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
-    references = ('Kinouchi and Copelli 2006', 'Larremore et al. 2011')
+    _topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
     until = 1000
     dt = 1
     observables = (Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),)

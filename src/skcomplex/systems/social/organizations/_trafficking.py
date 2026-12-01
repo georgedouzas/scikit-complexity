@@ -342,6 +342,9 @@ class TraffickingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+
     Examples:
         >>> from skcomplex.systems.social.organizations import TraffickingSystem
         >>> system = TraffickingSystem(n_houses=5, n_brothels=2, n_victims=4, n_free=3).prepare().system_
@@ -349,8 +352,7 @@ class TraffickingSystem(BaseSystem):
         [7, 7]
     """
 
-    topics = ('trafficking', 'agents', 'grid', 'crime')
-    references = ('Chesney 2021',)
+    _topics = ('trafficking', 'agents', 'grid', 'crime')
     until = 90
 
     def __init__(

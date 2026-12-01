@@ -396,14 +396,16 @@ class ToyTraderSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.economics.markets import ToyTraderSystem
         >>> ToyTraderSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
-    references = ('Gooding 2019',)
+    _topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
     until = 300
 
     def __init__(

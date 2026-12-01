@@ -180,6 +180,11 @@ class BurridgeKnopoffSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Burridge and Knopoff 1967
+        - Carlson and Langer 1989
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.physics.seismology import BurridgeKnopoffSystem
         >>> trajectory = BurridgeKnopoffSystem(5).prepare().simulate(until=1.0)
@@ -187,8 +192,7 @@ class BurridgeKnopoffSystem(BaseSystem):
         (2, 5)
     """
 
-    topics = ('field', 'stick-slip', 'earthquakes', 'friction')
-    references = ('Burridge and Knopoff 1967', 'Carlson and Langer 1989', 'Charbonneau 2017')
+    _topics = ('field', 'stick-slip', 'earthquakes', 'friction')
     until = 200.0
     dt = 1.0
 

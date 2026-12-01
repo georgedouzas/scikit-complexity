@@ -142,14 +142,17 @@ class NamingGameSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Baronchelli et al. 2006
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import NamingGameSystem
         >>> NamingGameSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('opinion', 'agents', 'language', 'consensus')
-    references = ('Baronchelli et al. 2006', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('opinion', 'agents', 'language', 'consensus')
     until = 50
 
     def __init__(

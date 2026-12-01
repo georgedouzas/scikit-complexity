@@ -263,6 +263,11 @@ class CoevolvingVoterSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Holme and Newman 2006
+        - Vazquez, Eguíluz, and San Miguel 2008
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
         >>> trajectory = CoevolvingVoterSystem(30, random_state=0).prepare().simulate(until=5)
@@ -270,8 +275,7 @@ class CoevolvingVoterSystem(BaseSystem):
         True
     """
 
-    topics = ('opinion', 'voter', 'adaptive network', 'rewiring', 'fragmentation')
-    references = ('Holme and Newman 2006', 'Vazquez, Eguíluz, and San Miguel 2008', 'Thurner et al. 2018')
+    _topics = ('opinion', 'voter', 'adaptive network', 'rewiring', 'fragmentation')
     until = 200
 
     @staticmethod
@@ -400,14 +404,17 @@ class JoinAClubSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Biely, Hanel, and Thurner 2009
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import JoinAClubSystem
         >>> type(JoinAClubSystem(30).prepare().system_.elements[0]).__name__
         'ClubMemberElement'
     """
 
-    topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
-    references = ('Thurner et al. 2018', 'Biely, Hanel, and Thurner 2009')
+    _topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
     until = 150
 
     def __init__(

@@ -171,14 +171,17 @@ class HodgepodgeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gerhardt and Schuster 1989
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import HodgepodgeSystem
         >>> HodgepodgeSystem((10, 10)).prepare().system_.elements[0].g
         34.0
     """
 
-    topics = ('lattice', 'excitable media', 'spirals')
-    references = ('Gerhardt and Schuster 1989', 'Charbonneau 2017')
+    _topics = ('lattice', 'excitable media', 'spirals')
     until = 200
     dt = 1
 

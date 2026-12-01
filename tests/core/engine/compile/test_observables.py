@@ -225,7 +225,7 @@ def test_reductions_agree_with_observables(system_class):
         pytest.skip('An operator system cannot share a co-simulation with classical readers.')
     if str(PassCompiler().prepare(observed).apply().problem_.form) == 'static solution':
         pytest.skip('A static system has no time axis, so rate laws of a continuous system cannot read its values.')
-    if 'distribution' in system_class.topics:
+    if system_class in dict(all_systems(topics='distribution')).values():
         pytest.skip('The observables of a distribution take its moments, which laws read only inside its reductions.')
     if not paths:
         pytest.skip('The system has no observable that laws read at the current state.')

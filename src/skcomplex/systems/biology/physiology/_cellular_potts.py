@@ -676,6 +676,10 @@ class CellularPottsSystem(BaseSystem):
         ValidationError:
             The lattice is unknown, or the shape is not a multiple of the cell shape.
 
+    References:
+        - Nemati and de Graaf 2024, arXiv 2404.09055
+        - Graner and Glazier 1992
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellularPottsSystem
         >>> system = CellularPottsSystem((10, 16)).prepare().system_
@@ -686,8 +690,7 @@ class CellularPottsSystem(BaseSystem):
         160
     """
 
-    topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
-    references = ('Nemati and de Graaf 2024, arXiv 2404.09055', 'Graner and Glazier 1992')
+    _topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
     until = 2000
     dt = 1
 

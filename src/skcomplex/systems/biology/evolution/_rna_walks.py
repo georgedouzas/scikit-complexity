@@ -240,14 +240,18 @@ class RNANeutralNetworksSystem(BaseSystem):
         ValidationError:
             The regime is unknown, or the start or the target does not have the length of the sequences.
 
+    References:
+        - Raman 2021
+        - Wagner 2008
+        - Lorenz et al. 2011
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem
         >>> RNANeutralNetworksSystem(walkers=2).prepare().system_.elements[0].space.shape
         (2, 30)
     """
 
-    topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
-    references = ('Raman 2021', 'Wagner 2008', 'Lorenz et al. 2011')
+    _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
     until = 300
 
     def __init__(

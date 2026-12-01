@@ -158,14 +158,17 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Hinrichsen 2000
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathSystem
         >>> AbsorbingBirthDeathSystem(volume=50.0).prepare().system_.elements[0].n
         50.0
     """
 
-    topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
-    references = ('Bertin 2021', 'Hinrichsen 2000')
+    _topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
     until = 100.0
     dt = 0.1
 

@@ -268,14 +268,16 @@ class AssemblyGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sharma et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyGrowthSystem
         >>> AssemblyGrowthSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
-    references = ('Sharma et al. 2023',)
+    _topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
     until = 10.0
     dt = 0.1
 
@@ -333,14 +335,16 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sharma et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import PolymerAssemblyPoolSystem
         >>> PolymerAssemblyPoolSystem('directed').prepare().system_.interactions[0].mode
         'directed'
     """
 
-    topics = ('assembly theory', 'selection', 'polymers', 'agents')
-    references = ('Sharma et al. 2023',)
+    _topics = ('assembly theory', 'selection', 'polymers', 'agents')
     until = 200
 
     def __init__(

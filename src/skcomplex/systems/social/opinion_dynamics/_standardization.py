@@ -218,14 +218,17 @@ class StandardizedAgentsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Bertin and Jensen 2019
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import StandardizedAgentsSystem
         >>> StandardizedAgentsSystem(10, standardized=0.0).prepare().system_.elements[0].spin.tolist()
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
-    references = ('Bertin 2021', 'Bertin and Jensen 2019')
+    _topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
     until = 1000
     observables = (
         Observable('q', group='agents', variable='spin', kind=_get_standardization),

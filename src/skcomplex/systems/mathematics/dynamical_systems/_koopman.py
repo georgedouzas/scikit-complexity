@@ -103,14 +103,18 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brunton, Budišić, Kaiser, and Kutz 2022
+        - Tu et al. 2014
+        - Brunton et al. 2016
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import KoopmanSlowManifoldSystem
         >>> KoopmanSlowManifoldSystem(lam=-2.0).prepare().system_.interactions[0].lam
         -2.0
     """
 
-    topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
-    references = ('Brunton, Budišić, Kaiser, and Kutz 2022', 'Tu et al. 2014', 'Brunton et al. 2016')
+    _topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
     until = 40.0
     dt = 0.1
 

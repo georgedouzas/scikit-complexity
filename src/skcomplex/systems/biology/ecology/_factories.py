@@ -173,14 +173,16 @@ class ExponentialGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Malthus 1798
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
         >>> ExponentialGrowthSystem(r=0.2).prepare().system_.interactions[0].r
         0.2
     """
 
-    topics = ('population', 'ode')
-    references = ('Malthus 1798',)
+    _topics = ('population', 'ode')
     until = 20.0
     dt = 0.1
 
@@ -238,14 +240,16 @@ class LogisticGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Verhulst 1838
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> LogisticGrowthSystem(K=500.0).prepare().system_.interactions[0].K
         500.0
     """
 
-    topics = ('population', 'ode')
-    references = ('Verhulst 1838',)
+    _topics = ('population', 'ode')
     until = 20.0
     dt = 0.1
 
@@ -314,14 +318,17 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Coleman 1979
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import VaryingCapacityLogisticSystem
         >>> VaryingCapacityLogisticSystem(amplitude=0.2).prepare().system_.interactions[0].amplitude
         0.2
     """
 
-    topics = ('population', 'ode', 'forcing', 'periodic')
-    references = ('Coleman 1979', 'Trzaska 2023')
+    _topics = ('population', 'ode', 'forcing', 'periodic')
     until = 20.0
     dt = 0.05
 
@@ -397,14 +404,17 @@ class HutchinsonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hutchinson 1948
+        - Erneux 2009
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import HutchinsonSystem
         >>> HutchinsonSystem(tau=1.0).prepare().system_.interactions[0].tau
         1.0
     """
 
-    topics = ('population', 'delay', 'oscillation')
-    references = ('Hutchinson 1948', 'Erneux 2009')
+    _topics = ('population', 'delay', 'oscillation')
     until = 100.0
     dt = 0.1
 
@@ -482,14 +492,17 @@ class LotkaVolterraSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lotka 1925
+        - Volterra 1926
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> [element.label for element in LotkaVolterraSystem().prepare().system_.elements]
         ['prey', 'predators']
     """
 
-    topics = ('predator-prey', 'ode', 'oscillation')
-    references = ('Lotka 1925', 'Volterra 1926')
+    _topics = ('predator-prey', 'ode', 'oscillation')
     until = 50.0
     dt = 0.1
 
@@ -570,14 +583,16 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fibonacci 1202
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import FibonacciRabbitsSystem
         >>> FibonacciRabbitsSystem().prepare().system_.elements[0].values['pairs']
         1.0
     """
 
-    topics = ('population', 'discrete map', 'second order', 'age structure')
-    references = ('Fibonacci 1202',)
+    _topics = ('population', 'discrete map', 'second order', 'age structure')
     until = 20
     dt = 1
 
@@ -645,14 +660,17 @@ class RickerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ricker 1954
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import RickerSystem
         >>> RickerSystem(r=12.0).prepare().system_.interactions[0].r
         12.0
     """
 
-    topics = ('population', 'discrete map', 'period doubling', 'chaos')
-    references = ('Ricker 1954', 'Dilão 2023')
+    _topics = ('population', 'discrete map', 'period doubling', 'chaos')
     until = 100
     dt = 1
 
@@ -728,14 +746,17 @@ class PenaeidShrimpSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Franco et al. 2006
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import PenaeidShrimpSystem
         >>> PenaeidShrimpSystem().prepare().system_.elements[0].values['K']
         0.013
     """
 
-    topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
-    references = ('Franco et al. 2006', 'Bala et al. 2017')
+    _topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
     until = 60.0
     dt = 0.5
 

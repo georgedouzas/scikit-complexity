@@ -186,6 +186,11 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Lotka 1925
+        - Volterra 1926
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import AgentBasedLotkaVolterraSystem
         >>> system = AgentBasedLotkaVolterraSystem(10, 10, prey=50, predators=5).prepare().system_
@@ -193,8 +198,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         [50, 5]
     """
 
-    topics = ('predator-prey', 'agents', 'grid', 'oscillation')
-    references = ('Argun et al. 2021', 'Lotka 1925', 'Volterra 1926')
+    _topics = ('predator-prey', 'agents', 'grid', 'oscillation')
     until = 200
 
     def __init__(

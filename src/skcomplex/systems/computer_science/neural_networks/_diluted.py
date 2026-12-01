@@ -112,14 +112,17 @@ class DilutedHopfieldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Derrida, Gardner, and Zippelius 1987
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import DilutedHopfieldSystem
         >>> DilutedHopfieldSystem(200, connectivity=10).prepare().system_.elements[0].size
         200
     """
 
-    topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
-    references = ('Derrida, Gardner, and Zippelius 1987', 'Bertin 2021')
+    _topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
     until = 20
     dt = 1
     observables = (Observable('overlap', _get_overlap, group='neurons'),)

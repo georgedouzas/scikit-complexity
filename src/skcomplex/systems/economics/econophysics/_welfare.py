@@ -25,8 +25,6 @@ from ....core.types import Observable
 from ...general.elements import NonnegativeElement
 from ...general.kinetics import EncounterInteraction
 
-WELFARE_REFERENCES = ('Bellomo et al. 2017', 'Dolfin and Lachowicz 2014', 'Bertotti and Delitala 2008')
-
 
 class WealthDensityElement(NonnegativeElement):
     """Value `x` of the density of agents at one wealth class.
@@ -393,14 +391,18 @@ class KineticWealthWelfareSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Dolfin and Lachowicz 2014
+        - Bertotti and Delitala 2008
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KineticWealthWelfareSystem
         >>> [item.label for item in KineticWealthWelfareSystem(tax=0.2).prepare().system_.interactions]
         ['exchange', 'welfare']
     """
 
-    topics = ('wealth', 'kinetic', 'distribution', 'welfare')
-    references = WELFARE_REFERENCES
+    _topics = ('wealth', 'kinetic', 'distribution', 'welfare')
     until = 100
     dt = 1.0
 

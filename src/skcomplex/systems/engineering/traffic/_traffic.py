@@ -161,6 +161,10 @@ class NagelSchreckenbergSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Nagel and Schreckenberg 1992
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import NagelSchreckenbergSystem
         >>> system = NagelSchreckenbergSystem(100, density=0.1).prepare().system_
@@ -171,8 +175,7 @@ class NagelSchreckenbergSystem(BaseSystem):
         {'jam'}
     """
 
-    topics = ('lattice', 'traffic', 'jams', 'stochastic')
-    references = ('Nagel and Schreckenberg 1992', 'Charbonneau 2017')
+    _topics = ('lattice', 'traffic', 'jams', 'stochastic')
     until = 200
     dt = 1
 

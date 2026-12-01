@@ -208,14 +208,17 @@ class SchellingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schelling 1971
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.social.segregation import SchellingSystem
         >>> SchellingSystem(10, 10, density=0.5).prepare().system_.elements[0].size
         50
     """
 
-    topics = ('segregation', 'agents', 'grid')
-    references = ('Schelling 1971', 'Downey 2018')
+    _topics = ('segregation', 'agents', 'grid')
     until = 50
 
     def __init__(

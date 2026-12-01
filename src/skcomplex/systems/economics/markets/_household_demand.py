@@ -240,14 +240,16 @@ class HouseholdDemandSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.economics.markets import HouseholdDemandSystem
         >>> HouseholdDemandSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('demand', 'heterogeneity', 'agents', 'price elasticity', 'income distribution', 'discrete map')
-    references = ('Hamill and Gilbert 2016',)
+    _topics = ('demand', 'heterogeneity', 'agents', 'price elasticity', 'income distribution', 'discrete map')
     until = 10
     observables = (
         Observable('total_demand', group='households', variable='demand', kind='sum'),

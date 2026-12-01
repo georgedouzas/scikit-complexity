@@ -91,14 +91,18 @@ class NeutralMacroecologySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hubbell 2001
+        - Volkov et al. 2003
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralMacroecologySystem
         >>> NeutralMacroecologySystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
-    references = ('Hubbell 2001', 'Volkov et al. 2003', 'Gros 2015')
+    _topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
     until = 100.0
     dt = 1.0
 

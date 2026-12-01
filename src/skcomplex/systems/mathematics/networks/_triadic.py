@@ -226,6 +226,10 @@ class TriadicPercolationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sun et al. 2023
+        - Millán, Sun, Torres, and Bianconi 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
         >>> trajectory = TriadicPercolationSystem(200, p=0.8, random_state=0).prepare().simulate(until=3)
@@ -234,8 +238,7 @@ class TriadicPercolationSystem(BaseSystem):
         True
     """
 
-    topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
-    references = ('Sun et al. 2023', 'Millán, Sun, Torres, and Bianconi 2023')
+    _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
     until = 30
     dt = 1
     observables = (Observable('giant', group='nodes', variable='active'),)

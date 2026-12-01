@@ -121,6 +121,10 @@ class CoolingCoffeeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Newton 1701
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.physics.heat import CoolingCoffeeSystem
         >>> trajectory = CoolingCoffeeSystem(T=5.0).prepare().simulate(until=10.0)
@@ -128,8 +132,7 @@ class CoolingCoffeeSystem(BaseSystem):
         5.0
     """
 
-    topics = ('heat', 'ode', 'balancing feedback', 'stocks and flows')
-    references = ('Newton 1701', 'Meadows 2008')
+    _topics = ('heat', 'ode', 'balancing feedback', 'stocks and flows')
     until = 60.0
     dt = 0.5
 

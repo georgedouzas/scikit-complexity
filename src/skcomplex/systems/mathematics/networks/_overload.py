@@ -150,6 +150,10 @@ class MotterLaiOverloadSystem(BaseSystem):
         ValidationError:
             The attack is unknown.
 
+    References:
+        - Motter and Lai 2002
+        - Artime et al. 2025
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
         >>> trajectory = MotterLaiOverloadSystem(tolerance=0.1).prepare().simulate(until=10)
@@ -157,8 +161,7 @@ class MotterLaiOverloadSystem(BaseSystem):
         True
     """
 
-    topics = ('network', 'robustness', 'cascade', 'betweenness', 'overload')
-    references = ('Motter and Lai 2002', 'Artime et al. 2025')
+    _topics = ('network', 'robustness', 'cascade', 'betweenness', 'overload')
     until = 20
 
     def __init__(

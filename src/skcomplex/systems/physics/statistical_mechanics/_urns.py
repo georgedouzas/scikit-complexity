@@ -94,6 +94,11 @@ class EhrenfestUrnSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ehrenfest and Ehrenfest 1907
+        - Barsky 2020
+        - Kac 1947
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EhrenfestUrnSystem
         >>> trajectory = EhrenfestUrnSystem(10, random_state=0).prepare().simulate(until=1)
@@ -101,8 +106,7 @@ class EhrenfestUrnSystem(BaseSystem):
         10
     """
 
-    topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
-    references = ('Ehrenfest and Ehrenfest 1907', 'Barsky 2020', 'Kac 1947')
+    _topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
     until = 200
     dt = 1
 

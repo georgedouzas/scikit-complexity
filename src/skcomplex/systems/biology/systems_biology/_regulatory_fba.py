@@ -134,14 +134,17 @@ class RegulatoryFBASystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Covert et al. 2001
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RegulatoryFBASystem
         >>> [system.label for system in RegulatoryFBASystem(lag=1).prepare().system_.systems]
         ['control', 'culture']
     """
 
-    topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
-    references = ('Raman 2021', 'Covert et al. 2001')
+    _topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
     until = 8.0
     dt = SYNCHRONISATION
 

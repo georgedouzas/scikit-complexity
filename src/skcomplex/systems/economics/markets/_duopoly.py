@@ -191,14 +191,17 @@ class CournotDuopolySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+        - Cournot 1838
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CournotDuopolySystem
         >>> CournotDuopolySystem(error=0.01).prepare().system_.interactions[0].error
         0.01
     """
 
-    topics = ('market', 'oligopoly', 'agents')
-    references = ('Hamill and Gilbert 2016', 'Cournot 1838')
+    _topics = ('market', 'oligopoly', 'agents')
     until = 30
     observables = (
         Observable('total', group='firms', kind='sum', variable='output'),

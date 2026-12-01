@@ -228,14 +228,17 @@ class BertinDrozGregoireSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin, Droz, and Grégoire 2006
+        - Bertin, Droz, and Grégoire 2009
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
         >>> BertinDrozGregoireSystem(2, 8).prepare().system_.elements[0].space.prepare().size_
         32
     """
 
-    topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
-    references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009')
+    _topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
     until = 0.5
     dt = 0.1
 

@@ -221,14 +221,16 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import RegenerativeBrakingSystem
         >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.elements[0].values['C']
         100.0
     """
 
-    topics = ('energy', 'electromechanics', 'vehicles', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('energy', 'electromechanics', 'vehicles', 'ode')
     until = 60.0
     dt = 0.5
 
@@ -353,14 +355,16 @@ class FaradayDiskSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import FaradayDiskSystem
         >>> FaradayDiskSystem(M=6.0).prepare().system_.elements[0].values['M']
         6.0
     """
 
-    topics = ('energy', 'electromechanics', 'batteries', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('energy', 'electromechanics', 'batteries', 'ode')
     until = 50.0
     dt = 0.1
 
@@ -499,14 +503,16 @@ class WheelRailContactSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import WheelRailContactSystem
         >>> WheelRailContactSystem(k2=500.0).prepare().system_.interactions[1].k2
         500.0
     """
 
-    topics = ('energy', 'vibration', 'railways', 'pulses', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('energy', 'vibration', 'railways', 'pulses', 'ode')
     until = 60.0
     dt = 0.05
 

@@ -469,6 +469,12 @@ class CoupledRosslerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rössler 1976
+        - Pecora and Carroll 1998
+        - Datseris and Parlitz 2022
+        - Arenas et al. 2008
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import CoupledRosslerSystem
         >>> trajectory = CoupledRosslerSystem(k=0.5, mismatch=0.0).prepare().simulate(until=80.0)
@@ -477,8 +483,7 @@ class CoupledRosslerSystem(BaseSystem):
         True
     """
 
-    topics = ('synchronization', 'chaos', 'ode', 'master stability function', 'networks')
-    references = ('Rössler 1976', 'Pecora and Carroll 1998', 'Datseris and Parlitz 2022', 'Arenas et al. 2008')
+    _topics = ('synchronization', 'chaos', 'ode', 'master stability function', 'networks')
     until = 100.0
     dt = 0.1
 
@@ -592,6 +597,9 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AggregateAveragingSynchronizationSystem
         >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5).prepare().simulate(until=2)
@@ -599,8 +607,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         True
     """
 
-    topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
-    references = ('Gros 2015',)
+    _topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
     until = 50
     dt = 1
 
@@ -688,6 +695,11 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rulkov et al. 1995
+        - Abarbanel, Rulkov, and Sushchik 1996
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.synchronization import RosslerDrivenLorenzSystem
         >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False).prepare().simulate(until=1.0, dt=0.5)
@@ -695,8 +707,7 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         [1.0, -0.1, -8.9]
     """
 
-    topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
-    references = ('Rulkov et al. 1995', 'Abarbanel, Rulkov, and Sushchik 1996', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
     until = 100.0
     dt = 0.01
 

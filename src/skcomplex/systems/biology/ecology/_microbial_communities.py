@@ -188,14 +188,17 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         ValidationError:
             The growth rates, the matrix, and the abundances do not have one entry per species.
 
+    References:
+        - Raman 2021
+        - Stein et al. 2013
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem
         >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].size
         3
     """
 
-    topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
-    references = ('Raman 2021', 'Stein et al. 2013')
+    _topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
     until = 30.0
     dt = 0.1
 

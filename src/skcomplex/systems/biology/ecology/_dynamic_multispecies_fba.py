@@ -64,14 +64,17 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         MissingExtraError:
             The extra is not installed.
 
+    References:
+        - Raman 2021
+        - Zhuang et al. 2011
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
         >>> [element.label for element in DynamicMultispeciesFBASystem().prepare().system_.systems[1].elements]
         ['biomass_fast', 'biomass_slow', 'glucose']
     """
 
-    topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
-    references = ('Raman 2021', 'Zhuang et al. 2011')
+    _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
     until = 8.0
     dt = SYNCHRONISATION
 

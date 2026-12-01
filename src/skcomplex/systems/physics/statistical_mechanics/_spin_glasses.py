@@ -243,14 +243,18 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         ValidationError:
             The disorder is neither `'bimodal'` nor `'gaussian'`.
 
+    References:
+        - Edwards and Anderson 1975
+        - Bertin 2021
+        - Binder and Young 1986
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EdwardsAndersonSystem
         >>> sorted(set(EdwardsAndersonSystem(8).prepare().system_.elements[0].J_right.tolist()))
         [-1.0, 1.0]
     """
 
-    topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
-    references = ('Edwards and Anderson 1975', 'Bertin 2021', 'Binder and Young 1986')
+    _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
     until = 500
     dt = 5
     observables = (Observable('magnetization', group='spins', variable='spin'),)
@@ -375,6 +379,10 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mattis 1976
+        - Bertin 2021
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.physics.statistical_mechanics import MattisSpinGlassSystem
@@ -384,8 +392,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         True
     """
 
-    topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
-    references = ('Mattis 1976', 'Bertin 2021')
+    _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
     until = 300
     dt = 2
     observables = (

@@ -217,14 +217,17 @@ class ToyFirmInvestmentSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016
+        - Delli Gatti et al. 2010
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ToyFirmInvestmentSystem
         >>> ToyFirmInvestmentSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('business cycle', 'agents', 'firms')
-    references = ('Caiani et al. 2016', 'Delli Gatti et al. 2010')
+    _topics = ('business cycle', 'agents', 'firms')
     until = 100
     observables: Sequence[Observable] = (Observable('production', group='firms', kind='sum', variable='Y'),)
 

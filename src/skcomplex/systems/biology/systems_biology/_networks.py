@@ -72,7 +72,6 @@ CONSTANTS = MappingProxyType(
     },
 )
 FEEDS = MappingProxyType({'ATP': 3.5, 'ADP': 1.1, 'NADH': 0.24, 'NAD': 4.0, 'GLC': 50.0})
-RAMAN = 'Raman 2021'
 PATHWAY_ALPHA = (2.0, 1.0, 1.0)
 PATHWAY_BETA = (1.0, 1.0, 1.0)
 PATHWAY_G = ((0.0, 0.0, -0.5), (0.5, 0.0, 0.0), (0.0, 0.5, 0.0))
@@ -523,14 +522,17 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Raman 2021
+        - Mogilner, Wollman, and Marshall 2006
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationOscillatorSystem
         >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.elements[0].K2
         0.1
     """
 
-    topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
-    references = (RAMAN, 'Mogilner, Wollman, and Marshall 2006')
+    _topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
     until = 40.0
     dt = 0.05
 
@@ -696,14 +698,18 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         ValidationError:
             The form is unknown.
 
+    References:
+        - Raman 2021
+        - Savageau 1976
+        - Voit 2000
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BiochemicalSystemsTheorySystem
         >>> BiochemicalSystemsTheorySystem(form='gma').prepare().system_.interactions[0].gamma
         (2.0, 1.0, 1.0, 1.0)
     """
 
-    topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
-    references = (RAMAN, 'Savageau 1976', 'Voit 2000')
+    _topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
     until = 20.0
     dt = 0.05
 
@@ -815,14 +821,18 @@ class GoodwinOscillatorSystem(BaseSystem):
         ValidationError:
             There are fewer than two stages, or the initial concentrations do not match them.
 
+    References:
+        - Raman 2021
+        - Goodwin 1965
+        - Griffith 1968
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GoodwinOscillatorSystem
         >>> [stage.label for stage in GoodwinOscillatorSystem(4).prepare().system_.elements]
         ['x1', 'x2', 'x3', 'x4']
     """
 
-    topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
-    references = (RAMAN, 'Goodwin 1965', 'Griffith 1968')
+    _topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
     until = 60.0
     dt = 0.1
 
@@ -916,14 +926,17 @@ class GlycolysisOscillationsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Nielsen et al. 1998
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GlycolysisOscillationsSystem
         >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.elements[0].values['flow']
         0.02
     """
 
-    topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
-    references = ('Nielsen et al. 1998', 'Raman 2021')
+    _topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
     until = 300.0
     dt = 0.5
 

@@ -167,14 +167,17 @@ class AlievPanfilovSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Aliev and Panfilov 1996
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import AlievPanfilovSystem
         >>> AlievPanfilovSystem((20, 20)).prepare().system_.elements[0].k
         8.0
     """
 
-    topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
-    references = ('Aliev and Panfilov 1996', 'Datseris and Parlitz 2022')
+    _topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
     until = 200.0
     dt = 2.0
 
@@ -281,14 +284,17 @@ class BarkleySystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Barkley 1991
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import BarkleySystem
         >>> BarkleySystem((20, 20), gamma=3.0).prepare().system_.elements[0].values['gamma']
         3.0
     """
 
-    topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
-    references = ('Barkley 1991', 'Datseris and Parlitz 2022')
+    _topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
     until = 400.0
     dt = 4.0
 

@@ -197,14 +197,18 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Risken 1996
+        - Reimann 2002
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TiltedPeriodicPotentialSystem
         >>> TiltedPeriodicPotentialSystem(10, f=2.0).prepare().system_.interactions[0].f
         2.0
     """
 
-    topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
-    references = ('Bertin 2021', 'Risken 1996', 'Reimann 2002')
+    _topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
     until = 50.0
     dt = 0.25
 
@@ -304,14 +308,18 @@ class FlashingRatchetSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Ajdari and Prost 1992
+        - Reimann 2002
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FlashingRatchetSystem
         >>> len(FlashingRatchetSystem(10, rate=2.0, duration=5.0).prepare().system_.interactions[0].switches) > 0
         True
     """
 
-    topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
-    references = ('Bertin 2021', 'Ajdari and Prost 1992', 'Reimann 2002')
+    _topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
     until = 100.0
     dt = 0.5
 

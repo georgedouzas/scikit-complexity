@@ -34,6 +34,12 @@ class ElementaryFluxModesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Raman 2021
+        - Schuster and Hilgetag 1994
+        - Schilling et al. 2000
+        - Gagneur and Klamt 2004
+
     Examples:
         >>> from skcomplex.core.analysis import elementary_modes
         >>> from skcomplex.systems.biology.systems_biology import ElementaryFluxModesSystem
@@ -42,8 +48,7 @@ class ElementaryFluxModesSystem(BaseSystem):
         2
     """
 
-    topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Schuster and Hilgetag 1994', 'Schilling et al. 2000', 'Gagneur and Klamt 2004')
+    _topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
     until = 0.0
 
     def __init__(

@@ -209,14 +209,16 @@ class MullerAutomatonSystem(BaseSystem):
         ParameterError:
             The modulus is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MullerAutomatonSystem
         >>> MullerAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.first').shape
         (2, 17)
     """
 
-    topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
     until = 10
     dt = 1
     observables = (
@@ -300,14 +302,16 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         ParameterError:
             The modulus is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SurjectiveLinearAutomatonSystem
         >>> SurjectiveLinearAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.first').shape
         (2, 17)
     """
 
-    topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
     until = 10
     dt = 1
     observables = (
@@ -385,14 +389,16 @@ class LifeInATreeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LifeInATreeSystem
         >>> LifeInATreeSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 65)
     """
 
-    topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
     until = 20
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)

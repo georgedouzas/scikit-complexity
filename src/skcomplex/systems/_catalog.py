@@ -14,15 +14,15 @@ from ..core import SystemTags
 from ..core.errors import RegistryError, ValidationError
 from ..core.systems import BaseSystem
 
-LISTED = ('topics', 'references')
+TOPICS = '_topics'
 
 
 class _SystemClasses:
     """Reader of the system classes of a package.
 
-    It finds them in the sources without importing them. A system class is a class whose body gives the class variable
-    `topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics are read
-    from the sources, so selecting classes by them imports only the modules of the selected classes.
+    It finds them in the sources without importing them. A system class is a class whose body gives the private class
+    variable `_topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics are
+    read from the sources, so selecting classes by them imports only the modules of the selected classes.
 
     Args:
         root:
@@ -65,8 +65,8 @@ class _SystemClasses:
 
         Raises:
             RegistryError:
-                A system class is not named with the suffix `System`, or gives its topics or references with a
-                value computed at run time.
+                A system class is not named with the suffix `System`, or gives its topics with a value computed at
+                run time.
 
             ValidationError:
                 A tag names no field of `SystemTags`.
@@ -140,7 +140,7 @@ class _SystemClasses:
                 definitions = [
                     node
                     for node in ast.parse(path.read_text()).body
-                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, 'topics') is not None
+                    if isinstance(node, ast.ClassDef) and self._get_class_value(node, TOPICS) is not None
                 ]
                 constants = self._get_constants(path) if definitions else {}
                 field = '/'.join(path.parent.relative_to(self.root).parts)
@@ -182,20 +182,16 @@ class _SystemClasses:
                 The class is not named with the suffix `System`, or gives a listed class variable with a value
                 computed at run time.
         """
-        values = {
-            name: self._get_literal(self._get_class_value(node, name), name, module, constants) for name in LISTED
-        }
+        topics = self._get_literal(self._get_class_value(node, TOPICS), TOPICS, module, constants)
         if not node.name.endswith('System'):
             error_msg = (
-                f'The class {node.name} of {module} gives the class variable `topics`, so it is a system class. Name '
+                f'The class {node.name} of {module} gives the class variable `_topics`, so it is a system class. Name '
                 'it with the suffix `System`.'
             )
             raise RegistryError(error_msg)
-        for name in ('topics', 'references'):
-            if values[name] is not None and not isinstance(values[name], tuple | list):
-                error_msg = f'The class {node.name} of {module} gives {name!r} as {values[name]!r}. Give a tuple.'
-                raise RegistryError(error_msg)
-        topics = values['topics']
+        if topics is not None and not isinstance(topics, tuple | list):
+            error_msg = f'The class {node.name} of {module} gives {TOPICS!r} as {topics!r}. Give a tuple.'
+            raise RegistryError(error_msg)
         return module, field, tuple(str(topic) for topic in topics) if isinstance(topics, tuple | list) else ()
 
     @staticmethod
@@ -331,8 +327,8 @@ def all_systems(
 
     Raises:
         RegistryError:
-            A system class is not named with the suffix `System`, or gives its topics or references with a
-            value computed at run time.
+            A system class is not named with the suffix `System`, or gives its topics with a value computed at run
+            time.
 
         ValidationError:
             A tag names no field of `SystemTags`.

@@ -392,14 +392,18 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Cates and Tailleur 2015
+        - Bechinger et al. 2016
+        - Fily and Marchetti 2012
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import MotilityInducedPhaseSeparationSystem
         >>> MotilityInducedPhaseSeparationSystem(16).prepare().system_.interactions[2].k
         50.0
     """
 
-    topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
-    references = ('Cates and Tailleur 2015', 'Bechinger et al. 2016', 'Fily and Marchetti 2012')
+    _topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
     until = 20.0
     dt = 0.1
 
@@ -529,14 +533,17 @@ class LivingCrystalsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Palacci et al. 2013
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import LivingCrystalsSystem
         >>> LivingCrystalsSystem(16).prepare().system_.interactions[3].v0
         20.0
     """
 
-    topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
-    references = ('Argun et al. 2021', 'Palacci et al. 2013')
+    _topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
     until = 20.0
     dt = 0.1
 
@@ -641,14 +648,18 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Cucker and Smale 2007
+        - Vicsek and Zafeiris 2012
+        - Bellomo et al. 2017
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import CuckerSmaleFlockingSystem
         >>> CuckerSmaleFlockingSystem(5).prepare().system_.interactions[0].n_agents
         5
     """
 
-    topics = ('flocking', 'ode', 'alignment', 'pair interaction')
-    references = ('Cucker and Smale 2007', 'Vicsek and Zafeiris 2012', 'Bellomo et al. 2017')
+    _topics = ('flocking', 'ode', 'alignment', 'pair interaction')
     until = 20.0
     dt = 0.5
 
@@ -753,14 +764,17 @@ class TonerTuSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Toner and Tu 1995
+        - Marchetti et al. 2013
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TonerTuSystem
         >>> TonerTuSystem((8, 8)).prepare().simulate(until=1.0).get_values('flock.rho').shape
         (3, 64)
     """
 
-    topics = ('field', 'flocking', 'hydrodynamics', 'pde')
-    references = ('Toner and Tu 1995', 'Marchetti et al. 2013')
+    _topics = ('field', 'flocking', 'hydrodynamics', 'pde')
     until = 20.0
     dt = 0.5
 

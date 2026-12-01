@@ -318,14 +318,16 @@ class ThermostatSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.engineering.control import ThermostatSystem
         >>> ThermostatSystem(leak=0.3).prepare().system_.elements[0].values['leak']
         0.3
     """
 
-    topics = ('control', 'feedback', 'stocks and flows', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('control', 'feedback', 'stocks and flows', 'ode')
     until = 24.0
     dt = 0.25
 
@@ -440,14 +442,17 @@ class PidLoopSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mobus 2022
+        - Åström and Murray 2008
+
     Examples:
         >>> from skcomplex.systems.engineering.control import PidLoopSystem
         >>> PidLoopSystem(Ki=0.0).prepare().system_.elements[0].values['Ki']
         0.0
     """
 
-    topics = ('control', 'feedback', 'pid', 'governance', 'ode')
-    references = ('Mobus 2022', 'Åström and Murray 2008')
+    _topics = ('control', 'feedback', 'pid', 'governance', 'ode')
     until = 40.0
     dt = 0.1
 
@@ -565,14 +570,17 @@ class PendulumSwingUpSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Åström and Furuta 2000
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.control import PendulumSwingUpSystem
         >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.elements[0].values['mu']
         0.2
     """
 
-    topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
-    references = ('Åström and Furuta 2000', 'Dilão 2023')
+    _topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
     until = 100.0
     dt = 0.1
 
@@ -695,14 +703,17 @@ class SatelliteTransferSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão et al. 2022
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.control import SatelliteTransferSystem
         >>> SatelliteTransferSystem().prepare().system_.elements[0].values['Lz']
         0.7
     """
 
-    topics = ('control', 'orbits', 'celestial mechanics', 'ode')
-    references = ('Dilão et al. 2022', 'Dilão 2023')
+    _topics = ('control', 'orbits', 'celestial mechanics', 'ode')
     until = 20.0
     dt = 0.05
     observables = (Observable('energy', _get_energy_of_satellite),)
@@ -846,14 +857,16 @@ class HeatedRoomSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fritzson 2015
+
     Examples:
         >>> from skcomplex.systems.engineering.control import HeatedRoomSystem
         >>> HeatedRoomSystem(setting=22.0).prepare().system_.interactions[-1].threshold
         21.5
     """
 
-    topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
-    references = ('Fritzson 2015',)
+    _topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
     until = 14400.0
     dt = 10.0
     observables = (Observable('power', _get_heating_power),)

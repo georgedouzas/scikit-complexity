@@ -185,14 +185,16 @@ class ChargedSchrodingerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schwichtenberg 2020
+
     Examples:
         >>> from skcomplex.systems.physics.waves import ChargedSchrodingerSystem
         >>> ChargedSchrodingerSystem(64, E=0.5).prepare().system_.interactions[0].E
         0.5
     """
 
-    topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
-    references = ('Schwichtenberg 2020',)
+    _topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
     until = 8.0
     dt = 0.1
 

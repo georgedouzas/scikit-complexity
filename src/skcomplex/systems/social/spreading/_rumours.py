@@ -141,14 +141,17 @@ class MakiThompsonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Maki and Thompson 1973
+        - Pastor-Satorras et al. 2015
+
     Examples:
         >>> from skcomplex.systems.social.spreading import MakiThompsonSystem
         >>> [element.n for element in MakiThompsonSystem(100).prepare().system_.elements]
         [99, 1, 0]
     """
 
-    topics = ('rumours', 'jump process', 'stochastic')
-    references = ('Maki and Thompson 1973', 'Pastor-Satorras et al. 2015')
+    _topics = ('rumours', 'jump process', 'stochastic')
     until = 20.0
     dt = 0.5
 

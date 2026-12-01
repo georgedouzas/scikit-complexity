@@ -265,14 +265,18 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin, Droz, and Grégoire 2006
+        - Bertin, Droz, and Grégoire 2009
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BinaryCollisionFlockingSystem
         >>> BinaryCollisionFlockingSystem(10).prepare().system_.interactions[0].sigma
         0.3
     """
 
-    topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
-    references = ('Bertin, Droz, and Grégoire 2006', 'Bertin, Droz, and Grégoire 2009', 'Bertin 2021')
+    _topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
     until = 200
     dt = 1
     observables = (

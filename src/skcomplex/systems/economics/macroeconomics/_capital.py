@@ -45,14 +45,16 @@ class CapitalStockSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CapitalStockSystem
         >>> CapitalStockSystem(lifetime=20.0).prepare().system_.elements[0].values['lifetime']
         20.0
     """
 
-    topics = ('growth', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('growth', 'system dynamics', 'ode')
     until = 50.0
     dt = 1.0
 

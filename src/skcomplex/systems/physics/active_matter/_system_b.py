@@ -163,13 +163,18 @@ class ActiveSystemBSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fodor, Jack, and Cates 2022
+        - Wittkowski et al. 2014
+        - Tjhung, Nardini, and Cates 2018
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveSystemBSystem
         >>> ActiveSystemBSystem((8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
         0.0
     """
 
-    topics = (
+    _topics = (
         'field',
         'active matter',
         'phase separation',
@@ -178,7 +183,6 @@ class ActiveSystemBSystem(BaseSystem):
         'system b',
         'spde',
     )
-    references = ('Fodor, Jack, and Cates 2022', 'Wittkowski et al. 2014', 'Tjhung, Nardini, and Cates 2018')
     until = 1500.0
     dt = 30.0
 

@@ -385,14 +385,16 @@ class RlcCircuitSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kirchhoff 1845
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import RlcCircuitSystem
         >>> RlcCircuitSystem(R=0.5).prepare().states_
         ('circuit.q', "circuit.q'")
     """
 
-    topics = ('electromagnetism', 'circuit', 'ode', 'second order')
-    references = ('Kirchhoff 1845',)
+    _topics = ('electromagnetism', 'circuit', 'ode', 'second order')
     until = 50.0
     dt = 0.05
 
@@ -476,14 +478,18 @@ class ChuaSystem(BaseSystem):
         ParameterError:
             The nonlinearity is neither `'piecewise-linear'` nor `'sine'`.
 
+    References:
+        - Chua, Komuro, and Matsumoto 1986
+        - Tang et al. 2001
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import ChuaSystem
         >>> ChuaSystem(nonlinearity='sine').prepare().system_.interactions[0].alpha
         10.82
     """
 
-    topics = ('circuit', 'chaos', 'ode', 'attractor')
-    references = ('Chua, Komuro, and Matsumoto 1986', 'Tang et al. 2001', 'Trzaska 2023')
+    _topics = ('circuit', 'chaos', 'ode', 'attractor')
     until = 100.0
     dt = 0.05
 
@@ -575,14 +581,17 @@ class MixedModeChuaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Krupa, Popović, and Kopell 2008
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MixedModeChuaSystem
         >>> MixedModeChuaSystem(c=0.0).prepare().system_.interactions[0].c
         0.0
     """
 
-    topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
-    references = ('Krupa, Popović, and Kopell 2008', 'Trzaska 2023')
+    _topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
     until = 200.0
     dt = 0.5
 
@@ -677,14 +686,17 @@ class MemristorOscillatorSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Muthuswamy and Chua 2010
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristorOscillatorSystem
         >>> MemristorOscillatorSystem(L=2.0).prepare().system_.elements[0].values['L']
         2.0
     """
 
-    topics = ('circuit', 'memristor', 'chaos', 'ode')
-    references = ('Muthuswamy and Chua 2010', 'Trzaska 2023')
+    _topics = ('circuit', 'memristor', 'chaos', 'ode')
     until = 200.0
     dt = 0.1
 
@@ -777,14 +789,17 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - van der Pol 1926
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import TunnelDiodeOscillatorSystem
         >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.elements[0].values['alpha']
         2.0
     """
 
-    topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
-    references = ('van der Pol 1926', 'Trzaska 2023')
+    _topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
     until = 50.0
     dt = 0.05
 
@@ -876,14 +891,16 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import ImpulsiveCircuitsSystem
         >>> ImpulsiveCircuitsSystem(T=3.0).prepare().system_.interactions[0].period
         3.0
     """
 
-    topics = ('circuit', 'impulses', 'events', 'hybrid')
-    references = ('Trzaska 2023',)
+    _topics = ('circuit', 'impulses', 'events', 'hybrid')
     until = 40.0
     dt = 0.05
 

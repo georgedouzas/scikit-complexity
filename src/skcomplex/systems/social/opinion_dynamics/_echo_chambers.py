@@ -244,14 +244,16 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Baumann, Lorenz-Spreen, Sokolov, and Starnini 2020
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationSystem
         >>> EchoChamberRadicalizationSystem(50).prepare().system_.elements[0].size
         50
     """
 
-    topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
-    references = ('Baumann, Lorenz-Spreen, Sokolov, and Starnini 2020',)
+    _topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
     until = 100
 
     def __init__(

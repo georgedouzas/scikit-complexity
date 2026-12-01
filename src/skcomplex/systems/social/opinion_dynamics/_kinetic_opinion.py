@@ -24,8 +24,6 @@ from ....core.types import Observable, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
 
-OPINION_REFERENCES = ('Bellomo et al. 2017', 'Toscani 2006', 'Deffuant et al. 2000')
-
 
 def opinion_grid(levels: int) -> npt.NDArray[np.float64]:
     """Return the opinion of every level, evenly spaced from -1 to 1.
@@ -252,14 +250,18 @@ class KineticOpinionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Toscani 2006
+        - Deffuant et al. 2000
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
         >>> KineticOpinionSystem(levels=5).prepare().system_.elements[0].x.size
         5
     """
 
-    topics = ('opinion', 'kinetic', 'distribution', 'polarization')
-    references = OPINION_REFERENCES
+    _topics = ('opinion', 'kinetic', 'distribution', 'polarization')
     until = 60
     dt = 0.5
 

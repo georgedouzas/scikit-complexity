@@ -414,6 +414,9 @@ class ProjectileSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Newton 1687
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ProjectileSystem
         >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0).prepare().simulate(until=0.1)
@@ -421,8 +424,7 @@ class ProjectileSystem(systems.BaseSystem):
         (0.0, 5.0)
     """
 
-    topics = ('mechanics', 'ode')
-    references = ('Newton 1687',)
+    _topics = ('mechanics', 'ode')
     until = 2.0
     dt = 0.01
 
@@ -496,14 +498,16 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hooke 1678
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
         >>> HarmonicOscillatorSystem(k=4.0).prepare().system_.interactions[0].k
         4.0
     """
 
-    topics = ('mechanics', 'ode', 'oscillation')
-    references = ('Hooke 1678',)
+    _topics = ('mechanics', 'ode', 'oscillation')
     until = 20.0
     dt = 0.05
 
@@ -571,6 +575,9 @@ class PendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Newton 1687
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import PendulumSystem
         >>> trajectory = PendulumSystem(theta=0.1).prepare().simulate(until=1.0, dt=1.0)
@@ -578,8 +585,7 @@ class PendulumSystem(systems.BaseSystem):
         0.1
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'oscillation')
-    references = ('Newton 1687',)
+    _topics = ('mechanics', 'ode', 'second order', 'oscillation')
     until = 10.0
     dt = 0.01
 
@@ -656,14 +662,16 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hooke 1678
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DrivenDampedOscillatorSystem
         >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[2].F
         0.5
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
-    references = ('Hooke 1678',)
+    _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
     until = 50.0
     dt = 0.05
 
@@ -740,6 +748,10 @@ class BouncingBallSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Strogatz 2015
+        - Hairer, Nørsett, and Wanner 1993
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
         >>> trajectory = BouncingBallSystem().prepare().simulate(until=1.0, dt=0.01)
@@ -747,8 +759,7 @@ class BouncingBallSystem(systems.BaseSystem):
         0.451524
     """
 
-    topics = ('mechanics', 'events', 'impacts')
-    references = ('Strogatz 2015', 'Hairer, Nørsett, and Wanner 1993')
+    _topics = ('mechanics', 'events', 'impacts')
     until = 3.0
     dt = 0.01
 
@@ -824,14 +835,16 @@ class NewtonsCradleSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hinch and Saint-Jean 1999
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import NewtonsCradleSystem
         >>> len(NewtonsCradleSystem(n_balls=3).prepare().system_.interactions)
         5
     """
 
-    topics = ('mechanics', 'events', 'impacts', 'momentum')
-    references = ('Hinch and Saint-Jean 1999',)
+    _topics = ('mechanics', 'events', 'impacts', 'momentum')
     until = 5.0
     dt = 0.01
 
@@ -922,14 +935,17 @@ class CircularBilliardSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Tabachnikov 2005
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CircularBilliardSystem
         >>> CircularBilliardSystem(radius=2.0).prepare().system_.elements[0].radius
         2.0
     """
 
-    topics = ('mechanics', 'events', 'billiard', 'integrable')
-    references = ('Tabachnikov 2005', 'Datseris and Parlitz 2022')
+    _topics = ('mechanics', 'events', 'billiard', 'integrable')
     until = 20.0
     dt = 0.05
 

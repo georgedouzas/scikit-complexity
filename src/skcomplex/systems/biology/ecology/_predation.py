@@ -317,14 +317,17 @@ class RosenzweigMacarthurSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rosenzweig and MacArthur 1963
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import RosenzweigMacarthurSystem
         >>> round(RosenzweigMacarthurSystem().prepare().system_.elements[0].x, 6)
         5.0
     """
 
-    topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
-    references = ('Rosenzweig and MacArthur 1963', 'Datseris and Parlitz 2022')
+    _topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
     until = 150.0
     dt = 0.5
 
@@ -421,14 +424,17 @@ class NicholsonBaileySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Nicholson and Bailey 1935
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import NicholsonBaileySystem
         >>> NicholsonBaileySystem(k=3.0).prepare().system_.interactions[0].k
         3.0
     """
 
-    topics = ('host-parasitoid', 'discrete map', 'oscillation')
-    references = ('Nicholson and Bailey 1935', 'Argun et al. 2021')
+    _topics = ('host-parasitoid', 'discrete map', 'oscillation')
     until = 30
     dt = 1
 
@@ -518,6 +524,10 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Volterra 1926
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraWithHarvestingSystem
         >>> system = LotkaVolterraWithHarvestingSystem().prepare().system_
@@ -525,8 +535,7 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         ['prey_harvest', 'predator_harvest']
     """
 
-    topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
-    references = ('Volterra 1926', 'Trzaska 2023')
+    _topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
     until = 50.0
     dt = 0.1
 
@@ -627,14 +636,17 @@ class StochasticPredatorPreySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carmichael and Hadžikadić 2019
+        - Rosenzweig 1971
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import StochasticPredatorPreySystem
         >>> StochasticPredatorPreySystem(K=1000.0).prepare().system_.interactions[0].K
         1000.0
     """
 
-    topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
-    references = ('Carmichael and Hadžikadić 2019', 'Rosenzweig 1971')
+    _topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
     until = 100.0
     dt = 0.5
 

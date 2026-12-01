@@ -319,14 +319,17 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         ValidationError:
             The setup is unknown.
 
+    References:
+        - Montbrió, Pazó, and Roxin 2015
+        - Segneri et al. 2020
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSystem
         >>> [element.label for element in NextGenerationNeuralMassSystem('ing').prepare().system_.elements]
         ['inhibitory']
     """
 
-    topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
-    references = ('Montbrió, Pazó, and Roxin 2015', 'Segneri et al. 2020')
+    _topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
     until = 1000.0
     dt = 0.5
 

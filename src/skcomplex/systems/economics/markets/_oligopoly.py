@@ -396,6 +396,10 @@ class OligopolyEquilibriaSystem(BaseSystem):
         ValidationError:
             The dynamics are unknown, or fictitious play has other than two firms.
 
+    References:
+        - Forrest 2018
+        - Brown 1951
+
     Examples:
         >>> from skcomplex.systems.economics.markets import OligopolyEquilibriaSystem
         >>> trajectory = OligopolyEquilibriaSystem().prepare().simulate(until=1.0)
@@ -403,8 +407,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
         3.333333
     """
 
-    topics = ('oligopoly', 'equilibrium', 'static', 'game theory')
-    references = ('Forrest 2018', 'Brown 1951')
+    _topics = ('oligopoly', 'equilibrium', 'static', 'game theory')
 
     def _get_price_observables(self) -> list[Observable]:
         """Return the lowest and the highest expected profit over the prices.

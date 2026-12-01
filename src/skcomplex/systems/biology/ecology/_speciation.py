@@ -145,14 +145,18 @@ class NeutralBiodiversitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Hubbell 2001
+        - Vallade and Houchmandzadeh 2003
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralBiodiversitySystem
         >>> NeutralBiodiversitySystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
-    references = ('Bertin 2021', 'Hubbell 2001', 'Vallade and Houchmandzadeh 2003')
+    _topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
     until = 500
     observables = (Observable('richness', group='community', variable='species', kind=_get_richness),)
 

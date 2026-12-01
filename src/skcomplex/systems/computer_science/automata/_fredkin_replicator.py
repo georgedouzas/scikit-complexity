@@ -55,14 +55,18 @@ class FredkinReplicatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fredkin 1990
+        - Dilão 1993
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FredkinReplicatorSystem
         >>> int(FredkinReplicatorSystem((32, 32)).prepare().system_.elements[0].alive.sum())
         32
     """
 
-    topics = ('lattice', 'replicator', 'linear', 'parity')
-    references = ('Fredkin 1990', 'Dilão 1993', 'Dilão 2023')
+    _topics = ('lattice', 'replicator', 'linear', 'parity')
     until = 32
     dt = 1
 

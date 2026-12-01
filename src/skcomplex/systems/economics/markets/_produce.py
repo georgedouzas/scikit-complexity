@@ -258,14 +258,16 @@ class ProduceMarketSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.economics.markets import ProduceMarketSystem
         >>> [group.size for group in ProduceMarketSystem(10, 3).prepare().system_.elements]
         [3, 10]
     """
 
-    topics = ('market', 'agents', 'heterogeneity')
-    references = ('Hamill and Gilbert 2016',)
+    _topics = ('market', 'agents', 'heterogeneity')
     until = 10
     observables = (
         Observable('items_left', group='shoppers', variable='wanted', kind=_get_items_left),

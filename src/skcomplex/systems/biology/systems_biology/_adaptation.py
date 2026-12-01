@@ -284,14 +284,17 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         ValidationError:
             The links are not a three by three matrix of 1, -1, and 0.
 
+    References:
+        - Ma et al. 2009
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import EnzymeAdaptationCircuitSystem
         >>> [interaction.label for interaction in EnzymeAdaptationCircuitSystem().prepare().system_.interactions][:3]
         ['input', 'B_A', 'C_B']
     """
 
-    topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
-    references = ('Ma et al. 2009', 'Raman 2021')
+    _topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
     until = 800.0
     dt = 1.0
 

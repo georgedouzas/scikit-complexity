@@ -112,14 +112,18 @@ class StommelSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Stommel 1961
+        - Cessi 1994
+        - Ghil and Lucarini 2020
+
     Examples:
         >>> from skcomplex.systems.physics.oceanography import StommelSystem
         >>> StommelSystem(eta2=1.0).prepare().system_.interactions[0].eta2
         1.0
     """
 
-    topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
-    references = ('Stommel 1961', 'Cessi 1994', 'Ghil and Lucarini 2020')
+    _topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
     until = 50.0
     dt = 0.1
 

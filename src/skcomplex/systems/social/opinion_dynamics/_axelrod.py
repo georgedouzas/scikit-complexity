@@ -277,14 +277,17 @@ class AxelrodSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Axelrod 1997
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
         >>> AxelrodSystem(5, 4).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
-    references = ('Axelrod 1997', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
     until = 200
 
     def __init__(

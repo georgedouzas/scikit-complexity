@@ -458,14 +458,17 @@ class ObesitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lynch et al. 2019
+        - Carmichael et al. 2019
+
     Examples:
         >>> from skcomplex.systems.social.organizations import ObesitySystem
         >>> [group.size for group in ObesitySystem(10, n_places=4, random_state=0).prepare().system_.elements]
         [10, 4]
     """
 
-    topics = ('health', 'agents', 'continuous space', 'obesity')
-    references = ('Lynch et al. 2019', 'Carmichael et al. 2019')
+    _topics = ('health', 'agents', 'continuous space', 'obesity')
     until = 70
 
     def __init__(

@@ -178,6 +178,10 @@ class RandomEnergySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Derrida 1981
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
         >>> trajectory = RandomEnergySystem(12, temperature=2.0).prepare().simulate(until=1.0)
@@ -185,8 +189,7 @@ class RandomEnergySystem(BaseSystem):
         True
     """
 
-    topics = ('disorder', 'glass transition', 'static')
-    references = ('Derrida 1981', 'Bertin 2021')
+    _topics = ('disorder', 'glass transition', 'static')
 
     def __init__(
         self,

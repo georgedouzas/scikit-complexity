@@ -440,14 +440,16 @@ class CharbonneauTrafficSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import CharbonneauTrafficSystem
         >>> CharbonneauTrafficSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
-    references = ('Charbonneau 2017',)
+    _topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
     until = 100
 
     def __init__(
@@ -526,14 +528,17 @@ class RingRoadDriversSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Downey 2018
+        - Resnick 1994
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RingRoadDriversSystem
         >>> RingRoadDriversSystem(10).prepare().system_.space.prepare().extent_[0]
         1000.0
     """
 
-    topics = ('traffic', 'jams', 'agents', 'stochastic')
-    references = ('Downey 2018', 'Resnick 1994')
+    _topics = ('traffic', 'jams', 'agents', 'stochastic')
     until = 100
 
     def __init__(

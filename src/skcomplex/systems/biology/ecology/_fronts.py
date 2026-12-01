@@ -47,14 +47,17 @@ class FisherKPPSystem(ReactionDiffusionSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fisher 1937
+        - Kolmogorov, Petrovsky, and Piskunov 1937
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import FisherKPPSystem
         >>> int(FisherKPPSystem(100, front=0.1).prepare().system_.elements[0].values['u'].sum())
         10
     """
 
-    topics = ('field', 'fronts', 'reaction-diffusion', 'pde')
-    references = ('Fisher 1937', 'Kolmogorov, Petrovsky, and Piskunov 1937')
+    _topics = ('field', 'fronts', 'reaction-diffusion', 'pde')
     until = 40.0
     dt = 1.0
 

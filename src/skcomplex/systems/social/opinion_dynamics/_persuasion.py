@@ -428,6 +428,10 @@ class SznajdSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Sznajd-Weron and Sznajd 2000
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import SznajdSystem
@@ -435,8 +439,7 @@ class SznajdSystem(BaseSystem):
         8
     """
 
-    topics = ('opinion', 'agents', 'network', 'consensus')
-    references = ('Sznajd-Weron and Sznajd 2000', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('opinion', 'agents', 'network', 'consensus')
     until = 100
 
     @staticmethod
@@ -512,14 +515,17 @@ class GalamMajoritySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Galam 2002
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import GalamMajoritySystem
         >>> GalamMajoritySystem(30, random_state=0).prepare().system_.elements[0].size
         30
     """
 
-    topics = ('opinion', 'agents', 'majority', 'consensus')
-    references = ('Galam 2002', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('opinion', 'agents', 'majority', 'consensus')
     until = 20
 
     def __init__(
@@ -603,14 +609,17 @@ class SocialImpactSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Nowak, Szamrej, and Latané 1990
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactSystem
         >>> SocialImpactSystem(4, 5, random_state=0).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('opinion', 'agents', 'grid', 'clusters')
-    references = ('Nowak, Szamrej, and Latané 1990', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('opinion', 'agents', 'grid', 'clusters')
     until = 20
 
     def __init__(

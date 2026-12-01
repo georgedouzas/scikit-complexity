@@ -69,14 +69,16 @@ class OptimalHarvestingSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Clark 1990
+
     Examples:
         >>> from skcomplex.systems.economics.resources import OptimalHarvestingSystem
         >>> OptimalHarvestingSystem(delta=0.05).prepare().system_.elements[0].get_params()['delta']
         0.05
     """
 
-    topics = ('optimal control', 'harvesting', 'bang-bang', 'singular arc', 'ode')
-    references = ('Clark 1990',)
+    _topics = ('optimal control', 'harvesting', 'bang-bang', 'singular arc', 'ode')
     until = 20.0
     dt = 0.2
     observables = (Observable('catch', _catch),)

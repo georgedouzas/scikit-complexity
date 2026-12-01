@@ -439,14 +439,17 @@ class WilsonCowanSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Wilson and Cowan 1972
+        - arXiv:2112.12147
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
         >>> WilsonCowanSystem(P=0.0).prepare().system_.elements[0].P
         0.0
     """
 
-    topics = ('neural mass', 'oscillations', 'excitation-inhibition')
-    references = ('Wilson and Cowan 1972', 'arXiv:2112.12147')
+    _topics = ('neural mass', 'oscillations', 'excitation-inhibition')
     until = 100.0
     dt = 0.2
 
@@ -587,14 +590,18 @@ class ThetaNeuronsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ermentrout and Kopell 1986
+        - Luke, Barreto, and So 2013
+        - arXiv:1902.05307
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronsSystem
         >>> ThetaNeuronsSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('neuron', 'phase oscillators', 'mean field', 'network')
-    references = ('Ermentrout and Kopell 1986', 'Luke, Barreto, and So 2013', 'arXiv:1902.05307')
+    _topics = ('neuron', 'phase oscillators', 'mean field', 'network')
     until = 20.0
     dt = 0.1
 
@@ -684,14 +691,16 @@ class WinnersTakeAllSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fukai and Tanaka 1997
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WinnersTakeAllSystem
         >>> [interaction.label for interaction in WinnersTakeAllSystem((1.0, 2.0)).prepare().system_.interactions]
         ['growth_unit_0', 'growth_unit_1', 'inhibition']
     """
 
-    topics = ('neural network', 'competition', 'winner-take-all')
-    references = ('Fukai and Tanaka 1997',)
+    _topics = ('neural network', 'competition', 'winner-take-all')
     until = 40.0
     dt = 0.2
 
@@ -770,14 +779,18 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Triesch 2005
+        - Markovic and Gros 2010
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronSystem
         >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.elements[0].mu
         0.1
     """
 
-    topics = ('neuron', 'homeostasis', 'adaptation', 'information')
-    references = ('Triesch 2005', 'Markovic and Gros 2010', 'Gros 2015')
+    _topics = ('neuron', 'homeostasis', 'adaptation', 'information')
     until = 400.0
     dt = 1.0
 

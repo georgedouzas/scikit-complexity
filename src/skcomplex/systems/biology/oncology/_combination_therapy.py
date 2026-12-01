@@ -28,7 +28,6 @@ from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
 INFUSIONS = ('constant', 'exponential', 'periodic')
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 
 
 class AngiogenesisImmunotherapyTumourElement(Element):
@@ -926,14 +925,17 @@ class ChemoimmunotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - de Pillis, Gu, and Radunskaya 2006
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ChemoimmunotherapySystem
         >>> ChemoimmunotherapySystem(u_til=0.0).prepare().system_.elements[0].u_til
         0.0
     """
 
-    topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'ode', 'dosing')
-    references = (BOOK, 'de Pillis, Gu, and Radunskaya 2006')
+    _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'ode', 'dosing')
     until = 60.0
     dt = 0.2
 
@@ -1224,14 +1226,17 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Piretto, Delitala, and Ferraro 2018
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ClonalChemoimmunotherapySystem
         >>> ClonalChemoimmunotherapySystem(u_vaccine=0.0).prepare().system_.elements[0].u_vaccine
         0.0
     """
 
-    topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'heterogeneity', 'resistance', 'ode')
-    references = (BOOK, 'Piretto, Delitala, and Ferraro 2018')
+    _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'heterogeneity', 'resistance', 'ode')
     until = 300.0
     dt = 1.0
 
@@ -1399,14 +1404,17 @@ class ChemovirotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Malinzi 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ChemovirotherapySystem
         >>> ChemovirotherapySystem(infusion='exponential').prepare().system_.elements[0].u1
         10.0
     """
 
-    topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'oncolytic virus', 'ode')
-    references = (BOOK, 'Malinzi 2019')
+    _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'oncolytic virus', 'ode')
     until = 32.0
     dt = 0.1
 
@@ -1544,14 +1552,18 @@ class GliomaChemovirotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Urenda-Cázares, Gallegos, and Macías-Díaz 2020
+        - Iarosz et al. 2015
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import GliomaChemovirotherapySystem
         >>> GliomaChemovirotherapySystem(u1=0.0).prepare().system_.elements[0].u1
         0.0
     """
 
-    topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'glioma', 'neurons', 'ode')
-    references = (BOOK, 'Urenda-Cázares, Gallegos, and Macías-Díaz 2020', 'Iarosz et al. 2015')
+    _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'glioma', 'neurons', 'ode')
     until = 300.0
     dt = 1.0
 
@@ -1731,14 +1743,17 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Jarrett et al. 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import HER2TargetedTherapySystem
         >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.elements[0].values['sigma']
         1.5
     """
 
-    topics = ('chemotherapy', 'targeted therapy', 'combination therapy', 'HER2', 'antibody', 'ode')
-    references = (BOOK, 'Jarrett et al. 2019')
+    _topics = ('chemotherapy', 'targeted therapy', 'combination therapy', 'HER2', 'antibody', 'ode')
     until = 10.0
     dt = 0.02
 
@@ -1892,14 +1907,25 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Teles and Lemos 2019
+        - Hahnfeldt et al. 1999
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import AngiogenesisImmunotherapySystem
         >>> AngiogenesisImmunotherapySystem(dose_an=0.0).prepare().system_.elements[0].dose_an
         0.0
     """
 
-    topics = ('antiangiogenic therapy', 'immunotherapy', 'combination therapy', 'pharmacokinetics', 'resistance', 'ode')
-    references = (BOOK, 'Teles and Lemos 2019', 'Hahnfeldt et al. 1999')
+    _topics = (
+        'antiangiogenic therapy',
+        'immunotherapy',
+        'combination therapy',
+        'pharmacokinetics',
+        'resistance',
+        'ode',
+    )
     until = 150.0
     dt = 0.25
     observables = (Observable('toxicity', _get_total_toxicity),)

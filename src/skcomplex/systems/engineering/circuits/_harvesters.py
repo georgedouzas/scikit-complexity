@@ -142,14 +142,16 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import VibrationEnergyHarvesterSystem
         >>> VibrationEnergyHarvesterSystem(b=1000.0).prepare().system_.interactions[1].b
         1000.0
     """
 
-    topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
-    references = ('Trzaska 2023',)
+    _topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
     until = 10.0
     dt = 0.01
     observables = (Observable('voltage', _get_piezo_voltage),)

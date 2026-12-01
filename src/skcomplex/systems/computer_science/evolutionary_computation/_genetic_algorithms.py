@@ -439,14 +439,17 @@ class RobbyGASystem(BaseSystem):
         ParameterError:
             The regime is unknown.
 
+    References:
+        - Mitchell 2009
+        - Gooding 2019
+
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import RobbyGASystem
         >>> RobbyGASystem(5).prepare().system_.elements[0].actions.shape
         (5, 243)
     """
 
-    topics = ('genetic algorithm', 'agents', 'evolution', 'robot')
-    references = ('Mitchell 2009', 'Gooding 2019')
+    _topics = ('genetic algorithm', 'agents', 'evolution', 'robot')
     until = 20
 
     def __init__(

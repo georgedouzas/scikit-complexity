@@ -369,6 +369,11 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gutleb 2026
+        - D'Orsogna et al. 2006
+        - Cucker and Smale 2007
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ManyBodyAlignmentSwarmSystem
         >>> system = ManyBodyAlignmentSwarmSystem(12).prepare().system_
@@ -376,8 +381,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         (12, ['propulsion', 'pairs', 'flanking', 'encirclement'])
     """
 
-    topics = ('swarms', 'many-body interactions', 'alignment', 'self-propulsion')
-    references = ('Gutleb 2026', "D'Orsogna et al. 2006", 'Cucker and Smale 2007')
+    _topics = ('swarms', 'many-body interactions', 'alignment', 'self-propulsion')
     until = 50.0
     dt = 0.5
 

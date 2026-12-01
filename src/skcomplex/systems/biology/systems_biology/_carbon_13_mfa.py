@@ -1071,14 +1071,18 @@ class Carbon13MFASystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Raman 2021
+        - Antoniewicz et al. 2007
+        - Antoniewicz et al. 2006
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import Carbon13MFASystem
         >>> Carbon13MFASystem().prepare().system_.elements[0].label
         'tca'
     """
 
-    topics = ('carbon-13 flux analysis', 'isotope labelling', 'elementary metabolite units', 'metabolism', 'static')
-    references = ('Raman 2021', 'Antoniewicz et al. 2007', 'Antoniewicz et al. 2006')
+    _topics = ('carbon-13 flux analysis', 'isotope labelling', 'elementary metabolite units', 'metabolism', 'static')
     until = 0.0
 
     def __init__(

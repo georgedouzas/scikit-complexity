@@ -156,14 +156,16 @@ class ArbitrageTradersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schwichtenberg 2020
+
     Examples:
         >>> from skcomplex.systems.economics.finance import ArbitrageTradersSystem
         >>> ArbitrageTradersSystem(50).prepare().system_.elements[0].E
         0.5
     """
 
-    topics = ('arbitrage', 'diffusion', 'gauge field', 'pde')
-    references = ('Schwichtenberg 2020',)
+    _topics = ('arbitrage', 'diffusion', 'gauge field', 'pde')
     until = 2.0
     dt = 0.1
 

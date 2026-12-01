@@ -273,14 +273,17 @@ class LightEmittingRobotsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mijalkov et al. 2016
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightEmittingRobotsSystem
         >>> LightEmittingRobotsSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
-    references = ('Mijalkov et al. 2016', 'Argun et al. 2021')
+    _topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
     until = 400
 
     def __init__(

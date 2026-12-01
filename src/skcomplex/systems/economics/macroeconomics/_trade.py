@@ -205,14 +205,16 @@ class ExchangeRatesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ExchangeRatesSystem
         >>> round(ExchangeRatesSystem().prepare().system_.elements[0].E, 3)
         0.885
     """
 
-    topics = ('international trade', 'exchange rate', 'discrete map')
-    references = ('Hamill and Gilbert 2016',)
+    _topics = ('international trade', 'exchange rate', 'discrete map')
     until = 2
     dt = 1
     observables = (

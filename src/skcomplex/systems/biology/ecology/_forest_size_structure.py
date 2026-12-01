@@ -197,14 +197,16 @@ class ForestSizeStructureSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Grilletta et al. 2026
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import ForestSizeStructureSystem
         >>> ForestSizeStructureSystem(8, 12).prepare().system_.elements[0].space.prepare().shape_
         (8, 12)
     """
 
-    topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
-    references = ('Grilletta et al. 2026',)
+    _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
     until = 200.0
     dt = 5.0
 

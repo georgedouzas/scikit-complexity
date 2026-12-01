@@ -224,14 +224,17 @@ class PheromoneForagingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Carmichael and Hadžikadić 2019
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import PheromoneForagingSystem
         >>> [child.label for child in PheromoneForagingSystem().prepare().system_.systems]
         ['colony', 'ground']
     """
 
-    topics = ('field', 'agents', 'stigmergy', 'co-simulation')
-    references = ('Argun et al. 2021', 'Carmichael and Hadžikadić 2019')
+    _topics = ('field', 'agents', 'stigmergy', 'co-simulation')
     until = 600
     dt = 1
 

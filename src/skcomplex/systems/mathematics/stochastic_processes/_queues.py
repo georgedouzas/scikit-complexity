@@ -135,14 +135,18 @@ class BirthDeathQueueSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Kendall 1953
+        - Feller 1968
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BirthDeathQueueSystem
         >>> BirthDeathQueueSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('jump process', 'birth-death process', 'queueing')
-    references = ('Bertin 2021', 'Kendall 1953', 'Feller 1968')
+    _topics = ('jump process', 'birth-death process', 'queueing')
     until = 200.0
     dt = 0.5
 

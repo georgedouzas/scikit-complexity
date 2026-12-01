@@ -273,14 +273,17 @@ class StochasticSchellingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Grauwin et al. 2009
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.social.segregation import StochasticSchellingSystem
         >>> StochasticSchellingSystem(8, 8, side=4, random_state=0).prepare().system_.elements[0].size
         32
     """
 
-    topics = ('segregation', 'agents', 'grid', 'stochastic')
-    references = ('Grauwin et al. 2009', 'Jensen 2023')
+    _topics = ('segregation', 'agents', 'grid', 'stochastic')
     until = 50
 
     def __init__(

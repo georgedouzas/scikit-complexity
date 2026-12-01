@@ -348,14 +348,18 @@ class ForestDiebackSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Van Nes et al. 2014
+        - Bury, Bauch, and Anand 2019
+        - Liu and Bauch 2023
+
     Examples:
         >>> from skcomplex.systems.physics.climate import ForestDiebackSystem
         >>> ForestDiebackSystem(Tv=33.0).prepare().system_.elements[0].Tv
         33.0
     """
 
-    topics = ('tipping points', 'vegetation', 'bistability', 'hysteresis', 'ode')
-    references = ('Van Nes et al. 2014', 'Bury, Bauch, and Anand 2019', 'Liu and Bauch 2023')
+    _topics = ('tipping points', 'vegetation', 'bistability', 'hysteresis', 'ode')
     until = 200.0
     dt = 0.5
 
@@ -460,14 +464,17 @@ class SocialForestDiebackSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Liu and Bauch 2023
+        - Bury, Bauch, and Anand 2019
+
     Examples:
         >>> from skcomplex.systems.physics.climate import SocialForestDiebackSystem
         >>> SocialForestDiebackSystem(Tc=2.5).prepare().system_.interactions[1].Tc
         2.5
     """
 
-    topics = ('tipping points', 'vegetation', 'social dynamics', 'replicator', 'delay', 'dde')
-    references = ('Liu and Bauch 2023', 'Bury, Bauch, and Anand 2019')
+    _topics = ('tipping points', 'vegetation', 'social dynamics', 'replicator', 'delay', 'dde')
     until = 200.0
     dt = 0.5
 

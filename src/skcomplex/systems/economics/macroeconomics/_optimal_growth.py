@@ -67,14 +67,16 @@ class OptimalConsumptionSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import OptimalConsumptionSystem
         >>> OptimalConsumptionSystem(rho=0.05).prepare().system_.elements[0].get_params()['rho']
         0.05
     """
 
-    topics = ('optimal control', 'growth', 'capital', 'collocation', 'ode')
-    references = ('Dilão 2023',)
+    _topics = ('optimal control', 'growth', 'capital', 'collocation', 'ode')
     until = 40.0
     dt = 0.5
     observables = (Observable('saving_rate', _get_saving_rate),)

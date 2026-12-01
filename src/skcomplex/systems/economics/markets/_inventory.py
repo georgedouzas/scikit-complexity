@@ -169,14 +169,16 @@ class CarDealerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Meadows 2008
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CarDealerSystem
         >>> CarDealerSystem(response_delay=6.0).prepare().system_.elements[0].response_delay
         6.0
     """
 
-    topics = ('inventory', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Meadows 2008',)
+    _topics = ('inventory', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 1.0
     observables = (

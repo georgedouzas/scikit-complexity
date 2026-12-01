@@ -207,14 +207,16 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import HyperbolicChemotaxisSystem
         >>> round(HyperbolicChemotaxisSystem(20).prepare().system_.elements[0].mu1)
         5000
     """
 
-    topics = ('chemotaxis', 'hyperbolic', 'kinetic theory', 'field', 'pde')
-    references = ('Bellomo et al. 2017',)
+    _topics = ('chemotaxis', 'hyperbolic', 'kinetic theory', 'field', 'pde')
     until = 0.015
     dt = 0.0005
 

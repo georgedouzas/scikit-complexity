@@ -339,14 +339,17 @@ class CouzinLeadershipSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Couzin et al. 2005
+        - Mihailović et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import CouzinLeadershipSystem
         >>> int((CouzinLeadershipSystem(20, informed=0.2).prepare().system_.elements[0].omega > 0).sum())
         4
     """
 
-    topics = ('agents', 'schooling', 'leadership', 'collective decision', 'continuous space')
-    references = ('Couzin et al. 2005', 'Mihailović et al. 2023')
+    _topics = ('agents', 'schooling', 'leadership', 'collective decision', 'continuous space')
     until = 300
     dt = 1
 

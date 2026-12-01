@@ -184,14 +184,16 @@ class WillingMajoritySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingMajoritySystem
         >>> WillingMajoritySystem(30).prepare().system_.elements[0].size
         30
     """
 
-    topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
-    references = ('Jensen 2023',)
+    _topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
     until = 50
 
     def __init__(

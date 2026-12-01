@@ -247,6 +247,10 @@ class NetworkRandomWalkSystem(BaseSystem):
             The mode is unknown, a sequence of start nodes has not one node per walker, or the master equation runs on
             a directed graph or one with an isolated node.
 
+    References:
+        - Thurner et al. 2018
+        - Jensen 2023
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkRandomWalkSystem
@@ -257,8 +261,7 @@ class NetworkRandomWalkSystem(BaseSystem):
         [0, 0]
     """
 
-    topics = ('network', 'random walk', 'agents', 'master equation')
-    references = ('Thurner et al. 2018', 'Jensen 2023')
+    _topics = ('network', 'random walk', 'agents', 'master equation')
     until = 100
 
     @staticmethod
@@ -419,6 +422,10 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Jensen 2023
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
@@ -426,8 +433,7 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         (1, 4)
     """
 
-    topics = ('network', 'diffusion', 'graph laplacian', 'ode')
-    references = ('Thurner et al. 2018', 'Jensen 2023')
+    _topics = ('network', 'diffusion', 'graph laplacian', 'ode')
     until = 10.0
     dt = 0.1
 
@@ -489,6 +495,11 @@ class PagerankSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brin and Page 1998
+        - Thurner et al. 2018
+        - Jensen 2023
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import PagerankSystem
@@ -496,8 +507,7 @@ class PagerankSystem(BaseSystem):
         [0.2, 0.2, 0.2, 0.2, 0.2]
     """
 
-    topics = ('network', 'pagerank', 'centrality', 'discrete map')
-    references = ('Brin and Page 1998', 'Thurner et al. 2018', 'Jensen 2023')
+    _topics = ('network', 'pagerank', 'centrality', 'discrete map')
     until = 50
     dt = 1
 

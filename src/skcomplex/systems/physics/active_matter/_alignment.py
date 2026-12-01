@@ -152,14 +152,18 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Peruani, Deutsch, and Bär 2008
+        - Chaté 2020
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import AligningActiveBrownianParticlesSystem
         >>> AligningActiveBrownianParticlesSystem(10, gamma=0.5).prepare().system_.interactions[0].gamma
         0.5
     """
 
-    topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
-    references = ('Bertin 2021', 'Peruani, Deutsch, and Bär 2008', 'Chaté 2020')
+    _topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
     until = 100.0
     dt = 1.0
     observables = (

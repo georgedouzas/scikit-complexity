@@ -261,6 +261,10 @@ class SandpileSystem(BaseSystem):
         ValidationError:
             The neighbours are unknown, or random neighbours have a conservation outside `(0, 1)`.
 
+    References:
+        - Bak, Tang, and Wiesenfeld 1987
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
         >>> trajectory = SandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
@@ -271,8 +275,7 @@ class SandpileSystem(BaseSystem):
         True
     """
 
-    topics = ('lattice', 'avalanches', 'power law')
-    references = ('Bak, Tang, and Wiesenfeld 1987', 'Charbonneau 2017')
+    _topics = ('lattice', 'avalanches', 'power law')
     until = 20000
     dt = 100
 
@@ -356,6 +359,10 @@ class MannaSandpileSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Manna 1991
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
         >>> trajectory = MannaSandpileSystem((10, 10), random_state=0).prepare().simulate(until=2, dt=1)
@@ -363,8 +370,7 @@ class MannaSandpileSystem(BaseSystem):
         (3, 100)
     """
 
-    topics = ('lattice', 'avalanches', 'power law', 'stochastic')
-    references = ('Manna 1991', 'Jensen 2023')
+    _topics = ('lattice', 'avalanches', 'power law', 'stochastic')
     until = 10000
     dt = 50
 
@@ -444,6 +450,10 @@ class ForestFireSystem(BaseSystem):
         ValidationError:
             The boundary is none of `'periodic'`, `'fixed'`, and `'reflecting'`.
 
+    References:
+        - Drossel and Schwabl 1992
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
         >>> ForestFireSystem((10, 10)).prepare().system_.elements[0].growth
@@ -453,8 +463,7 @@ class ForestFireSystem(BaseSystem):
         {'fire'}
     """
 
-    topics = ('lattice', 'fire', 'stochastic', 'power law')
-    references = ('Drossel and Schwabl 1992', 'Charbonneau 2017')
+    _topics = ('lattice', 'fire', 'stochastic', 'power law')
     until = 500
     dt = 1
 
@@ -549,6 +558,10 @@ class HexagonalForestFireSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Drossel and Schwabl 1992
+        - Argun et al. 2021
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
@@ -558,8 +571,7 @@ class HexagonalForestFireSystem(BaseSystem):
         12
     """
 
-    topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
-    references = ('Drossel and Schwabl 1992', 'Argun et al. 2021')
+    _topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
     until = 400
     dt = 2
 

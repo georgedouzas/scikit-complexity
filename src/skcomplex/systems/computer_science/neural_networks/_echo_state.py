@@ -121,14 +121,17 @@ class EchoStateNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jaeger 2001
+        - Cestnik and Martens 2025
+
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import EchoStateNetworkSystem
         >>> EchoStateNetworkSystem(50).prepare().system_.elements[0].size
         50
     """
 
-    topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
-    references = ('Jaeger 2001', 'Cestnik and Martens 2025')
+    _topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
     until = 200
     dt = 1
 

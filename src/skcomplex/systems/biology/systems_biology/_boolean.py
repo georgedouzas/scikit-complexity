@@ -323,6 +323,11 @@ class RandomBooleanNetworkSystem(BaseSystem):
         ValidationError:
             `k` is not between 1 and the number of nodes, or the update is neither synchronous nor asynchronous.
 
+    References:
+        - Kauffman 1969
+        - Derrida and Pomeau 1986
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
         >>> nodes = RandomBooleanNetworkSystem(10, 3).prepare().system_.elements[0]
@@ -330,8 +335,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
         (10, 8)
     """
 
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
-    references = ('Kauffman 1969', 'Derrida and Pomeau 1986', 'Gros 2015')
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
     until = 50
     dt = 1
 
@@ -416,14 +420,17 @@ class YeastCellCycleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Li et al. 2004
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import YeastCellCycleSystem
         >>> [node.label for node in YeastCellCycleSystem().prepare().system_.elements if node.x]
         ['Cln3', 'Cdh1', 'Sic1']
     """
 
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
-    references = ('Li et al. 2004', 'Gros 2015')
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
     until = 15
     dt = 1
 

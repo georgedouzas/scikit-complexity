@@ -217,6 +217,10 @@ class SimplicialContagionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Iacopini et al. 2019
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.social.spreading import SimplicialContagionSystem
         >>> system = SimplicialContagionSystem(30, mean_degree=6.0, mean_triangles=2.0).prepare().system_
@@ -224,8 +228,7 @@ class SimplicialContagionSystem(BaseSystem):
         30
     """
 
-    topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
-    references = ('Iacopini et al. 2019', 'Majhi et al. 2022')
+    _topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
     until = 20.0
     dt = 0.5
     observables = (Observable('prevalence', group='nodes', variable='infected'),)

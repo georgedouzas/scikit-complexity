@@ -192,14 +192,17 @@ class CardiovascularSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Suga and Sagawa 1974
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import CardiovascularSystem
         >>> sum(chamber.V for chamber in CardiovascularSystem().prepare().system_.elements)
         1500.0
     """
 
-    topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
-    references = ('Suga and Sagawa 1974', 'Trzaska 2023')
+    _topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
     until = 8.0
     dt = 0.02
 

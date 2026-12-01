@@ -644,14 +644,17 @@ class BoidsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Reynolds 1987
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
         >>> BoidsSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('agents', 'flocking', 'self-organization', 'continuous space')
-    references = ('Reynolds 1987', 'Downey 2018')
+    _topics = ('agents', 'flocking', 'self-organization', 'continuous space')
     until = 100
     dt = 1
 
@@ -751,14 +754,17 @@ class Boids3dSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Reynolds 1987
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
         >>> Boids3dSystem(10).prepare().system_.space.extent
         (20.0, 20.0, 20.0)
     """
 
-    topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
-    references = ('Reynolds 1987', 'Downey 2018')
+    _topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
     until = 100
     dt = 1
 
@@ -866,14 +872,17 @@ class BirdSwarmSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - D'Orsogna et al. 2006
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BirdSwarmSystem
         >>> BirdSwarmSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
-    references = ("D'Orsogna et al. 2006", 'Gros 2015')
+    _topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
     until = 50.0
     dt = 0.5
 

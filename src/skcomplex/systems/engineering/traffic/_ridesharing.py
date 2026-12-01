@@ -464,14 +464,16 @@ class RidesharingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carmichael and Hadzikadic 2019 ch. 7
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RidesharingSystem
         >>> [group.size for group in RidesharingSystem(5).prepare().system_.elements]
         [1, 5]
     """
 
-    topics = ('ridesharing', 'agents', 'matching', 'queues', 'grid')
-    references = ('Carmichael and Hadzikadic 2019 ch. 7',)
+    _topics = ('ridesharing', 'agents', 'matching', 'queues', 'grid')
     until = 200
     observables = (
         Observable('queue', group='riders', variable='waited', kind='count'),

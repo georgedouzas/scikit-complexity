@@ -436,6 +436,10 @@ class StigmergicPredatorPreySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carmichael and Hadžikadić 2019
+        - Olsen 2019
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPredatorPreySystem
         >>> system = StigmergicPredatorPreySystem(10, 10, plants=20, prey=10, predators=5).prepare().system_
@@ -443,8 +447,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         ['life', 'ground']
     """
 
-    topics = ('predator-prey', 'agents', 'stigmergy', 'emotions', 'co-simulation')
-    references = ('Carmichael and Hadžikadić 2019', 'Olsen 2019')
+    _topics = ('predator-prey', 'agents', 'stigmergy', 'emotions', 'co-simulation')
     until = 100
     dt = 1
 

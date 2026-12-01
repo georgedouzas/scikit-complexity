@@ -242,14 +242,17 @@ class SzaboCellsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Szabó et al. 2006
+        - Vicsek and Zafeiris 2012
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import SzaboCellsSystem
         >>> SzaboCellsSystem(16, density=0.5).prepare().system_.elements[0].space.extent
         (5.656854249492381, 5.656854249492381)
     """
 
-    topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
-    references = ('Szabó et al. 2006', 'Vicsek and Zafeiris 2012')
+    _topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
     until = 60.0
     dt = 0.5
     observables = (

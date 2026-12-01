@@ -336,14 +336,18 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         ValidationError:
             The temperature is not positive.
 
+    References:
+        - Konieczny et al. 2023
+        - Brylinski et al. 2004
+        - Brylinski et al. 2005
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import EarlyStageFoldingIntermediateSystem
         >>> EarlyStageFoldingIntermediateSystem().prepare().system_.elements[0].space.shape
         (1, 58)
     """
 
-    topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
-    references = ('Konieczny et al. 2023', 'Brylinski et al. 2004', 'Brylinski et al. 2005')
+    _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
     until = 300
 
     def __init__(

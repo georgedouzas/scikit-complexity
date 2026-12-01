@@ -84,14 +84,16 @@ class BoltzmannWealthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dragulescu and Yakovenko 2000
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
         >>> BoltzmannWealthSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('wealth', 'agents', 'exchange')
-    references = ('Dragulescu and Yakovenko 2000',)
+    _topics = ('wealth', 'agents', 'exchange')
     until = 100
 
     def __init__(

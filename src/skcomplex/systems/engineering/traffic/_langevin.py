@@ -260,14 +260,16 @@ class LangevinTrafficSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import LangevinTrafficSystem
         >>> float(LangevinTrafficSystem(n_cars=10, length=20.0).prepare().system_.elements[0].values["x'"][0])
         0.5
     """
 
-    topics = ('traffic', 'sde', 'langevin', 'car following')
-    references = ('Bertin 2021',)
+    _topics = ('traffic', 'sde', 'langevin', 'car following')
     until = 200.0
     dt = 1.0
 
@@ -369,14 +371,16 @@ class TrafficDensityEquationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import TrafficDensityEquationSystem
         >>> TrafficDensityEquationSystem(10).prepare().system_.interactions[0].D1
         0.2
     """
 
-    topics = ('traffic', 'field', 'jams', 'instability', 'pde')
-    references = ('Bertin 2021',)
+    _topics = ('traffic', 'field', 'jams', 'instability', 'pde')
     until = 400.0
     dt = 4.0
 

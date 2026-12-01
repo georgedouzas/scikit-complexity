@@ -342,6 +342,10 @@ class AgentBasedSIRSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Kermack and McKendrick 1927
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import AgentBasedSIRSystem
         >>> system = AgentBasedSIRSystem(people=100, infected=3, random_state=0).prepare().system_
@@ -349,8 +353,7 @@ class AgentBasedSIRSystem(BaseSystem):
         6
     """
 
-    topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
-    references = ('Argun et al. 2021', 'Kermack and McKendrick 1927')
+    _topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
     until = 300
 
     @staticmethod
@@ -605,14 +608,16 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Charbonneau 2017
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import RandomWalkerEpidemicsSystem
         >>> float(RandomWalkerEpidemicsSystem(walkers=50).prepare().system_.elements[0].health.sum())
         1.0
     """
 
-    topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
-    references = ('Charbonneau 2017',)
+    _topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
     until = 300
 
     @staticmethod
@@ -796,6 +801,10 @@ class NetworkSIRSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Datseris and Parlitz 2022
+        - Thurner et al. 2018
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import NetworkSIRSystem
@@ -803,8 +812,7 @@ class NetworkSIRSystem(BaseSystem):
         15
     """
 
-    topics = ('compartments', 'agents', 'network', 'transport')
-    references = ('Datseris and Parlitz 2022', 'Thurner et al. 2018')
+    _topics = ('compartments', 'agents', 'network', 'transport')
     until = 150
 
     def __init__(

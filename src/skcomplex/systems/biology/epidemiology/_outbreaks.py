@@ -144,18 +144,18 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Moreno, Pastor-Satorras, and Vespignani 2002
+        - Barrat, Barthelemy, and Vespignani 2008
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSIRSystem
         >>> HeterogeneousMeanFieldSIRSystem(k_min=2, k_max=5).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free', 'final size')
-    references = (
-        'Bertin 2021',
-        'Moreno, Pastor-Satorras, and Vespignani 2002',
-        'Barrat, Barthelemy, and Vespignani 2008',
-    )
+    _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free', 'final size')
     until = 100.0
     dt = 0.5
     observables = (

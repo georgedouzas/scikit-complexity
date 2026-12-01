@@ -17,8 +17,6 @@ from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ...general.reactions import ReactionInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
-
 
 class CellCycleElement(Element):
     """Tumour cells in three phases of the cell cycle.
@@ -325,14 +323,17 @@ class CellCycleChemotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Świerniak, Ledzewicz, and Schättler 2003
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleChemotherapySystem
         >>> type(CellCycleChemotherapySystem(dormant=True).prepare().system_.elements[0]).__name__
         'DormantCellCycleElement'
     """
 
-    topics = ('chemotherapy', 'ode', 'cell cycle', 'compartments')
-    references = (BOOK, 'Świerniak, Ledzewicz, and Schättler 2003')
+    _topics = ('chemotherapy', 'ode', 'cell cycle', 'compartments')
     until = 100.0
     dt = 0.5
 
@@ -484,14 +485,18 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Noble et al. 2010
+        - Mackey 1978
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ErythropoiesisMercaptopurineSystem
         >>> ErythropoiesisMercaptopurineSystem(U=0.0).prepare().system_.elements[0].MCV
         85.0
     """
 
-    topics = ('chemotherapy', 'dde', 'delay', 'haematopoiesis', 'leukaemia')
-    references = (BOOK, 'Noble et al. 2010', 'Mackey 1978')
+    _topics = ('chemotherapy', 'dde', 'delay', 'haematopoiesis', 'leukaemia')
     until = 3000.0
     dt = 10.0
 

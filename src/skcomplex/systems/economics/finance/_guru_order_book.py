@@ -398,14 +398,16 @@ class GuruOrderBookSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016 §3.2
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruOrderBookSystem
         >>> GuruOrderBookSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
-    references = ('Caiani et al. 2016 §3.2',)
+    _topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
     until = 300
     invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
     observables = tuple(

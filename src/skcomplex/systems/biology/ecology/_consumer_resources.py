@@ -433,14 +433,19 @@ class ConsumerResourceSystem(BaseSystem):
         ValidationError:
             The uptake rates are not one row per consumer with one column per resource.
 
+    References:
+        - MacArthur 1970
+        - Tilman 1982
+        - Mehta and Blumenthal 2024
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import ConsumerResourceSystem
         >>> [group.size for group in ConsumerResourceSystem().prepare().system_.elements]
         [2, 2]
     """
 
-    topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
-    references = ('MacArthur 1970', 'Tilman 1982', 'Mehta and Blumenthal 2024', 'Gros 2015')
+    _topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
     until = 100.0
     dt = 0.5
 

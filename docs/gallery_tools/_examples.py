@@ -149,6 +149,34 @@ def library_systems() -> dict[str, type[BaseSystem]]:
     return {CLASS_WORDS.sub('_', name.removesuffix('System')).lower(): cls for name, cls in all_systems()}
 
 
+def system_references(system_class: type[BaseSystem]) -> list[str]:
+    """Return the references of a system class, the items of the References section of its docstring.
+
+    Args:
+        system_class:
+            The system class.
+
+    Returns:
+        references:
+            The references, in the order of the docstring.
+
+    Examples:
+        >>> from gallery_tools import library_systems, system_references
+        >>> system_references(library_systems()['lotka_volterra'])
+        ['Lotka 1925', 'Volterra 1926']
+    """
+    _, _, section = (inspect.getdoc(system_class) or '').partition('\nReferences:\n')
+    references: list[str] = []
+    for line in section.splitlines():
+        if not line.startswith('    '):
+            break
+        if line.startswith('    - '):
+            references.append(line.removeprefix('    - '))
+        else:
+            references[-1] += f' {line.strip()}'
+    return references
+
+
 def find_examples(folder: Path) -> list[Example]:
     """Return the gallery examples under a folder, sorted by path.
 

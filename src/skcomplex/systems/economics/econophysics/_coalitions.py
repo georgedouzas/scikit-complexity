@@ -308,14 +308,16 @@ class ElFarolCoalitionsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carmichael et al. 2019 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolCoalitionsSystem
         >>> ElFarolCoalitionsSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
-    references = ('Carmichael et al. 2019 ch. 9',)
+    _topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
     until = 500
 
     def __init__(

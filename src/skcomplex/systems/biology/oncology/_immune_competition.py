@@ -22,8 +22,6 @@ from ....core.types import Observable
 from ...general.kinetics import EncounterInteraction
 from ..common.populations import PopulationDensityElement
 
-IMMUNE_REFERENCES = ('Bellomo et al. 2017', 'Bellomo and Delitala 2008', 'Bellomo, Bellouquid, and Delitala 2004')
-
 
 def activity_grid(classes: int) -> npt.NDArray[np.float64]:
     """Return the activity of every class, evenly spaced from 0 to 1.
@@ -182,14 +180,18 @@ class ImmuneCompetitionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo et al. 2017
+        - Bellomo and Delitala 2008
+        - Bellomo, Bellouquid, and Delitala 2004
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ImmuneCompetitionSystem
         >>> [item.label for item in ImmuneCompetitionSystem().prepare().system_.elements]
         ['tumour', 'immune', 'host']
     """
 
-    topics = ('tumour', 'immune', 'kinetic', 'distribution')
-    references = IMMUNE_REFERENCES
+    _topics = ('tumour', 'immune', 'kinetic', 'distribution')
     until = 40
     dt = 0.5
 

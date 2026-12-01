@@ -544,14 +544,17 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016 sec. 10.2
+        - Hardin 1968
+
     Examples:
         >>> from skcomplex.systems.economics.resources import TragedyOfTheCommonsSystem
         >>> [group.size for group in TragedyOfTheCommonsSystem(4, width=5, height=5).prepare().system_.elements]
         [25, 4, 4]
     """
 
-    topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
-    references = ('Hamill and Gilbert 2016 sec. 10.2', 'Hardin 1968')
+    _topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
     until = 100
     observables = (
         Observable('grass', group='meadow', variable='grass', kind='sum'),

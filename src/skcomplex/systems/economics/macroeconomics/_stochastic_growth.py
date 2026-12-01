@@ -167,14 +167,17 @@ class BrockMirmanGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016 §1.1.4
+        - Brock and Mirman 1972
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import BrockMirmanGrowthSystem
         >>> BrockMirmanGrowthSystem(beta=0.9).prepare().system_.elements[0].beta
         0.9
     """
 
-    topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
-    references = ('Caiani et al. 2016 §1.1.4', 'Brock and Mirman 1972')
+    _topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
     until = 200
     observables = tuple(
         [

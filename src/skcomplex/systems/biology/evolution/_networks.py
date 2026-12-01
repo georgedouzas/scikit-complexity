@@ -434,14 +434,17 @@ class SoleManrubiaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Solé and Manrubia 1996
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import SoleManrubiaSystem
         >>> [component.label for component in SoleManrubiaSystem(n=20).prepare().system_.elements]
         ['species', 'couplings']
     """
 
-    topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
-    references = ('Solé and Manrubia 1996', 'Thurner et al. 2018')
+    _topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
     until = 300
     dt = 1.0
 
@@ -540,14 +543,18 @@ class JainKrishnaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jain and Krishna 1998
+        - Jain and Krishna 2001
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import JainKrishnaSystem
         >>> round(float(JainKrishnaSystem(n=10).prepare().system_.elements[0].x.sum()), 6)
         1.0
     """
 
-    topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
-    references = ('Jain and Krishna 1998', 'Jain and Krishna 2001', 'Thurner et al. 2018')
+    _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
     until = 1500
     dt = 5.0
 
@@ -630,14 +637,17 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jain and Krishna 2002
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import CompetitiveJainKrishnaSystem
         >>> CompetitiveJainKrishnaSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
-    references = ('Jain and Krishna 2002', 'Thurner et al. 2018')
+    _topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
     until = 400
 
     def __init__(

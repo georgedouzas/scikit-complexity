@@ -222,14 +222,17 @@ class EpisimsCitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Eubank et al. 2004
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
         >>> EpisimsCitySystem(100).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
-    references = ('Eubank et al. 2004', 'Raman 2021')
+    _topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
     until = 200
 
     def __init__(

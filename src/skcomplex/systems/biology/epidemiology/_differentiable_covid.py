@@ -318,14 +318,18 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Quera-Bofarull et al. 2023
+        - Aylett-Bullock et al. 2021
+        - Chopra et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
         >>> DifferentiableCovidAbmSystem(n_households=10).get_tags().system_tags.differentiable
         True
     """
 
-    topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
-    references = ('Quera-Bofarull et al. 2023', 'Aylett-Bullock et al. 2021', 'Chopra et al. 2023')
+    _topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
     until = 30
     observables = (Observable('daily_infections', group='people', variable='new', kind='sum'),)
 

@@ -197,14 +197,17 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thomas 1991
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GeneralizedLogicalNetworkSystem
         >>> [element.label for element in GeneralizedLogicalNetworkSystem().prepare().system_.elements]
         ['x', 'y']
     """
 
-    topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
-    references = ('Thomas 1991', 'Raman 2021')
+    _topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
     until = 50.0
     dt = 0.25
 
@@ -283,14 +286,18 @@ class PetriNetSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Petri 1962
+        - Reddy et al. 1993
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PetriNetSystem
         >>> [element.label for element in PetriNetSystem().prepare().system_.elements]
         ['gene_off', 'gene_on', 'mRNA', 'protein']
     """
 
-    topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
-    references = ('Petri 1962', 'Reddy et al. 1993', 'Raman 2021')
+    _topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
     until = 100.0
     dt = 0.5
 

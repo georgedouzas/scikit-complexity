@@ -98,14 +98,16 @@ class ParticleInAWellSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Starkovich 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ParticleInAWellSystem
         >>> ParticleInAWellSystem(k=3.0).prepare().system_.interactions[0].k
         3.0
     """
 
-    topics = ('mechanics', 'ode', 'potential', 'hamiltonian')
-    references = ('Starkovich 2021',)
+    _topics = ('mechanics', 'ode', 'potential', 'hamiltonian')
     until = 20.0
     dt = 0.05
 

@@ -424,14 +424,17 @@ class KineticCrowdSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bellomo, Knopoff, and Soler 2017
+        - Bellomo, Bellouquid, and Knopoff 2013
+
     Examples:
         >>> from skcomplex.systems.social.crowds import KineticCrowdSystem
         >>> KineticCrowdSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
-    references = ('Bellomo, Knopoff, and Soler 2017', 'Bellomo, Bellouquid, and Knopoff 2013')
+    _topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
     until = 300
 
     def __init__(

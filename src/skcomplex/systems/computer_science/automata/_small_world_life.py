@@ -109,6 +109,10 @@ class SmallWorldLifeSystem(BaseSystem):
         ParameterError:
             The rewiring probability is outside `[0, 1]`.
 
+    References:
+        - Watts and Strogatz 1998
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SmallWorldLifeSystem
         >>> graph = SmallWorldLifeSystem((10, 10), p=0.2).prepare().system_.elements[0].space.graph
@@ -116,8 +120,7 @@ class SmallWorldLifeSystem(BaseSystem):
         [8]
     """
 
-    topics = ('network', 'life', 'small world', 'emergence')
-    references = ('Watts and Strogatz 1998', 'Gros 2015')
+    _topics = ('network', 'life', 'small world', 'emergence')
     until = 100
     dt = 1
     observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)

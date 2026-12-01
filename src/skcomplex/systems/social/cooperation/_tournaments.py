@@ -235,14 +235,17 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Axelrod 1984
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import PrisonersDilemmaTournamentSystem
         >>> PrisonersDilemmaTournamentSystem(10, random_state=0).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('agents', 'games', 'cooperation', 'evolution')
-    references = ('Axelrod 1984', 'Downey 2018')
+    _topics = ('agents', 'games', 'cooperation', 'evolution')
     until = 50
 
     def __init__(

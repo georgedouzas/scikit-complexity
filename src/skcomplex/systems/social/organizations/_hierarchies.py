@@ -204,14 +204,17 @@ class BonabeauHierarchiesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bonabeau, Theraulaz, and Deneubourg 1995
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> from skcomplex.systems.social.organizations import BonabeauHierarchiesSystem
         >>> BonabeauHierarchiesSystem(10, 10, density=0.2).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('hierarchy', 'agents', 'grid', 'phase transition')
-    references = ('Bonabeau, Theraulaz, and Deneubourg 1995', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('hierarchy', 'agents', 'grid', 'phase transition')
     until = 50
 
     def __init__(

@@ -224,14 +224,18 @@ class DefaultCascadeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Bardoscia et al. 2021
+        - Gai and Kapadia 2010
+
     Examples:
         >>> from skcomplex.systems.economics.finance import DefaultCascadeSystem
         >>> DefaultCascadeSystem([[0.0, 5.0], [0.0, 0.0]], [1.0, 2.0]).prepare().system_.elements[0].size
         2
     """
 
-    topics = ('systemic risk', 'network', 'contagion', 'default cascade', 'agents')
-    references = ('Thurner et al. 2018', 'Bardoscia et al. 2021', 'Gai and Kapadia 2010')
+    _topics = ('systemic risk', 'network', 'contagion', 'default cascade', 'agents')
     until = 30
 
     def __init__(
@@ -359,6 +363,10 @@ class EisenbergNoeClearingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bardoscia et al. 2021
+        - Eisenberg and Noe 2001
+
     Examples:
         >>> from skcomplex.systems.economics.finance import EisenbergNoeClearingSystem
         >>> system = EisenbergNoeClearingSystem([[0.0, 2.0], [1.0, 0.0]], [0.5, 1.0]).prepare().system_
@@ -366,8 +374,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
         2
     """
 
-    topics = ('systemic risk', 'network', 'clearing', 'payments', 'fixed point', 'agents')
-    references = ('Bardoscia et al. 2021', 'Eisenberg and Noe 2001')
+    _topics = ('systemic risk', 'network', 'clearing', 'payments', 'fixed point', 'agents')
     until = 30
 
     def __init__(

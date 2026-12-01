@@ -217,14 +217,17 @@ class NonreciprocalVicsekSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fruchart, Hanai, Littlewood, and Vitelli 2021
+        - te Vrugt and Wittkowski 2024
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NonreciprocalVicsekSystem
         >>> NonreciprocalVicsekSystem(20).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
-    references = ('Fruchart, Hanai, Littlewood, and Vitelli 2021', 'te Vrugt and Wittkowski 2024')
+    _topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
     until = 300.0
     dt = 1.0
     observables = (

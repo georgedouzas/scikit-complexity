@@ -22,7 +22,6 @@ from ....core.types import Role
 from ...general.reactions import ReactionInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 PATIENT_FACTORS = {
     1: {
         'on': (0.956156, 0.00130716, 0.995718, 0.0, 0.0, 1.00181),
@@ -1136,14 +1135,17 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Zazoua and Wang 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ContinuousAndrogenSuppressionSystem
         >>> ContinuousAndrogenSuppressionSystem(a=0.6).prepare().system_.elements[0].a
         0.6
     """
 
-    topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
-    references = (BOOK, 'Zazoua and Wang 2019')
+    _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
     until = 1500.0
     dt = 5.0
 
@@ -1324,14 +1326,17 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Ideta et al. 2008
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import IdetaIntermittentAndrogenSystem
         >>> IdetaIntermittentAndrogenSystem(h1=20.0).prepare().system_.interactions[-2].threshold
         20.0
     """
 
-    topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
-    references = (BOOK, 'Ideta et al. 2008')
+    _topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
     until = 600.0
     dt = 2.0
 
@@ -1545,14 +1550,17 @@ class ProstateCellQuotaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Portz, Kuang, and Nagy 2012
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ProstateCellQuotaSystem
         >>> ProstateCellQuotaSystem(q1=0.45).prepare().system_.elements[0].q1
         0.45
     """
 
-    topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
-    references = (BOOK, 'Portz, Kuang, and Nagy 2012')
+    _topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
     until = 1500.0
     dt = 5.0
 
@@ -1795,14 +1803,17 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Jain et al. 2011
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ProstateAndrogenReceptorSystem
         >>> ProstateAndrogenReceptorSystem(UT=5.0).prepare().system_.elements[0].UT
         5.0
     """
 
-    topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
-    references = (BOOK, 'Jain et al. 2011')
+    _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
     until = 26280.0
     dt = 168.0
 
@@ -2034,14 +2045,17 @@ class PiecewiseLinearIASSystem(BaseSystem):
         ValidationError:
             The patient type is not 1, 2, or 3.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Hirata, Bruchovsky, and Aihara 2010
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import PiecewiseLinearIASSystem
         >>> PiecewiseLinearIASSystem(patient=3).prepare().system_.elements[0].AD
         11.02
     """
 
-    topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
-    references = (BOOK, 'Hirata, Bruchovsky, and Aihara 2010')
+    _topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
     until = 1500.0
     dt = 5.0
 
@@ -2142,14 +2156,17 @@ class TamoxifenCellCycleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Chen, Kirkby, and Jena 2012
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import TamoxifenCellCycleSystem
         >>> TamoxifenCellCycleSystem(u=0.0).prepare().system_.elements[0].u
         0.0
     """
 
-    topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
-    references = (BOOK, 'Chen, Kirkby, and Jena 2012')
+    _topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
     until = 2400.0
     dt = 8.0
 

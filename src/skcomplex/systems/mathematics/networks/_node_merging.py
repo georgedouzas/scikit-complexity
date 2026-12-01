@@ -90,6 +90,10 @@ class NodeMergingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kim, Trusina, Minnhagen, and Sneppen 2005
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NodeMergingSystem
         >>> trajectory = NodeMergingSystem(50, random_state=0).prepare().simulate(until=20)
@@ -98,8 +102,7 @@ class NodeMergingSystem(BaseSystem):
         (50, 49)
     """
 
-    topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
-    references = ('Kim, Trusina, Minnhagen, and Sneppen 2005', 'Thurner et al. 2018')
+    _topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
     until = 10000
 
     def __init__(

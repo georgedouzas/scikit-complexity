@@ -187,6 +187,10 @@ class VonThunenSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Giordano 2024, arXiv 2407.02181
+        - von Thünen 1826
+
     Examples:
         >>> from skcomplex.systems.economics.resources import VonThunenSystem
         >>> trajectory = VonThunenSystem().prepare().simulate(until=1.0)
@@ -194,8 +198,7 @@ class VonThunenSystem(BaseSystem):
         [0.0, 1.0, 2.0, 3.0]
     """
 
-    topics = ('land use', 'bid rent', 'static', 'lattice')
-    references = ('Giordano 2024, arXiv 2407.02181', 'von Thünen 1826')
+    _topics = ('land use', 'bid rent', 'static', 'lattice')
 
     def __init__(
         self,

@@ -207,14 +207,16 @@ class BitStringEvolutionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.evolutionary_computation import BitStringEvolutionSystem
         >>> BitStringEvolutionSystem(10, n_bits=4).prepare().system_.interactions[0].target
         'genomes'
     """
 
-    topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
-    references = ('Downey 2018',)
+    _topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
     until = 100
 
     def __init__(

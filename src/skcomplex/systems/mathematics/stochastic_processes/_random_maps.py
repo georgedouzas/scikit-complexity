@@ -133,14 +133,16 @@ class RandomBranchMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomBranchMapSystem
         >>> RandomBranchMapSystem(10, p1=0.3).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
-    references = ('Dilão 2023',)
+    _topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
     until = 200
     dt = 1
 

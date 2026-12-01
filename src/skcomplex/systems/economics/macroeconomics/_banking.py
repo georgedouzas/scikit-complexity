@@ -448,14 +448,16 @@ class FractionalReserveBankingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FractionalReserveBankingSystem
         >>> FractionalReserveBankingSystem(new_ratio=0.2).prepare().system_.interactions[0].new_ratio
         0.2
     """
 
-    topics = ('money', 'banks', 'agents', 'institution')
-    references = ('Hamill and Gilbert 2016 ch. 9',)
+    _topics = ('money', 'banks', 'agents', 'institution')
     until = 300
     observables = (
         Observable('broad_money', group='banks', variable='deposits', kind='sum'),

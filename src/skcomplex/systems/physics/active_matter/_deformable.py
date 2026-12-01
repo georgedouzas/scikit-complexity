@@ -197,14 +197,18 @@ class DeformableActiveParticlesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ohta and Ohkuma 2009
+        - Ohta 2017
+        - Tarama 2017
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSystem
         >>> DeformableActiveParticlesSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
-    references = ('Ohta and Ohkuma 2009', 'Ohta 2017', 'Tarama 2017')
+    _topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
     until = 100.0
     dt = 0.25
 

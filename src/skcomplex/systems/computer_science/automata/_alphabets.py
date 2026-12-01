@@ -399,14 +399,16 @@ class SelfIndexedShiftSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
         >>> SelfIndexedShiftSystem(radius=2).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 17)
     """
 
-    topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
     until = 6
     dt = 1
 
@@ -475,14 +477,16 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesAutomatonSystem
         >>> PowerSeriesAutomatonSystem(5, order=3).prepare().system_.elements[0].value.shape
         (5, 3)
     """
 
-    topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
     until = 12
     dt = 1
 
@@ -552,14 +556,16 @@ class SubtractionAutomatonSystem(BaseSystem):
         ParameterError:
             The height is negative.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubtractionAutomatonSystem
         >>> SubtractionAutomatonSystem(12, height=3).prepare().system_.elements[0].value.tolist()
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
-    topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
     until = 10
     dt = 1
 
@@ -627,14 +633,16 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
         >>> RealQuadraticAutomatonSystem(8).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 8)
     """
 
-    topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
     until = 6
     dt = 1
 
@@ -700,14 +708,16 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
         >>> GroupDifferenceAutomatonSystem(10).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 10)
     """
 
-    topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
     until = 30
     dt = 1
 

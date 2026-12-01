@@ -136,14 +136,16 @@ class CobwebSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ezekiel 1938
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CobwebSystem
         >>> CobwebSystem(price=2.0).prepare().simulate(until=2).get_values('market.price').tolist()
         [2.0, 3.5, 2.75]
     """
 
-    topics = ('market', 'discrete map')
-    references = ('Ezekiel 1938',)
+    _topics = ('market', 'discrete map')
     until = 30
     dt = 1
 

@@ -22,8 +22,6 @@ from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
 from ...general.reactions import ReactionInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
-
 
 class BoneMarrowBloodElement(Element):
     """Normal and malignant cells in the bone marrow and blood, and cancer stem cells.
@@ -622,14 +620,17 @@ class StemCellDifferentiationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Calmelet et al. 2010
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import StemCellDifferentiationSystem
         >>> 0.005 <= StemCellDifferentiationSystem(random_state=1).prepare().system_.elements[0].m1 < 0.01
         True
     """
 
-    topics = ('stem cells', 'cancer stem cells', 'ode', 'feedback', 'random')
-    references = (BOOK, 'Calmelet et al. 2010')
+    _topics = ('stem cells', 'cancer stem cells', 'ode', 'feedback', 'random')
     until = 2000.0
     dt = 10.0
 
@@ -905,14 +906,17 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Afenya, Ouifki, and Mundle 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import BoneMarrowBloodLeukaemiaSystem
         >>> BoneMarrowBloodLeukaemiaSystem(tau1=144.0).prepare().system_.elements[0].tau1
         144.0
     """
 
-    topics = ('leukaemia', 'stem cells', 'delay', 'bone marrow')
-    references = (BOOK, 'Afenya, Ouifki, and Mundle 2019')
+    _topics = ('leukaemia', 'stem cells', 'delay', 'bone marrow')
     until = 3000.0
     dt = 10.0
 
@@ -1115,14 +1119,17 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - MacLean, Lo Celso, and Stumpf 2013
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import LeukaemiaStemCellsSystem
         >>> LeukaemiaStemCellsSystem(r4=0.5).prepare().system_.elements[0].r4
         0.5
     """
 
-    topics = ('leukaemia', 'stem cells', 'ode', 'feedback', 'competition')
-    references = (BOOK, 'MacLean, Lo Celso, and Stumpf 2013')
+    _topics = ('leukaemia', 'stem cells', 'ode', 'feedback', 'competition')
     until = 500.0
     dt = 1.0
 

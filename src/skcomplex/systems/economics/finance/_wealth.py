@@ -121,14 +121,17 @@ class BouchaudMezardWealthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Yakovenko and Rosser 2009
+        - Bouchaud and Mezard 2000
+
     Examples:
         >>> from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
         >>> BouchaudMezardWealthSystem(10).prepare().system_.elements[0].J
         1.0
     """
 
-    topics = ('wealth', 'sde', 'network', 'pareto')
-    references = ('Yakovenko and Rosser 2009', 'Bouchaud and Mezard 2000')
+    _topics = ('wealth', 'sde', 'network', 'pareto')
     until = 1.0
     dt = 0.1
     observables: Sequence[Observable] = (Observable('mean_wealth', group='agents', variable='W'),)

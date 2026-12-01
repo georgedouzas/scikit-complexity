@@ -403,14 +403,16 @@ class CarWashSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CarWashSystem
         >>> CarWashSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('queue', 'agents', 'labour')
-    references = ('Chesney 2021',)
+    _topics = ('queue', 'agents', 'labour')
     until = 600
 
     def __init__(

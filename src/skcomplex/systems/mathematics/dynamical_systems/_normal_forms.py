@@ -84,14 +84,17 @@ class SaddleNodeFormSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SaddleNodeFormSystem
         >>> SaddleNodeFormSystem(mu=0.5).prepare().system_.interactions[0].mu
         0.5
     """
 
-    topics = ('bifurcation', 'normal form', 'ode')
-    references = ('Gros 2015', 'Dilão 2023')
+    _topics = ('bifurcation', 'normal form', 'ode')
     until = 10.0
     dt = 0.05
 
@@ -209,14 +212,17 @@ class HopfFormSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import HopfFormSystem
         >>> HopfFormSystem(mu=-0.1).prepare().system_.interactions[0].mu
         -0.1
     """
 
-    topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
-    references = ('Gros 2015', 'Dilão 2023')
+    _topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
     until = 50.0
     dt = 0.1
 
@@ -339,14 +345,17 @@ class TakensBogdanovFormSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TakensBogdanovFormSystem
         >>> TakensBogdanovFormSystem(beta1=0.0).prepare().system_.interactions[0].beta1
         0.0
     """
 
-    topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
-    references = ('Gros 2015', 'Dilão 2023')
+    _topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
     until = 50.0
     dt = 0.1
 
@@ -465,14 +474,17 @@ class CuspFormSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2015
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CuspFormSystem
         >>> CuspFormSystem(beta1=0.2).prepare().system_.interactions[0].beta1
         0.2
     """
 
-    topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
-    references = ('Gros 2015', 'Dilão 2023')
+    _topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
     until = 20.0
     dt = 0.1
 

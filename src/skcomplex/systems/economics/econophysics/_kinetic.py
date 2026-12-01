@@ -249,14 +249,18 @@ class KineticWealthExchangeSystem(BaseSystem):
         ValueError:
             Both a saving propensity and a debt limit are given, or the saving propensity is not below 1.
 
+    References:
+        - Chakraborti and Chakrabarti 2000
+        - Dragulescu and Yakovenko 2000
+        - Yakovenko and Rosser 2009
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KineticWealthExchangeSystem
         >>> type(KineticWealthExchangeSystem(10, debt=2.0).prepare().system_.interactions[0]).__name__
         'DebtExchangeInteraction'
     """
 
-    topics = ('wealth', 'agents', 'exchange', 'kinetic')
-    references = ('Chakraborti and Chakrabarti 2000', 'Dragulescu and Yakovenko 2000', 'Yakovenko and Rosser 2009')
+    _topics = ('wealth', 'agents', 'exchange', 'kinetic')
     until = 200
     observables = (Observable('variance', group='traders', variable='wealth', kind='var'),)
 

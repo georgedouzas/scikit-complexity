@@ -25,8 +25,6 @@ from ..common.populations import (
     PopulationElement,
 )
 
-GROWTH_REFERENCES = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Benzekry et al. 2014')
-
 
 class VasculatureElement(Element):
     """Vasculature of a tumour.
@@ -411,14 +409,17 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import ExponentialLinearGrowthSystem
         >>> ExponentialLinearGrowthSystem().prepare().system_.interactions[0].r0
         0.31
     """
 
-    topics = ('tumour growth', 'ode', 'piecewise')
-    references = GROWTH_REFERENCES
+    _topics = ('tumour growth', 'ode', 'piecewise')
     until = 40.0
     dt = 0.2
 
@@ -479,14 +480,17 @@ class PowerLawGrowthSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import PowerLawGrowthSystem
         >>> PowerLawGrowthSystem(p=2 / 3).prepare().system_.interactions[0].p
         0.6666666666666666
     """
 
-    topics = ('tumour growth', 'ode', 'power law')
-    references = GROWTH_REFERENCES
+    _topics = ('tumour growth', 'ode', 'power law')
     until = 40.0
     dt = 0.2
 
@@ -552,14 +556,18 @@ class VonBertalanffySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+        - von Bertalanffy 1957
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import VonBertalanffySystem
         >>> VonBertalanffySystem().prepare().system_.interactions[1].d
         0.808
     """
 
-    topics = ('tumour growth', 'ode', 'allometry')
-    references = (*GROWTH_REFERENCES, 'von Bertalanffy 1957')
+    _topics = ('tumour growth', 'ode', 'allometry')
     until = 80.0
     dt = 0.4
 
@@ -630,14 +638,18 @@ class GeneralizedLogisticSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+        - Richards 1959
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import GeneralizedLogisticSystem
         >>> GeneralizedLogisticSystem(p=0.5).prepare().system_.interactions[0].p
         0.5
     """
 
-    topics = ('tumour growth', 'ode', 'logistic', 'Richards')
-    references = (*GROWTH_REFERENCES, 'Richards 1959')
+    _topics = ('tumour growth', 'ode', 'logistic', 'Richards')
     until = 40.0
     dt = 0.2
 
@@ -700,14 +712,18 @@ class GompertzSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+        - Gompertz 1825
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import GompertzSystem
         >>> GompertzSystem(K=1000.0).prepare().system_.interactions[0].K
         1000.0
     """
 
-    topics = ('tumour growth', 'ode', 'sigmoid')
-    references = (*GROWTH_REFERENCES, 'Gompertz 1825')
+    _topics = ('tumour growth', 'ode', 'sigmoid')
     until = 100.0
     dt = 0.5
 
@@ -774,14 +790,18 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Benzekry et al. 2014
+        - Hahnfeldt et al. 1999
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DynamicCarryingCapacitySystem
         >>> DynamicCarryingCapacitySystem().prepare().system_.elements[1].K
         12.7
     """
 
-    topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
-    references = (*GROWTH_REFERENCES, 'Hahnfeldt et al. 1999')
+    _topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
     until = 20.0
     dt = 0.05
 
@@ -856,14 +876,17 @@ class SkipperLogKillSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Skipper, Schabel, and Wilcox 1964
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import SkipperLogKillSystem
         >>> SkipperLogKillSystem(period=21.0).prepare().system_.interactions[1].period
         21.0
     """
 
-    topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Skipper, Schabel, and Wilcox 1964')
+    _topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
     until = 42.0
     dt = 0.1
 
@@ -956,14 +979,17 @@ class NortonSimonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Norton and Simon 1977
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import NortonSimonSystem
         >>> NortonSimonSystem().prepare().system_.interactions[1].start
         42.0
     """
 
-    topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Norton and Simon 1977')
+    _topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
     until = 150.0
     dt = 0.5
 

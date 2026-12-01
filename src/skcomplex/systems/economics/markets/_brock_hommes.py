@@ -282,14 +282,16 @@ class BrockHommesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Brock and Hommes 1998
+
     Examples:
         >>> from skcomplex.systems.economics.markets import BrockHommesSystem
         >>> BrockHommesSystem(100).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
-    references = ('Brock and Hommes 1998',)
+    _topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
     until = 100
 
     def __init__(

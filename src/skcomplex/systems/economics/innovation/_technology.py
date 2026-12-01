@@ -364,14 +364,17 @@ class NkTechnologySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - McNerney et al. 2011
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import NkTechnologySystem
         >>> NkTechnologySystem(5, 1).prepare().system_.interactions[0].dependencies[0]
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
 
-    topics = ('innovation', 'technology', 'learning curve', 'agents')
-    references = ('Thurner et al. 2018', 'McNerney et al. 2011')
+    _topics = ('innovation', 'technology', 'learning curve', 'agents')
     until = 200
     observables = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
@@ -449,14 +452,17 @@ class ArthurPolakSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Arthur and Polak 2006
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import ArthurPolakSystem
         >>> ArthurPolakSystem().prepare().system_.elements[0].size
         3
     """
 
-    topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
-    references = ('Thurner et al. 2018', 'Arthur and Polak 2006')
+    _topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
     until = 200
 
     def __init__(

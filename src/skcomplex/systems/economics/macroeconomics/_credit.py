@@ -471,14 +471,17 @@ class CreditNetworksSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016 ch. 2
+        - Delli Gatti et al. 2010
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CreditNetworksSystem
         >>> [element.label for element in CreditNetworksSystem().prepare().system_.elements]
         ['firms', 'banks']
     """
 
-    topics = ('credit', 'banks', 'agents', 'market', 'network')
-    references = ('Caiani et al. 2016 ch. 2', 'Delli Gatti et al. 2010')
+    _topics = ('credit', 'banks', 'agents', 'market', 'network')
     until = 100
     observables = (
         Observable('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),

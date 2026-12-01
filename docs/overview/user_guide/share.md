@@ -11,10 +11,10 @@ A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.B
 in `System`. It takes its model parameters as arguments, stores each under its own name, and builds its components in
 `_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Its field path,
 a field and a subfield of the catalog such as `'biology/ecology'`, is the package of its module, which `get_field()`
-returns, and three class variables describe it:
+returns. Its docstring ends with a References section, which lists the works the model comes from, each an
+author and a year, and two class variables describe it:
 
-- `topics` are the words that `all_systems` filters by, such as `'predator-prey'`.
-- `references` are the works the model comes from, each an author and a year.
+- `_topics` are the words that `all_systems` filters by, such as `'predator-prey'`.
 - `until` and `dt` are the tuned run settings, which `simulate` reads when a call leaves them out.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
@@ -22,7 +22,7 @@ components. The class below builds it from the same core components. A class of 
 components that the systems of ecology share in `skcomplex.systems.biology.common`, a population element and the
 growth, predation, and mortality interactions, so that one model has one implementation. Its defaults are the rates
 of Carpenter (2018) and the pelt records of 1900, and its docstring follows the style of the catalog: a summary, a
-paragraph on what the model shows, the arguments, and an example.
+paragraph on what the model shows, the arguments, the references, and an example.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -60,13 +60,16 @@ class HareLynxSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+    References:
+        - Hewitt 1921
+        - Carpenter 2018
+
     Examples:
         >>> HareLynxSystem().prepare().system_.elements[0].label
         'hares'
     """
 
-    topics = ('predator-prey', 'ode', 'oscillation', 'data')
-    references = ('Hewitt 1921', 'Carpenter 2018')
+    _topics = ('predator-prey', 'ode', 'oscillation', 'data')
     until = 20.0
     dt = 1.0
 
@@ -158,7 +161,7 @@ the catalog also says what it is through its capability tags, which its catalog 
 class rather than repeating them.
 
 A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets
-`topics`. The listing reads the sources without importing them, so `topics` and `references` must be literal values.
+`_topics`. The listing reads the sources without importing them, so `_topics` must be a literal value.
 A class defined anywhere else, such as on this page, stays out of the listing.
 
 ```python continuation

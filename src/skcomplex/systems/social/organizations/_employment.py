@@ -148,14 +148,16 @@ class EmploymentTakeoverSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Chesney 2021
+
     Examples:
         >>> from skcomplex.systems.social.organizations import EmploymentTakeoverSystem
         >>> EmploymentTakeoverSystem(4).prepare().system_.elements[0].colour.size
         16
     """
 
-    topics = ('lattice', 'employment', 'takeover', 'deterministic')
-    references = ('Chesney 2021',)
+    _topics = ('lattice', 'employment', 'takeover', 'deterministic')
     until = 50
     dt = 1
 

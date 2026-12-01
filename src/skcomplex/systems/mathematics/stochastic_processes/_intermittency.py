@@ -135,14 +135,18 @@ class OnOffIntermittencySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Platt, Spiegel, and Tresser 1993
+        - Heagy, Platt, and Hammel 1994
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem
         >>> OnOffIntermittencySystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
-    references = ('Bertin 2021', 'Platt, Spiegel, and Tresser 1993', 'Heagy, Platt, and Hammel 1994')
+    _topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
     until = 500.0
     dt = 0.1
 

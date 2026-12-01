@@ -222,14 +222,18 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lighthill and Whitham 1955
+        - Richards 1956
+        - Chowdhury, Santen, and Schadschneider 2000
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import LighthillWhithamRichardsSystem
         >>> float(LighthillWhithamRichardsSystem(10).prepare().system_.elements[0].rho[-1])
         0.8
     """
 
-    topics = ('traffic', 'field', 'conservation law', 'finite volume', 'shocks', 'pde')
-    references = ('Lighthill and Whitham 1955', 'Richards 1956', 'Chowdhury, Santen, and Schadschneider 2000')
+    _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'shocks', 'pde')
     until = 1.0
     dt = 0.05
 
@@ -327,14 +331,17 @@ class PayneSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Payne 1971
+        - Chowdhury, Santen, and Schadschneider 2000
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import PayneSystem
         >>> PayneSystem(10).prepare().system_.elements[0].tau
         0.5
     """
 
-    topics = ('traffic', 'field', 'conservation law', 'finite volume', 'pde')
-    references = ('Payne 1971', 'Chowdhury, Santen, and Schadschneider 2000')
+    _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'pde')
     until = 1.0
     dt = 0.05
 
@@ -459,14 +466,17 @@ class KernerKonhauserSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kerner and Konhäuser 1993
+        - Chowdhury, Santen, and Schadschneider 2000
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import KernerKonhauserSystem
         >>> KernerKonhauserSystem(10).prepare().system_.elements[0].mu
         0.2
     """
 
-    topics = ('traffic', 'field', 'conservation law', 'finite volume', 'jams', 'pde')
-    references = ('Kerner and Konhäuser 1993', 'Chowdhury, Santen, and Schadschneider 2000')
+    _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'jams', 'pde')
     until = 100.0
     dt = 0.2
 
@@ -615,14 +625,17 @@ class GktTrafficSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Treiber, Hennecke, and Helbing 1999
+        - arXiv:cond-mat/0012229
+
     Examples:
         >>> from skcomplex.systems.engineering.traffic import GktTrafficSystem
         >>> GktTrafficSystem(10).prepare().system_.elements[0].gamma
         1.2
     """
 
-    topics = ('traffic', 'field', 'conservation law', 'finite volume', 'non-local', 'stop-and-go', 'pde')
-    references = ('Treiber, Hennecke, and Helbing 1999', 'arXiv:cond-mat/0012229')
+    _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'non-local', 'stop-and-go', 'pde')
     until = 1.0
     dt = 1 / 60
 

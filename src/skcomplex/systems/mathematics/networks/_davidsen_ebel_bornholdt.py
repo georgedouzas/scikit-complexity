@@ -95,6 +95,10 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Davidsen, Ebel, and Bornholdt 2002
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import DavidsenEbelBornholdtSystem
         >>> trajectory = DavidsenEbelBornholdtSystem(50, random_state=0).prepare().simulate(until=20)
@@ -102,8 +106,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         50
     """
 
-    topics = ('network', 'triadic closure', 'clustering', 'node turnover', 'non-growing network')
-    references = ('Davidsen, Ebel, and Bornholdt 2002', 'Thurner et al. 2018')
+    _topics = ('network', 'triadic closure', 'clustering', 'node turnover', 'non-growing network')
     until = 10000
 
     def __init__(

@@ -152,6 +152,11 @@ class FriedmannExpansionSystem(BaseSystem):
         ValidationError:
             The universe does not expand at the initial scale factor.
 
+    References:
+        - Friedmann 1922
+        - Lemaître 1927
+        - Satz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FriedmannExpansionSystem
         >>> system = FriedmannExpansionSystem(omega_matter=1.0, omega_lambda=0.0).prepare()
@@ -159,8 +164,7 @@ class FriedmannExpansionSystem(BaseSystem):
         1.0
     """
 
-    topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
-    references = ('Friedmann 1922', 'Lemaître 1927', 'Satz 2022')
+    _topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
     until = 2.0
     dt = 0.02
 

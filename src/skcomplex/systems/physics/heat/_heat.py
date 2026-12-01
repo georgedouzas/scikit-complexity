@@ -87,14 +87,17 @@ class HeatDiffusionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fourier 1822
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> HeatDiffusionSystem((10, 10), boundary='fixed').prepare().system_.elements[0].space.boundary
         {'u': ('fixed', 0.0)}
     """
 
-    topics = ('field', 'diffusion', 'pde')
-    references = ('Fourier 1822', 'Datseris and Parlitz 2022')
+    _topics = ('field', 'diffusion', 'pde')
     until = 50.0
     dt = 1.0
 
@@ -186,14 +189,17 @@ class HeatLShapeSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Strang and Fix 1973
+        - Gustafsson and McBain 2020
+
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
         >>> HeatLShapeSystem(1).prepare().system_.elements[0].space.prepare().size_
         21
     """
 
-    topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
-    references = ('Strang and Fix 1973', 'Gustafsson and McBain 2020')
+    _topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
     until = 2.0
     dt = 0.1
 

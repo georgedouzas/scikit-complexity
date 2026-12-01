@@ -247,14 +247,18 @@ class CellCycleInvasionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carr et al. 2021
+        - Simpson et al. 2018
+        - Wang et al. 2024
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleInvasionSystem
         >>> CellCycleInvasionSystem(8, 4).prepare().system_.elements[0].size
         32
     """
 
-    topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')
-    references = ('Carr et al. 2021', 'Simpson et al. 2018', 'Wang et al. 2024')
+    _topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')
     until = 48.0
     dt = 1.0
     observables = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)

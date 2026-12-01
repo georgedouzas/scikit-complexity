@@ -298,14 +298,16 @@ class HarvestingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016 ch. 10
+
     Examples:
         >>> from skcomplex.systems.economics.resources import HarvestingSystem
         >>> [subsystem.label for subsystem in HarvestingSystem().prepare().system_.systems]
         ['land', 'village']
     """
 
-    topics = ('socio-ecological', 'agents', 'ode', 'co-simulation')
-    references = ('Hamill and Gilbert 2016 ch. 10',)
+    _topics = ('socio-ecological', 'agents', 'ode', 'co-simulation')
     until = 50
 
     def __init__(

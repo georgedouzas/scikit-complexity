@@ -180,14 +180,19 @@ class HodgkinHuxleySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hodgkin and Huxley 1952
+        - Rinzel and Miller 1980
+        - Trzaska 2023
+        - arXiv:2112.12147
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import HodgkinHuxleySystem
         >>> round(HodgkinHuxleySystem().prepare().system_.elements[0].h, 4)
         0.5961
     """
 
-    topics = ('neuron', 'excitability', 'spiking', 'conductance')
-    references = ('Hodgkin and Huxley 1952', 'Rinzel and Miller 1980', 'Trzaska 2023', 'arXiv:2112.12147')
+    _topics = ('neuron', 'excitability', 'spiking', 'conductance')
     until = 50.0
     dt = 0.1
 
@@ -346,14 +351,19 @@ class FitzhughNagumoODESystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - FitzHugh 1961
+        - Nagumo, Arimoto, and Yoshizawa 1962
+        - Trzaska 2023
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import FitzhughNagumoODESystem
         >>> FitzhughNagumoODESystem(I=0.0).prepare().system_.interactions[0].I
         0.0
     """
 
-    topics = ('neuron', 'excitability', 'relaxation oscillations')
-    references = ('FitzHugh 1961', 'Nagumo, Arimoto, and Yoshizawa 1962', 'Trzaska 2023', 'Datseris and Parlitz 2022')
+    _topics = ('neuron', 'excitability', 'relaxation oscillations')
     until = 100.0
     dt = 0.2
 

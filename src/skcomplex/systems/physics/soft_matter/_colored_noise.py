@@ -149,14 +149,17 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Hänggi and Jung 1995
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ColoredNoiseLangevinSystem
         >>> ColoredNoiseLangevinSystem(10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
 
-    topics = ('noise', 'sde', 'colored noise', 'langevin equation')
-    references = ('Bertin 2021', 'Hänggi and Jung 1995')
+    _topics = ('noise', 'sde', 'colored noise', 'langevin equation')
     until = 50.0
     dt = 0.1
 

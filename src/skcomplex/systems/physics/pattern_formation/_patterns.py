@@ -227,14 +227,17 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Aranson and Kramer 2002
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import ComplexGinzburgLandauSystem
         >>> ComplexGinzburgLandauSystem((8, 8)).prepare().system_.interactions[0].c
         -1.5
     """
 
-    topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
-    references = ('Aranson and Kramer 2002', 'Gros 2015')
+    _topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
     until = 50.0
     dt = 1.0
 
@@ -315,14 +318,18 @@ class SwiftHohenbergSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Swift and Hohenberg 1977
+        - Cross and Hohenberg 1993
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
         >>> SwiftHohenbergSystem((8, 8), r=0.1).prepare().system_.interactions[0].r
         0.1
     """
 
-    topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
-    references = ('Swift and Hohenberg 1977', 'Cross and Hohenberg 1993', 'Datseris and Parlitz 2022')
+    _topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
     until = 200.0
     dt = 5.0
 

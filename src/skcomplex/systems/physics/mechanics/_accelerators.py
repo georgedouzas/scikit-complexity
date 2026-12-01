@@ -190,14 +190,17 @@ class BeamBeamMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão and Alves-Pires 1996
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BeamBeamMapSystem
         >>> BeamBeamMapSystem(nu=0.5).prepare().system_.interactions[0].nu
         0.5
     """
 
-    topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
-    references = ('Dilão and Alves-Pires 1996', 'Dilão 2023')
+    _topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
     until = 2000
     dt = 1
 
@@ -282,14 +285,17 @@ class FrictionOscillatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Khalil 2002
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import FrictionOscillatorSystem
         >>> FrictionOscillatorSystem(mu_k=0.1).prepare().system_.interactions[0].mu_k
         0.1
     """
 
-    topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
-    references = ('Khalil 2002', 'Trzaska 2023')
+    _topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
     until = 40.0
     dt = 0.01
 

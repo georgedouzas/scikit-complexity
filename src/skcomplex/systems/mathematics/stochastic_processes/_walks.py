@@ -582,6 +582,12 @@ class RandomWalkSystem(BaseSystem):
         ValidationError:
             The time is unknown, or the absorbing ends or the floor come in continuous time.
 
+    References:
+        - Pearson 1905
+        - Argun et al. 2021
+        - Charbonneau 2017
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
         >>> RandomWalkSystem(20).prepare().system_.elements[0].size
@@ -591,8 +597,7 @@ class RandomWalkSystem(BaseSystem):
         [2.0, 4.0, 2.0, 4.0]
     """
 
-    topics = ('random walk', 'jump process', 'diffusion')
-    references = ('Pearson 1905', 'Argun et al. 2021', 'Charbonneau 2017', 'Jensen 2023')
+    _topics = ('random walk', 'jump process', 'diffusion')
     until = 100.0
     dt = 1.0
 
@@ -700,14 +705,16 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
         >>> WeakeningOrnsteinUhlenbeckSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('random walk', 'sde', 'heavy tails', 'power law')
-    references = ('Jensen 2023',)
+    _topics = ('random walk', 'sde', 'heavy tails', 'power law')
     until = 50.0
     dt = 0.05
 
@@ -773,14 +780,17 @@ class AgeingRandomWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hanel, Thurner, and Gell-Mann 2014
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import AgeingRandomWalkSystem
         >>> AgeingRandomWalkSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('random walk', 'agents', 'history dependence', 'ageing')
-    references = ('Hanel, Thurner, and Gell-Mann 2014', 'Thurner et al. 2018')
+    _topics = ('random walk', 'agents', 'history dependence', 'ageing')
     until = 100
 
     def __init__(
@@ -842,14 +852,16 @@ class PersistentRandomWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PersistentRandomWalkSystem
         >>> PersistentRandomWalkSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
-    references = ('Jensen 2023',)
+    _topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
     until = 200
     dt = 1
 
@@ -914,14 +926,16 @@ class RandomWalkWithMemorySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkWithMemorySystem
         >>> RandomWalkWithMemorySystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
-    references = ('Bertin 2021',)
+    _topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
     until = 200
     dt = 1
 

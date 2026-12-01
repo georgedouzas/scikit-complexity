@@ -196,14 +196,18 @@ class TuringMachineSystem(BaseSystem):
         ParameterError:
             The start is not a state of the table, or a move is not `'L'`, `'R'`, or `'N'`.
 
+    References:
+        - Turing 1936
+        - Radó 1962
+        - Downey 2018
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import TuringMachineSystem
         >>> int(TuringMachineSystem(11).prepare().system_.elements[0].head[5])
         0
     """
 
-    topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
-    references = ('Turing 1936', 'Radó 1962', 'Downey 2018')
+    _topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
     until = 20
     dt = 1
 

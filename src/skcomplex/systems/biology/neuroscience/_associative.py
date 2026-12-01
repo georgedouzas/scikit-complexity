@@ -258,14 +258,17 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gros 2007
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AssociativeThoughtProcessSystem
         >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].size
         7
     """
 
-    topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
-    references = ('Gros 2007', 'Gros 2015')
+    _topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
     until = 1500.0
     dt = 2.0
 

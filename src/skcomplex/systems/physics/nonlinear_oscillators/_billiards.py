@@ -432,14 +432,19 @@ class BilliardsSystem(BaseSystem):
         ValidationError:
             The shape is unknown.
 
+    References:
+        - Sinai 1970
+        - Bunimovich 2001
+        - Gaspard and Rice 1989
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import BilliardsSystem
         >>> type(BilliardsSystem('mushroom').prepare().system_.elements[0]).__name__
         'MushroomBilliardElement'
     """
 
-    topics = ('events', 'billiard', 'chaos', 'mixed phase space')
-    references = ('Sinai 1970', 'Bunimovich 2001', 'Gaspard and Rice 1989', 'Datseris and Parlitz 2022')
+    _topics = ('events', 'billiard', 'chaos', 'mixed phase space')
     until = 20.0
     dt = 0.05
 

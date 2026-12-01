@@ -220,6 +220,10 @@ class IntegrateAndFireSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lapicque 1907
+        - Gerstner et al. 2014
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import IntegrateAndFireSystem
         >>> trajectory = IntegrateAndFireSystem().prepare().simulate(until=50.0, dt=0.1)
@@ -227,8 +231,7 @@ class IntegrateAndFireSystem(BaseSystem):
         13.86
     """
 
-    topics = ('neuron', 'spiking', 'events')
-    references = ('Lapicque 1907', 'Gerstner et al. 2014')
+    _topics = ('neuron', 'spiking', 'events')
     until = 100.0
     dt = 0.1
 
@@ -316,14 +319,16 @@ class IzhikevichSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Izhikevich 2003
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import IzhikevichSystem
         >>> IzhikevichSystem(d=2.0).prepare().system_.interactions[1].kick
         2.0
     """
 
-    topics = ('neuron', 'spiking', 'events', 'bursting')
-    references = ('Izhikevich 2003',)
+    _topics = ('neuron', 'spiking', 'events', 'bursting')
     until = 200.0
     dt = 0.1
 

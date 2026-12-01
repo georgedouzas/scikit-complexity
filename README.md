@@ -175,10 +175,10 @@ The class you choose says what it models and where it comes from.
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-LotkaVolterraSystem.topics, LotkaVolterraSystem.references, LotkaVolterraSystem().get_params()
+LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
 ```
 
-The topics of `LotkaVolterraSystem` are `predator-prey`, `ode`, and `oscillation`, its references are Lotka (1925) and
+The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
 Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate()` runs it with its tuned
 settings, or with parameters and settings of your own.
 

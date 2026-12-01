@@ -225,6 +225,10 @@ class HypergraphRandomWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carletti et al. 2020
+        - Majhi et al. 2022
+
     Examples:
         >>> import xgi
         >>> from skcomplex.systems.mathematics.networks import HypergraphRandomWalkSystem
@@ -233,8 +237,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         [4.0, 4.0, 5.0, 1.0]
     """
 
-    topics = ('hypergraph', 'random walk', 'master equation', 'ode')
-    references = ('Carletti et al. 2020', 'Majhi et al. 2022')
+    _topics = ('hypergraph', 'random walk', 'master equation', 'ode')
     until = 20.0
     dt = 0.1
 
@@ -294,6 +297,10 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bianconi and Rahmede 2016
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GrowingSimplicialComplexSystem
         >>> trajectory = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(until=10)
@@ -301,8 +308,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         (11, 3)
     """
 
-    topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
-    references = ('Bianconi and Rahmede 2016', 'Majhi et al. 2022')
+    _topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
     until = 300
 
     def __init__(

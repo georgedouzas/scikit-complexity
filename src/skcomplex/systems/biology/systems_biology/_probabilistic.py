@@ -225,14 +225,17 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Shmulevich et al. 2002
+        - Raman 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ProbabilisticBooleanNetworkSystem
         >>> ProbabilisticBooleanNetworkSystem().prepare().system_.interactions[0].probabilities
         (0.6, 0.4)
     """
 
-    topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
-    references = ('Shmulevich et al. 2002', 'Raman 2021')
+    _topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
     until = 100
     dt = 1
 

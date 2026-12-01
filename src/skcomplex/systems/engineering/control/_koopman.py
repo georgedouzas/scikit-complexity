@@ -431,6 +431,10 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         ValidationError:
             The plant is unknown.
 
+    References:
+        - Korda and Mezić 2018
+        - Brunton et al. 2022
+
     Examples:
         >>> from skcomplex.systems.engineering.control import KoopmanModelPredictiveControlSystem
         >>> system = KoopmanModelPredictiveControlSystem('motor', controlled=False).prepare()
@@ -438,8 +442,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         (['controller', 'plant'], 'co-simulation')
     """
 
-    topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
-    references = ('Korda and Mezić 2018', 'Brunton et al. 2022')
+    _topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
     until = 100.0
     dt = 1.0
 

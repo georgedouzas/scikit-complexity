@@ -102,13 +102,16 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.economics.resources import CropLivestockHouseholdSystem
         >>> CropLivestockHouseholdSystem(wealth=20000.0).prepare().system_.elements[0].values['wealth']
         20000.0
     """
 
-    topics = (
+    _topics = (
         'agriculture',
         'livestock',
         'household',
@@ -117,7 +120,6 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         'system dynamics',
         'discrete map',
     )
-    references = ('Bala et al. 2017',)
     until = 12
     observables = tuple(
         [

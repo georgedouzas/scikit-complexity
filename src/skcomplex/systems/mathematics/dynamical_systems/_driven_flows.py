@@ -120,14 +120,18 @@ class OUDrivenRosslerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Cestnik and Martens 2025
+        - Rössler 1976
+        - Uhlenbeck and Ornstein 1930
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import OUDrivenRosslerSystem
         >>> OUDrivenRosslerSystem(tau=10.0).prepare().system_.interactions[1].tau
         10.0
     """
 
-    topics = ('Rössler', 'Ornstein-Uhlenbeck', 'sde', 'bifurcation diagram', 'chaos', 'nonstationary')
-    references = ('Cestnik and Martens 2025', 'Rössler 1976', 'Uhlenbeck and Ornstein 1930')
+    _topics = ('Rössler', 'Ornstein-Uhlenbeck', 'sde', 'bifurcation diagram', 'chaos', 'nonstationary')
     until = 500.0
     dt = 0.1
 

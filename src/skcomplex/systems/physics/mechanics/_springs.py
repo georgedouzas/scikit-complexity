@@ -152,14 +152,16 @@ class TwoMassSpringDamperSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import TwoMassSpringDamperSystem
         >>> TwoMassSpringDamperSystem(l1=2.0).prepare().system_.interactions[0].center
         2.0
     """
 
-    topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
     until = 30.0
     dt = 0.05
 

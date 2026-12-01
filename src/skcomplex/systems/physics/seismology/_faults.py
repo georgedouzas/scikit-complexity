@@ -86,14 +86,17 @@ class EarthquakesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Olami, Feder, and Christensen 1992
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.seismology import EarthquakesSystem
         >>> EarthquakesSystem((10, 10), alpha=0.15).prepare().system_.interactions[0].share
         0.15
     """
 
-    topics = ('lattice', 'earthquakes', 'power law')
-    references = ('Olami, Feder, and Christensen 1992', 'Jensen 2023')
+    _topics = ('lattice', 'earthquakes', 'power law')
     until = 5000
     dt = 100
 

@@ -421,6 +421,10 @@ class FHPLatticeGasSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Frisch, Hasslacher, and Pomeau 1986
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
         >>> trajectory = FHPLatticeGasSystem((8, 8), random_state=0).prepare().simulate(until=2)
@@ -428,8 +432,7 @@ class FHPLatticeGasSystem(BaseSystem):
         (3, 64)
     """
 
-    topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
-    references = ('Frisch, Hasslacher, and Pomeau 1986', 'Dilão 2023')
+    _topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
     until = 200
     dt = 1
 
@@ -524,6 +527,10 @@ class HPPLatticeGasSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hardy, de Pazzis, and Pomeau 1976
+        - Lindgren 2024
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import HPPLatticeGasSystem
         >>> trajectory = HPPLatticeGasSystem((8, 8)).prepare().simulate(until=2)
@@ -531,8 +538,7 @@ class HPPLatticeGasSystem(BaseSystem):
         (3, 64)
     """
 
-    topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
-    references = ('Hardy, de Pazzis, and Pomeau 1976', 'Lindgren 2024')
+    _topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
     until = 200
     dt = 1
 

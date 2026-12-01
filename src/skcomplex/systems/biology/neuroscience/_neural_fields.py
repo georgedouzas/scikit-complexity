@@ -122,14 +122,17 @@ class AmariNeuralFieldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Amari 1977
+        - arXiv:2112.12147
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AmariNeuralFieldSystem
         >>> AmariNeuralFieldSystem(100).prepare().system_.elements[0].h
         -0.2
     """
 
-    topics = ('neural field', 'field', 'convolution', 'bump', 'working memory', 'pde')
-    references = ('Amari 1977', 'arXiv:2112.12147')
+    _topics = ('neural field', 'field', 'convolution', 'bump', 'working memory', 'pde')
     until = 40.0
     dt = 0.5
 

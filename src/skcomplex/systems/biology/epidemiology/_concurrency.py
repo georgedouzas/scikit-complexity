@@ -212,14 +212,17 @@ class WattsMayConcurrencySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Watts and May 1992
+        - Masuda, Miller, and Holme 2021
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import WattsMayConcurrencySystem
         >>> WattsMayConcurrencySystem(tau=3.0).prepare().system_.interactions[0].tau
         3.0
     """
 
-    topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
-    references = ('Watts and May 1992', 'Masuda, Miller, and Holme 2021')
+    _topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
     until = 40.0
     dt = 0.25
 
@@ -318,14 +321,17 @@ class PairFormationSISSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Morris and Kretzschmar 1997
+        - Masuda, Miller, and Holme 2021
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import PairFormationSISSystem
         >>> PairFormationSISSystem(n=20, k=4).prepare().system_.interactions[0].beta
         0.375
     """
 
-    topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
-    references = ('Morris and Kretzschmar 1997', 'Masuda, Miller, and Holme 2021')
+    _topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
     until = 40.0
     dt = 0.5
 

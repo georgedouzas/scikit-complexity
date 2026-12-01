@@ -102,14 +102,17 @@ class NanoparticleCoronaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Dell'Orco et al. 2010
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import NanoparticleCoronaSystem
         >>> round(NanoparticleCoronaSystem().prepare().system_.interactions[0].k, 7)
         0.0006144
     """
 
-    topics = ('nanomedicine', 'protein corona', 'mass action', 'ode', 'Vroman effect')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Dell\'Orco et al. 2010')
+    _topics = ('nanomedicine', 'protein corona', 'mass action', 'ode', 'Vroman effect')
     until = 10800.0
     dt = 60.0
 

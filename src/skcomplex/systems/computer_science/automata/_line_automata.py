@@ -169,6 +169,9 @@ class NilpotentAutomatonSystem(BaseSystem):
         ParameterError:
             The class is below 2.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
         >>> trajectory = NilpotentAutomatonSystem(3, size=12, density=1.0).prepare().simulate(until=3)
@@ -176,8 +179,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         [12, 0, 0, 0]
     """
 
-    topics = ('lattice', 'cellular automaton', 'nilpotent')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'cellular automaton', 'nilpotent')
     until = 6
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)
@@ -259,6 +261,9 @@ class InvolutiveAutomatonSystem(BaseSystem):
         ParameterError:
             The run length is below 3.
 
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
         >>> values = InvolutiveAutomatonSystem(3, size=20).prepare().simulate(until=2).get_values('cells.alive')
@@ -266,8 +271,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         True
     """
 
-    topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
-    references = ('Ceccherini-Silberstein and Coornaert 2023',)
+    _topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
     until = 10
     dt = 1
     observables = (Observable('density', group='cells', variable='alive'),)

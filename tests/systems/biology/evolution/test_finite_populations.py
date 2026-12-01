@@ -58,7 +58,7 @@ def test_all_systems_lists_subfield(field, names):
     """Test that `all_systems` lists the systems of a subfield with descriptions and references."""
     systems = dict(all_systems(field=field))
     assert names <= set(systems)
-    assert all(systems[name].__doc__ and systems[name].references for name in names)
+    assert all('\n    References:\n' in str(systems[name].__doc__) for name in names)
 
 
 def test_moran_fixation_probability():

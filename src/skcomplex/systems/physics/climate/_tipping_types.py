@@ -445,14 +445,19 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         ValidationError:
             The type of tipping is unknown.
 
+    References:
+        - Fang, Wang, Kurths, and Fan 2025
+        - Sutera 1981
+        - Fraedrich 1978
+        - Ashwin et al. 2012
+
     Examples:
         >>> from skcomplex.systems.physics.climate import SuteraFraedrichTippingSystem
         >>> round(SuteraFraedrichTippingSystem('rate').prepare().system_.elements[0].values['T'], 1)
         291.6
     """
 
-    topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
-    references = ('Fang, Wang, Kurths, and Fan 2025', 'Sutera 1981', 'Fraedrich 1978', 'Ashwin et al. 2012')
+    _topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
     until = 300.0
     dt = 0.5
 
@@ -558,14 +563,17 @@ class RampedStochasticFoldSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fang, Wang, Kurths, and Fan 2025
+        - Scheffer et al. 2009
+
     Examples:
         >>> from skcomplex.systems.physics.climate import RampedStochasticFoldSystem
         >>> RampedStochasticFoldSystem(rate=0.01).prepare().system_.interactions[0].rate
         0.01
     """
 
-    topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
-    references = ('Fang, Wang, Kurths, and Fan 2025', 'Scheffer et al. 2009')
+    _topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
     until = 500.0
     dt = 0.5
 
@@ -682,14 +690,17 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         ValidationError:
             The follower is neither `'fold'` nor `'hopf'`.
 
+    References:
+        - Dekker, von der Heydt, and Dijkstra 2018
+        - Fang, Wang, Kurths, and Fan 2025
+
     Examples:
         >>> from skcomplex.systems.physics.climate import LeadingFollowingCascadeSystem
         >>> LeadingFollowingCascadeSystem('hopf').prepare().system_.interactions[1].omega
         1.0
     """
 
-    topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
-    references = ('Dekker, von der Heydt, and Dijkstra 2018', 'Fang, Wang, Kurths, and Fan 2025')
+    _topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
     until = 500.0
     dt = 0.5
 

@@ -183,14 +183,17 @@ class SaltzmanGlaciationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Saltzman and Maasch 1991
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import SaltzmanGlaciationSystem
         >>> SaltzmanGlaciationSystem(nu=0.5).prepare().system_.interactions[0].nu
         0.5
     """
 
-    topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
-    references = ('Saltzman and Maasch 1991', 'Datseris and Parlitz 2022')
+    _topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
     until = 50.0
     dt = 0.05
 
@@ -388,14 +391,17 @@ class CarbonCycleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rothman 2019
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import CarbonCycleSystem
         >>> CarbonCycleSystem(nu=0.1).prepare().system_.interactions[0].nu
         0.1
     """
 
-    topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
-    references = ('Rothman 2019', 'Datseris and Parlitz 2022')
+    _topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
     until = 20.0
     dt = 0.05
 
@@ -537,14 +543,17 @@ class VanDerPolIceAgesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - De Saedeleer, Crucifix, and Wieczorek 2013
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import VanDerPolIceAgesSystem
         >>> VanDerPolIceAgesSystem(gamma=0.4).prepare().system_.interactions[0].gamma
         0.4
     """
 
-    topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
-    references = ('De Saedeleer, Crucifix, and Wieczorek 2013', 'Datseris and Parlitz 2022')
+    _topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
     until = 400.0
     dt = 0.5
 

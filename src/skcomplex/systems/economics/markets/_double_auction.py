@@ -352,14 +352,16 @@ class DoubleAuctionSystem(BaseSystem):
         ValueError:
             The protocol is unknown.
 
+    References:
+        - Gode and Sunder 1993
+
     Examples:
         >>> from skcomplex.systems.economics.markets import DoubleAuctionSystem
         >>> [group.size for group in DoubleAuctionSystem(10, 8).prepare().system_.elements]
         [10, 8]
     """
 
-    topics = ('market', 'agents', 'double auction', 'zero intelligence')
-    references = ('Gode and Sunder 1993',)
+    _topics = ('market', 'agents', 'double auction', 'zero intelligence')
     until = 20
 
     def __init__(

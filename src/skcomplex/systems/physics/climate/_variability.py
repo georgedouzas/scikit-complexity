@@ -128,14 +128,17 @@ class HasselmannSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hasselmann 1976
+        - Ghil and Lucarini 2020
+
     Examples:
         >>> from skcomplex.systems.physics.climate import HasselmannSystem
         >>> HasselmannSystem(lam=0.1).prepare().system_.interactions[0].lam
         0.1
     """
 
-    topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
-    references = ('Hasselmann 1976', 'Ghil and Lucarini 2020')
+    _topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
     until = 100.0
     dt = 0.1
 
@@ -246,14 +249,18 @@ class ENSOSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Suarez and Schopf 1988
+        - Battisti and Hirst 1989
+        - Ghil and Lucarini 2020
+
     Examples:
         >>> from skcomplex.systems.physics.climate import ENSOSystem
         >>> ENSOSystem(delta=4.0).prepare().system_.interactions[0].delta
         4.0
     """
 
-    topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
-    references = ('Suarez and Schopf 1988', 'Battisti and Hirst 1989', 'Ghil and Lucarini 2020')
+    _topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
     until = 200.0
     dt = 0.5
 

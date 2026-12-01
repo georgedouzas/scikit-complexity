@@ -160,14 +160,16 @@ class RiceFoodBalanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceFoodBalanceSystem
         >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.elements[0].planning_time
         10.0
     """
 
-    topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
     until = 100.0
     dt = 0.25
     observables = tuple(

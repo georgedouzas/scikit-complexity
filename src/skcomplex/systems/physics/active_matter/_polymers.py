@@ -178,14 +178,18 @@ class ActivePolymerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Winkler and Gompper 2020
+        - Osmanović and Rabin 2017
+        - Eisenstecken et al. 2016
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePolymerSystem
         >>> ActivePolymerSystem(5).prepare().simulate(until=1.0).get_values('chain.x').shape[-1]
         5
     """
 
-    topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
-    references = ('Winkler and Gompper 2020', 'Osmanović and Rabin 2017', 'Eisenstecken et al. 2016')
+    _topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
     until = 50.0
     dt = 0.5
 

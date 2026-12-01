@@ -218,14 +218,16 @@ class CubicChaoticMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CubicChaoticMapSystem
         >>> CubicChaoticMapSystem(4, lam=10.0).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
-    references = ('Bertin 2021',)
+    _topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
     until = 200
     dt = 1
     observables = (
@@ -296,14 +298,16 @@ class SkewTentMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SkewTentMapSystem
         >>> SkewTentMapSystem(10, a=0.7).prepare().system_.interactions[0].a
         0.7
     """
 
-    topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
-    references = ('Bertin 2021',)
+    _topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
     until = 50
     dt = 1
 
@@ -384,14 +388,16 @@ class DoublingMapSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import DoublingMapSystem
         >>> float(DoublingMapSystem(10, q=101.0).prepare().system_.elements[0].values['x'][0] * 101)
         41.0
     """
 
-    topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
-    references = ('Bertin 2021',)
+    _topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
     until = 50
     dt = 1
 

@@ -277,14 +277,19 @@ class DeffuantSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Deffuant et al. 2000
+        - Castellano, Fortunato, and Loreto 2009
+        - Gros 2015
+        - Lenti et al. 2023
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
         >>> DeffuantSystem(20, random_state=0).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
-    references = ('Deffuant et al. 2000', 'Castellano, Fortunato, and Loreto 2009', 'Gros 2015', 'Lenti et al. 2023')
+    _topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
     until = 50
 
     def __init__(
@@ -353,6 +358,10 @@ class HegselmannKrauseSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hegselmann and Krause 2002
+        - Castellano, Fortunato, and Loreto 2009
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
@@ -361,8 +370,7 @@ class HegselmannKrauseSystem(BaseSystem):
         True
     """
 
-    topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
-    references = ('Hegselmann and Krause 2002', 'Castellano, Fortunato, and Loreto 2009')
+    _topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
     until = 30
 
     def __init__(

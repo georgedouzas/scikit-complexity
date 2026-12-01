@@ -154,14 +154,18 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Griffeath 1988
+        - Fisch, Gravner, and Griffeath 1991
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CyclicCellularAutomatonSystem
         >>> CyclicCellularAutomatonSystem((10, 10), n=8).prepare().system_.elements[0].n
         8
     """
 
-    topics = ('lattice', 'excitable media', 'spirals', 'cellular automaton')
-    references = ('Griffeath 1988', 'Fisch, Gravner, and Griffeath 1991', 'Dilão 2023')
+    _topics = ('lattice', 'excitable media', 'spirals', 'cellular automaton')
     until = 200
     dt = 1
 

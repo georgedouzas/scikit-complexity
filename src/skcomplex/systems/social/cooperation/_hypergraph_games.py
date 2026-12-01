@@ -274,14 +274,17 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Alvarez-Rodriguez et al. 2021
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import HypergraphPublicGoodsSystem
         >>> HypergraphPublicGoodsSystem(30).prepare().system_.elements[0].strategy.size
         30
     """
 
-    topics = ('hypergraph', 'games', 'cooperation', 'public goods')
-    references = ('Alvarez-Rodriguez et al. 2021', 'Majhi et al. 2022')
+    _topics = ('hypergraph', 'games', 'cooperation', 'public goods')
     until = 100
     dt = 1
 
@@ -416,14 +419,17 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Guo et al. 2021
+        - Majhi et al. 2022
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import SimplicialSocialDilemmasSystem
         >>> SimplicialSocialDilemmasSystem(30).prepare().system_.elements[0].strategy.size
         30
     """
 
-    topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
-    references = ('Guo et al. 2021', 'Majhi et al. 2022')
+    _topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
     until = 100
     dt = 1
 

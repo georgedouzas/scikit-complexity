@@ -174,6 +174,10 @@ class LQCellSurvivalSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Fowler 1989
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import LQCellSurvivalSystem
         >>> trajectory = LQCellSurvivalSystem(60.0, fractions=30.0).prepare().simulate(until=1.0)
@@ -181,8 +185,7 @@ class LQCellSurvivalSystem(BaseSystem):
         72.0
     """
 
-    topics = ('radiotherapy', 'static', 'dose response')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Fowler 1989')
+    _topics = ('radiotherapy', 'static', 'dose response')
 
     def __init__(
         self,

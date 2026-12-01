@@ -221,14 +221,17 @@ class Lorenz84System(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lorenz 1984
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import Lorenz84System
         >>> Lorenz84System(G=1.25).prepare().system_.interactions[0].G
         1.25
     """
 
-    topics = ('chaos', 'ode', 'atmosphere', 'general circulation')
-    references = ('Lorenz 1984', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'atmosphere', 'general circulation')
     until = 100.0
     dt = 0.05
 
@@ -299,14 +302,17 @@ class Lorenz96System(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Lorenz 1996
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import Lorenz96System
         >>> Lorenz96System(6).prepare().system_.space.n_dim
         6
     """
 
-    topics = ('chaos', 'ode', 'atmosphere', 'spatiotemporal chaos', 'data assimilation')
-    references = ('Lorenz 1996', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'atmosphere', 'spatiotemporal chaos', 'data assimilation')
     until = 20.0
     dt = 0.05
 
@@ -439,14 +445,17 @@ class GeodynamoSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Gissinger 2012
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.climate import GeodynamoSystem
         >>> GeodynamoSystem(mu=0.12).prepare().system_.interactions[0].mu
         0.12
     """
 
-    topics = ('chaos', 'ode', 'geomagnetism', 'reversals')
-    references = ('Gissinger 2012', 'Datseris and Parlitz 2022')
+    _topics = ('chaos', 'ode', 'geomagnetism', 'reversals')
     until = 500.0
     dt = 0.5
 

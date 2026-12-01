@@ -230,14 +230,16 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Forrest 2018
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CategorizedPurchasingPowerSystem
         >>> CategorizedPurchasingPowerSystem(feedback=False).prepare().system_.interactions[0].feedback
         False
     """
 
-    topics = ('purchasing power', 'monetary policy', 'fiscal policy', 'decoupling', 'feedback', 'linear system', 'ode')
-    references = ('Forrest 2018',)
+    _topics = ('purchasing power', 'monetary policy', 'fiscal policy', 'decoupling', 'feedback', 'linear system', 'ode')
     until = 15.0
     dt = 0.05
 

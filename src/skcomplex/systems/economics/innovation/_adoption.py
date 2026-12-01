@@ -204,14 +204,16 @@ class PhoneAdoptionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import PhoneAdoptionSystem
         >>> PhoneAdoptionSystem((10, 10)).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('diffusion', 'adoption', 'network effect', 'agents')
-    references = ('Hamill and Gilbert 2016',)
+    _topics = ('diffusion', 'adoption', 'network effect', 'agents')
     until = 50
     observables = (Observable('share', group='households', variable='phone'),)
 

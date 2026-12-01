@@ -244,14 +244,17 @@ class NKCSSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kauffman and Johnsen 1991
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKCSSystem
         >>> NKCSSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
-    references = ('Kauffman and Johnsen 1991', 'Thurner et al. 2018')
+    _topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
     until = 200
 
     def __init__(

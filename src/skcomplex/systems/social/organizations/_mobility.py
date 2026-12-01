@@ -374,14 +374,17 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Song, Koren, Wang, and Barabási 2010
+        - Alessandretti, Aslak, and Lehmann 2020
+
     Examples:
         >>> from skcomplex.systems.social.organizations import ExplorationPreferentialReturnSystem
         >>> ExplorationPreferentialReturnSystem(3).prepare().system_.elements[0].size
         3
     """
 
-    topics = ('agents', 'human mobility', 'exploration', 'preferential return')
-    references = ('Song, Koren, Wang, and Barabási 2010', 'Alessandretti, Aslak, and Lehmann 2020')
+    _topics = ('agents', 'human mobility', 'exploration', 'preferential return')
     until = 500
 
     def __init__(
@@ -462,14 +465,16 @@ class ContainerMobilitySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Alessandretti, Aslak, and Lehmann 2020
+
     Examples:
         >>> from skcomplex.systems.social.organizations import ContainerMobilitySystem
         >>> ContainerMobilitySystem(3).prepare().system_.elements[0].size
         3
     """
 
-    topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
-    references = ('Alessandretti, Aslak, and Lehmann 2020',)
+    _topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
     until = 500
 
     def __init__(

@@ -58,14 +58,17 @@ class DroopCellQuotaSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Droop 1973
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import DroopCellQuotaSystem
         >>> DroopCellQuotaSystem(R=4.0).prepare().system_.elements[0].values['R']
         4.0
     """
 
-    topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Droop 1973')
+    _topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
     until = 20.0
     dt = 0.1
 

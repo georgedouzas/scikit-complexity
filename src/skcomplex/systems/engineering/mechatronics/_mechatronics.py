@@ -242,14 +242,16 @@ class DcMotorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fritzson 2015
+
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import DcMotorSystem
         >>> DcMotorSystem(k=0.3).prepare().system_.interactions[-1].k
         0.3
     """
 
-    topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
-    references = ('Fritzson 2015',)
+    _topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
     until = 10.0
     dt = 0.01
     observables = (
@@ -369,14 +371,16 @@ class QuarterCarSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Fritzson 2015
+
     Examples:
         >>> from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
         >>> QuarterCarSystem(height=0.1).prepare().system_.interactions[0].height
         0.1
     """
 
-    topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
-    references = ('Fritzson 2015',)
+    _topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
     until = 10.0
     dt = 0.005
     observables = (Observable('energy', _get_spring_energy),)

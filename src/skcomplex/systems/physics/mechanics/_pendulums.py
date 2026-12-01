@@ -901,14 +901,17 @@ class DoublePendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DoublePendulumSystem
         >>> DoublePendulumSystem(m2=2.0).prepare().system_.elements[0].m2
         2.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
-    references = ('Ryzhov et al. 2021', 'Argun et al. 2021')
+    _topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
     until = 20.0
     dt = 0.02
 
@@ -1007,14 +1010,16 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CoupledPendulumsSystem
         >>> CoupledPendulumsSystem(k=2.0).prepare().system_.interactions[0].k
         2.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
     until = 40.0
     dt = 0.05
 
@@ -1106,14 +1111,16 @@ class CartPendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CartPendulumSystem
         >>> CartPendulumSystem(m1=5.0).prepare().system_.elements[0].m1
         5.0
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
     until = 10.0
     dt = 0.02
 
@@ -1200,14 +1207,16 @@ class ParametricPendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ParametricPendulumSystem
         >>> ParametricPendulumSystem(epsilon=0.5).prepare().system_.interactions[0].epsilon
         0.5
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
-    references = ('Dilão 2023',)
+    _topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
     until = 30.0
     dt = 0.02
 
@@ -1295,14 +1304,16 @@ class MagneticPendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import MagneticPendulumSystem
         >>> len(MagneticPendulumSystem(n_magnets=4).prepare().system_.interactions)
         6
     """
 
-    topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
-    references = ('Datseris and Parlitz 2022',)
+    _topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
     until = 50.0
     dt = 0.05
 
@@ -1490,14 +1501,16 @@ class BallisticPendulumSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ryzhov et al. 2021
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BallisticPendulumSystem
         >>> BallisticPendulumSystem(distance=2.0).prepare().system_.elements[0].x
         -2.0
     """
 
-    topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
-    references = ('Ryzhov et al. 2021',)
+    _topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
     until = 3.0
     dt = 0.01
 
@@ -1603,14 +1616,18 @@ class HuygensClocksSystem(systems.BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Huygens 1673
+        - Dilão 2023
+        - Dilão 2023
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HuygensClocksSystem
         >>> len(HuygensClocksSystem(3).prepare().system_.interactions)
         5
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
-    references = ('Huygens 1673', 'Dilão 2023', 'Dilão 2023')
+    _topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
     until = 20.0
     dt = 0.05
 

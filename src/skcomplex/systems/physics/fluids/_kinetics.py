@@ -146,14 +146,17 @@ class WaveBreakingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Whitham 1974
+        - Forrest 2018
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import WaveBreakingSystem
         >>> WaveBreakingSystem(16).prepare().system_.elements[0].space.prepare().size_
         16
     """
 
-    topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
-    references = ('Whitham 1974', 'Forrest 2018')
+    _topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
     until = 20.0
     dt = 0.5
 
@@ -231,14 +234,18 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Carleman 1957
+        - Gatignol 1975
+        - Bellomo et al. 2017
+
     Examples:
         >>> from skcomplex.systems.physics.fluids import DiscreteVelocityBoltzmannSystem
         >>> DiscreteVelocityBoltzmannSystem(16).prepare().system_.elements[0].space.prepare().size_
         16
     """
 
-    topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
-    references = ('Carleman 1957', 'Gatignol 1975', 'Bellomo et al. 2017')
+    _topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
     until = 5.0
     dt = 0.1
 

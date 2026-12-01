@@ -319,14 +319,17 @@ class SchrodingerSystem(BaseSystem):
         ValidationError:
             The formulation is unknown, or the field formulation has a dephasing rate.
 
+    References:
+        - Schrödinger 1926
+        - Schwichtenberg 2020
+
     Examples:
         >>> from skcomplex.systems.physics.waves import SchrodingerSystem
         >>> SchrodingerSystem(64).prepare().system_.elements[0].space.discretization
         'spectral'
     """
 
-    topics = ('waves', 'field', 'pde', 'quantum', 'spectral')
-    references = ('Schrödinger 1926', 'Schwichtenberg 2020')
+    _topics = ('waves', 'field', 'pde', 'quantum', 'spectral')
     until = 4.0
     dt = 0.1
 

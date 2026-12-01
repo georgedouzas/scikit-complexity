@@ -296,14 +296,18 @@ class KolkataRestaurantSystem(BaseSystem):
         ValueError:
             The strategy is unknown.
 
+    References:
+        - Chakrabarti et al. 2009
+        - Ghosh et al. 2010
+        - Carmichael and Hadzikadic 2019 ch. 9
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KolkataRestaurantSystem
         >>> type(KolkataRestaurantSystem(10, strategy='crowd_avoiding').prepare().system_.interactions[0]).__name__
         'CrowdAvoidanceInteraction'
     """
 
-    topics = ('kolkata paise restaurant', 'agents', 'resource allocation', 'minority game')
-    references = ('Chakrabarti et al. 2009', 'Ghosh et al. 2010', 'Carmichael and Hadzikadic 2019 ch. 9')
+    _topics = ('kolkata paise restaurant', 'agents', 'resource allocation', 'minority game')
     until = 100
 
     def __init__(

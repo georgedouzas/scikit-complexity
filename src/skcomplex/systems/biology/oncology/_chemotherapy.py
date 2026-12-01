@@ -26,7 +26,6 @@ from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 from ._tumour_immune_chemotherapy import TumourImmuneChemotherapyElement, TumourImmuneChemotherapyInteraction
 
-BOOK = 'Padmanabhan, Meskin, and Al Moustafa 2021'
 DRUGS = (1, 2, 3)
 RESISTANCE_CLASSES = {
     (): 'S',
@@ -591,14 +590,17 @@ class DePillisRadunskayaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - de Pillis and Radunskaya 2003
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DePillisRadunskayaSystem
         >>> DePillisRadunskayaSystem(u=1.0).prepare().system_.elements[0].u
         1.0
     """
 
-    topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
-    references = (BOOK, 'de Pillis and Radunskaya 2003')
+    _topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
     until = 150.0
     dt = 0.5
 
@@ -690,14 +692,17 @@ class MultidrugResistanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Tse et al. 2007
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import MultidrugResistanceSystem
         >>> MultidrugResistanceSystem(u2=0.0).prepare().system_.elements[0].u2
         0.0
     """
 
-    topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
-    references = (BOOK, 'Tse et al. 2007')
+    _topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
     until = 300.0
     dt = 1.0
 
@@ -867,14 +872,18 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Greene, Sanchez-Tapia, and Sontag 2018
+        - Greene, Gevertz, and Sontag 2019
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DrugResistanceSwitchingSystem
         >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.elements[0].values['alpha_m']
         0.0
     """
 
-    topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
-    references = (BOOK, 'Greene, Sanchez-Tapia, and Sontag 2018', 'Greene, Gevertz, and Sontag 2019')
+    _topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
     until = 400.0
     dt = 1.0
 
@@ -1021,14 +1030,18 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Banerjee and Sarkar 2008
+        - Borges et al. 2014
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedRestingHuntingChemotherapySystem
         >>> DelayedRestingHuntingChemotherapySystem(tau=10.0).prepare().system_.elements[0].tau
         10.0
     """
 
-    topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
-    references = (BOOK, 'Banerjee and Sarkar 2008', 'Borges et al. 2014')
+    _topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
     until = 1500.0
     dt = 5.0
 
@@ -1191,14 +1204,17 @@ class DelayedMetastasisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Pinho, Freedman, and Nani 2002
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedMetastasisSystem
         >>> DelayedMetastasisSystem(up=650.0).prepare().system_.elements[0].up
         650.0
     """
 
-    topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
-    references = (BOOK, 'Pinho, Freedman, and Nani 2002')
+    _topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
     until = 10.0
     dt = 0.05
 

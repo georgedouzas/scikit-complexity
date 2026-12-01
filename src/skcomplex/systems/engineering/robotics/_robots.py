@@ -471,14 +471,17 @@ class LightSeekingRobotsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Mijalkov et al. 2016
+        - Argun et al. 2021
+
     Examples:
         >>> from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem
         >>> LightSeekingRobotsSystem(4).prepare().system_.elements[0].size
         4
     """
 
-    topics = ('robotics', 'active matter', 'delay', 'sde')
-    references = ('Mijalkov et al. 2016', 'Argun et al. 2021')
+    _topics = ('robotics', 'active matter', 'delay', 'sde')
     until = 100.0
     dt = 0.5
 
@@ -578,14 +581,17 @@ class SwarmtaxisSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bjerknes, Winfield, and Melhuish 2007
+        - Varughese et al. 2019
+
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmtaxisSystem
         >>> SwarmtaxisSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('robotics', 'swarms', 'agents', 'taxis')
-    references = ('Bjerknes, Winfield, and Melhuish 2007', 'Varughese et al. 2019')
+    _topics = ('robotics', 'swarms', 'agents', 'taxis')
     until = 300
 
     def __init__(

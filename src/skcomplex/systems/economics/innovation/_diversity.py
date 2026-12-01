@@ -129,14 +129,17 @@ class CreativePhaseTransitionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner et al. 2018
+        - Hanel et al. 2005
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import CreativePhaseTransitionSystem
         >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.elements[0].r
         2.0
     """
 
-    topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
-    references = ('Thurner et al. 2018', 'Hanel et al. 2005')
+    _topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
     until = 50
     dt = 1
 

@@ -182,14 +182,17 @@ class DoubleGyreSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Munk 1950
+        - arXiv:1910.00583
+
     Examples:
         >>> from skcomplex.systems.physics.oceanography import DoubleGyreSystem
         >>> DoubleGyreSystem(16).prepare().system_.elements[0].beta
         1.0
     """
 
-    topics = ('quasi-geostrophic', 'gyre', 'western boundary current', 'field', 'inversion', 'pde')
-    references = ('Munk 1950', 'arXiv:1910.00583')
+    _topics = ('quasi-geostrophic', 'gyre', 'western boundary current', 'field', 'inversion', 'pde')
     until = 400.0
     dt = 0.4
     observables = (Observable('psi', _get_streamfunction, group='basin', kind=_get_sites),)

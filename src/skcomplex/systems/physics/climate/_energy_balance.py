@@ -290,6 +290,12 @@ class EnergyBalanceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Budyko 1969
+        - Sellers 1969
+        - Datseris and Parlitz 2022
+        - Ghil and Lucarini 2020
+
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyBalanceSystem
         >>> trajectory = EnergyBalanceSystem(T=230.0).prepare().simulate(until=5.0)
@@ -297,8 +303,7 @@ class EnergyBalanceSystem(BaseSystem):
         230.0
     """
 
-    topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
-    references = ('Budyko 1969', 'Sellers 1969', 'Datseris and Parlitz 2022', 'Ghil and Lucarini 2020')
+    _topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
     until = 500.0
     dt = 5.0
 
@@ -391,6 +396,12 @@ class BudykoSellersSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Budyko 1969
+        - Sellers 1969
+        - North 1975
+        - Ghil and Lucarini 2020
+
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
         >>> trajectory = BudykoSellersSystem(10).prepare().simulate(until=2.0)
@@ -398,8 +409,7 @@ class BudykoSellersSystem(BaseSystem):
         (2, 10)
     """
 
-    topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
-    references = ('Budyko 1969', 'Sellers 1969', 'North 1975', 'Ghil and Lucarini 2020')
+    _topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
     until = 100.0
     dt = 2.0
 
@@ -494,14 +504,17 @@ class DaisyworldSystem(DynamicalSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Watson and Lovelock 1983
+        - Jensen 2023
+
     Examples:
         >>> from skcomplex.systems.physics.climate import DaisyworldSystem
         >>> DaisyworldSystem(L=1.2).prepare().system_.elements[0].values['L']
         1.2
     """
 
-    topics = ('ode', 'regulation', 'Gaia', 'vegetation')
-    references = ('Watson and Lovelock 1983', 'Jensen 2023')
+    _topics = ('ode', 'regulation', 'Gaia', 'vegetation')
     until = 100.0
     dt = 0.5
     observables = (Observable('temperature', _get_daisyworld_temperature),)

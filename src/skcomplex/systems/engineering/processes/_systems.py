@@ -584,14 +584,16 @@ class RiceMillingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import RiceMillingSystem
         >>> RiceMillingSystem(capacity=1500.0).prepare().system_.elements[0].capacity
         1500.0
     """
 
-    topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
     until = 120.0
     dt = 0.25
     observables = (
@@ -686,14 +688,16 @@ class SolidWasteSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import SolidWasteSystem
         >>> SolidWasteSystem(landfill_capacity=1e6).prepare().system_.elements[0].landfill_capacity
         1000000.0
     """
 
-    topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
     until = 40.0
     dt = 0.1
     observables = (
@@ -786,14 +790,16 @@ class FoodReliefSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import FoodReliefSystem
         >>> FoodReliefSystem(shipping_delay=7.0).prepare().system_.elements[0].shipping_delay
         7.0
     """
 
-    topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
     until = 120.0
     dt = 0.5
     observables = (
@@ -887,14 +893,16 @@ class IrrigationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bala et al. 2017
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import IrrigationSystem
         >>> IrrigationSystem(pump_capacity=0.0).prepare().system_.elements[0].pump_capacity
         0.0
     """
 
-    topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
-    references = ('Bala et al. 2017',)
+    _topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
     until = 730.0
     dt = 1.0
     observables = (

@@ -234,14 +234,17 @@ class SocialForceSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Helbing and Molnár 1995
+        - Helbing 2001
+
     Examples:
         >>> from skcomplex.systems.social.crowds import SocialForceSystem
         >>> [group.size for group in SocialForceSystem(5).prepare().system_.elements]
         [5, 5]
     """
 
-    topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
-    references = ('Helbing and Molnár 1995', 'Helbing 2001')
+    _topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
     until = 20.0
     dt = 0.2
 

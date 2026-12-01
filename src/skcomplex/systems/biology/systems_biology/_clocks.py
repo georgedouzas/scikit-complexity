@@ -179,14 +179,17 @@ class CircadianClockSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Goldbeter 1995
+        - Trzaska 2023
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import CircadianClockSystem
         >>> CircadianClockSystem(v_d=1.2).prepare().system_.elements[0].v_d
         1.2
     """
 
-    topics = ('circadian rhythm', 'oscillations', 'gene regulation')
-    references = ('Goldbeter 1995', 'Trzaska 2023')
+    _topics = ('circadian rhythm', 'oscillations', 'gene regulation')
     until = 240.0
     dt = 0.5
 

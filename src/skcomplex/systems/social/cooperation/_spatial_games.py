@@ -526,14 +526,19 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Nowak and May 1992
+        - Szabó and Fáth 2007
+        - Argun et al. 2021
+        - Gros 2015
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import SpatialPrisonersDilemmaSystem
         >>> SpatialPrisonersDilemmaSystem((10, 10)).prepare().system_.elements[0].strategy.size
         100
     """
 
-    topics = ('lattice', 'games', 'cooperation', 'evolution')
-    references = ('Nowak and May 1992', 'Szabó and Fáth 2007', 'Argun et al. 2021', 'Gros 2015')
+    _topics = ('lattice', 'games', 'cooperation', 'evolution')
     until = 50
     dt = 1
 
@@ -624,14 +629,17 @@ class PublicGoodsGameSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Szabó and Hauert 2002
+        - Szabó and Fáth 2007
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import PublicGoodsGameSystem
         >>> PublicGoodsGameSystem((10, 10)).prepare().system_.elements[0].strategy.size
         100
     """
 
-    topics = ('lattice', 'games', 'cooperation', 'public goods')
-    references = ('Szabó and Hauert 2002', 'Szabó and Fáth 2007')
+    _topics = ('lattice', 'games', 'cooperation', 'public goods')
     until = 50
     dt = 1
 
@@ -734,14 +742,17 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Axelrod and Hamilton 1981
+
     Examples:
         >>> from skcomplex.systems.social.cooperation import IteratedLatticeDilemmaSystem
         >>> IteratedLatticeDilemmaSystem((10, 10)).prepare().system_.elements[0].strategy.size
         100
     """
 
-    topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
-    references = ('Argun et al. 2021', 'Axelrod and Hamilton 1981')
+    _topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
     until = 100
     dt = 1
 

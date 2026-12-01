@@ -268,14 +268,16 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Rand et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import ThreeWayFateDecisionSystem
         >>> ThreeWayFateDecisionSystem(5).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
-    references = ('Rand et al. 2021',)
+    _topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
     until = 40.0
     dt = 0.2
 
@@ -372,14 +374,17 @@ class BristleLateralInhibitionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Corson et al. 2017
+        - Rand et al. 2021
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import BristleLateralInhibitionSystem
         >>> BristleLateralInhibitionSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
-    references = ('Corson et al. 2017', 'Rand et al. 2021')
+    _topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
     until = 60.0
     dt = 0.5
 

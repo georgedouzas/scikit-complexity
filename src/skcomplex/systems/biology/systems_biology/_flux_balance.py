@@ -53,6 +53,10 @@ class FluxBalanceSystem(BaseSystem):
         MissingExtraError:
             The E. coli core system needs the extra, which is not installed.
 
+    References:
+        - Raman 2021
+        - Orth et al. 2010
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
         >>> trajectory = FluxBalanceSystem().prepare().simulate(until=0.0)
@@ -60,8 +64,7 @@ class FluxBalanceSystem(BaseSystem):
         50.0
     """
 
-    topics = ('flux balance', 'linear program', 'metabolism', 'static')
-    references = ('Raman 2021', 'Orth et al. 2010')
+    _topics = ('flux balance', 'linear program', 'metabolism', 'static')
     until = 0.0
 
     def __init__(

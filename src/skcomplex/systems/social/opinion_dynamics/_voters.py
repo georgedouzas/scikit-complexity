@@ -387,14 +387,17 @@ class MajorityRuleSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Gärtner and Zehmakan 2017
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import MajorityRuleSystem
         >>> MajorityRuleSystem((10, 10)).prepare().system_.elements[0].opinion.size
         100
     """
 
-    topics = ('lattice', 'opinion', 'voting')
-    references = ('Argun et al. 2021', 'Gärtner and Zehmakan 2017')
+    _topics = ('lattice', 'opinion', 'voting')
     until = 50
     dt = 1
 
@@ -472,6 +475,9 @@ class VoterSystem(BaseSystem):
         ValidationError:
             The update is unknown.
 
+    References:
+        - Holley and Liggett 1975
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
@@ -483,8 +489,7 @@ class VoterSystem(BaseSystem):
         [1.0, 0.0, 0.0, 1.0]
     """
 
-    topics = ('opinion', 'agents', 'network')
-    references = ('Holley and Liggett 1975',)
+    _topics = ('opinion', 'agents', 'network')
     until = 100
 
     def __init__(
@@ -563,6 +568,10 @@ class VoterVariantsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Thurner, Hanel, and Klimek 2018
+        - Galam 2004
+
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.social.opinion_dynamics import VoterVariantsSystem
@@ -570,8 +579,7 @@ class VoterVariantsSystem(BaseSystem):
         8
     """
 
-    topics = ('opinion', 'agents', 'network', 'voting', 'contrarians')
-    references = ('Thurner, Hanel, and Klimek 2018', 'Galam 2004')
+    _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians')
     until = 100
 
     def __init__(

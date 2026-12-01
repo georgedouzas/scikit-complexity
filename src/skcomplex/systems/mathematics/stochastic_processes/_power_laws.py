@@ -143,14 +143,17 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Reed and Hughes 2002
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import ExponentialGrowthAtRandomTimesSystem
         >>> ExponentialGrowthAtRandomTimesSystem(10).prepare().system_.elements[0].size
         10
     """
 
-    topics = ('power law', 'renewal', 'exponential growth', 'random observation')
-    references = ('Reed and Hughes 2002', 'Thurner et al. 2018')
+    _topics = ('power law', 'renewal', 'exponential growth', 'random observation')
     until = 20.0
     dt = 1.0
 

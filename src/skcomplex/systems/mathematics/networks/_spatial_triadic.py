@@ -293,6 +293,10 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Millán, Sun, Torres, and Bianconi 2023
+        - Waxman 1988
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
         >>> trajectory = SpatialTriadicPercolationSystem(1.0, random_state=0).prepare().simulate(until=2)
@@ -301,8 +305,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         True
     """
 
-    topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
-    references = ('Millán, Sun, Torres, and Bianconi 2023', 'Waxman 1988')
+    _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
     until = 100
     dt = 1
     observables = (Observable('giant', group='nodes', variable='active'),)

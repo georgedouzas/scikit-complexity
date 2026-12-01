@@ -292,14 +292,17 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Godley and Lavoie 2007
+        - Caiani et al. 2016
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import StockFlowConsistentEconomySystem
         >>> [element.label for element in StockFlowConsistentEconomySystem().prepare().system_.elements]
         ['households', 'firms', 'bank']
     """
 
-    topics = ('stocks and flows', 'stock-flow consistent', 'money', 'discrete map')
-    references = ('Godley and Lavoie 2007', 'Caiani et al. 2016')
+    _topics = ('stocks and flows', 'stock-flow consistent', 'money', 'discrete map')
     until = 100
     dt = 1
 

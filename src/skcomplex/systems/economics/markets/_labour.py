@@ -365,14 +365,16 @@ class LabourMarketSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Hamill and Gilbert 2016 ch. 7
+
     Examples:
         >>> from skcomplex.systems.economics.markets import LabourMarketSystem
         >>> [group.size for group in LabourMarketSystem(20, 5).prepare().system_.elements]
         [5, 20]
     """
 
-    topics = ('labour', 'market', 'matching', 'agents')
-    references = ('Hamill and Gilbert 2016 ch. 7',)
+    _topics = ('labour', 'market', 'matching', 'agents')
     until = 200
     observables = (
         Observable('unemployment', group='workers', variable='employer', kind=_get_unemployment),

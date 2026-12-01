@@ -106,6 +106,10 @@ class DuplicationDeletionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Jensen 2023
+        - Sole et al. 2002
+
     Examples:
         >>> from skcomplex.systems.mathematics.networks import DuplicationDeletionSystem
         >>> trajectory = DuplicationDeletionSystem(30, random_state=0).prepare().simulate(until=20)
@@ -113,8 +117,7 @@ class DuplicationDeletionSystem(BaseSystem):
         30
     """
 
-    topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
-    references = ('Jensen 2023', 'Sole et al. 2002')
+    _topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
     until = 4000
 
     def __init__(

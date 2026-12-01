@@ -488,14 +488,19 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Metzler and Klafter 2000
+        - Montroll and Weiss 1965
+        - Bertin 2021
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
         >>> ContinuousTimeRandomWalkSystem(10, alpha=0.7).prepare().system_.interactions[0].alpha
         0.7
     """
 
-    topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
-    references = ('Argun et al. 2021', 'Metzler and Klafter 2000', 'Montroll and Weiss 1965', 'Bertin 2021')
+    _topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
     until = 1000.0
     dt = 5.0
 
@@ -575,14 +580,18 @@ class LevyWalkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Zaburdaev, Denisov, and Klafter 2015
+        - Shlesinger, West, and Klafter 1987
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyWalkSystem
         >>> LevyWalkSystem(10, sigma=1.2).prepare().system_.interactions[0].sigma
         1.2
     """
 
-    topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
-    references = ('Argun et al. 2021', 'Zaburdaev, Denisov, and Klafter 2015', 'Shlesinger, West, and Klafter 1987')
+    _topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
     until = 500.0
     dt = 2.5
 
@@ -674,14 +683,17 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Massignan et al. 2014
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnnealedTransientTimeMotionSystem
         >>> AnnealedTransientTimeMotionSystem(10, gamma=2.0).prepare().system_.interactions[0].gamma
         2.0
     """
 
-    topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
-    references = ('Argun et al. 2021', 'Massignan et al. 2014')
+    _topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
     until = 500.0
     dt = 2.5
 
@@ -763,14 +775,17 @@ class FractionalBrownianMotionSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Argun et al. 2021
+        - Mandelbrot and Van Ness 1968
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
         >>> FractionalBrownianMotionSystem(10, H=0.7).prepare().system_.interactions[0].H
         0.7
     """
 
-    topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
-    references = ('Argun et al. 2021', 'Mandelbrot and Van Ness 1968')
+    _topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
     until = 10.0
     dt = 0.05
 
@@ -845,6 +860,10 @@ class LevyFlightSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Bertin 2021
+        - Shlesinger, Zaslavsky, and Frisch 1995
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyFlightSystem
         >>> LevyFlightSystem(10, mu=1.5).prepare().system_.interactions[0].mu
@@ -853,8 +872,7 @@ class LevyFlightSystem(BaseSystem):
 
     _draws = True
 
-    topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
-    references = ('Bertin 2021', 'Shlesinger, Zaslavsky, and Frisch 1995')
+    _topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
     until = 200.0
     dt = 1.0
 

@@ -344,14 +344,16 @@ class PidInvertedPendulumSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Åström and Murray 2008
+
     Examples:
         >>> from skcomplex.systems.engineering.control import PidInvertedPendulumSystem
         >>> PidInvertedPendulumSystem(kp=50.0).prepare().system_.interactions[0].kp
         50.0
     """
 
-    topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
-    references = ('Åström and Murray 2008',)
+    _topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
     until = 5.0
     dt = 0.05
     observables: Sequence[Observable] = (Observable('tilt', _get_tilt),)
@@ -445,14 +447,16 @@ class LqrOscillatorSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Åström and Murray 2008
+
     Examples:
         >>> from skcomplex.systems.engineering.control import LqrOscillatorSystem
         >>> [round(value, 3) for value in LqrOscillatorSystem().prepare().system_.interactions[0].gain]
         [2.317, 3.825]
     """
 
-    topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
-    references = ('Åström and Murray 2008',)
+    _topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
     until = 10.0
     dt = 0.05
     observables: Sequence[Observable] = (Observable('energy', _get_oscillator_energy),)

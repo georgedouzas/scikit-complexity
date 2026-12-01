@@ -345,14 +345,17 @@ class TwoBodyOrbitSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kepler 1609
+        - Newton 1687
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import TwoBodyOrbitSystem
         >>> [element.label for element in TwoBodyOrbitSystem().prepare().system_.elements]
         ['planet']
     """
 
-    topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
-    references = ('Kepler 1609', 'Newton 1687')
+    _topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
     until = 6.0
     dt = 0.01
     invariants: Mapping[str, float] | None = {'planet.energy': 1e-6}
@@ -442,14 +445,18 @@ class NBodySystem(BaseSystem):
         ValidationError:
             The preset is unknown.
 
+    References:
+        - Argun et al. 2021
+        - Dilão 2023
+        - Chenciner and Montgomery 2000
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import NBodySystem
         >>> len(NBodySystem('inner_solar_system').prepare().system_.interactions)
         10
     """
 
-    topics = ('mechanics', 'ode', 'gravity', 'chaos')
-    references = ('Argun et al. 2021', 'Dilão 2023', 'Chenciner and Montgomery 2000')
+    _topics = ('mechanics', 'ode', 'gravity', 'chaos')
     until = 6.33
     dt = 0.01
 
@@ -611,14 +618,17 @@ class RestrictedThreeBodySystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+        - Szebehely 1967
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RestrictedThreeBodySystem
         >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.elements[0].mu
         0.1
     """
 
-    topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
-    references = ('Dilão 2023', 'Szebehely 1967')
+    _topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
     until = 20.0
     dt = 0.02
     invariants: Mapping[str, float] | None = {'body.energy': 1e-6}
@@ -693,14 +703,17 @@ class SitnikovSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Dilão 2023
+        - Sitnikov 1960
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovSystem
         >>> SitnikovSystem(e=0.1).prepare().system_.elements[0].e
         0.1
     """
 
-    topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
-    references = ('Dilão 2023', 'Sitnikov 1960')
+    _topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
     until = 50.0
     dt = 0.05
 

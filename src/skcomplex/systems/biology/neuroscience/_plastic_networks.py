@@ -485,14 +485,17 @@ class STDPNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Song, Miller, and Abbott 2000
+        - Berner et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import STDPNetworkSystem
         >>> STDPNetworkSystem(10).prepare().system_.elements[0].theta.shape
         (10,)
     """
 
-    topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
-    references = ('Song, Miller, and Abbott 2000', 'Berner et al. 2023')
+    _topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
     until = 150.0
     dt = 0.5
 
@@ -607,14 +610,17 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Park and Lefebvre 2020
+        - Berner et al. 2023
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptiveDelayNetworkSystem
         >>> len(AdaptiveDelayNetworkSystem(4).prepare().system_.interactions)
         16
     """
 
-    topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
-    references = ('Park and Lefebvre 2020', 'Berner et al. 2023')
+    _topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
     until = 300.0
     dt = 0.5
 

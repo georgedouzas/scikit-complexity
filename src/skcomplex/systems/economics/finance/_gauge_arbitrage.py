@@ -221,14 +221,16 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Schwichtenberg 2020
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
         >>> [element.label for element in GaugeArbitrageMarketSystem(4).prepare().system_.elements]
         ['sites', 'links']
     """
 
-    topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
-    references = ('Schwichtenberg 2020',)
+    _topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
     until = 20.0
     dt = 0.5
 

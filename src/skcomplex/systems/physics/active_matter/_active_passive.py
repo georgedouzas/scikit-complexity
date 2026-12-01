@@ -263,14 +263,17 @@ class ActivePassiveFlockingSystem(BaseSystem):
         ValidationError:
             The number of active agents is not between 1 and `n_agents`.
 
+    References:
+        - Charbonneau 2017
+        - Silverberg et al. 2013
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
         >>> [element.label for element in ActivePassiveFlockingSystem(114).prepare().system_.elements]
         ['agents']
     """
 
-    topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
-    references = ('Charbonneau 2017', 'Silverberg et al. 2013')
+    _topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
     until = 50.0
     dt = 0.5
 

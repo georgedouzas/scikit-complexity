@@ -506,14 +506,16 @@ class KauaiPopulationSystem(BaseSystem):
         ValidationError:
             The populations do not name one number per census region.
 
+    References:
+        - Carmichael et al. 2019
+
     Examples:
         >>> from skcomplex.systems.social.organizations import KauaiPopulationSystem
         >>> KauaiPopulationSystem((3, 2, 0)).prepare().system_.elements[0].size
         5
     """
 
-    topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
-    references = ('Carmichael et al. 2019',)
+    _topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
     until = 30
     observables = (Observable('mean_sentiment', group='residents', variable='sentiment', kind='mean'),)
 

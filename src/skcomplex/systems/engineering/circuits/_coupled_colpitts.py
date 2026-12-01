@@ -228,14 +228,17 @@ class CoupledColpittsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Kennedy 1994
+        - Datseris and Parlitz 2022
+
     Examples:
         >>> from skcomplex.systems.engineering.circuits import CoupledColpittsSystem
         >>> [element.omega for element in CoupledColpittsSystem().prepare().system_.elements]
         [1.02, 0.98]
     """
 
-    topics = ('circuit', 'synchronization', 'chaos', 'ode')
-    references = ('Kennedy 1994', 'Datseris and Parlitz 2022')
+    _topics = ('circuit', 'synchronization', 'chaos', 'ode')
     until = 500.0
     dt = 0.05
 

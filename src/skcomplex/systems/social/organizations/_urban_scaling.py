@@ -153,14 +153,17 @@ class GravityUrbanScalingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Ribeiro and Netto 2024, arXiv 2404.02642
+        - Ribeiro et al. 2017
+
     Examples:
         >>> from skcomplex.systems.social.organizations import GravityUrbanScalingSystem
         >>> GravityUrbanScalingSystem(100).prepare().system_.elements[0].size
         100
     """
 
-    topics = ('urban scaling', 'gravity system', 'static', 'allometry')
-    references = ('Ribeiro and Netto 2024, arXiv 2404.02642', 'Ribeiro et al. 2017')
+    _topics = ('urban scaling', 'gravity system', 'static', 'allometry')
     observables = (Observable('total_contacts', group='residents', variable='contacts', kind='sum'),)
 
     def __init__(

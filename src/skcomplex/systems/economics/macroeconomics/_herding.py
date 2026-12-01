@@ -161,6 +161,9 @@ class NetworkHerdingSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Caiani et al. 2016 §1.1.6
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import NetworkHerdingSystem
         >>> NetworkHerdingSystem([[0.0, 0.5], [0.5, 0.0]], [1.0, 1.0]).prepare().system_.elements[0].size
@@ -169,8 +172,7 @@ class NetworkHerdingSystem(BaseSystem):
 
     _draws = True
 
-    topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
-    references = ('Caiani et al. 2016 §1.1.6',)
+    _topics = ('herding', 'network', 'aggregation', 'agents', 'linear map')
     until = 50
     observables = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 

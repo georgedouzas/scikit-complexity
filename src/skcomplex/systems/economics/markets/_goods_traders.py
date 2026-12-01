@@ -151,14 +151,16 @@ class GoodsTradersSystem(BaseSystem):
         ValueError:
             The number of goods is not 2 or 3.
 
+    References:
+        - Epstein and Axtell 1996
+
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodsTradersSystem
         >>> GoodsTradersSystem(20, goods=2).prepare().system_.elements[0].size
         20
     """
 
-    topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
-    references = ('Epstein and Axtell 1996',)
+    _topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
     until = 50
     invariants: Mapping[str, float] | None = dict.fromkeys(GOODS, 1e-6)
     observables = (

@@ -84,14 +84,17 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
+    References:
+        - Padmanabhan, Meskin, and Al Moustafa 2021
+        - Hendriks et al. 2012
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import TwoCompartmentPharmacokineticsSystem
         >>> TwoCompartmentPharmacokineticsSystem(c0=5.0).prepare().system_.elements[0].Uc
         5.0
     """
 
-    topics = ('pharmacology', 'pharmacokinetics', 'ode', 'compartments')
-    references = ('Padmanabhan, Meskin, and Al Moustafa 2021', 'Hendriks et al. 2012')
+    _topics = ('pharmacology', 'pharmacokinetics', 'ode', 'compartments')
     until = 3000.0
     dt = 10.0
 
