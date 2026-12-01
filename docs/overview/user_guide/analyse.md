@@ -831,7 +831,7 @@ from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
 flock = BoidsSystem().prepare().simulate(until=5)
 positions = np.random.default_rng(4).random((1000, 2))
-ratio = neighbors(positions, kind='clark-evans', box=[1.0, 1.0]).ratio
+ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field
 alignment(flock, kind='mean-vector').order.shape, ratio.round(1).tolist(), float(field.sum())
 ```
@@ -908,25 +908,27 @@ triangles.
 - the `'degrees'`, with their moments and tail exponent, and the in and out degrees of a directed graph,
 - the `'assortativity'`, the `'centrality'`, Katz and edge betweenness among them, and the `'neighbor-degree'`,
 - the `'summary'`, of the `measures` chosen, with the transitivity and the reciprocity, and with the mean path length
-  estimated from `samples` seeded sources on a large graph,
-- the `'spectrum'`, the adjacency and Laplacian eigenvalues, the algebraic connectivity with its Fiedler vector, the
-  spectral radius, whose inverse is the epidemic threshold, and the modularity matrix,
+  estimated from `n_samples` seeded sources on a large graph,
+- the `'spectrum'`, the adjacency eigenvalues, whose largest modulus is the spectral radius and its inverse the
+  epidemic threshold, the Laplacian eigenvalues, whose second is the algebraic connectivity, the Fiedler vector, and
+  the modularity matrix,
 - the `'communities'`, by Louvain modularity maximization, label propagation, Girvan-Newman, or the leading eigenvector
   of the modularity matrix, with their agreement with a reference partition,
 - the `'modularity'` of a given `partition`.
 
-The communities, the modularity, and the spectrum read the edge attribute `weight`, and `weight=None` treats the graph
-as unweighted.
+The settings of a kind go in `kind_params`. The communities, the modularity, and the spectrum read the edge attribute
+`weight`, and `kind_params={'weight': None}` treats the graph as unweighted.
 
 ```python
 import networkx as nx
+import numpy as np
 
 from skcomplex.core.analysis import network_measures
 
 club = nx.karate_club_graph()
-factions = network_measures(club, kind='modularity', partition='club', weight=None)
-spectrum = network_measures(club, kind='spectrum', weight=None)
-factions.modularity.round(2).tolist(), round(1 / spectrum.spectral_radius[0], 2)
+factions = network_measures(club, kind='modularity', kind_params={'partition': 'club', 'weight': None})
+spectrum = network_measures(club, kind='spectrum', kind_params={'weight': None})
+factions.modularity.round(2).tolist(), round(1 / np.abs(spectrum.adjacency_spectrum[0]).max(), 2)
 ```
 
 The two factions that split the club have modularity 0.36, and an epidemic spreads on the unweighted club above the
@@ -965,7 +967,7 @@ from skcomplex.core.analysis import renormalization
 
 blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
 blocks.add_edge(0, 20)
-scale = renormalization(blocks, steps=1).graphs[1]
+scale = renormalization(blocks, n_steps=1).graphs[1]
 scale.number_of_nodes(), scale.number_of_edges()
 ```
 

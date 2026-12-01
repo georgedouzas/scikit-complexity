@@ -18,7 +18,7 @@ EMPTY = -1.0
 
 def _neighbors(kind: str, source: object, **settings: object) -> NeighborsResult:
     """Return the neighbour analysis of a source for one kind, run."""
-    return neighbors(source, kind=kind, **settings)
+    return neighbors(source, kind=kind, kind_params=settings)
 
 
 def _schelling_grid(side: int) -> np.ndarray:
@@ -103,8 +103,8 @@ def test_neighbor_analysis_checks_its_settings():
     """Test the errors of an unknown kind, an ignored setting, and a Clark-Evans ratio without a box."""
     with pytest.raises(AnalysisError, match='Use one of distances'):
         neighbors(np.zeros(10), kind='voronoi')
-    with pytest.raises(AnalysisError, match='does not read bins'):
-        neighbors(np.zeros(10), kind='distances', bins=10)
+    with pytest.raises(AnalysisError, match="does not read 'bins'"):
+        neighbors(np.zeros(10), kind='distances', kind_params={'bins': 10})
     with pytest.raises(AnalysisError, match='needs a periodic box'):
         _neighbors('clark-evans', np.random.default_rng(0).random((10, 2)))
 

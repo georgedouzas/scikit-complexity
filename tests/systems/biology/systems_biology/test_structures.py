@@ -124,7 +124,7 @@ def test_backbone_round_trip_through_internal_coordinates():
     structure = read_structure('1UBQ')
     geometry = BackboneGeometry(structure).prepare()
     positions = geometry.apply(geometry.angles_).positions_
-    deviation = chain_shape(positions[None], kind='rmsd', reference=structure.coordinates[0]).values
+    deviation = chain_shape(positions[None], kind='rmsd', kind_params={'reference': structure.coordinates[0]}).values
     assert deviation[0] < 0.01
 
 

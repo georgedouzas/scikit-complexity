@@ -17,9 +17,9 @@ from skcomplex.systems.physics.statistical_mechanics import XYSystem
 from skcomplex.systems.physics.synchronization import KuramotoSystem, SwarmalatorsSystem
 
 
-def _alignment(kind: str, source: object, **settings: object) -> AlignmentResult:
+def _alignment(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> AlignmentResult:
     """Return the alignment analysis of a source for one kind, run."""
-    return alignment(source, kind=kind, **settings)
+    return alignment(source, kind=kind, kind_params=settings, variables=variables)
 
 
 def _order(kind: str, source: object, **settings: object) -> np.ndarray:
@@ -113,8 +113,8 @@ def test_alignment_checks_its_settings():
     """Test that an unknown kind and a setting the kind ignores raise errors, and that the result is frozen."""
     with pytest.raises(AnalysisError, match='mean-vector, mean-rotation, axial, mean-phase'):
         alignment(np.zeros(10), kind='swirl')
-    with pytest.raises(AnalysisError, match='does not read vectors'):
-        alignment(np.zeros(10), kind='mean-rotation', vectors=True)
+    with pytest.raises(AnalysisError, match="does not read 'vectors'"):
+        alignment(np.zeros(10), kind='mean-rotation', kind_params={'vectors': True})
     with pytest.raises(FrozenInstanceError):
         alignment([0.0, 0.0]).order = np.zeros(1)
 

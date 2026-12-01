@@ -140,9 +140,9 @@ def test_coarse_grain_takes_the_majority_of_every_block():
 
 
 def test_coarse_grain_takes_the_mean_of_every_block():
-    """Test that the mean rule gives the mean of every block, one side per axis."""
+    """Test that the mean method gives the mean of every block, one side per axis."""
     lattice = np.arange(24.0).reshape(4, 6)
-    field = coarse_grain(lattice, blocks=(2, 3), rule='mean').field
+    field = coarse_grain(lattice, blocks=(2, 3), method='mean').field
     np.testing.assert_allclose(field, [[4.0, 7.0], [16.0, 19.0]])
 
 

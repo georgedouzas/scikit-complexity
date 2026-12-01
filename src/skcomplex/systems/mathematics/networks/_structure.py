@@ -205,12 +205,12 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         found = network_measures(
             network,
             kind='communities',
-            reference=self._get_reference(network, self.reference),
+            kind_params={'reference': self._get_reference(network, self.reference)},
             random_state=self.random_state,
         )
         summary = network_measures(network)
         clustering = nx.clustering(network)
-        centrality = network_measures(network, kind='centrality', measure='betweenness').centrality
+        centrality = network_measures(network, kind='centrality', kind_params={'centrality': 'betweenness'}).centrality
         assortativity = network_measures(network, kind='assortativity').assortativity
         labels, modularity, path_length = found.labels, found.modularity, summary.path_length
         if labels is None or modularity is None or path_length is None or centrality is None or assortativity is None:
@@ -230,7 +230,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             scores = motifs(
                 network,
                 kind='z-scores',
-                samples=self.null_samples,
+                kind_params={'n_samples': self.null_samples},
                 random_state=self.random_state,
             ).z_scores
             zscore = 0.0 if scores is None else scores[0]['triangle']

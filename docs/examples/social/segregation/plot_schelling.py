@@ -40,7 +40,7 @@ def like_share(trajectory, frame):
     grid = np.full((SIDE, SIDE), -1.0)
     columns, rows = np.asarray(residents.locations, dtype=int).T
     grid[rows, columns] = residents.values['kind']
-    return neighbors(grid, kind='like-share', empty=-1.0).share[0]
+    return neighbors(grid, kind='like-share', kind_params={'empty': -1.0}).share[0]
 
 
 thresholds = np.linspace(0.1, 0.8, 8)

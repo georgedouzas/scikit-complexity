@@ -10,9 +10,9 @@ from skcomplex.core.errors import AnalysisError
 THRESHOLD = 0.5927
 
 
-def _clusters(kind: str, source: object, **settings: object) -> ClustersResult:
+def _clusters(kind: str, source: object, diagonal: bool = False, **settings: object) -> ClustersResult:
     """Return the run cluster analysis of a source for one kind."""
-    return clusters(source, kind=kind, **settings)
+    return clusters(source, kind=kind, kind_params=settings, diagonal=diagonal)
 
 
 def _burnt_forest(rng: np.random.Generator, density: float, side: int) -> np.ndarray:
@@ -115,8 +115,8 @@ def test_invalid_settings_and_sources_are_rejected():
     """Test an unknown kind, an ignored setting, and a graph for labels."""
     with pytest.raises(AnalysisError, match='labels, sizes'):
         clusters(np.zeros((3, 3)), kind='domains')
-    with pytest.raises(AnalysisError, match='does not read periodic'):
-        clusters(np.zeros((3, 3)), kind='percolation', periodic=True)
+    with pytest.raises(AnalysisError, match="does not read 'periodic'"):
+        clusters(np.zeros((3, 3)), kind='percolation', kind_params={'periodic': True})
     with pytest.raises(AnalysisError, match='not graphs'):
         _clusters('labels', nx.path_graph(3))
 
@@ -151,7 +151,7 @@ def test_run_isolated_points() -> None:
 def test_run_percolation_of_points() -> None:
     """Test the strength, mean size, and spanning of a chain of points and one point apart."""
     points = np.asarray([[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [2.0, 5.0]])
-    result = clusters(points, kind='percolation', axis=0, radius=0.6)
+    result = clusters(points, kind='percolation', kind_params={'axis': 0}, radius=0.6)
     assert result.sizes.tolist() == [3, 1]
     assert result.strength == 0.75
     assert result.mean_size == 1.0
