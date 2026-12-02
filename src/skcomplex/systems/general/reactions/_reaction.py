@@ -90,6 +90,11 @@ class ReactionInteraction(Interaction):
             The coefficients of the modifiers, whose states the propensity reads but the reaction does not change, or
             `None`.
 
+        params:
+            The model parameters the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`.
+            The propensity and the coefficients read them as `s.<name>`, a function of an agent as
+            `system.get_parameter(name)`, and a system lists them as `<label>__<name>`.
+
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
 
@@ -138,9 +143,13 @@ class ReactionInteraction(Interaction):
 
         >>> from skcomplex.core.components.elements import Element
         >>> scaled = ReactionInteraction(
-        ...     'decay', target='box', reactants={'x': lambda s: 1 / s.target.epsilon}, propensity=lambda s: s.target.x
+        ...     'decay',
+        ...     target='box',
+        ...     reactants={'x': lambda s: 1 / s.epsilon},
+        ...     propensity=lambda s: s.target.x,
+        ...     params={'epsilon': 0.5},
         ... )
-        >>> box = Element('box', values={'x': 1.0, 'epsilon': 0.5})
+        >>> box = Element('box', values={'x': 1.0})
         >>> trajectory = System(elements=[box], interactions=[scaled]).prepare().simulate(until=0.5, dt=0.01)
         >>> round(float(trajectory.get_values('box.x')[-1]), 3)
         0.368
@@ -176,11 +185,12 @@ class ReactionInteraction(Interaction):
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         propensity: Callable[..., object] | None = None,
         modifiers: Stoichiometry | None = None,
+        params: Mapping[str, object] | None = None,
         mode: str = 'rate',
         phase: str | None = None,
         schedule: str | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.reactants = reactants
         self.products = products

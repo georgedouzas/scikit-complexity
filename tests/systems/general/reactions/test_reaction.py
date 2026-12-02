@@ -319,6 +319,39 @@ def test_reaction_scales_changes_by_parametric_coefficients(epsilon, delta):
     np.testing.assert_allclose(trajectory.get_values('box.y'), epsilon / delta * (1 - x), rtol=1e-4, atol=1e-8)
 
 
+def test_reaction_reads_its_params_in_coefficients_and_propensity():
+    """Test that the coefficients and the propensity read the entries of `params`, which the system sets by name."""
+    conversion = ReactionInteraction(
+        'conversion',
+        target='box',
+        reactants={'x': lambda s: 1 / s.epsilon},
+        products={'y': 1},
+        propensity=lambda s: s.c * s.target.x,
+        params={'epsilon': 0.5, 'c': 1.0},
+    )
+    system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
+    system.set_params(conversion__c=2.0)
+    trajectory = system.prepare().simulate(until=1, dt=0.01)
+    x = np.exp(-4 * np.asarray(trajectory.times))
+    np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
+    np.testing.assert_allclose(trajectory.get_values('box.y'), 0.5 * (1 - x), rtol=1e-4, atol=1e-8)
+
+
+def test_reaction_schedule_reads_its_params_through_the_system():
+    """Test that a propensity of an agent reads an entry of `params` with `system.get_parameter`."""
+    cells = NonnegativeElement('cells', x=np.full(3, 3.0), n_members=3)
+    decay = ReactionInteraction(
+        'decay',
+        target='cells',
+        reactants={'x': 1},
+        propensity=lambda agent, system: system.get_parameter('c') * agent.x,
+        params={'c': 0.1},
+        schedule='synchronous',
+    )
+    trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(until=3)
+    np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
+
+
 def _agent_decay(mode, size=2000):
     """Return cells of three units each that decay on their own by a rule of a schedule."""
     cells = NonnegativeElement('cells', x=np.full(size, 3.0), n_members=size)

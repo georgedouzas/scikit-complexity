@@ -150,10 +150,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         specs = self._get_specs()
         allowed = self._get_allowed()
-        params = self.get_params(deep=False)
         declared = {}
-        for name in inspect.signature(type(self)).parameters:
-            value = params.get(name)
+        for name, value in self._get_law_params().items():
             if name in specs or name == 'label' or not self._is_numeric(value):
                 continue
             vector, n_dim, tensor = self._get_shape_of(value)
@@ -168,6 +166,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             }
             declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
+
+    def _get_law_params(self) -> dict[str, object]:
+        """Return the arguments the laws may read as parameters, by name.
+
+        They are the arguments of the constructor, in their order.
+        """
+        params = self.get_params(deep=False)
+        return {name: params.get(name) for name in inspect.signature(type(self)).parameters}
 
     @classmethod
     def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:
@@ -455,7 +461,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             name = error.name
             if name is None or error.obj is not functional:
                 raise
-            if not isinstance(self.get_params(deep=False).get(name), list | np.ndarray):
+            if not isinstance(self._get_law_params().get(name), list | np.ndarray):
                 raise
             raise self._get_unshaped_error(name) from error
         stated = prepared.laws_
@@ -534,7 +540,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one
         axis per role whose group has as many members, such as the interaction matrix of the species of a community.
         """
-        shape = np.shape(self.get_params(deep=False)[name])
+        shape = np.shape(self._get_law_params()[name])
         error_msg = (
             f'{self.label}.{name} is an array of shape {shape}, which no group bound to a role of {self.label} shapes. '
             'Give a vector, a square matrix of 2 or 3 rows, or one axis per role whose group has as many members.'

@@ -5,8 +5,12 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
+from typing import Any, Self
+
+import numpy as np
 
 from ...errors import ValidationError
 from ...types import Declaration
@@ -16,8 +20,10 @@ from ..spaces import Neighborhood
 from ._base import BaseInteraction
 
 ALONG_PARAMS = {'edges': ('layer',), 'hyperedges': ('size',), 'partition': ('size',), 'neighborhoods': ()}
+MATRIX_AXES = 2
 MIN_SIZE = 2
 PAIR_ROLES = ('first', 'second')
+TIME = 't'
 
 
 class Interaction(BaseInteraction):
@@ -29,8 +35,11 @@ class Interaction(BaseInteraction):
     edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge,
     random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With `within`, they run once
     for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed
-    `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. It states predation
-    between two populations, a reaction between two chemicals, and an infection along the contacts of a network.
+    `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. A rule written without
+    a class takes its model parameters in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`, and its
+    laws read them as `s.<name>`, such as the growth rate `r` of fish in
+    `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)`. It states predation between two
+    populations, a reaction between two chemicals, and an infection along the contacts of a network.
 
     Read more in the user guide, under Interactions.
 
@@ -46,6 +55,12 @@ class Interaction(BaseInteraction):
             The function of the namespace that returns the laws of a rule written without a class, such as
             `lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`, the laws themselves when they read no element, or
             `None`.
+
+        params:
+            The model parameters of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
+            parameter is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
+            whole arrays of an `UpdateLaw` receive it by keyword, and a system lists it as `<label>__<name>`, so
+            `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
 
         among:
             The group whose members sit at the ends of the edges, such as `'people'`, or `None` to bind elements by
@@ -81,6 +96,17 @@ class Interaction(BaseInteraction):
         >>> birth = Interaction('birth', roles={'target': 'fish'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 1)])
         >>> birth.roles
         {'target': 'fish'}
+
+        The growth rate of the fish as a parameter of the interaction:
+
+        >>> growth = Interaction(
+        ...     'growth',
+        ...     roles={'target': 'fish'},
+        ...     params={'r': 0.5},
+        ...     laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.r * s.target.n)],
+        ... )
+        >>> growth.get_params()['r']
+        0.5
     """
 
     def __init__(
@@ -89,6 +115,7 @@ class Interaction(BaseInteraction):
         *,
         roles: Mapping[str, object] | None = None,
         laws: Callable[[SimpleNamespace], Sequence[BaseLaw]] | Sequence[BaseLaw] | None = None,
+        params: Mapping[str, object] | None = None,
         among: str | None = None,
         along: str | None = None,
         along_params: Mapping[str, object] | None = None,
@@ -97,13 +124,77 @@ class Interaction(BaseInteraction):
         super().__init__(label)
         self.roles = roles
         self.laws = laws
+        self.params = params
         self.among = among
         self.along = along
         self.along_params = along_params
         self.within = within
 
+    def get_params(self, deep: bool = True) -> dict[str, Any]:
+        """Return the parameters of the interaction, with each entry of `params` when deep.
+
+        An entry of `params` is listed under its own name, so a system lists it as `<label>__<name>` and
+        `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
+
+        Args:
+            deep:
+                Whether to add the parameters of nested estimators and the entries of `params`.
+
+        Returns:
+            params:
+                The parameters by name.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}).get_params()['r']
+            0.5
+        """
+        params = super().get_params(deep=deep)
+        if deep:
+            params.update({name: value for name, value in self._get_params_entries().items() if name not in params})
+        return params
+
+    def set_params(self, **params: object) -> Self:
+        """Set parameters of the interaction and entries of `params` by name.
+
+        An entry of `params` takes its new value in a new mapping, so the mapping the user gave never changes. A new
+        `params` is set first, so the output of `get_params` is accepted as it is.
+
+        Args:
+            **params:
+                The new values, by the name of an argument or of an entry of `params`, such as `r=1.0`.
+
+        Returns:
+            self:
+                The interaction.
+
+        Examples:
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> rates = {'r': 0.5}
+            >>> Interaction('growth', params=rates).set_params(r=1.0).params, rates
+            ({'r': 1.0}, {'r': 0.5})
+        """
+        arguments = super().get_params(deep=True)
+        if 'params' in params:
+            super().set_params(params=params['params'])
+        entries = self._get_params_entries()
+        changed = {name: value for name, value in params.items() if name in entries and name not in arguments}
+        rest = {name: value for name, value in params.items() if name not in changed and name != 'params'}
+        super().set_params(**rest)
+        if changed:
+            self.params = {**entries, **changed}
+        return self
+
+    def _get_params_entries(self) -> dict[str, object]:
+        """Return the entries of `params`, or none when it is no mapping."""
+        return dict(self.params) if isinstance(self.params, Mapping) else {}
+
+    def _get_law_params(self) -> dict[str, object]:
+        """Return the arguments of the constructor, then the entries of `params`."""
+        return {**super()._get_law_params(), **self._get_params_entries()}
+
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
-        """Return the numeric arguments as parameters, and `roles` and `among` as roles.
+        """Return the numeric arguments and entries of `params` as parameters, and `roles` and `among` as roles.
 
         With `within`, `among` binds both members of a pair, `first` and `second`.
         """
@@ -151,7 +242,7 @@ class Interaction(BaseInteraction):
                 `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
                 come without `among`.
         """
-        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'among', 'along', 'along_params'})
+        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'params', 'among', 'along', 'along_params'})
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
             raise ValidationError(error_msg)
@@ -161,8 +252,53 @@ class Interaction(BaseInteraction):
                 '`s` and returns the laws, such as `laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`.'
             )
             raise ValidationError(error_msg)
+        self._check_params()
         self._check_along()
         super()._check()
+
+    def _check_params(self) -> None:
+        """Raise an error for `params` that is no mapping, a bad name, or a value the laws cannot read."""
+        if self.params is None:
+            return
+        if not isinstance(self.params, Mapping):
+            error_msg = (
+                f'Interaction {self.label!r} has params = {self.params!r}. Give a dict of its model parameters by '
+                "name, such as params={'r': 0.5}."
+            )
+            raise ValidationError(error_msg)
+        taken = {*inspect.signature(type(self)).parameters, *(self.roles or {}), TIME}
+        for name, value in self.params.items():
+            if not isinstance(name, str) or not name.isidentifier():
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} in params. Name it by a Python '
+                    "identifier, such as 'r'."
+                )
+                raise ValidationError(error_msg)
+            if name in taken:
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} in params, which is the name of an '
+                    'argument, a role, or the time. Rename the parameter.'
+                )
+                raise ValidationError(error_msg)
+            if not self._is_parameter_value(value):
+                error_msg = (
+                    f'Interaction {self.label!r} has the parameter {name!r} = {value!r} in params. Give a number, '
+                    'or a list or an array of numbers.'
+                )
+                raise ValidationError(error_msg)
+
+    @staticmethod
+    def _is_parameter_value(value: object) -> bool:
+        """Return whether a value is a number, a vector or a matrix of numbers, or a matrix with an axis per role."""
+        if BaseInteraction._is_numeric(value):
+            return True
+        if not isinstance(value, list | np.ndarray):
+            return False
+        try:
+            array = np.asarray(value)
+        except ValueError:
+            return False
+        return array.ndim >= MATRIX_AXES and array.size > 0 and np.issubdtype(array.dtype, np.number)
 
     def _check_along(self) -> None:
         """Raise an error for an unknown `along` or a bad setting of it."""

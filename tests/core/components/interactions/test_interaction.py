@@ -571,6 +571,79 @@ def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match
         System(elements=[Element('ball', values={'x': 1.0})], interactions=[Interaction('rule', **arguments)]).prepare()
 
 
+def _grow(s):
+    """Return the growth of the fish at the rate `r` of the interaction."""
+    return [RateLaw(s.target.n.diff(s.t), s.r * s.target.n)]
+
+
+def test_an_interaction_without_a_class_reads_its_params_as_parameters():
+    """Test that the laws read an entry of `params` as a parameter, which the system lists and sets by nested name."""
+    growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=_grow)
+    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth], until=1.0, dt=0.5)
+    assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
+    assert system.get_params()['growth__r'] == 0.5
+    assert system.simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
+    system.set_params(growth__r=1.0)
+    assert growth.params == {'r': 1.0}
+    assert system.prepare().simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(1.0), rel=1e-3)
+
+
+def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
+    """Test that setting an entry of `params` leaves the given mapping unchanged, and that a clone keeps the entries."""
+    rates = {'r': 0.5}
+    growth = Interaction('growth', params=rates).set_params(r=2.0)
+    assert (rates, growth.params, clone(growth).get_params()['r']) == ({'r': 0.5}, {'r': 2.0}, 2.0)
+    assert 'r' not in growth.get_params(deep=False)
+
+
+def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
+    """Test that the function of a whole array of an `UpdateLaw` receives the entries of `params` by keyword."""
+
+    def scale(values, *, p, **kwargs):
+        return values * p
+
+    cells = Element('cells', values={'x': np.ones(3)}, space=LatticeSpace((3,)))
+    halving = Interaction(
+        'halving',
+        roles={'target': 'cells'},
+        params={'p': 0.5},
+        laws=lambda s: [UpdateLaw(s.target.x, scale, arrays=True)],
+    )
+    trajectory = System(elements=[cells], interactions=[halving], until=2, dt=1).prepare().simulate()
+    np.testing.assert_allclose(trajectory.get_lattice('cells.x')[-1], np.full(3, 0.25))
+
+
+def test_an_interaction_without_a_class_reads_a_vector_in_params():
+    """Test that a list in `params` is a vector parameter whose components the laws read."""
+    growth = Interaction(
+        'growth',
+        roles={'target': 'fish'},
+        params={'r': [0.5, 1.0]},
+        laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.r[1] * s.target.n)],
+    )
+    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth], until=1.0, dt=0.5)
+    assert system.prepare().simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(1.0), rel=1e-3)
+
+
+@pytest.mark.parametrize(
+    ('params', 'match'),
+    [
+        ([0.5], "Interaction 'growth' has params"),
+        ({'2r': 0.5}, "parameter '2r' in params. Name it"),
+        ({'laws': 0.5}, "parameter 'laws' in params, which is the name of an argument"),
+        ({'target': 0.5}, "parameter 'target' in params, which is the name of an argument, a role"),
+        ({'t': 0.5}, "parameter 't' in params, which is the name of an argument, a role, or the time"),
+        ({'r': 'fast'}, "parameter 'r' = 'fast' in params. Give a number"),
+        ({'r': True}, "parameter 'r' = True in params. Give a number"),
+    ],
+)
+def test_an_interaction_without_a_class_rejects_wrong_params(params, match):
+    """Test that `params` that is no mapping, a bad name, or a value that is no number raises an error naming both."""
+    growth = Interaction('growth', roles={'target': 'fish'}, params=params, laws=_grow)
+    with pytest.raises(ValidationError, match=match):
+        System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth]).prepare()
+
+
 def test_an_interaction_without_a_class_binds_among_as_a_role():
     """Test that `among` of a rule written without a class binds its group, which the laws read as `s.among`."""
     cells = Element('cells', values={'n': np.ones(3)}, n_members=3)

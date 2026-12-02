@@ -401,7 +401,7 @@ class LayoutPass(BasePass):
         }
         allowed = component._get_allowed()
         shaped = {}
-        for name, value in component.get_params(deep=False).items():
+        for name, value in component._get_law_params().items():
             if name in roles or not isinstance(value, list | np.ndarray):
                 continue
             try:
@@ -619,12 +619,16 @@ class LayoutPass(BasePass):
     def _get_plain_value_of(component: object, variable: str) -> object:
         """Return the value of a variable of a component that is no group, or its default.
 
-        An interaction gives the value it declares, such as the entries of a square matrix of weights.
+        An interaction gives the value it declares, such as the entries of a square matrix of weights, or else its
+        argument or its entry of `params`, such as a matrix with an axis per role.
         """
         if isinstance(component, BaseInteraction):
             declared = own_declarations(component)
             if variable in declared:
                 return declared_value(component, variable, declared[variable])
+            arguments = component._get_law_params()
+            if variable in arguments:
+                return arguments[variable]
         return getattr(component, variable) if hasattr(component, variable) else default_of(component, variable)
 
     @staticmethod

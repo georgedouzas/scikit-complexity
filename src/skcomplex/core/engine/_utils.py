@@ -337,8 +337,8 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
     """Return the value of a variable a component declares from data.
 
     A role gives what it binds, an element declared from data the value it holds, and an interaction the value of its
-    argument from `get_params`, a matrix as its entries. It reads the weights of a network, the rates of a reaction,
-    and the members a role binds.
+    argument or of its entry of `params`, a matrix as its entries. It reads the weights of a network, the rates of a
+    reaction, and the members a role binds.
 
     Read more in the user guide, under Extend the library.
 
@@ -371,10 +371,8 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
     if isinstance(component, DeclaredElement):
         return component.get_value(name)
     tensor = fields.get('tensor')
-    return component._get_matrix_entries(
-        component.get_params(deep=False)[name],
-        None if tensor is None else str(tensor),
-    )
+    arguments = component._get_law_params() if isinstance(component, BaseInteraction) else component.get_params(False)
+    return component._get_matrix_entries(arguments[name], None if tensor is None else str(tensor))
 
 
 def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
