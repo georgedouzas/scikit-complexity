@@ -154,8 +154,8 @@ class StemCellDifferentiationElement(Element):
     death rates of the progenitors and the basal cells by its dose, and that of the normal progenitors also by
     `1 + delta` times their renewal rate. A pulsed therapy multiplies them by 4 more for the time of its pulse.
 
-    The element holds the states and the doses `up` and `uc` of the therapies and has no laws of its own. The
-    interactions of `StemCellDifferentiationSystem` hold the parameters and read the doses.
+    The element holds the states and has no laws of its own. The interactions of `StemCellDifferentiationSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -185,16 +185,10 @@ class StemCellDifferentiationElement(Element):
         AD:
             The initial malignant differentiated cells.
 
-        up:
-            The dose of the pulsed therapy.
-
-        uc:
-            The dose of the continuous therapy.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import StemCellDifferentiationElement
-        >>> StemCellDifferentiationElement('tissue', uc=5.0).uc
-        5.0
+        >>> StemCellDifferentiationElement('tissue', NSq=100.0).NSq
+        100.0
     """
 
     def __init__(
@@ -209,8 +203,6 @@ class StemCellDifferentiationElement(Element):
         APr: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         ABs: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         AD: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        up: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
-        uc: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.NSq = NSq
@@ -221,8 +213,6 @@ class StemCellDifferentiationElement(Element):
         self.APr = APr
         self.ABs = ABs
         self.AD = AD
-        self.up = up
-        self.uc = uc
 
 
 class StemCellDifferentiationSystem(BaseSystem):
@@ -340,6 +330,12 @@ class StemCellDifferentiationSystem(BaseSystem):
         kappa0:
             The number of differentiated cells that halves the feedback.
 
+        up:
+            The dose of the pulsed therapy.
+
+        uc:
+            The dose of the continuous therapy.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -412,6 +408,8 @@ class StemCellDifferentiationSystem(BaseSystem):
         Nbmax: Annotated[float, RealSet.open(0, oo)] = 10000.0,
         Abmax: Annotated[float, RealSet.open(0, oo)] = 5000.0,
         kappa0: Annotated[float, RealSet.open(0, oo)] = 2000.0,
+        up: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
+        uc: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 2000.0,
@@ -464,6 +462,8 @@ class StemCellDifferentiationSystem(BaseSystem):
         self.Nbmax = Nbmax
         self.Abmax = Abmax
         self.kappa0 = kappa0
+        self.up = up
+        self.uc = uc
 
     def _check(self) -> None:
         """Raise an error for an unknown therapy or a negative start or duration of the pulse.
@@ -509,10 +509,10 @@ class StemCellDifferentiationSystem(BaseSystem):
         The factor of the other death rates comes with it.
         """
         if therapy == 'continuous':
-            return s.d2 * s.target.uc * (1 + s.delta * self._get_normal_renewal(s)), s.target.uc
+            return s.d2 * s.uc * (1 + s.delta * self._get_normal_renewal(s)), s.uc
         if therapy == 'pulsed':
             on = pulse(s.t, start, duration)
-            return s.d2 * s.target.up * (1 + on * s.delta * self._get_normal_renewal(s)), s.target.up * (1 + 3 * on)
+            return s.d2 * s.up * (1 + on * s.delta * self._get_normal_renewal(s)), s.up * (1 + 3 * on)
         return s.d2, SR(1)
 
     def _prepare(self, context: None = None) -> None:
@@ -559,6 +559,8 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'normal_progenitor_death',
                 roles={'target': 'tissue'},
                 params={
+                    'uc': self.uc,
+                    'up': self.up,
                     'd2': self.d2,
                     'delta': self.delta,
                     'beta0': self.beta0,
@@ -591,6 +593,8 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'normal_basal_death',
                 roles={'target': 'tissue'},
                 params={
+                    'uc': self.uc,
+                    'up': self.up,
                     'd3': self.d3,
                     'd2': self.d2,
                     'delta': self.delta,
@@ -660,6 +664,8 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'malignant_progenitor_death',
                 roles={'target': 'tissue'},
                 params={
+                    'uc': self.uc,
+                    'up': self.up,
                     'd6': self.d6,
                     'd2': self.d2,
                     'delta': self.delta,
@@ -686,6 +692,8 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'malignant_basal_death',
                 roles={'target': 'tissue'},
                 params={
+                    'uc': self.uc,
+                    'up': self.up,
                     'd7': self.d7,
                     'd2': self.d2,
                     'delta': self.delta,

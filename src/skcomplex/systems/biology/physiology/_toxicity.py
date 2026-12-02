@@ -31,8 +31,8 @@ class DrugToxicityElement(Element):
     schedule of `DrugToxicitySystem`, and the toxicity `dT/dt = c - eta T`, which the metabolism lowers at the rate
     `eta`.
 
-    The element holds the states and the input `dose` and has no laws of its own. The interactions of
-    `DrugToxicitySystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `DrugToxicitySystem` hold the
+    parameters.
 
     Args:
         label:
@@ -44,13 +44,10 @@ class DrugToxicityElement(Element):
         T:
             The initial toxicity.
 
-        dose:
-            The infusion rate during a dose.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import DrugToxicityElement
-        >>> DrugToxicityElement('patient', dose=2.0).dose
-        2.0
+        >>> DrugToxicityElement('patient', c=0.0).c
+        0.0
     """
 
     def __init__(
@@ -59,12 +56,10 @@ class DrugToxicityElement(Element):
         *,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         T: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.c = c
         self.T = T
-        self.dose = dose
 
 
 class DrugToxicitySystem(BaseSystem):
@@ -174,16 +169,13 @@ class DrugToxicitySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        patient = DrugToxicityElement(
-            'patient',
-            dose=self.dose,
-        )
+        patient = DrugToxicityElement('patient')
         interactions = [
             DosingInteraction(
                 'dosing',
                 target='patient',
                 state='c',
-                dose=lambda s: s.target.dose,
+                dose=self.dose,
                 period=self.period,
                 width=self.width,
                 n_pulses=self.doses,

@@ -53,8 +53,8 @@ class MetastasisChemotherapyElement(Element):
     after the delay `tau`, `dAs/dt = ... + epsilon delta Ap(t - tau)`. Before the start the primary tumour keeps its
     initial value.
 
-    The element holds the states and the inputs `up` and `us` and has no laws of its own. The interactions of
-    `DelayedMetastasisSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `DelayedMetastasisSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -78,12 +78,6 @@ class MetastasisChemotherapyElement(Element):
         Us:
             The initial drug concentration at the secondary site.
 
-        up:
-            The infusion rate of the drug at the primary site.
-
-        us:
-            The infusion rate of the drug at the secondary site.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import MetastasisChemotherapyElement
         >>> MetastasisChemotherapyElement('patient').Np
@@ -100,8 +94,6 @@ class MetastasisChemotherapyElement(Element):
         Ns: Annotated[float, RealSet.closed_open(0, oo)] = 1750.0,
         As: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         Us: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        up: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        us: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.Np = Np
@@ -110,8 +102,6 @@ class MetastasisChemotherapyElement(Element):
         self.Ns = Ns
         self.As = As
         self.Us = Us
-        self.up = up
-        self.us = us
 
 
 class MultidrugResistanceElement(Element):
@@ -125,8 +115,8 @@ class MultidrugResistanceElement(Element):
     where `K` sums the kill `a_i (U_i - Uth) F(U_i - Uth)` of every drug the population is sensitive to. The drugs
     follow `dU_i/dt = u_i - k_i U_i` and their toxicities `dTX_i/dt = U_i - eta_i TX_i`.
 
-    The element holds the states and the infusion rates and has no laws of its own. The interactions of
-    `MultidrugResistanceSystem` hold the rates and read the infusions.
+    The element holds the states and has no laws of its own. The interactions of `MultidrugResistanceSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -174,15 +164,6 @@ class MultidrugResistanceElement(Element):
         TX3:
             The initial toxicity of drug 3.
 
-        u1:
-            The infusion rate of drug 1.
-
-        u2:
-            The infusion rate of drug 2.
-
-        u3:
-            The infusion rate of drug 3.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import MultidrugResistanceElement
         >>> MultidrugResistanceElement('tumour').S
@@ -207,9 +188,6 @@ class MultidrugResistanceElement(Element):
         TX1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         TX2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         TX3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.S = S
@@ -226,9 +204,6 @@ class MultidrugResistanceElement(Element):
         self.TX1 = TX1
         self.TX2 = TX2
         self.TX3 = TX3
-        self.u1 = u1
-        self.u2 = u2
-        self.u3 = u3
 
 
 class RestingHuntingChemotherapyElement(Element):
@@ -242,8 +217,8 @@ class RestingHuntingChemotherapyElement(Element):
     `dU/dt = u - (k + g (E / (bd + E) + Q / (bd + Q) + A / (bd + A))) U`, which binds to the cells it kills. Before
     the start the resting cells keep their initial value.
 
-    The element holds the states and the input `u` and has no laws of its own. The interactions of
-    `DelayedRestingHuntingChemotherapySystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of
+    `DelayedRestingHuntingChemotherapySystem` hold the parameters.
 
     Args:
         label:
@@ -261,9 +236,6 @@ class RestingHuntingChemotherapyElement(Element):
         U:
             The initial drug concentration.
 
-        u:
-            The constant infusion rate of the drug.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import RestingHuntingChemotherapyElement
         >>> RestingHuntingChemotherapyElement('patient').E
@@ -278,14 +250,12 @@ class RestingHuntingChemotherapyElement(Element):
         Q: Annotated[float, RealSet.closed_open(0, oo)] = 0.48,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.Q = Q
         self.A = A
         self.U = U
-        self.u = u
 
 
 class DePillisRadunskayaSystem(BaseSystem):
@@ -515,7 +485,7 @@ class MultidrugResistanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import MultidrugResistanceSystem
-        >>> MultidrugResistanceSystem(u2=0.0).prepare().system_.elements[0].u2
+        >>> MultidrugResistanceSystem(u2=0.0).prepare().system_.get_params()['infusion_2__dose']
         0.0
     """
 
@@ -590,7 +560,12 @@ class MultidrugResistanceSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        tumour = MultidrugResistanceElement('tumour', S=self.S, u1=self.u1, u2=self.u2, u3=self.u3)
+        tumour = MultidrugResistanceElement('tumour', S=self.S)
+        mutation_rate = {1: self.m1, 2: self.m2, 3: self.m3}
+        kill_rate = {1: self.a1, 2: self.a2, 3: self.a3}
+        clearance = {1: self.k1, 2: self.k2, 3: self.k3}
+        recovery = {1: self.eta1, 2: self.eta2, 3: self.eta3}
+        infusion = {1: self.u1, 2: self.u2, 3: self.u3}
 
         def growth(name: str) -> Interaction:
             """Return the division of the cells of a resistance class."""
@@ -611,7 +586,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 target='tumour',
                 reactants={name: 1},
                 products={mutant: 1},
-                params={'r': self.r, 'm': getattr(self, f'm{drug}')},
+                params={'r': self.r, 'm': mutation_rate[drug]},
                 propensity=lambda s: s.r * s.m * getattr(s.target, name),
             )
 
@@ -625,7 +600,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 target='tumour',
                 reactants={name: 1},
                 modifiers={f'U{drug}': 1},
-                params={'Uth': self.Uth, 'a': getattr(self, f'a{drug}')},
+                params={'Uth': self.Uth, 'a': kill_rate[drug]},
                 propensity=lambda s: s.a * clip(getattr(s.target, f'U{drug}') - s.Uth, 0) * getattr(s.target, name),
             )
 
@@ -639,13 +614,13 @@ class MultidrugResistanceSystem(BaseSystem):
                     f'infusion_{drug}',
                     target='tumour',
                     state=f'U{drug}',
-                    dose=lambda s: getattr(s.target, f'u{drug}'),
+                    dose=infusion[drug],
                 ),
                 ReactionInteraction(
                     f'clearance_{drug}',
                     target='tumour',
                     reactants={f'U{drug}': 1},
-                    k=getattr(self, f'k{drug}'),
+                    k=clearance[drug],
                 ),
                 Interaction(
                     f'toxicity_{drug}',
@@ -656,7 +631,7 @@ class MultidrugResistanceSystem(BaseSystem):
                     f'recovery_{drug}',
                     target='tumour',
                     reactants={f'TX{drug}': 1},
-                    k=getattr(self, f'eta{drug}'),
+                    k=recovery[drug],
                 ),
             ]
 
@@ -1041,7 +1016,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             E=self.E,
             Q=self.Q,
             A=self.A,
-            u=self.u,
         )
         drug_effects = [
             interaction
@@ -1111,7 +1085,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 params={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.A * s.target.E,
             ),
-            DosingInteraction('infusion', target='patient', state='U', dose=lambda s: s.target.u),
+            DosingInteraction('infusion', target='patient', state='U', dose=self.u),
             ReactionInteraction(
                 'clearance',
                 target='patient',
@@ -1260,7 +1234,7 @@ class DelayedMetastasisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedMetastasisSystem
-        >>> DelayedMetastasisSystem(up=650.0).prepare().system_.elements[0].up
+        >>> DelayedMetastasisSystem(up=650.0).prepare().system_.get_params()['infusion_Up__dose']
         650.0
     """
 
@@ -1365,17 +1339,19 @@ class DelayedMetastasisSystem(BaseSystem):
             Ap=self.Ap,
             Ns=self.Ns,
             As=self.As,
-            up=self.up,
-            us=self.us,
         )
 
-        def population(cells: str, other: str, drug: str, index: int, uptake: str) -> list[BaseInteraction]:
-            """Return the growth, competition, and drug kill and uptake of the cells of a site."""
+        def population(cells: str, other: str, drug: str, rates: tuple[float, ...]) -> list[BaseInteraction]:
+            """Return the growth, competition, and drug kill and uptake of the cells of a site.
+
+            The rates are the growth `r`, the crowding `b`, the competition `c`, the kill `a`, and the uptake `g`.
+            """
+            r, b, c, a, g = rates
             return [
                 Interaction(
                     f'growth_{cells}',
                     roles={'target': 'patient'},
-                    params={'r': getattr(self, f'r{index}'), 'b': getattr(self, f'b{index}')},
+                    params={'r': r, 'b': b},
                     laws=lambda s: [
                         RateLaw(
                             getattr(s.target, cells),
@@ -1388,14 +1364,14 @@ class DelayedMetastasisSystem(BaseSystem):
                     target='patient',
                     reactants={cells: 1},
                     modifiers={other: 1},
-                    k=getattr(self, f'c{index}'),
+                    k=c,
                 ),
                 MichaelisMentenInteraction(
                     f'drug_kill_{cells}',
                     target='patient',
                     reactants={cells: 1},
                     substrate=cells,
-                    vmax=getattr(self, f'a{index}'),
+                    vmax=a,
                     km=self.bc,
                     modifiers={drug: 1},
                 ),
@@ -1404,20 +1380,20 @@ class DelayedMetastasisSystem(BaseSystem):
                     target='patient',
                     reactants={drug: 1},
                     substrate=cells,
-                    vmax=getattr(self, uptake),
+                    vmax=g,
                     km=self.bc,
                     modifiers={drug: 1},
                 ),
             ]
 
-        def drug(name: str, dose: str) -> list[BaseInteraction]:
+        def drug(name: str, dose: float) -> list[BaseInteraction]:
             """Return the infusion and the clearance of the drug at a site."""
             return [
                 DosingInteraction(
                     f'infusion_{name}',
                     target='patient',
                     state=name,
-                    dose=lambda s: getattr(s.target, dose),
+                    dose=dose,
                 ),
                 ReactionInteraction(
                     f'clearance_{name}',
@@ -1428,12 +1404,12 @@ class DelayedMetastasisSystem(BaseSystem):
             ]
 
         interactions = [
-            *population('Np', 'Ap', 'Up', 1, 'g1'),
-            *population('Ap', 'Np', 'Up', 2, 'g2'),
-            *population('Ns', 'As', 'Us', 3, 'g3'),
-            *population('As', 'Ns', 'Us', 4, 'g4'),
-            *drug('Up', 'up'),
-            *drug('Us', 'us'),
+            *population('Np', 'Ap', 'Up', (self.r1, self.b1, self.c1, self.a1, self.g1)),
+            *population('Ap', 'Np', 'Up', (self.r2, self.b2, self.c2, self.a2, self.g2)),
+            *population('Ns', 'As', 'Us', (self.r3, self.b3, self.c3, self.a3, self.g3)),
+            *population('As', 'Ns', 'Us', (self.r4, self.b4, self.c4, self.a4, self.g4)),
+            *drug('Up', self.up),
+            *drug('Us', self.us),
         ]
         interactions += [
             ReactionInteraction(

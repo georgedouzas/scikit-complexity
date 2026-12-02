@@ -60,12 +60,9 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         u:
             The infusion rate of the drug, the control input.
 
-        w:
-            The weight of the squared infusion rate in the cost.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalChemotherapyElement
-        >>> OptimalChemotherapyElement('patient', w=0.5).w
+        >>> OptimalChemotherapyElement('patient', A=0.5).A
         0.5
     """
 
@@ -78,7 +75,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         N: float = 1.0,
         U: float = 0.0,
         u: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
-        w: Annotated[float, RealSet.open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(
             label,
@@ -88,7 +84,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
             U=U,
             u=u,
         )
-        self.w = w
 
 
 class OptimalImmunotherapyElement(Element):
@@ -102,8 +97,8 @@ class OptimalImmunotherapyElement(Element):
     IL-2. The adoptive therapy `u1` and the IL-2 injection `u2` are control inputs between 0 and 1, and the oncologist
     minimises `∫ (y + w1 u1^2 / 2 + w2 u2^2 / 2) dt + y(T)`.
 
-    The element holds the states and the inputs `u1`, `u2`, `w1` and `w2` and has no laws of its own. The interactions
-    of `OptimalImmunotherapySystem` hold the parameters and read the inputs.
+    The element holds the states and the values `u1` and `u2` and has no laws of its own. The interactions of
+    `OptimalImmunotherapySystem` hold the parameters.
 
     Args:
         label:
@@ -124,12 +119,6 @@ class OptimalImmunotherapyElement(Element):
         u2:
             The IL-2 injection rate, a control input.
 
-        w1:
-            The weight of the squared adoptive therapy rate in the cost.
-
-        w2:
-            The weight of the squared IL-2 injection rate in the cost.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalImmunotherapyElement
         >>> OptimalImmunotherapyElement('site').x
@@ -145,8 +134,6 @@ class OptimalImmunotherapyElement(Element):
         z: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         u1: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
         u2: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
-        w1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        w2: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
@@ -154,8 +141,6 @@ class OptimalImmunotherapyElement(Element):
         self.z = z
         self.u1 = u1
         self.u2 = u2
-        self.w1 = w1
-        self.w2 = w2
 
 
 def _get_tumour_share(s: SimpleNamespace) -> Expression:
@@ -222,7 +207,7 @@ class OptimalChemotherapySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalChemotherapySystem
-        >>> OptimalChemotherapySystem(w=1.0).prepare().system_.elements[0].w
+        >>> OptimalChemotherapySystem(w=1.0).prepare().system_.get_params()['cost__w']
         1.0
     """
 
@@ -266,7 +251,7 @@ class OptimalChemotherapySystem(BaseSystem):
         It sums the tumour and the squared dose.
         """
         patient = s.patient
-        cost: Expression = patient.A + patient.w * patient.u**2 / 2
+        cost: Expression = patient.A + s.w * patient.u**2 / 2
         return cost
 
     @staticmethod
@@ -286,13 +271,14 @@ class OptimalChemotherapySystem(BaseSystem):
         cost = Interaction(
             'cost',
             roles={'patient': 'patient'},
+            params={'w': self.w},
             laws=lambda s: [
                 ObjectiveLaw(self._get_chemotherapy_cost(s), controls=[s.patient.u], terminal=self._get_tumour(s)),
             ],
         )
         self.system_ = System(
             self.label,
-            elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, w=self.w)],
+            elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N)],
             interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
         )
 
@@ -390,7 +376,7 @@ class OptimalImmunotherapySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalImmunotherapySystem
-        >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.elements[0].w1
+        >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.get_params()['cost__w1']
         0.5
     """
 
@@ -456,7 +442,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         It sums the tumour and the squared doses of both therapies.
         """
         site = s.site
-        cost: Expression = site.y + site.w1 * site.u1**2 / 2 + site.w2 * site.u2**2 / 2
+        cost: Expression = site.y + s.w1 * site.u1**2 / 2 + s.w2 * site.u2**2 / 2
         return cost
 
     @staticmethod
@@ -473,7 +459,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        site = OptimalImmunotherapyElement('site', x=self.x, y=self.y, w1=self.w1, w2=self.w2)
+        site = OptimalImmunotherapyElement('site', x=self.x, y=self.y)
         interactions = [
             Interaction(
                 'stimulation',
@@ -544,6 +530,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         cost = Interaction(
             'cost',
             roles={'site': 'site'},
+            params={'w1': self.w1, 'w2': self.w2},
             laws=lambda s: [
                 ObjectiveLaw(
                     self._get_immunotherapy_cost(s),

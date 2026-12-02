@@ -44,15 +44,6 @@ class GProteinElement(Element):
         g:
             The initial active fraction.
 
-        hormone:
-            The height of the hormone pulse.
-
-        start:
-            The time the hormone pulse starts.
-
-        width:
-            The duration of the hormone pulse.
-
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GProteinElement
         >>> GProteinElement('g_protein').g
@@ -64,15 +55,9 @@ class GProteinElement(Element):
         label: str,
         *,
         g: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        hormone: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        start: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        width: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.g = g
-        self.hormone = hormone
-        self.start = start
-        self.width = width
 
 
 class HormoneCascadeAmplifierSystem(BaseSystem):
@@ -213,12 +198,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        g_protein = GProteinElement(
-            'g_protein',
-            hormone=self.hormone,
-            start=self.start,
-            width=self.width,
-        )
+        g_protein = GProteinElement('g_protein')
         stages = [SpeciesElement(label) for label in STAGES]
         upstreams = (('g_protein', 'g'), *((label, 'x') for label in STAGES[:-1]))
         activations = [
@@ -234,10 +214,8 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 'g_protein_activation',
                 target='g_protein',
                 products={'g': 1},
-                params={'k_on': self.k_on},
-                propensity=lambda s: s.k_on
-                * pulse(s.t, s.target.start, s.target.width, s.target.hormone)
-                * (1 - s.target.g),
+                params={'start': self.start, 'width': self.width, 'hormone': self.hormone, 'k_on': self.k_on},
+                propensity=lambda s: s.k_on * pulse(s.t, s.start, s.width, s.hormone) * (1 - s.target.g),
             ),
             ReactionInteraction(
                 'gtp_hydrolysis',

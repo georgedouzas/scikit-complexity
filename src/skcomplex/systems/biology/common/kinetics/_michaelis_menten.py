@@ -25,7 +25,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
     of its own, such as the phosphorylated form `A_T - A` of a protein whose total is conserved. The modifiers are the
     enzymes that catalyse the reaction, which scale the propensity but do not change, so `vmax` is a catalytic rate when
     the reaction has modifiers and a maximal rate when it has none. The maximal rate and the Michaelis constant are
-    functions of the namespace, which reads the parameters of the target, or numbers.
+    functions of the namespace, which reads the values of the target and `params`, or numbers.
 
     Args:
         label:

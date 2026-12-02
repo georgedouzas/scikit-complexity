@@ -74,8 +74,8 @@ class OncolyticVirusDendriticElement(Element):
     `(a0 + a1 AV) E / Atot`. Infected cells lyse at the rate `a2` and release `r2` virions each. The infected cells,
     the naive T cells, and the dendritic cells activate T cells.
 
-    The element holds the states and the inputs `uv` and `ud` and has no laws of its own. The interactions of
-    `OncolyticVirusDendriticSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `OncolyticVirusDendriticSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -99,12 +99,6 @@ class OncolyticVirusDendriticElement(Element):
         D:
             The initial number of dendritic cells.
 
-        uv:
-            The infusion rate of virions.
-
-        ud:
-            The injection rate of dendritic cells.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import OncolyticVirusDendriticElement
         >>> OncolyticVirusDendriticElement('site').AU
@@ -121,8 +115,6 @@ class OncolyticVirusDendriticElement(Element):
         E: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         EN: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        uv: Annotated[float, RealSet.closed_open(0, oo)] = 2500000000.0,
-        ud: Annotated[float, RealSet.closed_open(0, oo)] = 1000000.0,
     ) -> None:
         super().__init__(label)
         self.AU = AU
@@ -131,8 +123,6 @@ class OncolyticVirusDendriticElement(Element):
         self.E = E
         self.EN = EN
         self.D = D
-        self.uv = uv
-        self.ud = ud
 
 
 class SirnaTgfBetaElement(Element):
@@ -144,8 +134,8 @@ class SirnaTgfBetaElement(Element):
     effector cells and the production of IL-2, and raises the growth of the tumour. The siRNA, infused at the rate
     `u`, divides the production of TGF-beta by `1 + psi G^gamma3`.
 
-    The element holds the states and the input `u` and has no laws of its own. The interactions of `SirnaTGFBetaSystem`
-    hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `SirnaTGFBetaSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -166,9 +156,6 @@ class SirnaTgfBetaElement(Element):
         G:
             The initial amount of siRNA.
 
-        u:
-            The infusion rate of siRNA.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import SirnaTgfBetaElement
         >>> SirnaTgfBetaElement('site').E
@@ -184,7 +171,6 @@ class SirnaTgfBetaElement(Element):
         C1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         C2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         G: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.E = E
@@ -192,7 +178,6 @@ class SirnaTgfBetaElement(Element):
         self.C1 = C1
         self.C2 = C2
         self.G = G
-        self.u = u
 
 
 class TcrGeneTherapyElement(Element):
@@ -539,7 +524,7 @@ class SirnaTGFBetaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import SirnaTGFBetaSystem
-        >>> SirnaTGFBetaSystem(u=1e6).prepare().system_.elements[0].u
+        >>> SirnaTGFBetaSystem(u=1e6).prepare().system_.get_params()['sirna_dosing__dose']
         1000000.0
     """
 
@@ -632,7 +617,6 @@ class SirnaTGFBetaSystem(BaseSystem):
             'site',
             E=self.E,
             A=self.A,
-            u=self.u,
         )
         interactions = [
             Interaction(
@@ -719,7 +703,7 @@ class SirnaTGFBetaSystem(BaseSystem):
                 reactants={'C2': 1},
                 k=self.d3,
             ),
-            DosingInteraction('sirna_dosing', target='site', state='G', dose=lambda s: s.target.u),
+            DosingInteraction('sirna_dosing', target='site', state='G', dose=self.u),
             ReactionInteraction(
                 'sirna_loss',
                 target='site',
@@ -965,7 +949,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OncolyticVirusDendriticSystem
-        >>> OncolyticVirusDendriticSystem(ud=0.0).prepare().system_.elements[0].ud
+        >>> OncolyticVirusDendriticSystem(ud=0.0).prepare().system_.get_params()['dendritic_injection__dose']
         0.0
     """
 
@@ -1039,8 +1023,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         site = OncolyticVirusDendriticElement(
             'site',
             AU=self.AU,
-            uv=self.uv,
-            ud=self.ud,
         )
         interactions = [
             Interaction(
@@ -1095,7 +1077,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 params={'r2': self.r2, 'a2': self.a2},
                 laws=lambda s: [RateLaw(s.target.V, s.r2 * s.a2 * s.target.AV)],
             ),
-            DosingInteraction('virus_injection', target='site', state='V', dose=lambda s: s.target.uv),
+            DosingInteraction('virus_injection', target='site', state='V', dose=self.uv),
             ReactionInteraction(
                 'virus_clearance',
                 target='site',
@@ -1138,7 +1120,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 reactants={'EN': 1},
                 k=self.d2,
             ),
-            DosingInteraction('dendritic_injection', target='site', state='D', dose=lambda s: s.target.ud),
+            DosingInteraction('dendritic_injection', target='site', state='D', dose=self.ud),
             ReactionInteraction(
                 'dendritic_clearance',
                 target='site',

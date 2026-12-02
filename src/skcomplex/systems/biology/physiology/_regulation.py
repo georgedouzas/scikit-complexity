@@ -37,8 +37,8 @@ class CoagulationElement(Element):
     activates the inhibitor protein C, `dC/dt = s_c T - d_c C`, and converts fibrinogen to fibrin,
     `dF/dt = s_f T - k_p P F`. Fibrin activates plasmin, `dP/dt = s_p F - d_p P`, which dissolves the fibrin.
 
-    The element holds the states and the inputs `injury`, `injury_time` and `duration` and has no laws of its own. The
-    interactions of `CoagulationPositiveFeedbackSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `CoagulationPositiveFeedbackSystem`
+    hold the parameters.
 
     Args:
         label:
@@ -56,19 +56,10 @@ class CoagulationElement(Element):
         P:
             The initial plasmin.
 
-        injury:
-            The rate of thrombin activation by the injury.
-
-        injury_time:
-            The start of the injury.
-
-        duration:
-            The duration of the injury.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import CoagulationElement
-        >>> CoagulationElement('blood').injury_time
-        1.0
+        >>> CoagulationElement('blood').T
+        0.0
     """
 
     def __init__(
@@ -79,18 +70,12 @@ class CoagulationElement(Element):
         C: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         F: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         P: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        injury: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        injury_time: float = 1.0,
-        duration: float = 1.0,
     ) -> None:
         super().__init__(label)
         self.T = T
         self.C = C
         self.F = F
         self.P = P
-        self.injury = injury
-        self.injury_time = injury_time
-        self.duration = duration
 
 
 class GlucoseControlElement(Element):
@@ -104,8 +89,8 @@ class GlucoseControlElement(Element):
     with the Hill switch `h(G) = G^n / (G^n + K^n)`. The production `R` is set so that the norm `G = K` is a steady
     state.
 
-    The element holds the states and the inputs `meal`, `exercise`, `meal_time`, `exercise_time` and `duration` and has
-    no laws of its own. The interactions of `GlucoseDualHormoneControlSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `GlucoseDualHormoneControlSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -120,25 +105,10 @@ class GlucoseControlElement(Element):
         N:
             The initial glucagon.
 
-        meal:
-            The rate of glucose intake during the meal.
-
-        exercise:
-            The rate of extra glucose uptake during the exercise.
-
-        meal_time:
-            The start of the meal.
-
-        exercise_time:
-            The start of the exercise.
-
-        duration:
-            The duration of the meal and of the exercise.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import GlucoseControlElement
-        >>> GlucoseControlElement('organism').meal_time
-        2.0
+        >>> GlucoseControlElement('organism').G
+        1.0
     """
 
     def __init__(
@@ -148,21 +118,11 @@ class GlucoseControlElement(Element):
         G: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         I: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         N: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        meal: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        exercise: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        meal_time: float = 2.0,
-        exercise_time: float = 12.0,
-        duration: float = 2.0,
     ) -> None:
         super().__init__(label)
         self.G = G
         self.I = I
         self.N = N
-        self.meal = meal
-        self.exercise = exercise
-        self.meal_time = meal_time
-        self.exercise_time = exercise_time
-        self.duration = duration
 
 
 class GlucoseDualHormoneControlSystem(BaseSystem):
@@ -319,11 +279,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             'organism',
             I=insulin,
             N=glucagon_level,
-            meal=self.meal,
-            exercise=self.exercise,
-            meal_time=self.meal_time,
-            exercise_time=self.exercise_time,
-            duration=self.duration,
         )
         interactions = [
             ReactionInteraction(
@@ -357,13 +312,15 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             Interaction(
                 'meal',
                 roles={'target': 'organism'},
-                laws=lambda s: [RateLaw(s.target.G, s.target.meal * pulse(s.t, organism.meal_time, organism.duration))],
+                params={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
+                laws=lambda s: [RateLaw(s.target.G, s.meal * pulse(s.t, s.meal_time, s.duration))],
             ),
             Interaction(
                 'exercise',
                 roles={'target': 'organism'},
+                params={'exercise': self.exercise, 'exercise_time': self.exercise_time, 'duration': self.duration},
                 laws=lambda s: [
-                    RateLaw(s.target.G, -s.target.exercise * pulse(s.t, organism.exercise_time, organism.duration)),
+                    RateLaw(s.target.G, -s.exercise * pulse(s.t, s.exercise_time, s.duration)),
                 ],
             ),
             ReactionInteraction(
@@ -478,7 +435,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CoagulationPositiveFeedbackSystem
-        >>> CoagulationPositiveFeedbackSystem(injury=0.2).prepare().system_.elements[0].injury
+        >>> CoagulationPositiveFeedbackSystem(injury=0.2).prepare().system_.get_params()['trigger__injury']
         0.2
     """
 
@@ -541,17 +498,13 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        blood = CoagulationElement(
-            'blood',
-            injury=self.injury,
-            injury_time=self.injury_time,
-            duration=self.duration,
-        )
+        blood = CoagulationElement('blood')
         interactions = [
             Interaction(
                 'trigger',
                 roles={'target': 'blood'},
-                laws=lambda s: [RateLaw(s.target.T, s.target.injury * pulse(s.t, blood.injury_time, blood.duration))],
+                params={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
+                laws=lambda s: [RateLaw(s.target.T, s.injury * pulse(s.t, s.injury_time, s.duration))],
             ),
             ReactionInteraction(
                 'thrombin_feedback',

@@ -168,8 +168,8 @@ class HodgkinHuxleyElement(Element):
     The potential follows `C v' = I - g_Na m³ h (v - E_Na) - g_K n⁴ (v - E_K) - g_L (v - E_L)`, and each gate `x` of
     `n`, `m`, and `h` relaxes as `x' = alpha_x(v) (1 - x) - beta_x(v) x`, in the modern convention with rest near -65
     mV. Upward crossings of 0 mV are recorded as `spike` events. Units are mV, ms, mS/cm², and µA/cm². The element holds
-    the states and parameters and has no laws of its own: the current, gating, and crossing interactions of
-    `HodgkinHuxleySystem` read its parameters.
+    the states and has no laws of its own. The current, gating, and crossing interactions of `HodgkinHuxleySystem` hold
+    the parameters.
 
     Args:
         label:
@@ -187,12 +187,9 @@ class HodgkinHuxleyElement(Element):
         h:
             The initial sodium inactivation.
 
-        I:
-            The applied current.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import HodgkinHuxleyElement
-        >>> HodgkinHuxleyElement('axon', I=10.0).v
+        >>> HodgkinHuxleyElement('axon', v=-65.0).v
         -65.0
     """
 
@@ -204,14 +201,12 @@ class HodgkinHuxleyElement(Element):
         n: Annotated[float, RealSet.closed_open(0, oo)] = 0.3177,
         m: Annotated[float, RealSet.closed_open(0, oo)] = 0.0529,
         h: Annotated[float, RealSet.closed_open(0, oo)] = 0.5961,
-        I: float = 10.0,
     ) -> None:
         super().__init__(label)
         self.v = v
         self.n = n
         self.m = m
         self.h = h
-        self.I = I
 
 
 class HodgkinHuxleySystem(BaseSystem):
@@ -377,7 +372,6 @@ class HodgkinHuxleySystem(BaseSystem):
                 HodgkinHuxleyElement(
                     'neuron',
                     v=self.v,
-                    I=self.I,
                     n=gates['n'],
                     m=gates['m'],
                     h=gates['h'],
@@ -387,8 +381,8 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'applied_current',
                     roles={'target': 'neuron'},
-                    params={'C': self.C},
-                    laws=lambda s: [RateLaw(s.target.v, s.target.I / s.C)],
+                    params={'I': self.I, 'C': self.C},
+                    laws=lambda s: [RateLaw(s.target.v, s.I / s.C)],
                 ),
                 Interaction(
                     'sodium_current',

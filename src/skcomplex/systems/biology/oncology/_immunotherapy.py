@@ -40,8 +40,8 @@ class CheckpointTumourElement(Element):
     `UFP1 = max(rho_r - du1 UAP, 0) E`, free PD-L1 `UFL1 = sigma_l (E + c_l A)`, and the complex
     `UPP = sigma UFP1 UFL1`.
 
-    The element holds the states and the input `u_ap` and has no laws of its own. The interactions of
-    `AntiPD1CheckpointSystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `AntiPD1CheckpointSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -56,9 +56,6 @@ class CheckpointTumourElement(Element):
         UAP:
             The initial drug concentration.
 
-        u_ap:
-            The infusion rate of the drug.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import CheckpointTumourElement
         >>> CheckpointTumourElement('site').E
@@ -72,13 +69,11 @@ class CheckpointTumourElement(Element):
         E: Annotated[float, RealSet.closed_open(0, oo)] = 0.006,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.3968,
         UAP: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u_ap: Annotated[float, RealSet.closed_open(0, oo)] = 1e-10,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.A = A
         self.UAP = UAP
-        self.u_ap = u_ap
 
 
 class DelayedVaccinatedTumourElement(Element):
@@ -92,8 +87,8 @@ class DelayedVaccinatedTumourElement(Element):
     `x = log(E) / log(A)`. The vaccine `u` is `dose` for `width` time units every `period` from `start`, `doses`
     times.
 
-    The element holds the states and the input `dose` and has no laws of its own. The interactions of
-    `DelayedDCVaccineSystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `DelayedDCVaccineSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -126,9 +121,6 @@ class DelayedVaccinatedTumourElement(Element):
         E1H:
             The initial type 1 helper T cells.
 
-        dose:
-            The injection rate of dendritic cells during a dose.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedVaccinatedTumourElement
         >>> DelayedVaccinatedTumourElement('site').A
@@ -148,7 +140,6 @@ class DelayedVaccinatedTumourElement(Element):
         ER: Annotated[float, RealSet.closed_open(0, oo)] = 1100000.0,
         ENH: Annotated[float, RealSet.closed_open(0, oo)] = 126000.0,
         E1H: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 1000000.0,
     ) -> None:
         super().__init__(label)
         self.A = A
@@ -160,7 +151,6 @@ class DelayedVaccinatedTumourElement(Element):
         self.ER = ER
         self.ENH = ENH
         self.E1H = E1H
-        self.dose = dose
 
 
 class KirschnerPanettaTumourElement(Element):
@@ -186,12 +176,6 @@ class KirschnerPanettaTumourElement(Element):
         C:
             The initial IL-2 concentration.
 
-        u1:
-            The adoptive therapy input.
-
-        u2:
-            The IL-2 injection input.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import KirschnerPanettaTumourElement
         >>> KirschnerPanettaTumourElement('site').E
@@ -205,15 +189,11 @@ class KirschnerPanettaTumourElement(Element):
         E: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         C: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        u1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.A = A
         self.C = C
-        self.u1 = u1
-        self.u2 = u2
 
 
 class SuppressedTumourElement(Element):
@@ -320,8 +300,8 @@ class VaccinatedTumourElement(Element):
     dendritic cells `dED/dt = -c2 E ED + u(t)`, and the IL-2 `dC/dt = r4 EH ED - c3 E C - d3 C`. The vaccine `u` is
     `dose` for `width` time units every `period` from `start`, `doses` times.
 
-    The element holds the states and the input `dose` and has no laws of its own. The interactions of
-    `DendriticCellVaccineSystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `DendriticCellVaccineSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -342,9 +322,6 @@ class VaccinatedTumourElement(Element):
         C:
             The initial IL-2 concentration.
 
-        dose:
-            The injection rate of dendritic cells during a dose.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import VaccinatedTumourElement
         >>> VaccinatedTumourElement('site').EH
@@ -360,7 +337,6 @@ class VaccinatedTumourElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         ED: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         C: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
         self.EH = EH
@@ -368,7 +344,6 @@ class VaccinatedTumourElement(Element):
         self.A = A
         self.ED = ED
         self.C = C
-        self.dose = dose
 
 
 class KirschnerPanettaSystem(BaseSystem):
@@ -468,7 +443,7 @@ class KirschnerPanettaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import KirschnerPanettaSystem
-        >>> KirschnerPanettaSystem(u1=1.0).prepare().system_.elements[0].u1
+        >>> KirschnerPanettaSystem(u1=1.0).prepare().system_.get_params()['adoptive_therapy__u1']
         1.0
     """
 
@@ -546,8 +521,6 @@ class KirschnerPanettaSystem(BaseSystem):
             E=self.E,
             A=self.A,
             C=self.C,
-            u1=self.u1,
-            u2=self.u2,
         )
         interactions = [
             Interaction(
@@ -566,8 +539,8 @@ class KirschnerPanettaSystem(BaseSystem):
                 'adoptive_therapy',
                 target='site',
                 state='E',
-                params={'a1': self.a1},
-                dose=lambda s: s.a1 * s.target.u1,
+                params={'u1': self.u1, 'a1': self.a1},
+                dose=lambda s: s.a1 * s.u1,
             ),
             MichaelisMentenInteraction(
                 'effector_proliferation',
@@ -597,8 +570,8 @@ class KirschnerPanettaSystem(BaseSystem):
                 'il2_injection',
                 target='site',
                 state='C',
-                params={'a2': self.a2},
-                dose=lambda s: s.a2 * s.target.u2,
+                params={'u2': self.u2, 'a2': self.a2},
+                dose=lambda s: s.a2 * s.u2,
             ),
             MichaelisMentenInteraction(
                 'il2_production',
@@ -732,7 +705,7 @@ class DendriticCellVaccineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import DendriticCellVaccineSystem
-        >>> DendriticCellVaccineSystem(dose=0.0).prepare().system_.elements[0].dose
+        >>> DendriticCellVaccineSystem(dose=0.0).prepare().system_.get_params()['vaccine__dose']
         0.0
     """
 
@@ -818,7 +791,6 @@ class DendriticCellVaccineSystem(BaseSystem):
         site = VaccinatedTumourElement(
             'site',
             A=self.A,
-            dose=self.dose,
         )
         interactions = [
             DosingInteraction('helper_influx', target='site', state='EH', dose=self.s1),
@@ -875,7 +847,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 'vaccine',
                 target='site',
                 state='ED',
-                dose=lambda s: s.target.dose,
+                dose=self.dose,
                 period=self.period,
                 width=self.width,
                 start=self.start,
@@ -1024,7 +996,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import AntiPD1CheckpointSystem
-        >>> AntiPD1CheckpointSystem(u_ap=0.0).prepare().system_.elements[0].u_ap
+        >>> AntiPD1CheckpointSystem(u_ap=0.0).prepare().system_.get_params()['infusion__dose']
         0.0
     """
 
@@ -1109,7 +1081,6 @@ class AntiPD1CheckpointSystem(BaseSystem):
             'site',
             E=self.E,
             A=self.A,
-            u_ap=self.u_ap,
         )
 
         def free_receptor(s: SimpleNamespace) -> Expression:
@@ -1168,7 +1139,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 params={'a_rho': self.a_rho},
                 propensity=lambda s: s.a_rho * s.target.A * s.target.E,
             ),
-            DosingInteraction('infusion', target='site', state='UAP', dose=lambda s: s.target.u_ap),
+            DosingInteraction('infusion', target='site', state='UAP', dose=self.u_ap),
             ReactionInteraction(
                 'binding',
                 target='site',
@@ -1521,10 +1492,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        site = DelayedVaccinatedTumourElement(
-            'site',
-            dose=self.dose,
-        )
+        site = DelayedVaccinatedTumourElement('site')
         interactions = [
             Interaction(
                 'tumour_growth',
@@ -1670,7 +1638,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 'vaccine',
                 target='site',
                 state='ED',
-                dose=lambda s: s.target.dose,
+                dose=self.dose,
                 period=self.period,
                 width=self.width,
                 start=self.start,

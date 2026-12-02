@@ -162,8 +162,8 @@ class CellQuotaProstateElement(Element):
     - du P`. The serum androgen relaxes at the rate `du1` to `Umin` during the `width` days of therapy that open
     every `period` days and to `U0` otherwise.
 
-    The element holds the states and the inputs `Umin`, `period` and `width` and has no laws of its own. The
-    interactions of `ProstateCellQuotaSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `ProstateCellQuotaSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -187,15 +187,6 @@ class CellQuotaProstateElement(Element):
         U:
             The initial serum androgen.
 
-        Umin:
-            The serum androgen under therapy.
-
-        period:
-            The time between the starts of therapy periods.
-
-        width:
-            The duration of a therapy period.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellQuotaProstateElement
         >>> CellQuotaProstateElement('tumour').AD
@@ -212,9 +203,6 @@ class CellQuotaProstateElement(Element):
         Q2: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         P: Annotated[float, RealSet.closed_open(0, oo)] = 3.4,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
-        Umin: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        period: float = 500.0,
-        width: float = 250.0,
     ) -> None:
         super().__init__(label)
         self.AD = AD
@@ -223,9 +211,6 @@ class CellQuotaProstateElement(Element):
         self.Q2 = Q2
         self.P = P
         self.U = U
-        self.Umin = Umin
-        self.period = period
-        self.width = width
 
 
 class IntermittentSuppressionElement(Element):
@@ -238,8 +223,8 @@ class IntermittentSuppressionElement(Element):
     the serum androgen `du/dt = -du (U - U0) - U0 du u`. The therapy `u` turns 1 when the PSA `x1 AD + x2 AI` rises
     through `h1` and 0 when it falls through `h0`.
 
-    The element holds the states and the inputs `x1` and `x2` and has no laws of its own. The interactions of
-    `IdetaIntermittentAndrogenSystem` hold the parameters and read the inputs.
+    The element holds the states and the values `x1` and `x2` and has no laws of its own. The interactions of
+    `IdetaIntermittentAndrogenSystem` hold the parameters.
 
     Args:
         label:
@@ -464,8 +449,8 @@ class TamoxifenTumourElement(Element):
     `dX3/dt = k23 X2 - du2 X3`, with the concentrations `UX = X2 / V` and `UH = X3 / V`. The lymphocytes follow
     `dE/dt = s - d1 E - a2 E (UX + delta2 UH)`, and tamoxifen enters the gut at the constant rate `u`.
 
-    The element holds the states and the input `u` and has no laws of its own. The interactions of
-    `TamoxifenCellCycleSystem` hold the parameters and read the input.
+    The element holds the states and has no laws of its own. The interactions of `TamoxifenCellCycleSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -495,9 +480,6 @@ class TamoxifenTumourElement(Element):
         E:
             The initial circulating lymphocytes, in millions.
 
-        u:
-            The infusion rate of tamoxifen.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import TamoxifenTumourElement
         >>> TamoxifenTumourElement('tumour').Ag
@@ -516,7 +498,6 @@ class TamoxifenTumourElement(Element):
         X2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         X3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         E: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 12.5,
     ) -> None:
         super().__init__(label)
         self.Ag = Ag
@@ -527,7 +508,6 @@ class TamoxifenTumourElement(Element):
         self.X2 = X2
         self.X3 = X3
         self.E = E
-        self.u = u
 
 
 class TherapySwitchInteraction(Interaction):
@@ -1296,9 +1276,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             AD=self.AD,
             AI=self.AI,
             U=self.U0,
-            Umin=self.Umin,
-            period=self.period,
-            width=self.width,
         )
         interactions = [
             Interaction(
@@ -1404,12 +1381,11 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'androgen',
                 roles={'target': 'tumour'},
-                params={'du1': self.du1, 'U0': self.U0},
+                params={'Umin': self.Umin, 'period': self.period, 'width': self.width, 'du1': self.du1, 'U0': self.U0},
                 laws=lambda s: [
                     RateLaw(
                         s.target.U,
-                        s.du1
-                        * (s.U0 - (s.U0 - s.target.Umin) * pulse_train(s.t, tumour.period, tumour.width) - s.target.U),
+                        s.du1 * (s.U0 - (s.U0 - s.Umin) * pulse_train(s.t, s.period, s.width) - s.target.U),
                     ),
                 ],
             ),
@@ -2151,7 +2127,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TamoxifenCellCycleSystem
-        >>> TamoxifenCellCycleSystem(u=0.0).prepare().system_.elements[0].u
+        >>> TamoxifenCellCycleSystem(u=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
 
@@ -2237,7 +2213,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am, u=self.u)
+        tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am)
         interactions = [
             ReactionInteraction(
                 'g1_exit',
@@ -2269,7 +2245,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 params={'a1': self.a1, 'V': self.V, 'delta1': self.delta1},
                 propensity=lambda s: s.a1 * s.target.Ag * (s.target.X2 / s.V + s.delta1 * s.target.X3 / s.V),
             ),
-            DosingInteraction('dosing', target='tumour', state='X0', dose=lambda s: s.target.u),
+            DosingInteraction('dosing', target='tumour', state='X0', dose=self.u),
             ReactionInteraction(
                 'absorption',
                 target='tumour',

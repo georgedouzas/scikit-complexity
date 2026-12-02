@@ -42,8 +42,8 @@ class AdaptiveResponderElement(Element):
     cost `repair (e - theta)` while the excursion exceeds the damage threshold `theta`, and the preparedness cost the
     upkeep `upkeep (c - c0 + a)` of the extra capacity and of the anticipation.
 
-    The element holds the states and the inputs `height`, `width`, `period` and `start` and has no laws of its own. The
-    interactions of `AdaptiveResponseCostsSystem` hold the parameters and read the inputs.
+    The element holds the states and has no laws of its own. The interactions of `AdaptiveResponseCostsSystem` hold the
+    parameters.
 
     Args:
         label:
@@ -70,22 +70,10 @@ class AdaptiveResponderElement(Element):
         prepare_cost:
             The initial preparedness cost.
 
-        height:
-            The height of the episodes.
-
-        width:
-            The duration of the episodes.
-
-        period:
-            The time between the starts of episodes.
-
-        start:
-            The start of the first episode.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponderElement
-        >>> AdaptiveResponderElement('organism').period
-        10.0
+        >>> AdaptiveResponderElement('organism').e
+        0.0
     """
 
     def __init__(
@@ -99,10 +87,6 @@ class AdaptiveResponderElement(Element):
         restore_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         repair_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         prepare_cost: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        height: float = 1.0,
-        width: float = 2.0,
-        period: float = 10.0,
-        start: float = 1.0,
     ) -> None:
         super().__init__(label)
         self.e = e
@@ -112,10 +96,6 @@ class AdaptiveResponderElement(Element):
         self.restore_cost = restore_cost
         self.repair_cost = repair_cost
         self.prepare_cost = prepare_cost
-        self.height = height
-        self.width = width
-        self.period = period
-        self.start = start
 
 
 class AdaptiveResponseCostsSystem(BaseSystem):
@@ -169,6 +149,9 @@ class AdaptiveResponseCostsSystem(BaseSystem):
 
         upkeep:
             The cost per unit time of a unit of extra capacity or of anticipation.
+
+        start:
+            The start of the first episode.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -226,6 +209,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         theta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         repair: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         upkeep: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        start: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200.0,
@@ -257,6 +241,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         self.theta = theta
         self.repair = repair
         self.upkeep = upkeep
+        self.start = start
 
     def _check(self) -> None:
         """Raise an error for an argument of the system that is invalid.
@@ -282,22 +267,22 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         """
         super()._prepare(context)
         eta, anticipation = STRATEGIES[self.strategy]
-        organism = AdaptiveResponderElement(
-            'organism',
-            height=self.height,
-            width=self.width,
-            period=self.period,
-        )
+        organism = AdaptiveResponderElement('organism')
         interactions = [
             Interaction(
                 'stimulus',
                 roles={'target': 'organism'},
-                params={'anticipation': anticipation},
+                params={
+                    'period': self.period,
+                    'width': self.width,
+                    'height': self.height,
+                    'start': self.start,
+                    'anticipation': anticipation,
+                },
                 laws=lambda s: [
                     RateLaw(
                         s.target.e,
-                        (1 - s.anticipation)
-                        * pulse_train(s.t, organism.period, organism.width, organism.height, start=organism.start),
+                        (1 - s.anticipation) * pulse_train(s.t, s.period, s.width, s.height, start=s.start),
                     ),
                 ],
             ),
