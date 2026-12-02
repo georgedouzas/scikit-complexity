@@ -222,8 +222,8 @@ class InsiderSabotageSystem(BaseSystem):
     The risk builds up over the days of a year. The system has the groups `employees` and `supervisors`.
 
     Args:
-        size:
-            The number of rows and columns of the torus.
+        shape:
+            The numbers of rows and columns of the torus.
 
         n_employees:
             The number of employees.
@@ -274,7 +274,7 @@ class InsiderSabotageSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 20,
+        shape: Sequence[int] = (20, 20),
         n_employees: int = 130,
         n_supervisors: int = 3,
         turnover: float = 0.15,
@@ -297,7 +297,7 @@ class InsiderSabotageSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.shape = shape
         self.n_employees = n_employees
         self.n_supervisors = n_supervisors
         self.turnover = turnover
@@ -444,5 +444,5 @@ class InsiderSabotageSystem(BaseSystem):
             self.label,
             elements=[employees, supervisors],
             interactions=[wandering, *work],
-            space=LatticeSpace((self.size, self.size), boundary='periodic', metric='manhattan'),
+            space=LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan'),
         )

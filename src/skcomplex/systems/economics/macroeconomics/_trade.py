@@ -28,8 +28,9 @@ class TradingEconomyElement(Element):
     """Open economy that trades with the World at an exchange rate, floating or fixed.
 
     Its states are the exchange rate `E` in World currency per unit of home currency, the export and import volumes
-    `X` and `M`, and the home price `PH`. Its parameters are the prices, volumes, and elasticities of the balanced
-    start, the rise `inflation` of home prices, whether the rate floats, and the shares of the output.
+    `X` and `M`, and the home price `PH`. Its parameters are the world price, the import share, the demand, and the
+    government spending, which the observables read. The adjustments of `ExchangeRatesSystem` hold the prices,
+    volumes, and elasticities of the balanced start, the rise of home prices, and whether the rate floats.
 
     Args:
         label:
@@ -47,35 +48,8 @@ class TradingEconomyElement(Element):
         PH:
             The home price of home-produced goods.
 
-        home_price:
-            The home price before the rise.
-
-        inflation:
-            The relative rise of the home prices.
-
         world_price:
             The world price level.
-
-        exports:
-            The export volume of the balanced start.
-
-        imports:
-            The import volume of the balanced start.
-
-        export_price:
-            The World price of the exports at the start.
-
-        import_price:
-            The home price of the imports at the start.
-
-        export_elasticity:
-            The price elasticity of the exports.
-
-        import_elasticity:
-            The price elasticity of the imports.
-
-        floating:
-            1 when the exchange rate floats, 0 when it is fixed.
 
         import_share:
             The share of the imports in the output.
@@ -88,7 +62,7 @@ class TradingEconomyElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import TradingEconomyElement
-        >>> TradingEconomyElement('home').floating
+        >>> TradingEconomyElement('home').world_price
         1.0
     """
 
@@ -100,16 +74,7 @@ class TradingEconomyElement(Element):
         X: Annotated[object, RealSet.closed_open(0, oo)] = 32.0,
         M: Annotated[object, RealSet.closed_open(0, oo)] = 34.0,
         PH: Annotated[object, RealSet.open(0, oo)] = 1.2,
-        home_price: Annotated[object, RealSet.open(0, oo)] = 1.2,
-        inflation: object = 0.1,
         world_price: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        exports: Annotated[object, RealSet.closed_open(0, oo)] = 32.0,
-        imports: Annotated[object, RealSet.closed_open(0, oo)] = 34.0,
-        export_price: Annotated[object, RealSet.open(0, oo)] = 1.062,
-        import_price: Annotated[object, RealSet.open(0, oo)] = 1.13,
-        export_elasticity: object = -1.0,
-        import_elasticity: object = -1.0,
-        floating: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         import_share: Annotated[object, RealSet.closed_open(0, oo)] = 0.34,
         demand: Annotated[object, RealSet.closed_open(0, oo)] = 52.0,
         government: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
@@ -119,16 +84,7 @@ class TradingEconomyElement(Element):
         self.X = X
         self.M = M
         self.PH = PH
-        self.home_price = home_price
-        self.inflation = inflation
         self.world_price = world_price
-        self.exports = exports
-        self.imports = imports
-        self.export_price = export_price
-        self.import_price = import_price
-        self.export_elasticity = export_elasticity
-        self.import_elasticity = import_elasticity
-        self.floating = floating
         self.import_share = import_share
         self.demand = demand
         self.government = government
@@ -243,8 +199,7 @@ class ExchangeRatesSystem(BaseSystem):
     @staticmethod
     def _get_home_price(s: SimpleNamespace) -> Expression:
         """Return the home price after the rise."""
-        home = s.target
-        price: Expression = home.home_price * (1 + home.inflation)
+        price: Expression = s.home_price * (1 + s.inflation)
         return price
 
     @staticmethod
@@ -254,8 +209,8 @@ class ExchangeRatesSystem(BaseSystem):
         It balances the market at the current volumes, and otherwise it is the rate.
         """
         home = s.target
-        balancing = home.M * home.world_price / (home.X * home.home_price * (1 + home.inflation))
-        rate: Expression = where(home.floating > 0, balancing, home.E)
+        balancing = home.M * home.world_price / (home.X * s.home_price * (1 + s.inflation))
+        rate: Expression = where(s.floating > 0, balancing, home.E)
         return rate
 
     @staticmethod
@@ -265,7 +220,7 @@ class ExchangeRatesSystem(BaseSystem):
         It responds to the World price of the exports with a constant elasticity.
         """
         home = s.target
-        volume: Expression = home.exports * (1 + home.export_elasticity * (home.PH * home.E / home.export_price - 1))
+        volume: Expression = s.exports * (1 + s.export_elasticity * (home.PH * home.E / s.export_price - 1))
         return volume
 
     @staticmethod
@@ -275,9 +230,7 @@ class ExchangeRatesSystem(BaseSystem):
         It responds to the home price of the imports with a constant elasticity.
         """
         home = s.target
-        volume: Expression = home.imports * (
-            1 + home.import_elasticity * (home.world_price / (home.E * home.import_price) - 1)
-        )
+        volume: Expression = s.imports * (1 + s.import_elasticity * (home.world_price / (home.E * s.import_price) - 1))
         return volume
 
     def __init__(
@@ -323,33 +276,45 @@ class ExchangeRatesSystem(BaseSystem):
         self.government = government
         self.world_price = world_price
 
-    @staticmethod
-    def _get_adjustments() -> list[Interaction]:
+    def _get_adjustments(self, rate: float) -> list[Interaction]:
         """Return the maps of the home price, the exchange rate, and the trade volumes.
 
-        There is one at every stage.
+        There is one at every stage, and the balanced start sets the prices of the exports and the imports from the
+        exchange rate `rate`.
         """
-        system = ExchangeRatesSystem
+        rise = {'home_price': self.home_price, 'inflation': self.inflation}
         return [
             Interaction(
                 'PH_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.PH, system._get_home_price(s))],
+                params=rise,
+                laws=lambda s: [UpdateLaw(s.target.PH, self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.E, system._exchange_rate(s))],
+                params={**rise, 'floating': float(self.floating)},
+                laws=lambda s: [UpdateLaw(s.target.E, self._exchange_rate(s))],
             ),
             Interaction(
                 'X_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.X, system._get_exports(s))],
+                params={
+                    'exports': self.exports,
+                    'export_price': self.home_price * rate,
+                    'export_elasticity': self.export_elasticity,
+                },
+                laws=lambda s: [UpdateLaw(s.target.X, self._get_exports(s))],
             ),
             Interaction(
                 'M_adjustment',
                 roles={'target': 'home'},
-                laws=lambda s: [UpdateLaw(s.target.M, system._get_imports(s))],
+                params={
+                    'imports': self.imports,
+                    'import_price': self.world_price / rate,
+                    'import_elasticity': self.import_elasticity,
+                },
+                laws=lambda s: [UpdateLaw(s.target.M, self._get_imports(s))],
             ),
         ]
 
@@ -363,18 +328,9 @@ class ExchangeRatesSystem(BaseSystem):
             X=self.exports,
             M=self.imports,
             PH=self.home_price,
-            home_price=self.home_price,
-            inflation=self.inflation,
             world_price=self.world_price,
-            exports=self.exports,
-            imports=self.imports,
-            export_price=self.home_price * rate,
-            import_price=self.world_price / rate,
-            export_elasticity=self.export_elasticity,
-            import_elasticity=self.import_elasticity,
-            floating=float(self.floating),
             import_share=self.imports / (self.demand + self.government + self.exports - self.imports),
             demand=self.demand,
             government=self.government,
         )
-        self.system_ = System(self.label, elements=[home], interactions=self._get_adjustments())
+        self.system_ = System(self.label, elements=[home], interactions=self._get_adjustments(rate))

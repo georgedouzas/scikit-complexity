@@ -145,7 +145,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         n:
             The nilpotency class, at least 2.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         density:
@@ -188,7 +188,7 @@ class NilpotentAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
         >>> trajectory = (
-        ...     NilpotentAutomatonSystem(n=3, size=12, density=1.0, random_state=0, until=3).prepare().simulate()
+        ...     NilpotentAutomatonSystem(n=3, n_cells=12, density=1.0, random_state=0, until=3).prepare().simulate()
         ... )
         >>> trajectory.get_values('cells.alive').sum(axis=1).tolist()
         [12, 0, 0, 0]
@@ -200,7 +200,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         self,
         *,
         n: int = 4,
-        size: int = 80,
+        n_cells: int = 80,
         density: float = 0.7,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -223,7 +223,7 @@ class NilpotentAutomatonSystem(BaseSystem):
             backend=backend,
         )
         self.n = n
-        self.size = size
+        self.n_cells = n_cells
         self.density = density
         self.initial = initial
 
@@ -231,7 +231,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their nilpotent rule."""
@@ -260,7 +260,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         n:
             The length of the runs of ones, at least 3.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         density:
@@ -303,7 +303,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
         >>> values = InvolutiveAutomatonSystem(
-        ...     n=3, size=20, random_state=0, until=2
+        ...     n=3, n_cells=20, random_state=0, until=2
         ... ).prepare().simulate().get_values('cells.alive')
         >>> bool((values[2] == values[0]).all())
         True
@@ -315,7 +315,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         self,
         *,
         n: int = 3,
-        size: int = 80,
+        n_cells: int = 80,
         density: float = 0.6,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -338,7 +338,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
             backend=backend,
         )
         self.n = n
-        self.size = size
+        self.n_cells = n_cells
         self.density = density
         self.initial = initial
 
@@ -346,7 +346,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         """Return the initial cells, given or 1 with the probability `density`."""
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float)
-        return (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
+        return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and their involutive rule."""

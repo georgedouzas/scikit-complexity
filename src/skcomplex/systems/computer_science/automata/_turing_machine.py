@@ -171,7 +171,7 @@ class TuringMachineSystem(BaseSystem):
     of the states of the table, on its cell, that index plus one when the head has halted, and -1 elsewhere.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring of tape, large enough that the head never wraps around.
 
         table:
@@ -215,7 +215,7 @@ class TuringMachineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import TuringMachineSystem
-        >>> int(TuringMachineSystem(size=11).prepare().system_.elements[0].head[5])
+        >>> int(TuringMachineSystem(n_cells=11).prepare().system_.elements[0].head[5])
         0
     """
 
@@ -224,7 +224,7 @@ class TuringMachineSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 21,
+        n_cells: int = 21,
         table: Mapping[tuple[str, int], tuple[int, str, str]] | None = None,
         start: str = 'A',
         label: str = 'system',
@@ -246,7 +246,7 @@ class TuringMachineSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.table = table
         self.start = start
 
@@ -258,10 +258,12 @@ class TuringMachineSystem(BaseSystem):
         if self.start not in states or any(move not in MOVES for _, move, _ in actions.values()):
             error_msg = f'The start {self.start!r} needs to be a state of the table, and every move one of L, R, or N.'
             raise ParameterError(error_msg)
-        head = np.full(self.size, -1.0)
-        head[self.size // 2] = states.index(self.start)
+        head = np.full(self.n_cells, -1.0)
+        head[self.n_cells // 2] = states.index(self.start)
         self.system_ = System(
             self.label,
-            elements=[TapeCellElement('tape', symbol=np.zeros(self.size), head=head, space=LatticeSpace(self.size))],
+            elements=[
+                TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells)),
+            ],
             interactions=[TuringMachineInteraction('machine', target='tape', table=self.table)],
         )

@@ -480,7 +480,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     cell to the left, as long as `k` stays below the order. The system has the coefficients `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the periodic lattice.
 
         order:
@@ -490,7 +490,8 @@ class PowerSeriesAutomatonSystem(BaseSystem):
             The ring of the coefficients, the field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
 
         initial:
-            The initial coefficients, an array of shape `(size, order)`, or `None` for the series 1 in the middle cell.
+            The initial coefficients, an array of shape `(n_cells, order)`, or `None` for the series 1 in the middle
+            cell.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -521,7 +522,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesAutomatonSystem
-        >>> PowerSeriesAutomatonSystem(size=5, order=3).prepare().system_.elements[0].value.shape
+        >>> PowerSeriesAutomatonSystem(n_cells=5, order=3).prepare().system_.elements[0].value.shape
         (5, 3)
     """
 
@@ -530,7 +531,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 31,
+        n_cells: int = 31,
         order: int = 8,
         ring: str = 'QQ',
         initial: npt.ArrayLike | None = None,
@@ -553,7 +554,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.order = order
         self.ring = ring
         self.initial = initial
@@ -563,11 +564,11 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         super()._prepare(context)
         ring = PowerSeries(self.order, self.ring)
         if self.initial is None:
-            values = np.zeros((self.size, self.order))
-            values[self.size // 2, 0] = 1.0
+            values = np.zeros((self.n_cells, self.order))
+            values[self.n_cells // 2, 0] = 1.0
         else:
             values = np.asarray(self.initial, dtype=float)
-        cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.size))
+        cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.n_cells))
         self.system_ = System(
             self.label,
             elements=[cells],
@@ -585,7 +586,7 @@ class SubtractionAutomatonSystem(BaseSystem):
     and start at `x_M` with `M = height`, its origin a quarter of the way along. The system has the cells `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells.
 
         height:
@@ -627,7 +628,7 @@ class SubtractionAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubtractionAutomatonSystem
-        >>> SubtractionAutomatonSystem(size=12, height=3).prepare().system_.elements[0].value.tolist()
+        >>> SubtractionAutomatonSystem(n_cells=12, height=3).prepare().system_.elements[0].value.tolist()
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
@@ -636,7 +637,7 @@ class SubtractionAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 41,
+        n_cells: int = 41,
         height: int = 10,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -658,7 +659,7 @@ class SubtractionAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.height = height
         self.initial = initial
 
@@ -669,14 +670,14 @@ class SubtractionAutomatonSystem(BaseSystem):
             error_msg = f'The height of the staircase is a natural number, but it is {self.height}.'
             raise ParameterError(error_msg)
         if self.initial is None:
-            origin = self.size // 4
-            steps = np.arange(self.size) - origin
+            origin = self.n_cells // 4
+            steps = np.arange(self.n_cells) - origin
             values = np.where(steps < 0, self.height, np.maximum(0, self.height - steps)).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(
             self.label,
-            elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.size, boundary='fixed'))],
+            elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.n_cells, boundary='fixed'))],
             interactions=[SubtractionRuleInteraction('subtraction', target='cells')],
         )
 
@@ -690,7 +691,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         amplitude:
@@ -729,7 +730,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
         >>> RealQuadraticAutomatonSystem(
-        ...     size=8, random_state=0, until=1
+        ...     n_cells=8, random_state=0, until=1
         ... ).prepare().simulate().get_values('cells.value').shape
         (2, 8)
     """
@@ -739,7 +740,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 64,
+        n_cells: int = 64,
         amplitude: float = 0.25,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -761,7 +762,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.amplitude = amplitude
         self.initial = initial
 
@@ -769,12 +770,12 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         """Set the system of a ring of real cells and the quadratic rule."""
         super()._prepare(context)
         if self.initial is None:
-            values = check_random_state(self.random_state).uniform(-self.amplitude, self.amplitude, self.size)
+            values = check_random_state(self.random_state).uniform(-self.amplitude, self.amplitude, self.n_cells)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(
             self.label,
-            elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[QuadraticRuleInteraction('quadratic', target='cells')],
         )
 
@@ -784,12 +785,12 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
 
     It runs on a ring. Over the integers, with the generator `s0 = 1` of infinite order and a nontrivial group alphabet,
     the automaton is surjective but not injective (Ceccherini-Silberstein and Coornaert 2023, Exercise 3.24): every
-    constant configuration maps to the identity. The ring is the finite quotient of order `size`, where the product of
-    the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
+    constant configuration maps to the identity. The ring is the finite quotient of order `n_cells`, where the product
+    of the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
     the identity first. The system has the group elements `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         group:
@@ -828,7 +829,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
         >>> GroupDifferenceAutomatonSystem(
-        ...     size=10, random_state=0, until=1
+        ...     n_cells=10, random_state=0, until=1
         ... ).prepare().simulate().get_values('cells.value').shape
         (2, 10)
     """
@@ -838,7 +839,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 60,
+        n_cells: int = 60,
         group: PermutationGroup_generic | None = None,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -860,7 +861,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.group = group
         self.initial = initial
 
@@ -869,11 +870,11 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         super()._prepare(context)
         order = int((SymmetricGroup(3) if self.group is None else self.group).order())
         if self.initial is None:
-            values = check_random_state(self.random_state).integers(0, order, self.size).astype(float)
+            values = check_random_state(self.random_state).integers(0, order, self.n_cells).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
         self.system_ = System(
             self.label,
-            elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[GroupDifferenceInteraction('difference', target='cells', group=self.group)],
         )

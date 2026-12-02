@@ -175,7 +175,8 @@ class DuplicationDeletionSystem(BaseSystem):
         death = Interaction(
             'death',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, self.kill, request='remove-node', request_params={'one': True})],
+            params={'kill': self.kill},
+            laws=lambda s: [UpdateLaw(None, s.kill, request='remove-node', request_params={'one': True})],
         )
         duplication = {
             'one': True,

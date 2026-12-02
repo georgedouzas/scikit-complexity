@@ -27,3 +27,13 @@ def test_pulsed_electrochemical_reactor_follows_the_pulses():
     assert (c[ends] < c[starts]).all()
     assert (c[recovered] > c[ends]).all()
     assert np.isclose(c[times == 99.5][0], c[times == 89.5][0], atol=1e-3)
+
+
+def test_catalyst_pellet_holds_its_constants_on_the_transfer_and_the_reaction():
+    """Test that the constants are parameters of the transfer and the reaction, set by name in the built system."""
+    built = CatalystPelletSystem(h=0.2, k=5.0, K=10.0).prepare().system_
+    params = built.get_params()
+    assert (params['transfer__h'], params['reaction__k'], params['reaction__K']) == (0.2, 5.0, 10.0)
+    assert 'pellet__k' not in params
+    unreacted = built.set_params(reaction__k=0.0).prepare().simulate(until=100.0, dt=100.0)
+    assert np.isclose(unreacted.get_values('pellet.c')[-1], 1.0, atol=1e-3)

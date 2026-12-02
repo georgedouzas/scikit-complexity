@@ -20,3 +20,10 @@ def test_cocoa_booms_and_busts_without_a_subsidy():
     assert bust.get_values('cocoa.insects')[-1] > 90
     sustained = _run_monitored(CocoaSystem(subsidy=1.0).prepare().system_, 0.25, 50).get_values('cocoa.area')
     assert sustained[-1] > 0.9 * sustained.max()
+
+
+def test_cocoa_holds_the_insect_growth_and_the_subsidy_on_the_farming():
+    """Test that the growth of the insects and the subsidy are parameters of the farming, not of the plantation."""
+    params = CocoaSystem(insect_growth=0.5, subsidy=0.5).prepare().system_.get_params()
+    assert (params['farming__insect_growth'], params['farming__subsidy']) == (0.5, 0.5)
+    assert 'cocoa__subsidy' not in params

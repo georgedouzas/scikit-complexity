@@ -116,12 +116,12 @@ class GapShiftInteraction(Interaction):
         hazards:
             The probability that a gap ends at every length, from 0.
 
-        size:
+        n_cells:
             The number of cells of the window.
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapShiftInteraction
-        >>> GapShiftInteraction('shift', target='cells', hazards=(0.5, 1.0), size=10).size
+        >>> GapShiftInteraction('shift', target='cells', hazards=(0.5, 1.0), n_cells=10).n_cells
         10
     """
 
@@ -131,12 +131,12 @@ class GapShiftInteraction(Interaction):
         *,
         target: Role = 'cells',
         hazards: Sequence[float] = (1.0,),
-        size: int = 120,
+        n_cells: int = 120,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.hazards = hazards
-        self.size = size
+        self.n_cells = n_cells
 
     def _get_function(self) -> Callable[..., Array]:
         """Return the shift that reads the cell to the right, or draws a new cell at the right end."""
@@ -160,7 +160,7 @@ class GapShiftInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.size, 2))})
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, 2))})
         alive = context.target.alive
         self.laws_: list[BaseLaw] = [
             UpdateLaw(alive, self._get_function(), neighborhood=window, label=self.label, stochastic=True),
@@ -180,19 +180,19 @@ class ContextFreeMoveInteraction(Interaction):
         target:
             The cells of the ring, whose state `symbol` the moves change.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeMoveInteraction
-        >>> ContextFreeMoveInteraction('moves', target='cells', size=12).size
+        >>> ContextFreeMoveInteraction('moves', target='cells', n_cells=12).n_cells
         12
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', size: int = 60) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', n_cells: int = 60) -> None:
         super().__init__(label)
         self.target = target
-        self.size = size
+        self.n_cells = n_cells
 
     @staticmethod
     def _is_balanced(word: Array) -> bool:
@@ -238,7 +238,10 @@ class ContextFreeMoveInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        ring = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.size, self.size))})
+        ring = Neighborhood(
+            'lattice',
+            {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))},
+        )
         symbol = context.target.symbol
         self.laws_: list[BaseLaw] = [
             UpdateLaw(
@@ -268,7 +271,7 @@ class CarryInteraction(Interaction):
         base:
             The base `q`.
 
-        digits:
+        n_digits:
             The number of digits.
 
     Examples:
@@ -277,11 +280,11 @@ class CarryInteraction(Interaction):
         3
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', base: int = 2, digits: int = 6) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', base: int = 2, n_digits: int = 6) -> None:
         super().__init__(label)
         self.target = target
         self.base = base
-        self.digits = digits
+        self.n_digits = n_digits
 
     def _get_function(self) -> Callable[..., Array]:
         """Return the digit plus 1 modulo the base when every lower digit is `base - 1`, and the digit otherwise."""
@@ -302,7 +305,7 @@ class CarryInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.digits, 1))})
+        lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_digits, 1))})
         digit = context.target.digit
         self.laws_: list[BaseLaw] = [
             UpdateLaw(digit, self._get_function(), neighborhood=lower, label=self.label),
@@ -319,11 +322,11 @@ class GapSubshiftSystem(BaseSystem):
     maximal entropy, whose gaps are independent with the probability `λ^-(h + 1)` of the gap `h`, where `λ` solves
     `sum_(h in S) λ^-(h + 1) = 1` and `log λ` is the entropy. Every step shifts the window one cell to the left, and the
     cell entering on the right is a one with the probability that the gap since the last one ends there. A gap longer
-    than the window counts as the window. Gaps are taken below ten times the size. The system has the cells
+    than the window counts as the window. Gaps are taken below ten times `n_cells`. The system has the cells
     `cells.alive`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the window.
 
         gaps:
@@ -355,14 +358,14 @@ class GapSubshiftSystem(BaseSystem):
 
     Raises:
         ParameterError:
-            No allowed gap lies below ten times the size.
+            No allowed gap lies below ten times `n_cells`.
 
     References:
         - Ceccherini-Silberstein and Coornaert 2023
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GapSubshiftSystem
-        >>> cells = GapSubshiftSystem(size=40, random_state=0).prepare().system_.elements[0].alive
+        >>> cells = GapSubshiftSystem(n_cells=40, random_state=0).prepare().system_.elements[0].alive
         >>> runs = [len(run) for run in ''.join(str(int(cell)) for cell in cells).strip('0').split('1') if run]
         >>> all(run % 2 == 0 for run in runs)
         True
@@ -373,7 +376,7 @@ class GapSubshiftSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 120,
+        n_cells: int = 120,
         gaps: Sequence[int] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -394,7 +397,7 @@ class GapSubshiftSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.gaps = gaps
 
     @staticmethod
@@ -447,10 +450,10 @@ class GapSubshiftSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of a window drawn from the maximal entropy measure and its shift."""
         super()._prepare(context)
-        _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.size, self.gaps))
-        cells = self._get_renewal_cells(self.size, probabilities, self.random_state)
-        space = LatticeSpace(self.size, boundary='fixed', fill=OUTSIDE)
-        shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), size=self.size)
+        _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.n_cells, self.gaps))
+        cells = self._get_renewal_cells(self.n_cells, probabilities, self.random_state)
+        space = LatticeSpace(self.n_cells, boundary='fixed', fill=OUTSIDE)
+        shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), n_cells=self.n_cells)
         self.system_ = System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
@@ -470,7 +473,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
     `cells.symbol`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         initial:
@@ -509,7 +512,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ContextFreeSubshiftSystem
-        >>> ContextFreeSubshiftSystem(size=12, random_state=0).prepare().system_.elements[0].symbol.tolist()
+        >>> ContextFreeSubshiftSystem(n_cells=12, random_state=0).prepare().system_.elements[0].symbol.tolist()
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
 
@@ -518,7 +521,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 60,
+        n_cells: int = 60,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -539,7 +542,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.initial = initial
 
     def _prepare(self, context: None = None) -> None:
@@ -548,11 +551,11 @@ class ContextFreeSubshiftSystem(BaseSystem):
         if self.initial is None:
             generator = check_random_state(self.random_state)
             blocks: list[float] = []
-            while len(blocks) < self.size:
+            while len(blocks) < self.n_cells:
                 height = int(generator.geometric(BALANCED_BLOCK))
                 blocks += [0.0] + [1.0] * height + [2.0] * height
-            symbols = np.zeros(self.size)
-            cut = max(index for index in range(self.size + 1) if index == len(blocks) or blocks[index] == 0)
+            symbols = np.zeros(self.n_cells)
+            cut = max(index for index in range(self.n_cells + 1) if index == len(blocks) or blocks[index] == 0)
             symbols[:cut] = blocks[:cut]
         else:
             symbols = np.asarray(self.initial, dtype=float)
@@ -561,8 +564,8 @@ class ContextFreeSubshiftSystem(BaseSystem):
             raise ParameterError(error_msg)
         self.system_ = System(
             self.label,
-            elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.size))],
-            interactions=[ContextFreeMoveInteraction('moves', target='cells', size=self.size)],
+            elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
+            interactions=[ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells)],
         )
 
 
@@ -661,15 +664,15 @@ class AddingMachineSystem(BaseSystem):
 
     It is the odometer acting on the q-ary tree.
 
-    The cells hold the digits of `r`, the lowest first, the first `digits` letters of its infinite word, a vertex of the
-    q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns when
-    every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The machine is
-    an automorphism of the tree of infinite order whose orbits are dense, and on the first `digits` levels it visits all
-    `q^digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`. The system has
-    the digits `cells.digit`.
+    The cells hold the digits of `r`, the lowest first, the first `n_digits` letters of its infinite word, a vertex of
+    the q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns
+    when every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The
+    machine is an automorphism of the tree of infinite order whose orbits are dense, and on the first `n_digits` levels
+    it visits all `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`.
+    The system has the digits `cells.digit`.
 
     Args:
-        digits:
+        n_digits:
             The number of digits kept, the depth of the tree.
 
         base:
@@ -711,7 +714,7 @@ class AddingMachineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
-        >>> AddingMachineSystem(digits=3, until=5).prepare().simulate().get_values('cells.digit')[-1].tolist()
+        >>> AddingMachineSystem(n_digits=3, until=5).prepare().simulate().get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
 
@@ -720,7 +723,7 @@ class AddingMachineSystem(BaseSystem):
     def __init__(
         self,
         *,
-        digits: int = 6,
+        n_digits: int = 6,
         base: int = 2,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
@@ -742,7 +745,7 @@ class AddingMachineSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.digits = digits
+        self.n_digits = n_digits
         self.base = base
         self.initial = initial
 
@@ -752,10 +755,10 @@ class AddingMachineSystem(BaseSystem):
         if self.base < MIN_BASE:
             error_msg = f'The base of the adding machine is at least 2, but it is {self.base}.'
             raise ParameterError(error_msg)
-        values = np.zeros(self.digits) if self.initial is None else np.asarray(self.initial, dtype=float)
-        space = LatticeSpace(self.digits, boundary='fixed', fill=self.base - 1)
+        values = np.zeros(self.n_digits) if self.initial is None else np.asarray(self.initial, dtype=float)
+        space = LatticeSpace(self.n_digits, boundary='fixed', fill=self.base - 1)
         self.system_ = System(
             self.label,
             elements=[DigitCellElement('cells', digit=values, space=space)],
-            interactions=[CarryInteraction('carry', target='cells', base=self.base, digits=self.digits)],
+            interactions=[CarryInteraction('carry', target='cells', base=self.base, n_digits=self.n_digits)],
         )

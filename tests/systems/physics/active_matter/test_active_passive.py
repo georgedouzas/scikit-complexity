@@ -149,3 +149,13 @@ def test_active_passive_flocking_reads_only_active_noise():
     velocities = system.prepare().simulate(until=1.0, dt=1.0).get_values("agents.x'")[-1]
     assert np.allclose(velocities[2:], 0.0)
     assert np.abs(velocities[:2]).max() > 0.0
+
+
+def test_active_passive_flocking_holds_the_repulsion_on_the_interaction():
+    """Test that the strength and the exponent of the repulsion are parameters of the repulsion, so 0 stops it."""
+    system = ActivePassiveFlockingSystem(n_agents=2, n_active=1, alpha=0.0, eta=0.0, mu=0.0, epsilon=10.0)
+    built = system.prepare().system_
+    assert (built.get_params()['repulsion__epsilon'], built.get_params()['repulsion__exponent']) == (10.0, 1.5)
+    start = {'agents.x': np.array([[0.5, 0.5], [0.525, 0.5]]), "agents.x'": np.zeros((2, 2))}
+    final = built.set_params(repulsion__epsilon=0.0).prepare().simulate(until=1e-4, dt=1e-4, initial_state=start)
+    np.testing.assert_allclose(final.get_values("agents.x'")[-1], 0.0)

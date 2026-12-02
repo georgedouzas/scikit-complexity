@@ -18,7 +18,6 @@ from skcomplex.core.types import Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
-from skcomplex.systems.chemistry.pattern_formation import BrusselatorElement
 from skcomplex.systems.general.dynamics import DynamicalSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
@@ -39,10 +38,23 @@ def _rate(label, state, rate, target='cells'):
     )
 
 
+class _BrusselatorFieldElement(Element):
+    """Field of the Brusselator that holds its supplies `a` and `b` and its diffusivities beside `u` and `v`."""
+
+    def __init__(self, label, *, u=1.0, v=3.0, a=1.0, b=3.0, Du=1.0, Dv=8.0, space=None):
+        super().__init__(label, space=space)
+        self.u = u
+        self.v = v
+        self.a = a
+        self.b = b
+        self.Du = Du
+        self.Dv = Dv
+
+
 def _brusselator(b, *, discretization='spectral', boundary='periodic'):
     """Return a one-dimensional Brusselator field at its uniform state `(1, b)`."""
     space = LatticeSpace((128,), spacing=0.5, boundary=boundary, discretization=discretization)
-    cells = BrusselatorElement('cells', u=1.0, v=b, a=1.0, b=b, Du=1.0, Dv=8.0, space=space)
+    cells = _BrusselatorFieldElement('cells', u=1.0, v=b, a=1.0, b=b, Du=1.0, Dv=8.0, space=space)
     reactions = [
         _rate('feed', 'u', lambda s: s.target.a),
         _rate('loss', 'u', lambda s: -s.target.b * s.target.u),

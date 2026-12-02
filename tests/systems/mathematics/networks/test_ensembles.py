@@ -233,3 +233,12 @@ def test_interdependent_networks_keep_a_mutual_giant_component_above_the_thresho
     )
     assert collapsed[-1].sum() == 0
     assert collapsed[1].mean() > 0.4
+
+
+def test_erdos_renyi_holds_its_linking_rate_on_the_interaction():
+    """Test that the probability of a new edge per step is a parameter of the linking, set by nested name."""
+    built = RandomGraphEnsemblesSystem(n_nodes=20, mean_degree=4.0, steps=10, random_state=0).prepare().system_
+    assert built.get_params()['linking__rate'] == pytest.approx(0.2)
+    assert 'nodes__rate' not in built.get_params()
+    empty = built.set_params(linking__rate=0.0).prepare().simulate(until=10)
+    assert len(empty.get_network(-1).edges) == 0

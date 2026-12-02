@@ -6,13 +6,12 @@ A scalar order parameter relaxes in a double well, non-conserved and conserved.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import Expression, oo
+from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -213,7 +212,8 @@ class AllenCahnSystem(BaseSystem):
             noise = Interaction(
                 'noise',
                 roles={'target': 'mixture'},
-                laws=lambda s: [NoiseLaw(s.target.phi, math.sqrt(2 * temperature), conserved=True)],
+                params={'temperature': temperature},
+                laws=lambda s: [NoiseLaw(s.target.phi, sqrt(2 * s.temperature), conserved=True)],
             )
             interactions.append(noise)
         return System(

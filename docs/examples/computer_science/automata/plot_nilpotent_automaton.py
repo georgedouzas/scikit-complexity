@@ -22,7 +22,7 @@ SYSTEM = 'nilpotent_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    NilpotentAutomatonSystem(n=4, size=80, density=0.7, random_state=0).prepare().simulate(observers=[observer])
+    NilpotentAutomatonSystem(n=4, n_cells=80, density=0.7, random_state=0).prepare().simulate(observers=[observer])
 )
 
 # %%

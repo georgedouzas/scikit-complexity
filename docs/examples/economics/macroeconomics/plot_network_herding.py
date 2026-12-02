@@ -31,9 +31,9 @@ strengths = [0.0, 0.2, 0.4, 0.6, 0.8]
 correlations = []
 for herding in strengths:
     mean = (
-        NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3, random_state=0)
+        NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3, random_state=0, until=2000)
         .prepare()
-        .simulate(until=2000)
+        .simulate()
         .get_values(
             'mean_choice',
         )[100:]

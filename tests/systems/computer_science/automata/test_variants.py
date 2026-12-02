@@ -39,7 +39,9 @@ def test_noisy_automata_follow_the_rule_without_noise_and_randomize_with_full_no
     noiseless = _run(NoisyAutomataSystem(rule=18, noise=0.0, random_state=0), 20).get_values('cells.alive')
     exact = _run(ElementaryAutomatonSystem(rule=18, initial=noiseless[0]), 20).get_values('cells.alive')
     np.testing.assert_array_equal(noiseless, exact)
-    random = _run(NoisyAutomataSystem(rule=18, noise=0.5, size=201, random_state=0), 50).get_values('cells.alive')[1:]
+    random = _run(NoisyAutomataSystem(rule=18, noise=0.5, n_cells=201, random_state=0), 50).get_values('cells.alive')[
+        1:
+    ]
     assert random.mean() == pytest.approx(0.5, abs=0.02)
     assert 0 < random.mean(axis=1).std() < 0.1
 
@@ -53,5 +55,5 @@ def test_diffusion_automaton_conserves_and_spreads():
 
 def test_unbounded_alphabet_automaton_builds_pascals_triangle():
     """Test that the additive automaton over the integers holds the binomial coefficients of its step."""
-    values = _run(UnboundedAlphabetAutomatonSystem(size=81), 40).get_values('cells.value')[-1]
+    values = _run(UnboundedAlphabetAutomatonSystem(n_cells=81), 40).get_values('cells.value')[-1]
     np.testing.assert_array_equal(values[40:81], [comb(40, k) for k in range(41)])

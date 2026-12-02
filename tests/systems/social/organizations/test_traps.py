@@ -75,3 +75,13 @@ def test_drift_to_low_performance_erodes_the_goal_unless_it_is_absolute():
     upbeat = _run_seeded(DriftToLowPerformanceSystem(bias=-0.1).prepare().system_, 100.0, 5.0)
     assert upbeat.get_values('performance.performance')[-1] > 2.0
     assert 'reinforcing' in _polarities(DriftToLowPerformanceSystem().prepare().system_)
+
+
+def test_traps_hold_their_rates_and_times_on_the_flows():
+    """Test that the rates and times of every trap are parameters of its interaction, set by nested name."""
+    assert SuccessToTheSuccessfulSystem().prepare().system_.get_params()['allocation__budget'] == 10.0
+    assert ShiftingTheBurdenSystem(erosion=0.2).prepare().system_.get_params()['flows__erosion'] == 0.2
+    assert EscalationSystem().prepare().system_.get_params()['build__adjustment_time'] == 2.0
+    assert PolicyResistanceSystem().prepare().system_.get_params()['actions__intensification_time'] == 10.0
+    drift = DriftToLowPerformanceSystem(bias=0.2).prepare().system_.get_params()
+    assert (drift['flows__bias'], drift['flows__erosion']) == (0.2, 1.0)

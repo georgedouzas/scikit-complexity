@@ -50,7 +50,7 @@ class EnergySectorElement(Element):
     extraction work, the gross energy divided by the energy return on investment
     `1 + (initial_eroi - 1) (reserve / reserve_size)^decline`, and the rest is the net energy society receives. A share
     `reinvestment` of the net energy builds capacity, which depreciates over `lifetime`, and the population grows at
-    the rate `birth_rate - death_rate`.
+    the rate `birth_rate - death_rate`. The flows of `EnergyReturnSystem` hold `reinvestment` and `birth_rate`.
 
     Args:
         label:
@@ -74,14 +74,8 @@ class EnergySectorElement(Element):
         decline:
             The power of the remaining fraction of the reserve in the energy return on investment.
 
-        reinvestment:
-            The share of the net energy reinvested in extraction capacity.
-
         lifetime:
             The lifetime of the extraction capacity in years.
-
-        birth_rate:
-            The relative birth rate of the population per year.
 
         death_rate:
             The relative death rate of the population per year.
@@ -102,9 +96,7 @@ class EnergySectorElement(Element):
         reserve_size: Annotated[float, RealSet.open(0, oo)] = 1000.0,
         initial_eroi: Annotated[float, RealSet.open(0, oo)] = 20.0,
         decline: Annotated[float, RealSet.open(0, oo)] = 3.0,
-        reinvestment: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         lifetime: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        birth_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.03,
         death_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.015,
     ) -> None:
         super().__init__(label)
@@ -114,9 +106,7 @@ class EnergySectorElement(Element):
         self.reserve_size = reserve_size
         self.initial_eroi = initial_eroi
         self.decline = decline
-        self.reinvestment = reinvestment
         self.lifetime = lifetime
-        self.birth_rate = birth_rate
         self.death_rate = death_rate
 
 
@@ -240,20 +230,21 @@ class EnergyReturnSystem(BaseSystem):
 
         Args:
             s:
-                The namespace of the energy sector.
+                The namespace of the flows, with the energy sector `s.target`, `s.reinvestment` and `s.birth_rate`.
 
         Returns:
             laws:
                 The flows out of the reserve, the rate law of the capacity, and the births and deaths.
         """
-        cost = _get_extraction_cost(s)
-        net = _get_gross_energy(s) - cost
+        sector = s.target
+        cost = _get_extraction_cost(sector)
+        net = _get_gross_energy(sector) - cost
         return [
-            RateLaw({s.reserve: -1}, cost, label='energy_cost'),
-            RateLaw({s.reserve: -1}, net, label='net_energy'),
-            RateLaw(s.capacity, s.reinvestment * net - s.capacity / s.lifetime),
-            RateLaw({s.population: +1}, s.birth_rate * s.population, label='births'),
-            RateLaw({s.population: -1}, s.death_rate * s.population, label='deaths'),
+            RateLaw({sector.reserve: -1}, cost, label='energy_cost'),
+            RateLaw({sector.reserve: -1}, net, label='net_energy'),
+            RateLaw(sector.capacity, s.reinvestment * net - sector.capacity / sector.lifetime),
+            RateLaw({sector.population: +1}, s.birth_rate * sector.population, label='births'),
+            RateLaw({sector.population: -1}, sector.death_rate * sector.population, label='deaths'),
         ]
 
     def _prepare(self, context: None = None) -> None:
@@ -270,12 +261,11 @@ class EnergyReturnSystem(BaseSystem):
             capacity=self.capacity,
             reserve_size=self.reserve,
             initial_eroi=self.initial_eroi,
-            reinvestment=self.reinvestment,
-            birth_rate=self.birth_rate,
         )
         flows = Interaction(
             'flows',
             roles={'target': 'energy'},
-            laws=lambda s: EnergyReturnSystem._get_sector_laws(s.target),
+            params={'reinvestment': self.reinvestment, 'birth_rate': self.birth_rate},
+            laws=EnergyReturnSystem._get_sector_laws,
         )
         self.system_ = System(self.label, elements=[sector], interactions=[flows])

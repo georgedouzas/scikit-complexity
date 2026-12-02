@@ -19,7 +19,7 @@ from skcomplex.systems.computer_science.automata import SubtractionAutomatonSyst
 SYSTEM = 'subtraction_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = SubtractionAutomatonSystem(size=41, height=10).prepare().simulate(observers=[observer])
+trajectory = SubtractionAutomatonSystem(n_cells=41, height=10).prepare().simulate(observers=[observer])
 
 # %%
 # Images of the staircases
@@ -31,7 +31,7 @@ trajectory = SubtractionAutomatonSystem(size=41, height=10).prepare().simulate(o
 heights = [2, 5, 10, 20]
 fig, ax = plt.subplots(figsize=(7, 4))
 for offset, height in enumerate(heights):
-    staircase = SubtractionAutomatonSystem(size=41, height=height)
+    staircase = SubtractionAutomatonSystem(n_cells=41, height=height)
     image = staircase.prepare().simulate(until=1).get_values('cells.value')[-1]
     ax.step(np.arange(41) - 10, image + 1.5 * offset, where='mid', label=f'image of $x_{{{height}}}$')
 ax.set_xlabel('cell n')

@@ -20,7 +20,7 @@ from skcomplex.systems.chemistry.kinetics import CatalystPelletSystem
 SYSTEM = 'catalyst_pellet'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = CatalystPelletSystem().prepare().simulate(dt=0.5, observers=[observer])
+trajectory = CatalystPelletSystem(dt=0.5).prepare().simulate(observers=[observer])
 
 # %%
 # Bistability
@@ -41,7 +41,7 @@ rate.set_ylabel('dc/dt')
 rate.set_title('Three steady states')
 rate.legend()
 for c0 in np.linspace(0.02, 1.0, 21):
-    run = CatalystPelletSystem(c=c0).prepare().simulate(dt=0.5)
+    run = CatalystPelletSystem(c=c0, dt=0.5).prepare().simulate()
     runs.plot(run.times, run.get_values('pellet.c'), color='C1' if c0 > roots[1] else 'C0', linewidth=0.8)
 runs.plot(trajectory.times, trajectory.get_values('pellet.c'), color='black', linewidth=2)
 for root in roots:

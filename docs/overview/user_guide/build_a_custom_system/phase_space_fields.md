@@ -171,7 +171,7 @@ import numpy as np
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
 
-system = TrimorphicMultilevelSelectionSystem(cells=20, solver=RungeKuttaSolver(dt=0.01), until=1.0, dt=1.0).prepare()
+system = TrimorphicMultilevelSelectionSystem(n_cells=20, solver=RungeKuttaSolver(dt=0.01), until=1.0, dt=1.0).prepare()
 simplex = system.system_.elements[0].space.prepare()
 trajectory = system.simulate()
 density = np.asarray(trajectory.get_values('groups.x'))[-1]

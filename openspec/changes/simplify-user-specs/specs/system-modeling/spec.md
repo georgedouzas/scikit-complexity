@@ -162,3 +162,33 @@ and a system SHALL list the entry as `<interaction label>__<name>` in `get_param
 - **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
   `s.r`, and calls `set_params(growth__r=1.0)` on its system
 - **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0
+
+## ADDED Requirements
+
+### Requirement: Model parameters live on interactions
+Every system of the library SHALL hold its model parameters on its interactions, as the `params` of a one-off
+interaction or the arguments of an interaction class, and its elements SHALL hold only states and values per member,
+as scikit-learn keeps the data apart from the parameters of an estimator. This SHALL hold for the systems built on the
+general recipes, for agent models and for parameters that observables read.
+
+#### Scenario: Parameters of a recipe system
+- **WHEN** a user builds a system on `DynamicalSystem` with a model parameter `r`
+- **THEN** `get_params()` lists it under the label of the interaction the recipe builds, and no element of the system
+  holds `r`
+
+#### Scenario: Parameter read by an observable
+- **WHEN** an observable of a system reads a model parameter
+- **THEN** it reads the parameter from its interaction, and `set_params` on the nested name of the interaction changes
+  the observed value of the next run
+
+#### Scenario: Parameter read by an agent rule
+- **WHEN** a rule of an agent model reads a model parameter
+- **THEN** it reads it with `system.get_parameter(name)` from the interaction that holds it
+
+### Requirement: Parameters are read through one route
+The library SHALL read the parameters of a component through `get_params` or its private engine counterpart, and SHALL
+NOT read them with `getattr` by a computed name.
+
+#### Scenario: Convention check
+- **WHEN** the convention checks run over the library
+- **THEN** they report every `getattr` with a computed name on a component of the library

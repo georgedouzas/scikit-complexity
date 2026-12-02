@@ -34,8 +34,8 @@ class CommodityMarketElement(Element):
     inventory relative to the desired coverage. Production is the capacity times the relative price to the supply
     elasticity, consumption the demand times the relative price to minus the demand elasticity. Capacity is ordered at
     the rate of retirements times a rising table function of the smoothed price, completed through a third-order delay,
-    and retired over its lifetime. The market holds the stocks and the parameters, and labelled flows of the system move
-    the commodity and the capacity.
+    and retired over its lifetime. The market holds the stocks and the parameters the observables read, and labelled
+    flows of the system move the commodity and the capacity and hold the elasticities and the construction delay.
 
     Args:
         label:
@@ -62,17 +62,8 @@ class CommodityMarketElement(Element):
         reference_price:
             The price at the desired coverage.
 
-        supply_elasticity:
-            The elasticity of the utilization of capacity with respect to the price.
-
-        demand_elasticity:
-            The elasticity of consumption with respect to the price, as a positive number.
-
         expectation_time:
             The time over which producers smooth the price into their expected price.
-
-        construction_delay:
-            The average time between an order of capacity and its completion.
 
         lifetime:
             The average lifetime of capacity.
@@ -94,10 +85,7 @@ class CommodityMarketElement(Element):
         step_time: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         desired_coverage: Annotated[float, RealSet.open(0, oo)] = 0.25,
         reference_price: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        supply_elasticity: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        demand_elasticity: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
         expectation_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        construction_delay: Annotated[float, RealSet.open(0, oo)] = 3.0,
         lifetime: Annotated[float, RealSet.open(0, oo)] = 15.0,
     ) -> None:
         super().__init__(label)
@@ -108,10 +96,7 @@ class CommodityMarketElement(Element):
         self.step_time = step_time
         self.desired_coverage = desired_coverage
         self.reference_price = reference_price
-        self.supply_elasticity = supply_elasticity
-        self.demand_elasticity = demand_elasticity
         self.expectation_time = expectation_time
-        self.construction_delay = construction_delay
         self.lifetime = lifetime
 
 
@@ -231,7 +216,8 @@ class CommodityCycleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CommodityCycleSystem
-        >>> CommodityCycleSystem(construction_delay=5.0).prepare().system_.elements[0].construction_delay
+        >>> built = CommodityCycleSystem(construction_delay=5.0).prepare().system_
+        >>> built.get_params()['capacity_flows__construction_delay']
         5.0
     """
 
@@ -296,7 +282,7 @@ class CommodityCycleSystem(BaseSystem):
         It is the capacity times the relative price to the supply elasticity.
         """
         market = CommodityCycleSystem._get_market(s)
-        return market.capacity * (_get_price(market) / market.reference_price) ** market.supply_elasticity
+        return market.capacity * (_get_price(market) / market.reference_price) ** s.supply_elasticity
 
     @staticmethod
     def _get_consumption(s: SimpleNamespace) -> Expression:
@@ -305,13 +291,13 @@ class CommodityCycleSystem(BaseSystem):
         It is the demand times the relative price to minus the demand elasticity.
         """
         market = CommodityCycleSystem._get_market(s)
-        return _get_demand(market) * (_get_price(market) / market.reference_price) ** (-market.demand_elasticity)
+        return _get_demand(market) * (_get_price(market) / market.reference_price) ** (-s.demand_elasticity)
 
     @staticmethod
     def _get_completions(s: SimpleNamespace) -> Expression:
         """Return the completions of capacity, the orders through a third-order delay."""
         market = CommodityCycleSystem._get_market(s)
-        return distributed_delay(_get_capacity_orders(market), order=3, time=market.construction_delay)
+        return distributed_delay(_get_capacity_orders(market), order=3, time=s.construction_delay)
 
     @staticmethod
     def _get_commodity_flows(s: SimpleNamespace) -> list[BaseLaw]:
@@ -343,12 +329,19 @@ class CommodityCycleSystem(BaseSystem):
             step_time=self.step_time,
             desired_coverage=self.desired_coverage,
             reference_price=self.reference_price,
-            supply_elasticity=self.supply_elasticity,
-            demand_elasticity=self.demand_elasticity,
             expectation_time=self.expectation_time,
-            construction_delay=self.construction_delay,
             lifetime=self.lifetime,
         )
-        commodity = Interaction('commodity', roles={'target': 'market'}, laws=self._get_commodity_flows)
-        capacity_flows = Interaction('capacity_flows', roles={'target': 'market'}, laws=self._get_capacity_flows)
+        commodity = Interaction(
+            'commodity',
+            roles={'target': 'market'},
+            params={'supply_elasticity': self.supply_elasticity, 'demand_elasticity': self.demand_elasticity},
+            laws=self._get_commodity_flows,
+        )
+        capacity_flows = Interaction(
+            'capacity_flows',
+            roles={'target': 'market'},
+            params={'construction_delay': self.construction_delay},
+            laws=self._get_capacity_flows,
+        )
         self.system_ = System(self.label, elements=[market], interactions=[commodity, capacity_flows])

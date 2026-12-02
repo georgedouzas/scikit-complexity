@@ -31,8 +31,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-system = ExchangeRatesSystem(floating=False)
-trajectory = system.prepare().simulate(until=4, observers=[observer])
+system = ExchangeRatesSystem(floating=False, until=4)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Elasticities decide the sign

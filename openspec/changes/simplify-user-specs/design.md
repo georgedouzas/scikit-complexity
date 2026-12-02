@@ -1754,6 +1754,107 @@ future cases.
   `set_params(until=..., dt=...)`. A system whose settings an earlier block set runs with `simulate()` and its other
   arguments, such as `schedule` or `observers`. The run settings section of the systems page keeps its per-run `until`,
   which shows that a call wins over the parameter.
+### Wave 4 phase 2: computer science, engineering, mathematics, physics and social (7.3.4)
+
+- **Parameters of one-off interactions (7.3.4.1).** The pattern of phase 1 moved the model parameters that the laws of
+  one-off interactions read from elements, or captured as constants, into `params`:
+  - computer science: `leak`, `amplitude` and `frequency` of `EchoStateNetworkSystem` on the reservoir map, off
+    `ReservoirUnitElement`.
+  - engineering: the speeds, jam densities, relaxation times, sound speed and viscosity of the four continuum traffic
+    systems, off their road elements. The relaxation time is the number `time` of the speed adaptation, and
+    `SpeedAdaptationInteraction` of `engineering/common/traffic` takes `params` for its goal, time and noise, as
+    `ReactionInteraction` does, since the goals of Payne and Kerner-Konhäuser read the speed and the jam density. The
+    variance prefactor of the GKT road, which the system does not take, stays on `GasKineticTrafficElement`.
+  - mathematics: the linking `rate` of the Erdős-Rényi ensemble, off `EnsembleNodeElement`, `kill` of the
+    duplication-deletion network and `turnover` of the Davidsen-Ebel-Bornholdt network. A rate of a request of an
+    `UpdateLaw` reads a parameter as any law does. The `toward` functions of the growth requests close over model
+    parameters, such as `alpha` of the graphlet arrival, and stay, since a request function reads a node, not the
+    namespace.
+  - physics: `epsilon` and `exponent` of the repulsion of `ActivePassiveFlockingSystem`, `reinvestment` and
+    `birth_rate` of `EnergyReturnSystem`, `g` of the shallow water and the wave action, `c` and `kappa` of the
+    Carleman gas on both movers, `Ra` and `Pr` of the buoyancy of Rayleigh-Bénard, and `temperature` of the noise of
+    phase ordering. The constants of the active gels stay on the element, which their observable reads.
+  - social: `group_strength` of the three multilevel selection systems, `activity` and `rewiring` of the coevolving
+    voters and `beta` and `appeal` of the club, `internal` and `meeting` of the urban interactions, and the rates and
+    times of the five traps of Meadows that their observables do not read. `SeparationInteraction` takes `activity` and
+    `rewiring`, which every separation holds. The agent rule of `ThreeStateOpinionSystem` reads `sensitivity` with
+    `system.get_parameter`, and `DietInteraction` takes `activity`, which its rule reads from the interaction.
+- **Diffusivity by name.** `DiffusivityInteraction` reads a number `coefficient` as its parameter in place of a
+  constant, so the compiled equations name it, such as `coefficient_conduction*laplacian(u_plate)` of
+  `HeatDiffusionSystem`, where the doctests of the core showed `1.0`.
+- **Left on elements.** Values that an agent rule reads by the name of the element, such as `reach` of the eaters, which
+  `pairs(candidates='reach')` reads, values a general interaction reads from the agent, such as `turnover` of the
+  insider sabotage, which `BirthDeathInteraction` drives, and per-member or observed values, as in phase 1.
+- **Checks (R1).** The victory probability of the three multilevel selection systems, the groups of
+  `GalamMajoritySystem`, the thresholds of `ThresholdAdoptionSystem`, the exponent and temperature of
+  `UrbanScalingInteractionsSystem`, the populations of `KauaiPopulationSystem` and the flux of
+  `GaugeNetworkAgentsSystem` are checked in `_check`, with messages that name the system. A check that needs the
+  prepared complex or the default layers builds them in a private method shared with `_prepare`.
+- **Names (N1).** The one-dimensional automata take `n_cells` in place of `size`, `AddingMachineSystem` and
+  `CarryInteraction` `n_digits` in place of `digits`, the continuum traffic systems and `TrafficDensityEquationSystem`
+  `n_cells` in place of `n`, the multilevel selection systems `n_cells` in place of `cells`,
+  `StandardizedAgentsSystem` `n_agents` in place of `agents`, `SupplyChainDiffusionSystem` `n_buyers`, `n_factories`
+  and `n_seeds`, and `EmploymentTakeoverSystem` and `InsiderSabotageSystem` `shape` in place of the side `size`.
+  `ElementaryAutomatonSystem` keeps `size`, since the doctests of the core analysis and solvers call it.
+- **Run settings in examples.** No doctest of these fields passes `until` to `simulate`. The gallery keeps its per-run
+  end times, as the docs part of wave 4 decided.
+
+### Wave 4: parameters of one-off interactions in economics and chemistry (7.3.4)
+
+- **Which parameters move.** The pattern moves a model parameter of the system, a constructor argument of the system
+  class, that only laws read. A constant of an element that the system never sets, such as the durations of the hilsa
+  stages or the research time of the rice sector, stays on the element. So do the values the observables read, such as
+  the demand of the commodity market or the price of the cocoa, and the values of agents that rules read through the
+  agent view, which are per member values.
+- **Chemistry.** The rate constants went to `k` of the reactions: the decay of cubic autocatalysis, the feed and the
+  conversion of the Brusselator, the productions of Schnakenberg, the four channels of Schlögl's reaction, and the
+  surface reaction of the catalyst pellet. The other parameters went to `params`: the scales `epsilon` and `delta`,
+  `q` and `f` of the Oregonator on every reaction that reads them, `A` and `B` of Schlögl, `K` of the pellet, and the
+  diffusivities of the Brusselator on its one-off diffusions. `MassExchangeInteraction` takes `params` like
+  `Interaction`, so the feed and outflow of cubic autocatalysis hold `F` and the transfer of the pellet holds `h`. The
+  elements `OregonatorElement`, `CubicAutocatalysisElement`, `SchloglElement`, `CatalystPelletElement`, and
+  `BrusselatorElement` keep only their states. `SchnakenbergSystem` keeps `Du` and `Dv` on its element, since its
+  general recipe holds them. Every trajectory is bit for bit the same as before.
+- **Economics.** `BouchaudMezardWealthSystem` gives `sigma` to the returns and `J` with the mean degree to the exchange.
+  `ExchangeRatesSystem` gives the rise of prices, the floating flag, and the volumes, prices, and elasticities of the
+  balanced start to the four adjustments, and the economy keeps the world price, the import share, the demand, and the
+  government spending, which the observables read. `CircuitInteraction` takes the shares and rates of
+  `StockFlowConsistentEconomySystem` as its arguments, and the one-off updates of loans and sales take the ones they
+  read, so the three sectors keep only their stocks. `CommodityCycleSystem` gives the elasticities and the construction delay to its flows, `CarDealerSystem` the
+  delivery delay, `FisheryCapitalSystem` the cost, the growth goal, and the lifetime, `RiceFoodBalanceSystem` the land
+  and population rates, and `CocoaSystem` the growth of the insects and the subsidy. `FoodSecuritySystem` gives the
+  funding of research to the sector and the three targets to its partial adjustments as their `goal`.
+  `HilsaFisherySystem` gives every stage the shares of its losses and catch, from the table `STAGES` or the system, and
+  the egg deposition the eggs per nest. Every trajectory is bit for bit the same as before.
+- **Left as they are.** The systems built on the general recipes (`OptimalConsumptionSystem`,
+  `OptimalHarvestingSystem`, `OilEconomySystem`) and the agent models (`MetaphoriaSystem`, `ShopsSystem`,
+  `SugarscapeSystem`, `PerishableGoodsDuopolySystem`, `TragedyOfTheCommonsSystem`), whose rules read per member values
+  of agents. `BrockMirmanGrowthSystem` and the other systems whose observables read every parameter. The modules that
+  only captured numbers in their laws, such as `TapCatalysisSystem`, or that already held their parameters on their
+  interactions, such as `GaugeArbitrageMarketSystem`, `BoltzmannWealthSystem`, and `WilhiteTradeNetworksSystem`.
+  `BeerGameSystem` keeps `theta` and the three delays on each echelon, since every echelon holds its own and four
+  interaction classes and the one-off rates read them. Moving them would give those classes new arguments and leave
+  `FactoryElement` with nothing of its own, a choice for the user.
+- **Core finding.** The dispersion relation of `stability` reads the parameters of an interaction with `getattr`, so it
+  fails on the entries of `params` of a one-off `Interaction`. It should read `_get_law_params()`. Its test builds a
+  field element of its own with `a`, `b`, `Du`, and `Dv`, since `BrusselatorElement` no longer holds them.
+- **Run settings of the gallery.** The gallery scripts of economics and chemistry give `until` and `dt` to the system,
+  `System(..., until=...)` or `set_params(until=...)`, where every call on that system ran with the same settings, so
+  no script passes `until` to `simulate` any more.
+
+### Parameters on interactions everywhere (answer of the user, 2026-12-02)
+
+- The user called reading the parameters of an interaction with `getattr` an antipattern, and answered the exceptions
+  that phase 2 of wave 4 left on elements with "do the consistent thing the scikit learn way as discussed".
+- Every model parameter lives on an interaction, in every system. Elements hold only states and values per member, as
+  scikit-learn keeps `X` apart from the parameters of an estimator. No exception remains for the systems built on the
+  general recipes, for model-level parameters of agent models, for parameters that observables read, for values that
+  other general interactions read by element name, or for `BeerGameSystem`. The bounds a moved parameter had on its
+  element become checks of the interaction that holds it.
+- The library reads the parameters of a component through one route, `get_params` or its private engine counterpart,
+  never `getattr` by a computed name, and a convention check reports such reads. Probes of optional attributes of our
+  own components become declared attributes or `isinstance` checks. `getattr` stays only on objects of other libraries.
+- Tasks 7.3.4.2 to 7.3.4.4 hold the work: the core first, then the fields.
 
 ## Audit for the scikit-learn way (task 7.1)
 

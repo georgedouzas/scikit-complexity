@@ -371,7 +371,7 @@ class CoevolvingVoterElement(Element):
     It also holds its number of discordant neighbours. Every step a voter is active with probability `activity` and
     picks a random neighbour. When the neighbour disagrees, the voter copies its opinion with probability
     `1 - rewiring`, and otherwise the interaction `SeparationInteraction` moves the edge to a random voter who agrees
-    with it.
+    with it. The copying and the separations of `VoterSystem` hold `activity` and `rewiring`.
 
     Args:
         label:
@@ -383,19 +383,13 @@ class CoevolvingVoterElement(Element):
         degree:
             The number of neighbours, read at the start of every step.
 
-        activity:
-            The probability that a voter acts in a step.
-
-        rewiring:
-            The probability that an active voter with a discordant neighbour rewires instead of copying.
-
         space:
             The network whose nodes hold the voters, or `None` for one voter.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterElement
-        >>> CoevolvingVoterElement('voters', rewiring=0.3).rewiring
-        0.3
+        >>> CoevolvingVoterElement('voters', opinion=1.0).opinion
+        1.0
     """
 
     _visual = OPINION_VISUAL
@@ -406,15 +400,11 @@ class CoevolvingVoterElement(Element):
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         degree: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        activity: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        rewiring: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.opinion = opinion
         self.degree = degree
-        self.activity = activity
-        self.rewiring = rewiring
 
 
 class ClubMemberElement(Element):
@@ -423,7 +413,8 @@ class ClubMemberElement(Element):
     A heat bath aligns it with the agents it knows. Every step an agent reconsiders with probability `deciding` and then
     joins with probability `1 / (1 + exp(-2 β h))`, where the field `h` counts the acquaintances in the club minus those
     out of it, plus the appeal of the club. The interaction `SeparationInteraction` dissolves acquaintances between a
-    member and an outsider and reforms them towards an agent of the same side.
+    member and an outsider and reforms them towards an agent of the same side. The choice and the separations of
+    `JoinAClubSystem` hold `beta`, `appeal`, `activity` and `rewiring`.
 
     Args:
         label:
@@ -435,28 +426,16 @@ class ClubMemberElement(Element):
         degree:
             The number of acquaintances, read at the start of every step.
 
-        beta:
-            The inverse temperature of the heat bath.
-
-        appeal:
-            The field of the club on every agent, positive for an attractive club.
-
         deciding:
             The probability that an agent reconsiders its choice in a step.
-
-        activity:
-            The probability that an acquaintance is reconsidered in a step.
-
-        rewiring:
-            The probability that a reconsidered acquaintance across the club boundary dissolves and reforms.
 
         space:
             The network whose nodes hold one agent each, or `None` for one agent.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ClubMemberElement
-        >>> ClubMemberElement('agents', beta=2.0).beta
-        2.0
+        >>> ClubMemberElement('agents', deciding=0.2).deciding
+        0.2
     """
 
     _visual = OPINION_VISUAL
@@ -467,21 +446,13 @@ class ClubMemberElement(Element):
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         degree: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        beta: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        appeal: object = 0.0,
         deciding: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        activity: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        rewiring: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.opinion = opinion
         self.degree = degree
-        self.beta = beta
-        self.appeal = appeal
         self.deciding = deciding
-        self.activity = activity
-        self.rewiring = rewiring
 
 
 class SeparationInteraction(Interaction):
@@ -505,6 +476,12 @@ class SeparationInteraction(Interaction):
         opinion:
             The opinion of the end that acts, 0 or 1.
 
+        activity:
+            The probability that an end acts on its edges in a step.
+
+        rewiring:
+            The probability that an acting end with a discordant neighbour rewires the edge.
+
         along:
             The edges the laws run on, `'edges'` for the edges of the network of the voters.
 
@@ -526,12 +503,16 @@ class SeparationInteraction(Interaction):
         among: Role,
         keep: str = 'source',
         opinion: float = 1.0,
+        activity: float = ACTIVITY,
+        rewiring: float = REWIRING,
         along: str | None = 'edges',
         along_params: dict[str, object] | None = None,
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
         self.keep = keep
         self.opinion = opinion
+        self.activity = activity
+        self.rewiring = rewiring
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request to rewire an edge, with the probability of its acting end, as the law.
@@ -559,7 +540,7 @@ class SeparationInteraction(Interaction):
         The edge is rewired when the ends hold different opinions.
         """
         actor, other = (namespace.source, namespace.target)[:: 1 if self.keep == 'source' else -1]
-        chance = actor.activity * actor.rewiring / (actor.degree + SMALLEST_DEGREE)
+        chance = namespace.activity * namespace.rewiring / (actor.degree + SMALLEST_DEGREE)
         if self.opinion == 1:
             return chance * actor.opinion * (1 - other.opinion)
         return chance * (1 - actor.opinion) * other.opinion
@@ -760,7 +741,7 @@ class VoterSystem(BaseSystem):
         """
         voter = namespace.target
         discordant = neighbors(abs(voter.other.opinion - voter.opinion))
-        copying = voter.activity * (1 - voter.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
+        copying = namespace.activity * (1 - namespace.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
         return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
 
     @staticmethod
@@ -770,14 +751,17 @@ class VoterSystem(BaseSystem):
         space: NetworkSpace,
         opinions: np.ndarray,
         choice: Interaction,
-        **values: object,
+        *,
+        activity: float,
+        rewiring: float,
     ) -> System:
         """Return a coevolving network of agents with opinions and its variable ties.
 
-        The ties are rewired by separation, and the degrees start at those of the initial network.
+        The ties are rewired by separation at the rates `activity` and `rewiring`, and the degrees start at those of the
+        initial network.
         """
         degrees = np.asarray([degree for _, degree in sorted(space.graph.degree())], dtype=float)
-        agents = element('voters', opinion=opinions, degree=degrees, space=space, **values)
+        agents = element('voters', opinion=opinions, degree=degrees, space=space)
         ties = Element('ties', space=space, on='edges')
         interactions = [
             Interaction(
@@ -787,7 +771,14 @@ class VoterSystem(BaseSystem):
             ),
             choice,
             *(
-                SeparationInteraction(f'separation_{keep}_{int(opinion)}', among='voters', keep=keep, opinion=opinion)
+                SeparationInteraction(
+                    f'separation_{keep}_{int(opinion)}',
+                    among='voters',
+                    keep=keep,
+                    opinion=opinion,
+                    activity=activity,
+                    rewiring=rewiring,
+                )
                 for keep in ('source', 'target')
                 for opinion in (1.0, 0.0)
             ),
@@ -804,9 +795,12 @@ class VoterSystem(BaseSystem):
         size = nx.number_of_nodes(graph)
         opinions = (rng.random(size) < self.share).astype(float)
         if self.network == 'coevolving':
+            rewiring = REWIRING if self.rewiring is None else self.rewiring
+            activity = ACTIVITY if self.activity is None else self.activity
             copying = Interaction(
                 'copying',
                 roles={'target': 'voters'},
+                params={'activity': activity, 'rewiring': rewiring},
                 laws=lambda s: [UpdateLaw(s.target.opinion, self._copy_discordant(s))],
             )
             self.system_ = self._get_coevolving(
@@ -815,8 +809,8 @@ class VoterSystem(BaseSystem):
                 NetworkSpace(graph),
                 opinions,
                 copying,
-                rewiring=REWIRING if self.rewiring is None else self.rewiring,
-                activity=ACTIVITY if self.activity is None else self.activity,
+                activity=activity,
+                rewiring=rewiring,
             )
             return
         voters = VoterElement(
@@ -931,8 +925,8 @@ class JoinAClubSystem(BaseSystem):
         It joins by a heat bath in the field of its acquaintances.
         """
         agent = namespace.target
-        field = neighbors(2 * agent.other.opinion - 1) + agent.appeal
-        joining = 1 / (1 + exp(-2 * agent.beta * field))
+        field = neighbors(2 * agent.other.opinion - 1) + namespace.appeal
+        joining = 1 / (1 + exp(-2 * namespace.beta * field))
         choice = where(draw('u', 'uniform') < joining, 1, 0)
         return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
 
@@ -945,6 +939,7 @@ class JoinAClubSystem(BaseSystem):
         choice = Interaction(
             'choice',
             roles={'target': 'voters'},
+            params={'beta': self.beta, 'appeal': self.appeal},
             laws=lambda s: [UpdateLaw(s.target.opinion, self._choose_club(s))],
         )
         self.system_ = VoterSystem._get_coevolving(
@@ -953,7 +948,6 @@ class JoinAClubSystem(BaseSystem):
             space,
             opinions,
             choice,
-            beta=self.beta,
-            appeal=self.appeal,
+            activity=ACTIVITY,
             rewiring=self.rewiring,
         )

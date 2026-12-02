@@ -40,7 +40,8 @@ STAGES = (
 class HilsaElement(Element):
     """Life cycle of the hilsa, with one stock of fish per stage.
 
-    It holds the parameters of the stages and the catch.
+    It holds the durations of the stages and the parameters of the spawning, which the observables read. The stages of
+    `HilsaFisherySystem` hold the shares of their losses and catch, and the egg deposition the eggs per nest.
 
     Args:
         label:
@@ -70,9 +71,6 @@ class HilsaElement(Element):
         female_fraction:
             The fraction of the spawners that are female and build a nest.
 
-        eggs_per_nest:
-            The number of eggs per nest.
-
         max_nests:
             The most nests the spawning grounds hold.
 
@@ -97,27 +95,6 @@ class HilsaElement(Element):
         migration_time:
             The time the migration back to the rivers takes, in months.
 
-        egg_loss:
-            The fraction of the eggs lost to natural mortality.
-
-        larval_loss:
-            The fraction of the larvae lost to natural mortality.
-
-        juvenile_loss:
-            The fraction of the juveniles lost to natural mortality.
-
-        first_year_loss:
-            The fraction of the fish lost to natural mortality in their first year in the ocean.
-
-        second_year_loss:
-            The fraction of the fish lost to natural mortality in their second year in the ocean.
-
-        migration_loss:
-            The fraction of the adults lost during their migration to the rivers.
-
-        juvenile_harvest:
-            The fraction of the juveniles leaving the rivers that the fishery catches.
-
         adult_harvest:
             The fraction of the adults about to spawn that the fishery catches.
 
@@ -140,7 +117,6 @@ class HilsaElement(Element):
         migrants: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
         spawners: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 375.0,
         female_fraction: Annotated[float, RealSet.closed_open(0, oo)] = FEMALE_FRACTION,
-        eggs_per_nest: Annotated[float, RealSet.closed_open(0, oo)] = 2e5,
         max_nests: Annotated[float, RealSet.closed_open(0, oo)] = MAX_NESTS,
         spawning_time: Annotated[float, RealSet.open(0, oo)] = SPAWNING_TIME,
         hatching_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -149,13 +125,6 @@ class HilsaElement(Element):
         ocean_time: Annotated[float, RealSet.open(0, oo)] = 12.0,
         adult_ocean_time: Annotated[float, RealSet.open(0, oo)] = 12.0,
         migration_time: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        egg_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.99,
-        larval_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        juvenile_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
-        first_year_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        second_year_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        migration_loss: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
-        juvenile_harvest: Annotated[float, RealSet.closed_open(0, oo)] = 0.48,
         adult_harvest: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
         weight_per_adult: Annotated[float, RealSet.closed_open(0, oo)] = 0.82,
         weight_per_juvenile: Annotated[float, RealSet.closed_open(0, oo)] = 0.09,
@@ -169,7 +138,6 @@ class HilsaElement(Element):
         self.migrants = migrants
         self.spawners = spawners
         self.female_fraction = female_fraction
-        self.eggs_per_nest = eggs_per_nest
         self.max_nests = max_nests
         self.spawning_time = spawning_time
         self.hatching_time = hatching_time
@@ -178,13 +146,6 @@ class HilsaElement(Element):
         self.ocean_time = ocean_time
         self.adult_ocean_time = adult_ocean_time
         self.migration_time = migration_time
-        self.egg_loss = egg_loss
-        self.larval_loss = larval_loss
-        self.juvenile_loss = juvenile_loss
-        self.first_year_loss = first_year_loss
-        self.second_year_loss = second_year_loss
-        self.migration_loss = migration_loss
-        self.juvenile_harvest = juvenile_harvest
         self.adult_harvest = adult_harvest
         self.weight_per_adult = weight_per_adult
         self.weight_per_juvenile = weight_per_juvenile
@@ -295,15 +256,15 @@ class HilsaFisherySystem(BaseSystem):
         stock: str,
         following: str,
         time: str,
-        losses: tuple[tuple[str, str], ...],
+        losses: tuple[tuple[str, float, str], ...],
     ) -> Interaction:
         """Return the flows that drain a stage over its duration.
 
-        A share goes to each loss and the rest to the next stage. The stage reads the duration `time` and the share of
-        every loss by name, and reports the flow to the next stage as `hilsa.<label>` and the flow to every loss as
-        `hilsa.<label>_<loss>`.
+        A share goes to each loss and the rest to the next stage. The stage reads the duration `time` of the hilsa by
+        name and holds the share of every loss under its name, and reports the flow to the next stage as
+        `hilsa.<label>` and the flow to every loss as `hilsa.<label>_<loss>`.
         """
-        shares = [share for share, _ in losses]
+        shares = [share for share, _, _ in losses]
 
         def drain(s: SimpleNamespace) -> list[BaseLaw]:
             """Return the flow into the next stage and the flow to every loss."""
@@ -317,11 +278,12 @@ class HilsaFisherySystem(BaseSystem):
             ]
             flows += [
                 RateLaw({held: -1}, HilsaFisherySystem._get_loss(s, stock, time, share), label=f'{label}_{sink}')
-                for share, sink in losses
+                for share, _, sink in losses
             ]
             return flows
 
-        return Interaction(label, roles={'target': 'hilsa'}, laws=drain)
+        params = {share: value for share, value, _ in losses}
+        return Interaction(label, roles={'target': 'hilsa'}, params=params, laws=drain)
 
     @staticmethod
     def _get_outflow(s: SimpleNamespace, stock: str, time: str) -> Expression:
@@ -331,7 +293,7 @@ class HilsaFisherySystem(BaseSystem):
     @staticmethod
     def _get_survival(s: SimpleNamespace, stock: str, time: str, shares: list[str]) -> Expression:
         """Return the outflow of a stage that survives its losses into the next stage."""
-        return (1 - sum((getattr(s.target, share) for share in shares), start=0)) * HilsaFisherySystem._get_outflow(
+        return (1 - sum((getattr(s, share) for share in shares), start=0)) * HilsaFisherySystem._get_outflow(
             s,
             stock,
             time,
@@ -340,7 +302,7 @@ class HilsaFisherySystem(BaseSystem):
     @staticmethod
     def _get_loss(s: SimpleNamespace, stock: str, time: str, share: str) -> Expression:
         """Return the outflow of a stage to one loss."""
-        return getattr(s.target, share) * HilsaFisherySystem._get_outflow(s, stock, time)
+        return getattr(s, share) * HilsaFisherySystem._get_outflow(s, stock, time)
 
     def __init__(
         self,
@@ -375,56 +337,66 @@ class HilsaFisherySystem(BaseSystem):
         self.adult_harvest = adult_harvest
         self.migration_loss = migration_loss
 
-    @staticmethod
-    def _get_birth_death() -> list[Interaction]:
+    def _get_birth_death(self) -> list[Interaction]:
         """Return the life cycle flows of the stages of the hilsa.
 
         They are the spawning, hatching, growth, migration, losses, and catch.
         """
         mortality = 'mortality'
+        shares = {name: share for _, _, _, name, share in STAGES}
         return [
             Interaction(
                 'egg_deposition',
                 roles={'target': 'hilsa'},
+                params={'eggs_per_nest': self.eggs_per_nest},
                 laws=lambda s: [
-                    RateLaw({s.target.eggs: +1}, s.target.eggs_per_nest * _nests(s.target), label='egg_deposition'),
+                    RateLaw({s.target.eggs: +1}, s.eggs_per_nest * _nests(s.target), label='egg_deposition'),
                 ],
             ),
-            HilsaFisherySystem._get_stage('hatching', 'eggs', 'larvae', 'hatching_time', (('egg_loss', mortality),)),
-            HilsaFisherySystem._get_stage(
+            self._get_stage(
+                'hatching',
+                'eggs',
+                'larvae',
+                'hatching_time',
+                (('egg_loss', shares['egg_loss'], mortality),),
+            ),
+            self._get_stage(
                 'juvenile_entering',
                 'larvae',
                 'juveniles',
                 'larval_time',
-                (('larval_loss', mortality),),
+                (('larval_loss', shares['larval_loss'], mortality),),
             ),
-            HilsaFisherySystem._get_stage(
+            self._get_stage(
                 'young_entering_ocean',
                 'juveniles',
                 'yearlings',
                 'river_time',
-                (('juvenile_loss', mortality), ('juvenile_harvest', 'catch')),
+                (
+                    ('juvenile_loss', shares['juvenile_loss'], mortality),
+                    ('juvenile_harvest', self.juvenile_harvest, 'catch'),
+                ),
             ),
-            HilsaFisherySystem._get_stage(
+            self._get_stage(
                 'maturation',
                 'yearlings',
                 'adults',
                 'ocean_time',
-                (('first_year_loss', mortality),),
+                (('first_year_loss', shares['first_year_loss'], mortality),),
             ),
-            HilsaFisherySystem._get_stage(
+            self._get_stage(
                 'adults_entering',
                 'adults',
                 'migrants',
                 'adult_ocean_time',
-                (('second_year_loss', mortality),),
+                (('second_year_loss', shares['second_year_loss'], mortality),),
             ),
-            HilsaFisherySystem._get_stage(
+            self._get_stage(
                 'adults_leaving',
                 'migrants',
                 'spawners',
                 'migration_time',
-                (('migration_loss', mortality),),
+                (('migration_loss', self.migration_loss, mortality),),
             ),
             Interaction(
                 'spawning',
@@ -464,13 +436,7 @@ class HilsaFisherySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        hilsa = HilsaElement(
-            'hilsa',
-            eggs_per_nest=self.eggs_per_nest,
-            juvenile_harvest=self.juvenile_harvest,
-            adult_harvest=self.adult_harvest,
-            migration_loss=self.migration_loss,
-        )
+        hilsa = HilsaElement('hilsa', adult_harvest=self.adult_harvest)
         hilsa.set_params(
             **self._get_filled_stages(
                 self.spawners,

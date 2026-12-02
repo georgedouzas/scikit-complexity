@@ -25,3 +25,10 @@ def test_davidsen_ebel_bornholdt_settles_at_the_mean_degree_of_its_turnover_with
     assert {graph.number_of_nodes() for graph in graphs} == {200}
     assert np.mean(degrees) == pytest.approx(1 + 1 / 0.2, rel=0.15)
     assert np.mean([nx.average_clustering(graph) for graph in graphs]) > 0.2
+
+
+def test_davidsen_ebel_bornholdt_holds_the_turnover_on_the_interaction():
+    """Test that the turnover is a parameter of the replacement, which the built system sets by nested name."""
+    built = DavidsenEbelBornholdtSystem(turnover=0.02).prepare().system_
+    assert built.get_params()['turnover__turnover'] == 0.02
+    assert built.set_params(turnover__turnover=0.05).get_params()['turnover__turnover'] == 0.05

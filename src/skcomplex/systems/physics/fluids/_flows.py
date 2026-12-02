@@ -362,7 +362,8 @@ def _get_flow_interactions(nu: float, buoyancy: Mapping[str, float] | None) -> l
         Interaction(
             'buoyancy',
             roles={'target': 'flow'},
-            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), Ra * Pr * gradient(s.target.theta, 2)[0])],
+            params={'Ra': Ra, 'Pr': Pr},
+            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), s.Ra * s.Pr * gradient(s.target.theta, 2)[0])],
         ),
         AdvectionInteraction(
             'convection',
@@ -903,7 +904,6 @@ class ShallowWaterSystem(BaseSystem):
             discretization='finite-volume',
         )
         channel = ShallowWaterElement('channel', h=depth, q=np.zeros(self.n_cells), space=space)
-        g = self.g
         mass = Interaction(
             'mass',
             roles={'target': 'channel'},
@@ -912,8 +912,9 @@ class ShallowWaterSystem(BaseSystem):
         momentum = Interaction(
             'momentum',
             roles={'target': 'channel'},
+            params={'g': self.g},
             laws=lambda s: [
-                RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + g * s.target.h**2 / 2])),
+                RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
             ],
         )
         self.system_ = System(

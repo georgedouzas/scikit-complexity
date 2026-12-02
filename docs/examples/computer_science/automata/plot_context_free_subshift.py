@@ -22,7 +22,7 @@ SYSTEM = 'context_free_subshift'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    ContextFreeSubshiftSystem(size=60, random_state=0)
+    ContextFreeSubshiftSystem(n_cells=60, random_state=0)
     .set_params(random_state=0)
     .prepare()
     .simulate(observers=[observer])

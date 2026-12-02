@@ -280,7 +280,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
     The system has the density `groups.x`.
 
     Args:
-        cells:
+        n_cells:
             The number of cells of the axis of the fraction of punishers.
 
         victory:
@@ -344,7 +344,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import NonlinearPairwiseGroupConflictSystem
-        >>> NonlinearPairwiseGroupConflictSystem(cells=40).prepare().system_.elements[0].x.size
+        >>> NonlinearPairwiseGroupConflictSystem(n_cells=40).prepare().system_.elements[0].x.size
         40
     """
 
@@ -360,16 +360,16 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         return (benefit - cost - fixed - punishment - interaction) * z + (punishment + interaction) * z**2
 
     @staticmethod
-    def _check_victory(victory: str, victories: tuple[str, ...]) -> None:
-        """Raise an error for a victory probability that is not one of the given ones."""
+    def _check_victory(owner: str, victory: str, victories: tuple[str, ...]) -> None:
+        """Raise an error for a victory probability of a system that is not one of the given ones."""
         if victory not in victories:
-            error_msg = f'Unknown victory probability {victory!r}. Use one of {", ".join(victories)}.'
+            error_msg = f'{owner} has no victory probability {victory!r}. Use one of {", ".join(victories)}.'
             raise ValidationError(error_msg)
 
     def __init__(
         self,
         *,
-        cells: int = 100,
+        n_cells: int = 100,
         victory: str = 'fermi',
         group_strength: float = 2.0,
         benefit: float = 2.0,
@@ -398,7 +398,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.cells = cells
+        self.n_cells = n_cells
         self.victory = victory
         self.group_strength = group_strength
         self.benefit = benefit
@@ -439,10 +439,19 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         own_share, other_share = (own - lowest) ** (1 / exponent), (other - lowest) ** (1 / exponent)
         return own_share / (own_share + other_share)
 
+    def _check(self) -> None:
+        """Raise an error for an unknown victory probability.
+
+        Raises:
+            ValidationError:
+                The victory probability is not one of `PAIRWISE_VICTORIES`.
+        """
+        super()._check()
+        NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, PAIRWISE_VICTORIES)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, PAIRWISE_VICTORIES)
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         win = self._get_pairwise_victory(
@@ -466,8 +475,8 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             self.cost + self.fixed_cost + self.interaction_cost
         )
         position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
-        space = PhaseSpace(position, [('z', self.cells, 0.0, 1.0, False)])
-        groups = ActivityDensityElement('groups', x=np.ones((1, self.cells)), space=space)
+        space = PhaseSpace(position, [('z', self.n_cells, 0.0, 1.0, False)])
+        groups = ActivityDensityElement('groups', x=np.ones((1, self.n_cells)), space=space)
         within = SelectionDriftInteraction(
             'within',
             target='groups',
@@ -477,10 +486,11 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
+            params={'group_strength': self.group_strength},
             laws=lambda s: [
                 RateLaw(
                     s.target.x.diff(s.t),
-                    self.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
+                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
                 ),
             ],
         )
@@ -507,7 +517,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
     The system has the density `groups.x`.
 
     Args:
-        cells:
+        n_cells:
             The number of cells of the axis of the fraction of punishers.
 
         victory:
@@ -565,7 +575,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TwoLevelReplicatorSystem
-        >>> TwoLevelReplicatorSystem(cells=40).prepare().system_.elements[0].x.size
+        >>> TwoLevelReplicatorSystem(n_cells=40).prepare().system_.elements[0].x.size
         40
     """
 
@@ -574,7 +584,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
     def __init__(
         self,
         *,
-        cells: int = 100,
+        n_cells: int = 100,
         victory: str = 'punishers',
         group_strength: float = 2.0,
         benefit: float = 2.0,
@@ -601,7 +611,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.cells = cells
+        self.n_cells = n_cells
         self.victory = victory
         self.group_strength = group_strength
         self.benefit = benefit
@@ -624,10 +634,19 @@ class TwoLevelReplicatorSystem(BaseSystem):
             values.max() - values.min(),
         )
 
+    def _check(self) -> None:
+        """Raise an error for an unknown victory probability.
+
+        Raises:
+            ValidationError:
+                The victory probability is not one of `ADDITIVE_VICTORIES`.
+        """
+        super()._check()
+        NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, ADDITIVE_VICTORIES)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, ADDITIVE_VICTORIES)
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         gain = self._get_group_rate(z, payoffs, self.victory) - self._get_group_rate(u, payoffs, self.victory)
@@ -635,8 +654,8 @@ class TwoLevelReplicatorSystem(BaseSystem):
             self.cost + self.fixed_cost + self.interaction_cost
         )
         position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
-        space = PhaseSpace(position, [('z', self.cells, 0.0, 1.0, False)])
-        groups = ActivityDensityElement('groups', x=np.ones((1, self.cells)), space=space)
+        space = PhaseSpace(position, [('z', self.n_cells, 0.0, 1.0, False)])
+        groups = ActivityDensityElement('groups', x=np.ones((1, self.n_cells)), space=space)
         within = SelectionDriftInteraction(
             'within',
             target='groups',
@@ -646,10 +665,11 @@ class TwoLevelReplicatorSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
+            params={'group_strength': self.group_strength},
             laws=lambda s: [
                 RateLaw(
                     s.target.x.diff(s.t),
-                    self.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
+                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
                 ),
             ],
         )
@@ -674,7 +694,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
     The system has the density `groups.x`.
 
     Args:
-        cells:
+        n_cells:
             The number of cells of each axis of the simplex.
 
         victory:
@@ -732,7 +752,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
-        >>> TrimorphicMultilevelSelectionSystem(cells=10).prepare().system_.elements[0].x.size
+        >>> TrimorphicMultilevelSelectionSystem(n_cells=10).prepare().system_.elements[0].x.size
         100
     """
 
@@ -770,7 +790,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
     def __init__(
         self,
         *,
-        cells: int = 30,
+        n_cells: int = 30,
         victory: str = 'defectors',
         group_strength: float = 4.0,
         benefit: float = 3.0,
@@ -797,7 +817,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.cells = cells
+        self.n_cells = n_cells
         self.victory = victory
         self.group_strength = group_strength
         self.benefit = benefit
@@ -835,13 +855,22 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         exploited = cost + fixed - punishment + punishment * x + (punishment + interaction) * y
         return [0, x * ((1 - x) * punished - y * exploited), y * ((1 - y) * exploited - x * punished)]
 
+    def _check(self) -> None:
+        """Raise an error for an unknown victory probability.
+
+        Raises:
+            ValidationError:
+                The victory probability is not one of `TRIMORPHIC_VICTORIES`.
+        """
+        super()._check()
+        NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, TRIMORPHIC_VICTORIES)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        NonlinearPairwiseGroupConflictSystem._check_victory(self.victory, TRIMORPHIC_VICTORIES)
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         gain = self._get_trimorphic_victory_gain(self.victory, payoffs)
-        axes = [('x', self.cells, 0.0, 1.0, False), ('y', self.cells, 0.0, 1.0, False)]
+        axes = [('x', self.n_cells, 0.0, 1.0, False), ('y', self.n_cells, 0.0, 1.0, False)]
         position = LatticeSpace((1,), discretization='finite-volume', scheme='rusanov', scheme_params={'limiter': None})
         space = SimplexSpace(position, axes)
         groups = GroupDensityElement('groups', x=2.0 * (space.prepare().volumes_ > 0), space=space)
@@ -850,10 +879,11 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
+            params={'group_strength': self.group_strength},
             laws=lambda s: [
                 RateLaw(
                     s.target.x,
-                    self.group_strength * s.target.x * integral_transform(s.target.x, gain, ('x', 'y')),
+                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('x', 'y')),
                 ),
             ],
         )

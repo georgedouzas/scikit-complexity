@@ -65,5 +65,5 @@ def test_galam_sampled_groups_end_in_consensus():
 
 def test_galam_rejects_unknown_groups():
     """Test that an unknown way of forming groups raises a validation error naming both ways."""
-    with pytest.raises(ValidationError, match="'partition' or 'sample'"):
+    with pytest.raises(ValidationError, match='partition, sample'):
         GalamMajoritySystem(groups='pairs', random_state=0).prepare()

@@ -303,17 +303,31 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         self.connections = connections
         self.graph = graph
 
+    def _get_complex(self) -> CellComplexSpace:
+        """Return the prepared cell complex of the network of the agents."""
+        network = nx.cycle_graph(self.n_agents) if self.graph is None else self.graph
+        return CellComplexSpace(NetworkSpace(network)).prepare()
+
+    def _check(self) -> None:
+        """Raise an error for a flux on a network without a loop.
+
+        Raises:
+            ValidationError:
+                The flux is not zero, no connections are given, and the network has no faces.
+        """
+        super()._check()
+        if self.flux and self.connections is None and not self._get_complex().incidences_[1].shape[0]:
+            error_msg = (
+                f'A flux of {self.flux} of {type(self).__name__} needs a loop, but the network has no faces. Give a '
+                'network with a cycle.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        network = nx.cycle_graph(self.n_agents) if self.graph is None else self.graph
-        space = CellComplexSpace(NetworkSpace(network)).prepare()
+        space = self._get_complex()
         faces = space.incidences_[1]
-        if self.flux and not faces.shape[0] and self.connections is None:
-            error_msg = (
-                f'A flux of {self.flux} needs a loop, but the network has no faces. Give a network with a cycle.'
-            )
-            raise ValidationError(error_msg)
         if self.connections is not None:
             connection = np.asarray(self.connections, dtype=float)
         elif self.flux:

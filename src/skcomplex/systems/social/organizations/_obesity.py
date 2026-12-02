@@ -53,7 +53,6 @@ class EaterView(AgentViewProtocol, Protocol):
     bmi: float
     day: float
     reach: float
-    activity: float
 
 
 class RestaurantView(AgentViewProtocol, Protocol):
@@ -109,7 +108,7 @@ class EaterElement(Element):
     are movements and transfers of the system, in the phases `home`, `work`, and `evening`. The calories of a meal are
     drawn from the bottom, middle, or top half of the restaurant's range by the eating habit. In the phase `week`, every
     seventh step, the weight changes by the calories eaten beyond seven days of the expenditure, the basal metabolic
-    rate times the `activity` factor of the Harris-Benedict equation, at 7700 kilocalories per kilogram.
+    rate times the `activity` factor of `DietInteraction`, at 7700 kilocalories per kilogram.
 
     Args:
         label:
@@ -148,9 +147,6 @@ class EaterElement(Element):
         reach:
             The distance within which a person looks for a restaurant.
 
-        activity:
-            The factor of the basal metabolic rate a person spends a day, 1.2 when sedentary and 1.9 when very active.
-
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
@@ -184,7 +180,6 @@ class EaterElement(Element):
         bmi: Annotated[object, RealSet.open(0, oo)] = 24.0,
         day: Annotated[object, NN] = 0.0,
         reach: Annotated[object, RealSet.open(0, oo)] = 30.0,
-        activity: Annotated[object, RealSet.open(0, oo)] = 1.55,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -201,7 +196,6 @@ class EaterElement(Element):
         self.bmi = bmi
         self.day = day
         self.reach = reach
-        self.activity = activity
 
     @staticmethod
     def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
@@ -311,6 +305,9 @@ class DietInteraction(Interaction):
         week_phase:
             The phase the weight changes in.
 
+        activity:
+            The factor of the basal metabolic rate a person spends a day, 1.2 when sedentary and 1.9 when very active.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import DietInteraction
         >>> DietInteraction('diet', target='people').week_phase
@@ -326,11 +323,13 @@ class DietInteraction(Interaction):
         target: Role,
         day_phase: str | None = 'evening',
         week_phase: str | None = 'week',
+        activity: float = 1.55,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.day_phase = day_phase
         self.week_phase = week_phase
+        self.activity = activity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the counting of the days and the change of the weight as the rules of every person.
@@ -370,7 +369,7 @@ class DietInteraction(Interaction):
                 The system.
         """
         rate = basal_metabolic_rate(agent.weight, agent.height, agent.age, agent.male)
-        needs = DAYS_PER_WEEK * agent.activity * rate
+        needs = DAYS_PER_WEEK * self.activity * rate
         agent.weight += (agent.calories - needs) / KCAL_PER_KG
         agent.calories = 0.0
         agent.bmi = agent.weight / (agent.height / 100) ** 2
@@ -566,7 +565,6 @@ class ObesitySystem(BaseSystem):
             habit=np.arange(self.n_people) % 3,
             bmi=weight / (height / 100) ** 2,
             reach=self.reach,
-            activity=self.activity,
             values={'x': home[:, 0], 'y': home[:, 1]},
             n_members=self.n_people,
             space=space,
@@ -580,7 +578,7 @@ class ObesitySystem(BaseSystem):
             n_members=self.n_places,
             space=space,
         )
-        interactions: list[BaseInteraction] = [DietInteraction('diet', target='people')]
+        interactions: list[BaseInteraction] = [DietInteraction('diet', target='people', activity=self.activity)]
         for phase, step in (
             ('home', EaterElement._go_home),
             ('work', EaterElement._go_to_work),

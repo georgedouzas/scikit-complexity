@@ -144,7 +144,7 @@ def _final_density(system, until, dt=0.02):
 def test_nonlinear_pairwise_group_conflict_keeps_the_total(victory):
     """Test that every victory probability keeps the integral of the density at one."""
     start, final = _final_density(
-        NonlinearPairwiseGroupConflictSystem(cells=40, victory=victory, exponent=2.0).prepare().system_,
+        NonlinearPairwiseGroupConflictSystem(n_cells=40, victory=victory, exponent=2.0).prepare().system_,
         3.0,
     )
     assert abs(final.sum() / 40 - 1.0) < 1e-10
@@ -157,7 +157,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
     means = {}
     for strength in (0.1, 2.0):
         _, final = _final_density(
-            NonlinearPairwiseGroupConflictSystem(cells=50, group_strength=strength).prepare().system_,
+            NonlinearPairwiseGroupConflictSystem(n_cells=50, group_strength=strength).prepare().system_,
             10.0,
         )
         means[strength] = float((final * centres).sum() / 50)
@@ -168,7 +168,7 @@ def test_nonlinear_pairwise_group_conflict_strong_conflict_sustains_punishers():
 @pytest.mark.parametrize('victory', ['defectors', 'payoff'])
 def test_trimorphic_multilevel_selection_lowers_defection_and_keeps_the_total(victory):
     """Test that the mean fraction of defectors falls on the simplex while the integral stays one."""
-    system = TrimorphicMultilevelSelectionSystem(cells=16, victory=victory).prepare().system_
+    system = TrimorphicMultilevelSelectionSystem(n_cells=16, victory=victory).prepare().system_
     space = system.elements[0].space.prepare()
     weights = space.volumes_.ravel() / 16**2
     defectors = np.broadcast_to(space.coordinates_['y'][None, None, :], space.shape_).ravel()
@@ -206,5 +206,11 @@ def test_two_level_replicator_loses_the_punishers_below_the_threshold():
 
 def test_two_level_replicator_rejects_a_non_additive_victory():
     """Test that only additively separable victory probabilities reduce to a two-level replicator equation."""
-    with pytest.raises(ValidationError, match='Unknown victory'):
+    with pytest.raises(ValidationError, match='no victory probability'):
         TwoLevelReplicatorSystem(victory='fermi').prepare()
+
+
+def test_multilevel_selection_holds_the_group_strength_on_the_conflict():
+    """Test that the strength of group selection is a parameter of the conflict between groups."""
+    built = TwoLevelReplicatorSystem(n_cells=20, group_strength=1.5).prepare().system_
+    assert built.get_params()['between__group_strength'] == 1.5

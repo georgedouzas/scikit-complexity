@@ -37,14 +37,12 @@ class ArmsRaceElement(Element):
         a: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.0,
         b: Annotated[object, RealSet.closed_open(0, oo), Quantity('arms')] = 10.5,
         margin: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        adjustment_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
         perception_delay: Annotated[object, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
         self.margin = margin
-        self.adjustment_time = adjustment_time
         self.perception_delay = perception_delay
 
 
@@ -58,19 +56,11 @@ class BurdenElement(Element):
         capability: Annotated[object, RealSet.closed_open(0, oo), Quantity('capability')] = 0.5,
         intervention: Annotated[object, RealSet.closed_open(0, oo), Quantity('intervention')] = 0.0,
         desired: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        fix_rate: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        build_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        solution_delay: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        erosion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
         self.capability = capability
         self.intervention = intervention
         self.desired = desired
-        self.fix_rate = fix_rate
-        self.build_time = build_time
-        self.solution_delay = solution_delay
-        self.erosion = erosion
 
 
 class ContestElement(Element):
@@ -82,14 +72,10 @@ class ContestElement(Element):
         *,
         a: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 55.0,
         b: Annotated[object, RealSet.closed_open(0, oo), Quantity('resources')] = 45.0,
-        budget: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
-        lifetime: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
-        self.budget = budget
-        self.lifetime = lifetime
 
 
 class PerformanceElement(Element):
@@ -102,21 +88,11 @@ class PerformanceElement(Element):
         performance: Annotated[object, Quantity('performance')] = 1.0,
         perceived: Annotated[object, Quantity('performance')] = 1.0,
         desired: Annotated[object, Quantity('performance')] = 1.0,
-        bias: Annotated[object, RealSet.open(-oo, 1)] = 0.1,
-        perception_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        correction_time: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        goal_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        erosion: Annotated[object, RealSet.closed(0, 1)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.performance = performance
         self.perceived = perceived
         self.desired = desired
-        self.bias = bias
-        self.perception_time = perception_time
-        self.correction_time = correction_time
-        self.goal_time = goal_time
-        self.erosion = erosion
 
 
 class StandoffElement(Element):
@@ -136,7 +112,6 @@ class StandoffElement(Element):
         strength_a: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         strength_b: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         strength_c: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        intensification_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.stock = stock
@@ -149,7 +124,6 @@ class StandoffElement(Element):
         self.strength_a = strength_a
         self.strength_b = strength_b
         self.strength_c = strength_c
-        self.intensification_time = intensification_time
 
 
 def _get_success(s: SimpleNamespace) -> Expression:
@@ -262,12 +236,12 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     @staticmethod
     def _get_allocation_a(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the first competitor."""
-        return s.target.budget * _get_allocation(s.target)
+        return s.budget * _get_allocation(s.target)
 
     @staticmethod
     def _get_allocation_b(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the second competitor."""
-        return s.target.budget * (1 - _get_allocation(s.target))
+        return s.budget * (1 - _get_allocation(s.target))
 
     @staticmethod
     def _get_depreciation_a(s: SimpleNamespace) -> Expression:
@@ -275,7 +249,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.a / s.target.lifetime
+        return s.target.a / s.lifetime
 
     @staticmethod
     def _get_depreciation_b(s: SimpleNamespace) -> Expression:
@@ -283,7 +257,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.b / s.target.lifetime
+        return s.target.b / s.lifetime
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -291,6 +265,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         allocation = Interaction(
             'allocation',
             roles={'target': 'contest'},
+            params={'budget': self.budget, 'lifetime': self.lifetime},
             laws=lambda s: [
                 RateLaw({s.target.a: +1}, self._get_allocation_a(s), label='allocation_a'),
                 RateLaw({s.target.b: +1}, self._get_allocation_b(s), label='allocation_b'),
@@ -300,7 +275,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[ContestElement('contest', a=self.a, b=self.b, budget=self.budget, lifetime=self.lifetime)],
+            elements=[ContestElement('contest', a=self.a, b=self.b)],
             interactions=[allocation],
         )
 
@@ -377,7 +352,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ShiftingTheBurdenSystem
-        >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.elements[0].fix_rate
+        >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.get_params()['flows__fix_rate']
         0.0
     """
 
@@ -424,18 +399,17 @@ class ShiftingTheBurdenSystem(BaseSystem):
     @staticmethod
     def _get_fixing(s: SimpleNamespace) -> Expression:
         """Return the quick fix, in proportion to the symptom."""
-        return s.target.fix_rate * _get_symptom(s.target)
+        return s.fix_rate * _get_symptom(s.target)
 
     @staticmethod
     def _get_building(s: SimpleNamespace) -> Expression:
         """Return the building of capability, the delayed symptom over the build time."""
-        burden = s.target
-        return distributed_delay(_get_symptom(burden), conserved=False, time=burden.solution_delay) / burden.build_time
+        return distributed_delay(_get_symptom(s.target), conserved=False, time=s.solution_delay) / s.build_time
 
     @staticmethod
     def _get_erosion(s: SimpleNamespace) -> Expression:
         """Return the erosion of capability by the intervention."""
-        return s.target.erosion * s.target.intervention * s.target.capability
+        return s.erosion * s.target.intervention * s.target.capability
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -445,14 +419,16 @@ class ShiftingTheBurdenSystem(BaseSystem):
             capability=self.capability,
             intervention=self.intervention,
             desired=self.desired,
-            fix_rate=self.fix_rate,
-            build_time=self.build_time,
-            solution_delay=self.solution_delay,
-            erosion=self.erosion,
         )
         flows = Interaction(
             'flows',
             roles={'target': 'burden'},
+            params={
+                'fix_rate': self.fix_rate,
+                'build_time': self.build_time,
+                'solution_delay': self.solution_delay,
+                'erosion': self.erosion,
+            },
             laws=lambda s: [
                 RateLaw({s.target.intervention: +1}, self._get_fixing(s), label='fixing'),
                 RateLaw({s.target.capability: +1}, self._get_building(s), label='building'),
@@ -583,14 +559,14 @@ class EscalationSystem(BaseSystem):
         """Return the build-up of the first party toward its desired stock."""
         race = s.target
         desired = _get_desired_a(race)
-        return where(desired > race.a, desired - race.a, 0) / race.adjustment_time
+        return where(desired > race.a, desired - race.a, 0) / s.adjustment_time
 
     @staticmethod
     def _build_b(s: SimpleNamespace) -> Expression:
         """Return the build-up of the second party toward its desired stock."""
         race = s.target
         desired = _get_desired_b(race)
-        return where(desired > race.b, desired - race.b, 0) / race.adjustment_time
+        return where(desired > race.b, desired - race.b, 0) / s.adjustment_time
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -600,12 +576,12 @@ class EscalationSystem(BaseSystem):
             a=self.a,
             b=self.b,
             margin=self.margin,
-            adjustment_time=self.adjustment_time,
             perception_delay=self.perception_delay,
         )
         build = Interaction(
             'build',
             roles={'target': 'race'},
+            params={'adjustment_time': self.adjustment_time},
             laws=lambda s: [
                 RateLaw({s.target.a: +1}, self._build_a(s), label='build_a'),
                 RateLaw({s.target.b: +1}, self._build_b(s), label='build_b'),
@@ -745,7 +721,7 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'a') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target, 'a') / s.intensification_time
 
     @staticmethod
     def _intensify_b(s: SimpleNamespace) -> Expression:
@@ -753,7 +729,7 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'b') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target, 'b') / s.intensification_time
 
     @staticmethod
     def _intensify_c(s: SimpleNamespace) -> Expression:
@@ -761,7 +737,7 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target, 'c') / s.target.intensification_time
+        return PolicyResistanceSystem._pull(s.target, 'c') / s.intensification_time
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -775,11 +751,11 @@ class PolicyResistanceSystem(BaseSystem):
             strength_a=self.strengths[0],
             strength_b=self.strengths[1],
             strength_c=self.strengths[2],
-            intensification_time=self.intensification_time,
         )
         actions = Interaction(
             'actions',
             roles={'target': 'standoff'},
+            params={'intensification_time': self.intensification_time},
             laws=lambda s: [
                 RateLaw({s.target.stock: +1}, self._push(s), label='push'),
                 RateLaw({s.target.effort_a: +1}, self._intensify_a(s), label='intensify_a'),
@@ -859,7 +835,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import DriftToLowPerformanceSystem
-        >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.elements[0].erosion
+        >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.get_params()['flows__erosion']
         0.0
     """
 
@@ -907,7 +883,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
 
         It is the gap from the performance to the desired state over the correction time.
         """
-        return (s.target.desired - s.target.performance) / s.target.correction_time
+        return (s.target.desired - s.target.performance) / s.correction_time
 
     @staticmethod
     def _get_perception(s: SimpleNamespace) -> Expression:
@@ -916,7 +892,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         The performance is lowered by the negative bias.
         """
         performance = s.target
-        return ((1 - performance.bias) * performance.performance - performance.perceived) / performance.perception_time
+        return ((1 - s.bias) * performance.performance - performance.perceived) / s.perception_time
 
     @staticmethod
     def _get_goal_erosion(s: SimpleNamespace) -> Expression:
@@ -925,7 +901,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         It is zero for absolute standards.
         """
         performance = s.target
-        return performance.erosion * (performance.perceived - performance.desired) / performance.goal_time
+        return s.erosion * (performance.perceived - performance.desired) / s.goal_time
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -935,15 +911,17 @@ class DriftToLowPerformanceSystem(BaseSystem):
             performance=self.performance,
             perceived=self.performance,
             desired=self.performance,
-            bias=self.bias,
-            perception_time=self.perception_time,
-            correction_time=self.correction_time,
-            goal_time=self.goal_time,
-            erosion=0.0 if self.absolute else 1.0,
         )
         flows = Interaction(
             'flows',
             roles={'target': 'performance'},
+            params={
+                'bias': self.bias,
+                'perception_time': self.perception_time,
+                'correction_time': self.correction_time,
+                'goal_time': self.goal_time,
+                'erosion': 0.0 if self.absolute else 1.0,
+            },
             laws=lambda s: [
                 RateLaw({s.target.performance: +1}, self._get_correction(s), label='correction'),
                 RateLaw({s.target.perceived: +1}, self._get_perception(s), label='perception'),

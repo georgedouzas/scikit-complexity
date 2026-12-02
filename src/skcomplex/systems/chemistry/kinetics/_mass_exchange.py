@@ -6,7 +6,7 @@ A mass exchange brings a concentration towards a feed or a surface value over a 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, vector
@@ -47,6 +47,10 @@ class MassExchangeInteraction(Interaction):
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
 
+        params:
+            The model parameters the functions read, by name, such as `{'F': 0.04}`, or `None`. A function reads them
+            as `s.<name>`, and a system lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             The state is not a name, or a function is neither callable nor a number.
@@ -72,8 +76,9 @@ class MassExchangeInteraction(Interaction):
         goal: Callable[[SimpleNamespace], object] | float = 0.0,
         time: Callable[[SimpleNamespace], object] | float = 1.0,
         noise: Callable[[SimpleNamespace], object] | float | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.goal = goal

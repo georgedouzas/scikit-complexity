@@ -92,8 +92,8 @@ class SupplyChainDiffusionSystem(BaseSystem):
     total value that flows out of `j`, with a strict inequality since factories resist by default (Chesney 2021 sections
     4.9 and 4.10). A seed group of buyers adopts at the start, and in every time period the firms that adopted in the
     previous one push their suppliers. Since the condition reads `w_->i > w_j->`, a buyer with a single supplier never
-    forces it, so diffusion needs buyers with two or more suppliers (section 4.11). The default network has `buyers`
-    buyers and `factories` factories, every factory supplying one to three random firms listed before it with values
+    forces it, so diffusion needs buyers with two or more suppliers (section 4.11). The default network has `n_buyers`
+    buyers and `n_factories` factories, every factory supplying one to three random firms listed before it with values
     from 1 to 10.
 
     The system has the group `firms` on the nodes of the network.
@@ -103,13 +103,13 @@ class SupplyChainDiffusionSystem(BaseSystem):
             A NetworkX directed graph of the supply network with the values of the goods as the edge attribute
             `weight`, or `None` for a random network.
 
-        buyers:
+        n_buyers:
             The number of buyers, the first nodes, of the default network.
 
-        factories:
+        n_factories:
             The number of factories of the default network.
 
-        seeds:
+        n_seeds:
             The number of the first nodes that adopt at the start.
 
         label:
@@ -142,7 +142,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
-        >>> SupplyChainDiffusionSystem(factories=10, random_state=0).prepare().system_.elements[0].n_members
+        >>> SupplyChainDiffusionSystem(n_factories=10, random_state=0).prepare().system_.elements[0].n_members
         13
     """
 
@@ -152,9 +152,9 @@ class SupplyChainDiffusionSystem(BaseSystem):
         self,
         *,
         graph: object = None,
-        buyers: int = 3,
-        factories: int = 40,
-        seeds: int = 2,
+        n_buyers: int = 3,
+        n_factories: int = 40,
+        n_seeds: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10,
@@ -175,9 +175,9 @@ class SupplyChainDiffusionSystem(BaseSystem):
             backend=backend,
         )
         self.graph = graph
-        self.buyers = buyers
-        self.factories = factories
-        self.seeds = seeds
+        self.n_buyers = n_buyers
+        self.n_factories = n_factories
+        self.n_seeds = n_seeds
 
     @staticmethod
     def _adopt(firm: SupplierView, system: SystemViewProtocol) -> float:
@@ -219,12 +219,12 @@ class SupplyChainDiffusionSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        network = self._supply_network(self.buyers, self.factories, rng) if self.graph is None else self.graph
+        network = self._supply_network(self.n_buyers, self.n_factories, rng) if self.graph is None else self.graph
         if not isinstance(network, nx.DiGraph):
             network = nx.DiGraph(network)
         nodes = list(network.nodes)
         adopted = np.zeros(len(nodes))
-        adopted[: self.seeds] = 1.0
+        adopted[: self.n_seeds] = 1.0
         firms = SupplierElement(
             'firms',
             adopted=adopted,

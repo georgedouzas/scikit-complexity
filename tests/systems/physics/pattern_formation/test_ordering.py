@@ -81,3 +81,9 @@ def test_cahn_hilliard_with_temperature_keeps_the_mean_under_conserved_noise():
     deterministic = CahnHilliardSystem(shape=(16, 16), length=16.0, mean=0.2).prepare().system_
     assert deterministic.elements[0].space.discretization == 'spectral'
     assert np.abs(phi[-1] - phi[0]).max() > 0.1
+
+
+def test_cahn_hilliard_holds_its_temperature_on_the_noise():
+    """Test that the temperature is a parameter of the thermal noise, set by nested name."""
+    built = CahnHilliardSystem(shape=(8, 8), temperature=0.01, random_state=0).prepare().system_
+    assert built.get_params()['noise__temperature'] == 0.01
