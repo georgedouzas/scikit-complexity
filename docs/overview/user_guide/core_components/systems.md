@@ -371,7 +371,9 @@ class PendulumSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver=PENDULUM_SOLVER,
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,

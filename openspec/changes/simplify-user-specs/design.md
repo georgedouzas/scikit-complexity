@@ -1683,6 +1683,78 @@ future cases.
   `backend_params` exist, so the analogy with `LogisticRegression(solver=...)` is not yet true. It needs the names and
   the parameters in the core, which this part did not add.
 
+### Wave 4, phase 2: core leftovers (7.3.4)
+
+- **Solvers and backends by name (D1, accepted by the user on 2026-11-29).** `BaseSystem` and `System` take `solver`
+  as `'auto'`, a name, or a solver, and `backend` as `'auto'`, a name, or a backend, with `solver_params` right after
+  `solver` and `backend_params` right after `backend`, as `LogisticRegression(solver=...)` and `metric_params` in
+  scikit-learn. The names are the snake case of the class without its suffix, held in the module constants `SOLVERS`
+  and `BACKENDS` of `core/systems/_base.py`, such as `'runge_kutta'`, `'scipy_ode'`, `'gillespie'`, `'metropolis'`,
+  `'numpy'`, `'numba'` and `'jax'`. The abstract bases `BaseSolver`, `Solver` and `ExternalSolver` have no name.
+  `_check` refuses a name no class has, listing the names, `*_params` that is no mapping or that comes without a name,
+  and arguments the named class does not take, each message naming the system and the parameter, and it checks the
+  options of the built solver or backend as for an object. A solver or a backend given by name is built from its
+  arguments where the system needs it, by the private hooks `_get_chosen_solver` and `_get_chosen_backend`, which the
+  composite, the compile, the replicate builder of the experiments and the tag check read. `System._get_backend_of`
+  reads `BACKENDS`. A ready-made system passes the name and its arguments to the `System` it builds, as it passed the
+  object, so a named solver replaces the tuned one of the recipe. The general recipes `DynamicalSystem`,
+  `ReactionNetworkSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` and `StockFlowSystem`, the custom
+  systems of the guide and the share page built on `BaseSystem`, the README and the analogy table of the guide take
+  and pass them. `VaccinatedSIRSystem` of the page of system classes subclasses `SIRSystem`, so it passes them once
+  biology adds them.
+- **What each field system must add (for the field agents).** Every system class of a field package, ready-made or
+  built on a general recipe, adds two keyword arguments to its constructor and forwards them:
+  - `solver_params: Mapping[str, object] | None = None` right after `solver`, and
+    `backend_params: Mapping[str, object] | None = None` right after `backend`, so the order stays
+    `..., solver, solver_params, backend, backend_params`.
+  - `solver_params=solver_params` and `backend_params=backend_params` in its call of `super().__init__`, right after
+    `solver=solver` and `backend=backend`.
+  - In the docstring, after the entry of `solver`, `solver_params: The arguments of the solver a name gives, or None
+    for its defaults.`, and after the entry of `backend`, `backend_params: The arguments of the backend a name gives,
+    or None for its defaults.` The entries of `solver` and `backend` say that they take `'auto'`, a name, or an object.
+  - `Mapping` comes from `collections.abc`. Until a field adds them, its systems take a solver by name without
+    arguments, and `get_params`, `set_params` and `clone` do not see the two parameters, since scikit-learn reads the
+    signature of the subclass. A convention check that every `BaseSystem` subclass takes both can follow once the
+    fields have them.
+- **Learned attributes of `BaseSystem.prepare` (S2), left for the user.** `prepare` copies the learned attributes of
+  the built `System` onto the ready-made system after `_prepare`, since every subclass sets `system_` after
+  `super()._prepare`. A build hook that `_prepare` calls last cannot run after the code of the subclass without
+  renaming the `_prepare` of every system class of every field to the hook, so it is not simple and stays.
+- **`BaseInteraction._prepare_on` (S2).** Checking an interaction on the space of its system no longer sets
+  `_prepared`, which nothing read for a component. Only a namespace of a binding prepares an interaction.
+- **Word and patch kernels (S2).** `WordKernel` and `PatchKernel` set their compiled tables, such as `names_`,
+  `counted_`, `codes_` and `table_`, as learned attributes in `_prepare`, which compiles and checks the structure. The
+  context of their `prepare` is the vector of initial parameter values, not the problem, so the rewriting compiler
+  prepares each kernel before the problem exists and reads `counted_` and the counts of `values_`, and the solver
+  prepares them with `problem.initial_parameters`. `WordKernel` no longer takes `values`, since its `prepare` gets them.
+- **`GeodesicInteraction` (S2), left for the physics agent.** It lives in `physics/common/relativity/_spacetime.py`,
+  outside the core, so this part did not touch it. The fix: `_prepare` sets `space_` to a prepared clone of the
+  space, `clone(self.space).prepare()`, and the EinsteinPy cache moves from the instance to a module cache, a dict keyed
+  by the metric, the coordinates and the curvature flag that `_is_derived` compares, so a clone derives once per
+  metric.
+- **Spec words in code.** The private names and variables of the core that said spec say what they hold, with their
+  docstrings. In the engine a `KernelScope` is a scope: `spec` and `specs` became `scope` and `scopes`,
+  `compilation.specs` became `compilation.scopes` with the field name `'scopes'` that passes require, `_replace_specs`
+  became `_replace_scopes`, and the builders `_get_*_spec(s)` of the scope pass became `_get_*_scope(s)`. A string path
+  that was named `scope` beside a kernel scope became `holder`, the path of the system that holds it, in the census, the
+  collect pass and the extension of the problem. In the components a `_Declaration` is a declaration: `_get_specs`
+  became `_get_annotated_declarations`, `_get_declared_specs` `_get_data_declarations`, `_get_component_specs`
+  `_get_own_declarations`, `_get_spec_of` `_get_declaration_of`, `_check_specs` `_check_declarations`, and
+  `_get_member_specs` of the group element `_get_member_declarations`. In the state inference `_get_spec` became
+  `_get_declared_value` and `_get_rule_derivative_specs` `_get_rule_derivative_declarations`. A compiled group of
+  agents is `compiled` in the Mesa solver, the pass compiler and the analyses, whose lookup `_get_spec_of` became
+  `_get_compiled_of`, the settings of a choice of partners are `settings`, and the observable lines the translator
+  writes are `written`. No field package read these names.
+- **Random state of matrix groups.** `MatrixGroup.get_near_identity_of` and `get_uniform_of` take `random_state`, a
+  seed, a generator or `None`, normalised by `check_random_state`, in place of `rng`. The callers of the fields pass it
+  by position, so they need no change.
+- **Run settings of the one-off interaction pages.** The blocks of `build_a_custom_system/` and `extend_the_library.md`
+  give `until` and `dt` to the system they build, and a script moved them where every run of a system in a block used
+  the same settings. A system that a function returns, such as a cellular automaton or a composition, takes
+  `set_params(until=..., dt=...)`. A system whose settings an earlier block set runs with `simulate()` and its other
+  arguments, such as `schedule` or `observers`. The run settings section of the systems page keeps its per-run `until`,
+  which shows that a call wins over the parameter.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

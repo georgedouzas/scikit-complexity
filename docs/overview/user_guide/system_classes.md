@@ -163,9 +163,7 @@ class VaccinatedSIRSystem(SIRSystem):
         observables=(),
         invariants=None,
         solver='auto',
-        solver_params=None,
         backend='auto',
-        backend_params=None,
     ):
         super().__init__(
             susceptible=susceptible,
@@ -182,9 +180,7 @@ class VaccinatedSIRSystem(SIRSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
-            solver_params=solver_params,
             backend=backend,
-            backend_params=backend_params,
         )
         self.nu = nu
 
