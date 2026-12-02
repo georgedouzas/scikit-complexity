@@ -29,8 +29,8 @@ class TradingEconomyElement(Element):
 
     Its states are the exchange rate `E` in World currency per unit of home currency, the export and import volumes
     `X` and `M`, and the home price `PH`. Its parameters are the world price, the import share, the demand, and the
-    government spending, which the observables read. The adjustments of `ExchangeRatesSystem` hold the prices, volumes, and elasticities of the
-    balanced start, the rise of home prices, and whether the rate floats.
+    government spending, which the observables read. The adjustments of `ExchangeRatesSystem` hold the prices,
+    volumes, and elasticities of the balanced start, the rise of home prices, and whether the rate floats.
 
     Args:
         label:
