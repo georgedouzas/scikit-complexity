@@ -1544,10 +1544,11 @@ future cases.
 - **Setters, not getters (S2).** The compiler hook `_get_declared_system`, which `PassCompiler` used to set `nodes_` and
   `probed_` as a getter, is `_set_declared_system`, which sets `system_` with them during `prepare`.
 - **No part prepared in place (S2).** `PhaseSpace` prepares a clone of its position as `position_`, `CellComplexSpace` a
-  clone of its space as `space_`, `None` for a mesh, `Element` a clone of the network it checks `on` against, and
-  `Neighborhood` reads its offsets from a prepared clone, so the parts users pass stay as given. The field lowering,
-  the cell visual and the Yang-Mills measures read `position_` and `space_` where they read the prepared part. `GeodesicInteraction` sets `space_` in `_prepare`, not in `_check`, and
-  `KuramotoSystem` sets `observables_` in `_prepare`, not in a builder.
+  clone of its space as `space_`, `None` for a mesh, and `Element` a clone of the network it checks `on` against.
+  `Neighborhood` checks itself and computes its offsets without preparing itself. The parts users pass thus stay as
+  given, and the field lowering, the cell visual and the Yang-Mills measures read `position_` and `space_` where they
+  read the prepared part. `GeodesicInteraction` sets `space_` in `_prepare`, not in `_check`, and `KuramotoSystem`
+  sets `observables_` in `_prepare`, not in a builder.
 - **Meaning of S2 for the engine.** The action of an engine class may update what it computes, as `values_` of a kernel
   or `state_` of a solver, as `partial_fit` updates learned attributes, since the user gave each engine class `prepare`
   and one action. Records such as `Compilation`, a blackboard that the passes fill field by field, and the private
