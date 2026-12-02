@@ -33,7 +33,7 @@ class SpeciesElement(NonnegativeElement):
             The space with one member per site, such as a lattice of classes, or `None` for none.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import SpeciesElement
+        >>> from skcomplex.systems.biology.common.kinetics import SpeciesElement
         >>> SpeciesElement('camp', x=2.0).x
         2.0
     """

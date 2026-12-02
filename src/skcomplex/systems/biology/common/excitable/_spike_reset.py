@@ -49,7 +49,7 @@ class SpikeResetInteraction(Interaction):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
-        >>> from skcomplex.systems.biology.neuroscience import SpikeResetInteraction
+        >>> from skcomplex.systems.biology.common.excitable import SpikeResetInteraction
         >>> drive = DosingInteraction('drive', target='neuron', state='x', dose=1.0)
         >>> spike = SpikeResetInteraction('spike', target='neuron', state='x', threshold=1.0, after=0.0)
         >>> system = System(elements=[Element('neuron', values={'x': 0.0})], interactions=[drive, spike])

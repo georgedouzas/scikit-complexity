@@ -9,7 +9,7 @@ from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.epidemiology import SpreadingInteraction
+from skcomplex.systems.biology.common.networks import SpreadingInteraction
 
 SIDE = 20
 CRITICAL = 1.65

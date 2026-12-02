@@ -74,7 +74,7 @@ class SpreadingInteraction(Interaction):
             The form is unknown, or the values of the state are not distinct.
 
     Examples:
-        >>> from skcomplex.systems.biology.epidemiology import SpreadingInteraction
+        >>> from skcomplex.systems.biology.common.networks import SpreadingInteraction
         >>> spreading = SpreadingInteraction('spreading', target='sites', beta=2.0, gamma=1.0, form='fraction')
         >>> spreading.form
         'fraction'

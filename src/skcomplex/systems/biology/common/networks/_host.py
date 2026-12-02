@@ -37,7 +37,7 @@ class HostElement(Element):
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
-        >>> from skcomplex.systems.biology.epidemiology import HostElement
+        >>> from skcomplex.systems.biology.common.networks import HostElement
         >>> HostElement('node').w
         1.0
     """

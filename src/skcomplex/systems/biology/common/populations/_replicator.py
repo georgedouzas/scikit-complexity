@@ -47,7 +47,8 @@ class ReplicatorInteraction(Interaction):
     Examples:
         >>> from skcomplex.core.components.laws.utils import reduction
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.evolution import ReplicatorInteraction, StrategyElement
+        >>> from skcomplex.systems.biology.common.populations import ReplicatorInteraction
+        >>> from skcomplex.systems.biology.evolution import StrategyElement
         >>> population = StrategyElement('population', x=[0.5, 0.5], n_members=2)
         >>> payoff = ((1.0, 1.0), (0.0, 0.0))
         >>> replication = ReplicatorInteraction(
