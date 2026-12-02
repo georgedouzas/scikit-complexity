@@ -6,12 +6,11 @@ The module covers Q2R, percolation, contact process, exclusion, and aggregation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
-from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
@@ -23,8 +22,9 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 BURNING = 2
 BURNT = 3
@@ -34,8 +34,7 @@ NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': 
 class ContactSiteElement(Element):
     """Sites of the contact process.
 
-    Every site is infected at 1 or healthy at 0, and holds the infection rate `rate` and the time slice `tau` of one
-    step, which `ContactInfectionInteraction` reads.
+    Every site is infected at 1 or healthy at 0, and `ContactInfectionInteraction` infects and heals it.
 
     Args:
         label:
@@ -44,34 +43,18 @@ class ContactSiteElement(Element):
         infected:
             The initial state, 1 for infected and 0 for healthy, or one state per site.
 
-        rate:
-            The infection rate.
-
-        tau:
-            The time slice of one step.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactSiteElement
-        >>> ContactSiteElement('site').rate
-        3.0
+        >>> ContactSiteElement('site', infected=1.0).infected
+        1.0
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        infected: object = 0.0,
-        rate: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 0.1,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, infected: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.rate = rate
-        self.tau = tau
 
 
 class ContactInfectionInteraction(Interaction):
@@ -87,33 +70,52 @@ class ContactInfectionInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the sites, whose values are `infected`, `rate`, and `tau`.
+            The path of the sites, whose value is `infected`.
+
+        rate:
+            The infection rate, fixed during a run.
+
+        tau:
+            The time slice of one step, fixed during a run.
+
+    Raises:
+        ValidationError:
+            The rate is negative, or the time slice is not positive.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactInfectionInteraction
-        >>> ContactInfectionInteraction('infection', target='lattice').target
-        'lattice'
+        >>> ContactInfectionInteraction('infection', target='lattice', rate=1.5).rate
+        1.5
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, rate: float = 3.0, tau: float = 0.1) -> None:
         super().__init__(label)
         self.target = target
+        self.rate = rate
+        self.tau = tau
 
-    @staticmethod
-    def _spread(
-        infected: Array,
-        *around: Array,
-        rate: float | Array,
-        tau: float | Array,
-        random: Array,
-        **kwargs: object,
-    ) -> Array:
+    def _check(self) -> None:
+        """Raise an error for a negative rate or a time slice that is not positive.
+
+        Raises:
+            ValidationError:
+                The rate or the time slice is invalid, named in the message.
+        """
+        super()._check()
+        if not self.rate >= 0:
+            error_msg = f'The rate of {self._get_owner()} is {self.rate!r}. Give a rate of at least 0.'
+            raise ValidationError(error_msg)
+        if not self.tau > 0:
+            error_msg = f'The tau of {self._get_owner()} is {self.tau!r}. Give a positive time slice.'
+            raise ValidationError(error_msg)
+
+    def _spread(self, infected: Array, *around: Array, random: Array, **kwargs: object) -> Array:
         """Return the next infections of the contact process over a time slice `tau`."""
         share = sum(around) / len(around)
-        infects = random < -np.expm1(-rate * tau * share)
-        recovers = random < -np.expm1(-tau)
+        infects = random < -np.expm1(-self.rate * self.tau * share)
+        recovers = random < -np.expm1(-self.tau)
         return np.where(infected == 1, np.where(recovers, 0.0, 1.0), np.where(infects, 1.0, 0.0))
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -550,9 +552,9 @@ class StickingWalkInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.walk)]
+        self.laws_ = [UpdateLaw(context.target, self._walk)]
 
-    def walk(self, agent: WalkerView, system: SystemView) -> None:
+    def _walk(self, agent: WalkerView, system: SystemView) -> None:
         """Stick next to the aggregate, or step to a random neighbouring cell.
 
         Args:
@@ -586,11 +588,23 @@ class Q2rSystem(BaseSystem):
         up:
             The probability that an initial spin is up.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial spins.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -605,29 +619,39 @@ class Q2rSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import Q2rSystem
-        >>> trajectory = Q2rSystem((8,)).prepare().simulate(until=1)
+        >>> trajectory = Q2rSystem(shape=(8,)).prepare().simulate(until=1)
         >>> trajectory.get_values('spins.spin').shape
         (2, 8)
     """
 
     _topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         up: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.up = up
-        self.random_state = random_state
 
     @staticmethod
     def _get_checkerboard(shape: tuple[int, ...]) -> Array:
@@ -668,11 +692,23 @@ class SitePercolationSystem(BaseSystem):
         p:
             The occupation probability.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the occupations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -687,29 +723,39 @@ class SitePercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SitePercolationSystem
-        >>> trajectory = SitePercolationSystem((10, 10)).prepare().simulate(until=1)
+        >>> trajectory = SitePercolationSystem(shape=(10, 10)).prepare().simulate(until=1)
         >>> trajectory.get_values('lattice.cover').shape
         (2, 100)
     """
 
     _topics = ('lattice', 'percolation', 'phase transition', 'fire')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         p: float = 0.6,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.p = p
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the occupied sites with the fire lit along the top row.
@@ -752,11 +798,23 @@ class ContactProcessSystem(BaseSystem):
         infected:
             The initial fraction of infected sites.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -771,32 +829,42 @@ class ContactProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
-        >>> ContactProcessSystem((10, 10), rate=1.0).prepare().system_.elements[0].rate
+        >>> ContactProcessSystem(shape=(10, 10), rate=1.0).prepare().system_.interactions[0].rate
         1.0
     """
 
     _topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         rate: float = 3.0,
         tau: float = 0.1,
         infected: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.rate = rate
         self.tau = tau
         self.infected = infected
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the contact process on a lattice, with random infected sites at the start.
@@ -811,11 +879,9 @@ class ContactProcessSystem(BaseSystem):
         lattice = ContactSiteElement(
             'lattice',
             infected=states.ravel(),
-            rate=self.rate,
-            tau=self.tau,
             space=LatticeSpace(shape),
         )
-        infection = ContactInfectionInteraction('infection', target='lattice')
+        infection = ContactInfectionInteraction('infection', target='lattice', rate=self.rate, tau=self.tau)
         self.system_ = System(self.label, elements=[lattice], interactions=[infection])
 
 
@@ -850,11 +916,23 @@ class TASEPSystem(BaseSystem):
         density:
             The initial fraction of occupied sites.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial occupations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -869,36 +947,46 @@ class TASEPSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TASEPSystem
-        >>> [interaction.label for interaction in TASEPSystem(20).prepare().system_.interactions]
+        >>> [interaction.label for interaction in TASEPSystem(n_sites=20).prepare().system_.interactions]
         ['hops', 'entry', 'exit']
     """
 
     _topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
-    until = 500
-    dt = 1
 
     def __init__(
         self,
-        n_sites: int = 200,
         *,
+        n_sites: int = 200,
         p: float = 0.5,
         alpha: float = 0.3,
         beta: float = 0.7,
         ring: bool = False,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.p = p
         self.alpha = alpha
         self.beta = beta
         self.ring = ring
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the lane with random occupied sites, its hops, and on an open line its entry and exit.
@@ -934,14 +1022,26 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         n_walkers:
             The number of walkers, the seed included.
 
-        size:
+        shape:
             The side of the grid.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
 
         random_state:
             The seed or generator of the initial cells of the walkers.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -955,28 +1055,38 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiffusionLimitedAggregationSystem
-        >>> DiffusionLimitedAggregationSystem(10, size=11).prepare().system_.elements[0].n_members
+        >>> DiffusionLimitedAggregationSystem(n_walkers=10, shape=11).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('agents', 'aggregation', 'fractal', 'random walk')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_walkers: int = 400,
         *,
-        size: int = 41,
-        random_state: int | np.random.Generator | None = 0,
+        n_walkers: int = 400,
+        shape: int = 41,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
-        self.size = size
-        self.random_state = random_state
+        self.shape = shape
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the walkers at random cells around a seed at the center.
@@ -987,8 +1097,8 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        middle = self.size // 2
-        cells = rng.integers(0, self.size, (self.n_walkers, 2))
+        middle = self.shape // 2
+        cells = rng.integers(0, self.shape, (self.n_walkers, 2))
         cells[0] = middle
         stuck = np.zeros(self.n_walkers)
         stuck[0] = 1.0
@@ -998,7 +1108,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
             x=cells[:, 0],
             y=cells[:, 1],
             n_members=self.n_walkers,
-            space=LatticeSpace((self.size, self.size), boundary='periodic', metric='manhattan'),
+            space=LatticeSpace((self.shape, self.shape), boundary='periodic', metric='manhattan'),
         )
         self.system_ = System(
             self.label,

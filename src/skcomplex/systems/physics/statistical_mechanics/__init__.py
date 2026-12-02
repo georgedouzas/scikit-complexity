@@ -3,7 +3,6 @@
 The package covers gases, fluids, spin systems, lattice processes, urns, master equations, and their measures.
 """
 
-from ..common.spins import IsingSpinElement
 from ._absorbing_processes import AbsorbingBirthDeathSystem, BranchingAnnihilationInteraction, ReactingParticlesElement
 from ._driven_particles import (
     ASEPSystem,
@@ -23,7 +22,6 @@ from ._fully_connected_spins import (
     SherringtonKirkpatrickSystem,
 )
 from ._gases import GasMoleculeElement, IdealGasSystem, LennardJonesFluidSystem
-from ._graph_spins import GraphIsingSystem
 from ._kinetic_temperature import KineticTemperatureResult, kinetic_temperature
 from ._master_equations import (
     DiscreteMasterEquationSystem,
@@ -107,9 +105,7 @@ __all__: list[str] = [
     'GasMoleculeElement',
     'GlauberFlipInteraction',
     'GlauberMasterInteraction',
-    'GraphIsingSystem',
     'IdealGasSystem',
-    'IsingSpinElement',
     'IsingSystem',
     'KineticTemperatureResult',
     'LandauRelaxationInteraction',

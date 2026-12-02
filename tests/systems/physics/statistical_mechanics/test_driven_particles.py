@@ -32,7 +32,7 @@ def tree_occupation_probabilities(*, n_levels, branches, nu, alpha, beta_ext, di
 def test_zero_range_process_condensation():
     """Test that above the critical density `1 / (b - 2)` one site holds the excess particles and below it none does."""
     for density in (3.0, 0.25):
-        system = ZeroRangeProcessSystem(50, density=density, b=4.0, backend=NumbaBackend(), random_state=0)
+        system = ZeroRangeProcessSystem(n_sites=50, density=density, b=4.0, backend=NumbaBackend(), random_state=0)
         trajectory = system.prepare().simulate(until=20000, dt=100.0)
         occupations = trajectory.get_values('sites.n')[50:]
         assert (occupations.sum(axis=1) == round(density * 50)).all()
@@ -62,7 +62,7 @@ def test_dissipative_zero_range_level_profile():
 )
 def test_asep_phases(alpha, gamma, current, bulk):
     """Test the current and the bulk density of the low-density, high-density, and maximal-current phases."""
-    system = ASEPSystem(100, alpha=alpha, gamma=gamma, backend=NumbaBackend(), random_state=0)
+    system = ASEPSystem(n_sites=100, alpha=alpha, gamma=gamma, backend=NumbaBackend(), random_state=0)
     trajectory = system.prepare().simulate(until=4000, dt=2.0)
     occupations = trajectory.get_values('lane.n')[250:]
     assert abs(gamma * occupations[:, -1].mean() - current) < 0.02

@@ -6,6 +6,7 @@ The module covers master equations, particle exchange, and Landau relaxation.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 RING = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
@@ -235,7 +236,7 @@ class LandauRelaxationInteraction(Interaction):
         target:
             The path of the magnet, whose value `phi` is the order parameter.
 
-        T:
+        temperature:
             The temperature.
 
         Tc:
@@ -255,7 +256,7 @@ class LandauRelaxationInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationInteraction
-        >>> LandauRelaxationInteraction('relaxation', target='magnet', T=2.0).T
+        >>> LandauRelaxationInteraction('relaxation', target='magnet', temperature=2.0).temperature
         2.0
     """
 
@@ -266,7 +267,7 @@ class LandauRelaxationInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        T: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         Tc: Annotated[float, RealSet.open(0, oo)] = 1.0,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         b: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -275,7 +276,7 @@ class LandauRelaxationInteraction(Interaction):
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.T = T
+        self.temperature = temperature
         self.Tc = Tc
         self.a = a
         self.b = b
@@ -291,7 +292,7 @@ class LandauRelaxationInteraction(Interaction):
         """
         super()._prepare(context)
         s, phi = context, context.target.phi
-        force = s.a * (s.T - s.Tc) * phi + s.b * phi**3 - s.h
+        force = s.a * (s.temperature - s.Tc) * phi + s.b * phi**3 - s.h
         self.laws_ = [RateLaw(phi.diff(s.t), -s.Gamma * force)]
 
 
@@ -320,6 +321,21 @@ class DiscreteMasterEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -332,26 +348,38 @@ class DiscreteMasterEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiscreteMasterEquationSystem
-        >>> DiscreteMasterEquationSystem(10).prepare().system_.elements[0].space.prepare().size_
+        >>> DiscreteMasterEquationSystem(n_states=10).prepare().system_.elements[0].space.prepare().size_
         10
     """
 
     _topics = ('master equation', 'probability', 'detailed balance', 'lattice')
-    until = 500
-    dt = 10
 
     def __init__(
         self,
-        n_states: int = 50,
         *,
+        n_states: int = 50,
         beta: float = 1.0,
         depth: float = 2.0,
         w: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 10,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_states = n_states
         self.beta = beta
         self.depth = depth
@@ -400,6 +428,18 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -411,32 +451,42 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import TwoPhaseZoneExchangeSystem
-        >>> TwoPhaseZoneExchangeSystem(5).prepare().system_.elements[0].n_members
+        >>> TwoPhaseZoneExchangeSystem(n_zones=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
-    until = 20.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_zones: int = 100,
         *,
+        n_zones: int = 100,
         Na: float = 100.0,
         p: float = 0.1,
         k: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_zones = n_zones
         self.Na = Na
         self.p = p
         self.k = k
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the zones and their exchange of particles.
@@ -465,7 +515,7 @@ class LandauRelaxationSystem(BaseSystem):
         phi:
             The initial order parameter.
 
-        T:
+        temperature:
             The temperature.
 
         Tc:
@@ -486,6 +536,21 @@ class LandauRelaxationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -498,31 +563,43 @@ class LandauRelaxationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationSystem
-        >>> LandauRelaxationSystem(T=2.0).prepare().system_.interactions[0].T
+        >>> LandauRelaxationSystem(temperature=2.0).prepare().system_.interactions[0].temperature
         2.0
     """
 
     _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
-        phi: float = 0.1,
         *,
-        T: float = 0.5,
+        phi: float = 0.1,
+        temperature: float = 0.5,
         Tc: float = 1.0,
         a: float = 1.0,
         b: float = 1.0,
         h: float = 0.0,
         Gamma: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.phi = phi
-        self.T = T
+        self.temperature = temperature
         self.Tc = Tc
         self.a = a
         self.b = b
@@ -540,7 +617,7 @@ class LandauRelaxationSystem(BaseSystem):
         relaxation = LandauRelaxationInteraction(
             'relaxation',
             target='magnet',
-            T=self.T,
+            temperature=self.temperature,
             Tc=self.Tc,
             a=self.a,
             b=self.b,

@@ -20,7 +20,7 @@ def _ising_energy(spins):
 
 def test_q2r_conserves_energy():
     """Test that the Q2R automaton keeps the Ising energy while the magnetisation changes."""
-    trajectory = Q2rSystem((32, 32), random_state=0).prepare().simulate(until=50)
+    trajectory = Q2rSystem(shape=(32, 32), random_state=0).prepare().simulate(until=50)
     spins = trajectory.get_lattice('spins.spin')
     assert {_ising_energy(frame) for frame in spins} == {_ising_energy(spins[0])}
     assert abs(spins[-1].mean()) < abs(spins[0].mean())
@@ -29,7 +29,7 @@ def test_q2r_conserves_energy():
 @pytest.mark.parametrize(('p', 'spans'), [(0.45, False), (0.75, True)])
 def test_site_percolation_burns_the_clusters_of_the_top_row(p, spans):
     """Test that the fire burns the clusters touching the top row, which span the lattice only above threshold."""
-    system = SitePercolationSystem((40, 40), p=p, random_state=1).prepare()
+    system = SitePercolationSystem(shape=(40, 40), p=p, random_state=1).prepare()
     occupied = np.reshape(system.system_.elements[0].cover, (40, 40)) > 0
     trajectory = system.simulate(until=200)
     burnt = trajectory.get_lattice('lattice.cover')[-1] == 3
@@ -42,13 +42,13 @@ def test_site_percolation_burns_the_clusters_of_the_top_row(p, spans):
 @pytest.mark.parametrize(('rate', 'survives'), [(0.5, False), (4.0, True)])
 def test_contact_process_has_an_absorbing_transition(rate, survives):
     """Test that the infection dies out below the critical rate and persists above it."""
-    trajectory = ContactProcessSystem((32, 32), rate=rate, random_state=0).prepare().simulate(until=300)
+    trajectory = ContactProcessSystem(shape=(32, 32), rate=rate, random_state=0).prepare().simulate(until=300)
     assert (trajectory.get_lattice('lattice.infected')[-1].mean() > 0.3) == survives
 
 
 def test_tasep_ring_current():
     """Test that the parallel exclusion process on a ring keeps its particles and carries the exact current."""
-    trajectory = TASEPSystem(400, ring=True, p=0.5, random_state=0).prepare().simulate(until=1000)
+    trajectory = TASEPSystem(n_sites=400, ring=True, p=0.5, random_state=0).prepare().simulate(until=1000)
     occupied = trajectory.get_lattice('lane.occupied')
     current = ((occupied[:-1] == 1) & (occupied[1:] == 0)).sum(axis=1).mean() / 400
     assert set(occupied.sum(axis=1)) == {200}
@@ -57,19 +57,19 @@ def test_tasep_ring_current():
 
 def test_tasep_open_line_stays_an_exclusion_process():
     """Test that the open exclusion process keeps one particle at most per site."""
-    trajectory = TASEPSystem(100, random_state=0).prepare().simulate(until=200)
+    trajectory = TASEPSystem(n_sites=100, random_state=0).prepare().simulate(until=200)
     assert set(np.unique(trajectory.get_lattice('lane.occupied'))) <= {0.0, 1.0}
 
 
 def test_tasep_hops_and_exits_carry_the_exact_current():
     """Test that the hops on a ring and the exits of an open line give the exact parallel-update current."""
     exact = (1 - np.sqrt(0.5)) / 2
-    ring = TASEPSystem(400, ring=True, p=0.5, random_state=0).prepare().simulate()
+    ring = TASEPSystem(n_sites=400, ring=True, p=0.5, random_state=0).prepare().simulate()
     before, after = ring.get_lattice('lane.occupied')[50:-1], ring.get_lattice('lane.occupied')[51:]
     ahead, filled = np.roll(before, -1, axis=1), np.roll(after, -1, axis=1)
     hops = (before == 1) & (ahead == 0) & (filled == 1)
     assert hops.sum(axis=1).mean() / 400 == pytest.approx(exact, rel=0.03)
-    line = TASEPSystem(100, alpha=0.6, beta=0.6, random_state=0).prepare().simulate(until=3000)
+    line = TASEPSystem(n_sites=100, alpha=0.6, beta=0.6, random_state=0).prepare().simulate(until=3000)
     occupied = line.get_lattice('lane.occupied')[300:]
     exits = ((occupied[:-1, -1] == 1) & (occupied[1:, -1] == 0)).mean()
     assert exits == pytest.approx(exact, rel=0.05)
@@ -79,7 +79,9 @@ def test_tasep_hops_and_exits_carry_the_exact_current():
 
 def test_diffusion_limited_aggregate_is_connected():
     """Test that the aggregate grows and every stuck walker touches another stuck walker."""
-    trajectory = DiffusionLimitedAggregationSystem(200, size=31, random_state=0).prepare().simulate(until=100)
+    trajectory = (
+        DiffusionLimitedAggregationSystem(n_walkers=200, shape=31, random_state=0).prepare().simulate(until=100)
+    )
     agents = trajectory.get_agents('walkers', 100)
     cells = {tuple(location) for location, stuck in zip(agents.locations, agents.values['stuck'], strict=True) if stuck}
     assert len(cells) > 20

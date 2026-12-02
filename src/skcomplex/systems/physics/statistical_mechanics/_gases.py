@@ -7,6 +7,8 @@ The module covers gases, fluids, and spin systems.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
 import numpy as np
 
 from ....core.components.interactions import BaseInteraction
@@ -14,7 +16,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 from ..common.particles import LangevinThermostatInteraction, LennardJonesInteraction, MassPointElement
 
 
@@ -53,11 +55,23 @@ class IdealGasSystem(BaseSystem):
         mass:
             The mass of every molecule.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -70,35 +84,45 @@ class IdealGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
-        >>> gas = IdealGasSystem(1000, random_state=0).prepare().system_.elements[0]
+        >>> gas = IdealGasSystem(n_molecules=1000, random_state=0).prepare().system_.elements[0]
         >>> gas.label, type(gas).__name__, gas.n_members
         ('gas', 'GasMoleculeElement', 1000)
     """
 
     _topics = ('gas', 'ode', 'boundary')
-    until = 2.0
-    dt = 0.01
 
     def __init__(
         self,
-        n_molecules: int = 500,
         *,
+        n_molecules: int = 500,
         kT: float = 1.0,
         size: float = 1.0,
         n_dim: int = 2,
         mass: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_molecules = n_molecules
         self.kT = kT
         self.size = size
         self.n_dim = n_dim
         self.mass = mass
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the molecules at uniform positions with thermal velocities.
@@ -144,11 +168,23 @@ class LennardJonesFluidSystem(BaseSystem):
         cutoff:
             The distance beyond which pairs do not interact.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial jitter and velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -162,32 +198,42 @@ class LennardJonesFluidSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
-        >>> LennardJonesFluidSystem(100).prepare().system_.elements[0].n_members
+        >>> LennardJonesFluidSystem(n_particles=100).prepare().system_.elements[0].n_members
         100
     """
 
     _topics = ('molecular dynamics', 'pair potential', 'ode')
-    until = 0.5
-    dt = 0.005
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         density: float = 0.5,
         temperature: float | None = None,
         cutoff: float = 2.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.005,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.density = density
         self.temperature = temperature
         self.cutoff = cutoff
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the particles on a jittered grid, with an optional thermostat.

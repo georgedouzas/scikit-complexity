@@ -19,7 +19,7 @@ from skcomplex.systems.physics.statistical_mechanics import MattisSpinGlassSyste
 
 SYSTEM = 'mattis_spin_glass'
 
-system = MattisSpinGlassSystem(size=48, temperature=1.5, random_state=0)
+system = MattisSpinGlassSystem(shape=48, temperature=1.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 simulation = system.prepare().simulate(until=400, observers=[observer])
 
@@ -37,7 +37,7 @@ temperatures = np.linspace(1.0, 3.5, 11)
 overlaps, magnetizations = [], []
 for temperature in temperatures:
     trajectory = (
-        MattisSpinGlassSystem(size=32, temperature=temperature, random_state=0)
+        MattisSpinGlassSystem(shape=32, temperature=temperature, random_state=0)
         .prepare()
         .simulate(
             until=1000,

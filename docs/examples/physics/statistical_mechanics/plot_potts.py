@@ -20,7 +20,7 @@ from skcomplex.systems.physics.statistical_mechanics import PottsSystem
 
 SYSTEM = 'potts'
 
-system = PottsSystem(size=256, q=5, temperature=0.6, random_state=0)
+system = PottsSystem(shape=256, q=5, temperature=0.6, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(until=100, observers=[observer])
 
@@ -46,7 +46,7 @@ for q, color in ((3, 'tab:blue'), (8, 'tab:orange')):
     critical = 1 / np.log(1 + np.sqrt(q))
     measured = []
     for ratio in ratios:
-        system_q = PottsSystem(size=40, q=q, temperature=ratio * critical, random_state=1)
+        system_q = PottsSystem(shape=40, q=q, temperature=ratio * critical, random_state=1)
         run = system_q.prepare().simulate(until=1000)
         measured.append(energy(run.get_values('spins.color')[300:], 40).mean())
     ax.plot(ratios, measured, 'o-', color=color, label=f'q = {q}')

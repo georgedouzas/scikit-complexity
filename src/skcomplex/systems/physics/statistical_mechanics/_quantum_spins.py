@@ -6,10 +6,11 @@ The module holds the quantum Heisenberg XXZ chain with a field and dephasing.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Any, ClassVar
 
+import numpy as np
 import numpy.typing as npt
 import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
@@ -331,6 +332,21 @@ class QuantumHeisenbergSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -347,22 +363,16 @@ class QuantumHeisenbergSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
-        >>> len(QuantumHeisenbergSystem(6).prepare().system_.elements[0].psi)
+        >>> len(QuantumHeisenbergSystem(n_sites=6).prepare().system_.elements[0].psi)
         6
     """
 
     _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
-    until = 8.0
-    dt = 0.05
-    observables = (
-        Observable('sz', local_magnetization, group='chain', kind=_get_sites),
-        Observable('magnetization', total_magnetization),
-    )
 
     def __init__(
         self,
-        n_sites: int = 12,
         *,
+        n_sites: int = 12,
         J: float = 1.0,
         delta: float = 1.0,
         h: float = 0.0,
@@ -370,10 +380,27 @@ class QuantumHeisenbergSystem(BaseSystem):
         boundary: str = 'periodic',
         initial: str = 'flip',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (
+            Observable('sz', local_magnetization, group='chain', kind=_get_sites),
+            Observable('magnetization', total_magnetization),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.J = J
         self.delta = delta
@@ -391,24 +418,30 @@ class QuantumHeisenbergSystem(BaseSystem):
             return ['down' if site == n_sites // 2 else 'up' for site in range(n_sites)]
         return ['up' if site < n_sites // 2 else 'down' for site in range(n_sites)]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The boundary or the initial state is unknown.
+        """
+        super()._check()
+        owner = self._get_owner()
+        if self.boundary not in BOUNDARIES:
+            error_msg = f'The boundary of {owner} is {self.boundary!r}. Use one of {", ".join(BOUNDARIES)}.'
+            raise ValidationError(error_msg)
+        if self.initial not in INITIAL_STATES:
+            error_msg = f'The initial of {owner} is {self.initial!r}. Use one of {", ".join(INITIAL_STATES)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the chain of spins with the exchange, the field, and the dephasing.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The boundary or the initial state is unknown.
         """
         super()._prepare(context)
-        if self.boundary not in BOUNDARIES or self.initial not in INITIAL_STATES:
-            error_msg = (
-                f'Unknown boundary {self.boundary!r} or initial state {self.initial!r}. Use a boundary of '
-                f'{", ".join(BOUNDARIES)} and an initial state of {", ".join(INITIAL_STATES)}.'
-            )
-            raise ValidationError(error_msg)
         space = LatticeSpace(self.n_sites, boundary=BOUNDARIES[self.boundary])
         labels = self._get_initial_labels(self.n_sites, self.initial)
         chain = SpinElement('chain', psi=labels, space=space)

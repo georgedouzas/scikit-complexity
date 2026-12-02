@@ -3,7 +3,8 @@
 
 Quenched from random spins to a temperature below the critical one `T_c = 2 / ln(1 + sqrt 2) = 2.27 J`, the
 two-dimensional Ising system coarsens: domains of up and down spins grow and their walls straighten until one
-orientation wins. The view shows the spins of a 256 x 256 torus 100 sweeps after the quench, purple down and yellow up.
+orientation wins. On the nodes of a graph it orders below a critical temperature set by the degrees. The view shows
+the spins of a 256 x 256 torus 100 sweeps after the quench, purple down and yellow up.
 """
 
 # %%
@@ -12,6 +13,7 @@ orientation wins. The view shows the spins of a 256 x 256 torus 100 sweeps after
 # the image of the spins.
 
 import matplotlib.pyplot as plt
+import networkx as nx
 import numpy as np
 
 from skcomplex.core.analysis import information
@@ -20,7 +22,7 @@ from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 SYSTEM = 'ising'
 
-system = IsingSystem(size=256, temperature=2.0, random_state=0)
+system = IsingSystem(shape=256, temperature=2.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(until=100, observers=[observer])
 
@@ -35,7 +37,7 @@ trajectory = system.prepare().simulate(until=100, observers=[observer])
 temperatures = np.linspace(1.5, 3.5, 17)
 measured = []
 for temperature in temperatures:
-    system_t = IsingSystem(size=48, temperature=temperature, initial='up', random_state=1)
+    system_t = IsingSystem(shape=48, temperature=temperature, initial='up', random_state=1)
     run = system_t.prepare().simulate(until=1500)
     measured.append(np.abs(run.get_values('spins.spin')[300:].mean(axis=1)).mean())
 grid = np.linspace(1.5, 2 / np.log(1 + np.sqrt(2)), 300)
@@ -62,7 +64,7 @@ plt.show()
 
 redundancies = []
 for temperature in temperatures:
-    system_t = IsingSystem(size=48, temperature=temperature, initial='up', random_state=1)
+    system_t = IsingSystem(shape=48, temperature=temperature, initial='up', random_state=1)
     run = system_t.prepare().simulate(until=600)
     frames = np.asarray(run.get_values('spins.spin')[300::10]).reshape(-1, 48, 48)
     blocks = frames.reshape(-1, 24, 2, 24, 2).transpose(0, 1, 3, 2, 4).reshape(-1, 4)
@@ -73,6 +75,31 @@ ax.axvline(2 / np.log(1 + np.sqrt(2)), color='gray', linestyle='--', label='T_c'
 ax.set_xlabel('temperature T / J')
 ax.set_ylabel('O-information of a 2 x 2 block (bits)')
 ax.set_title('Redundancy of neighbouring spins')
+ax.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Magnetization against temperature on a random regular graph
+# ------------------------------------------------------------
+# The option `graph` puts the spins on the nodes of a NetworkX graph and sweeps them over the classes of a proper
+# coloring. A random 4-regular graph is locally a tree, so the Bethe approximation is exact for it, and its critical
+# temperature is `T_c = 2 J / ln(k / (k - 2)) = 2 J / ln 2 = 2.89 J` for degree `k = 4`. The mean absolute
+# magnetization of a graph of 1000 nodes after a warm-up should stay near one below `T_c` and fall towards zero above
+# it.
+
+graph = nx.random_regular_graph(4, 1000, seed=0)
+graph_temperatures = [1.0, 2.0, 2.6, 2.9, 3.2, 4.5, 6.0]
+graph_measured = []
+for temperature in graph_temperatures:
+    run = IsingSystem(graph=graph, temperature=temperature, initial='up', random_state=0).prepare().simulate(until=300)
+    graph_measured.append(np.abs(run.get_values('spins.spin')[100:].mean(axis=1)).mean())
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(graph_temperatures, graph_measured, 'o-', label='simulation')
+ax.axvline(2 / np.log(2), color='black', linestyle='--', label='Bethe T_c = 2 / ln 2')
+ax.set_xlabel('temperature T / J')
+ax.set_ylabel('mean |m|')
+ax.set_title('The random 4-regular graph orders below T_c')
 ax.legend()
 fig.tight_layout()
 plt.show()

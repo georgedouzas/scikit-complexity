@@ -7,6 +7,7 @@ The module covers the Curie-Weiss magnet and the Sherrington-Kirkpatrick glass.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,8 +23,11 @@ from ....core.components.laws.utils import reduction, where
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
+
+INITIALS = ('up', 'random')
 
 
 class FullyConnectedSpinElement(Element):
@@ -155,11 +159,23 @@ class CurieWeissSystem(BaseSystem):
         initial:
             `'random'` for random spins or `'up'` for all spins up.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the random initial spins.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -173,15 +189,12 @@ class CurieWeissSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
-        >>> trajectory = CurieWeissSystem(10, random_state=0).prepare().simulate(until=2.0)
+        >>> trajectory = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate(until=2.0)
         >>> trajectory.get_values('spins.spin').shape
         (3, 10)
     """
 
     _topics = ('mean field', 'phase transition', 'spins', 'jump process')
-    until = 30.0
-    dt = 1.0
-    observables = (_get_magnetization(),)
 
     @staticmethod
     def _get_initial_spins(n_spins: int, initial: str, random_state: int | np.random.Generator | None) -> Array:
@@ -192,24 +205,48 @@ class CurieWeissSystem(BaseSystem):
 
     def __init__(
         self,
-        n_spins: int = 500,
         *,
+        n_spins: int = 500,
         temperature: float = 0.5,
         J: float = 1.0,
         h: float = 0.0,
         initial: str = 'random',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (_get_magnetization(),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_spins = n_spins
         self.temperature = temperature
         self.J = J
         self.h = h
         self.initial = initial
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The initial spins are neither `'up'` nor `'random'`, named in the message.
+        """
+        super()._check()
+        if self.initial not in INITIALS:
+            error_msg = f'The initial of {self._get_owner()} is {self.initial!r}. Use one of {", ".join(INITIALS)}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the spins and their Glauber flips.
@@ -253,11 +290,23 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         h:
             The external field.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the couplings and of the random initial spins.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -272,34 +321,43 @@ class SherringtonKirkpatrickSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SherringtonKirkpatrickSystem
-        >>> couplings = SherringtonKirkpatrickSystem(10).prepare().system_.interactions[0].couplings
+        >>> couplings = SherringtonKirkpatrickSystem(n_spins=10).prepare().system_.interactions[0].couplings
         >>> bool((couplings == couplings.T).all()), float(couplings.trace())
         (True, 0.0)
     """
 
     _topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
-    until = 50.0
-    dt = 0.5
-    observables = (_get_magnetization(),)
 
     def __init__(
         self,
-        n_spins: int = 200,
         *,
+        n_spins: int = 200,
         temperature: float = 0.5,
         J: float = 1.0,
         h: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (_get_magnetization(),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_spins = n_spins
         self.temperature = temperature
         self.J = J
         self.h = h
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the spins and their Glauber flips on quenched Gaussian couplings.

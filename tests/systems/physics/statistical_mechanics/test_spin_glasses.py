@@ -21,7 +21,7 @@ def lattice_bond_energy(spins, right, down):
 def test_edwards_anderson_freezes_without_magnetization():
     """Test that the bimodal glass freezes near its ground-state energy at low temperature, with no magnetization."""
     for temperature in (3.0, 0.5):
-        system = EdwardsAndersonSystem(32, temperature=temperature, random_state=0).prepare()
+        system = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
         spins_element = system.system_.elements[0]
         right, down = (getattr(spins_element, name).reshape(32, 32) for name in ('J_right', 'J_down'))
         trajectory = system.simulate(until=2000, dt=10)
@@ -40,7 +40,7 @@ def test_edwards_anderson_freezes_without_magnetization():
 def test_mattis_spin_glass_overlap_orders_like_ising():
     """Test that the Mattis overlap follows the Onsager magnetization below `T_c` while the magnetization stays zero."""
     for temperature in (1.5, 3.5):
-        system = MattisSpinGlassSystem(32, temperature=temperature, random_state=0)
+        system = MattisSpinGlassSystem(shape=32, temperature=temperature, random_state=0)
         trajectory = system.prepare().simulate(until=1000, dt=10)
         overlap = np.abs(trajectory.get_values('overlap')[-30:]).mean()
         assert np.abs(trajectory.get_values('magnetization')[-30:]).mean() < 0.1

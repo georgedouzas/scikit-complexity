@@ -28,6 +28,7 @@ trajectory = system.prepare().simulate(until=1.0, observers=[observer])
 # A `sweep` varies the filling factor and the seed for two sizes, and `clusters` reads the contact clusters of
 # every run.
 
+
 def spanning(run):
     """Return whether a contact cluster of the disks of a run spans the square."""
     return bool(clusters(run, kind='percolation', radius=1.0).spanning)
