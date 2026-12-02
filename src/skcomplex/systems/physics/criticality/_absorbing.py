@@ -6,7 +6,7 @@ The module holds the Langevin field theory of directed percolation coupled to an
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -20,7 +20,9 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
+
+DIRECTED_PERCOLATION_LANGEVIN_SOLVER = SDESolver(dt=0.01)
 
 
 class ActiveFieldElement(Element):
@@ -189,11 +191,23 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         density:
             The mean initial activity, drawn uniformly between 0 and twice this value.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial activity.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -208,19 +222,17 @@ class DirectedPercolationLangevinSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import DirectedPercolationLangevinSystem
-        >>> system = DirectedPercolationLangevinSystem((8, 8), energy=0.5).prepare().system_
+        >>> system = DirectedPercolationLangevinSystem(shape=(8, 8), energy=0.5).prepare().system_
         >>> float(system.elements[0].nu.mean())
         0.5
     """
 
     _topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         a: float = -1.0,
         b: float = 1.0,
         c: float = 1.0,
@@ -230,12 +242,25 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         g: float = 0.0,
         energy: float = 1.2,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DIRECTED_PERCOLATION_LANGEVIN_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.a = a
         self.b = b
@@ -246,7 +271,6 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         self.g = g
         self.energy = energy
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the activity and the energy on a periodic lattice.
@@ -279,5 +303,4 @@ class DirectedPercolationLangevinSystem(BaseSystem):
             self.label,
             elements=[neurons],
             interactions=[percolation],
-            solver=SDESolver(dt=0.01),
         )

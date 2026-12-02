@@ -41,7 +41,7 @@ def test_self_organized_branching_tunes_itself_to_the_critical_probability():
 
 def test_self_organized_branching_records_avalanche_profiles():
     """Test that every avalanche starts from one site, lasts at most the generations, and sums its profile."""
-    trajectory = SelfOrganizedBranchingSystem(0.5, generations=10, random_state=0).prepare().simulate(until=1000)
+    trajectory = SelfOrganizedBranchingSystem(p=0.5, generations=10, random_state=0).prepare().simulate(until=1000)
     assert trajectory.events
     for event in trajectory.events:
         assert event.label == 'avalanche'
@@ -52,7 +52,7 @@ def test_self_organized_branching_records_avalanche_profiles():
 
 def test_self_organized_branching_balances_its_dissipation():
     """Test that the avalanches of the second half of a run dissipate one unit of energy on average."""
-    trajectory = SelfOrganizedBranchingSystem(0.3, random_state=0).prepare().simulate(until=100_000)
+    trajectory = SelfOrganizedBranchingSystem(p=0.3, random_state=0).prepare().simulate(until=100_000)
     sigma, generation = trajectory.get_values('tree.sigma'), trajectory.get_values('tree.g')
     ended = np.flatnonzero(generation == 0)
     ended = ended[ended > generation.size // 2]

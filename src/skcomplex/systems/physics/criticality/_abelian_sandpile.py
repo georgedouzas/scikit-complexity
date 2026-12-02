@@ -82,9 +82,9 @@ def abelian_sandpile(system: object, *, kind: str = 'toppling') -> AbelianSandpi
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem, abelian_sandpile
-        >>> abelian_sandpile(SandpileSystem((3, 3))).toppling.diagonal().tolist()
+        >>> abelian_sandpile(SandpileSystem(shape=(3, 3))).toppling.diagonal().tolist()
         [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
-        >>> round(abelian_sandpile(SandpileSystem((1, 1)), kind='mean-size').mean_size, 2)
+        >>> round(abelian_sandpile(SandpileSystem(shape=(1, 1)), kind='mean-size').mean_size, 2)
         0.25
     """
     if kind not in KINDS:

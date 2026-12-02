@@ -6,7 +6,7 @@ The module covers the fixed-energy sandpile, the Zhang sandpile, and branching a
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 
@@ -159,11 +159,23 @@ class FixedEnergySandpileSystem(BaseSystem):
         density:
             The mean number of grains per site.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial grains.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -178,30 +190,39 @@ class FixedEnergySandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import FixedEnergySandpileSystem
-        >>> trajectory = FixedEnergySandpileSystem((8, 8), density=2.0).prepare().simulate(until=2)
+        >>> trajectory = FixedEnergySandpileSystem(shape=(8, 8), density=2.0).prepare().simulate(until=2)
         >>> trajectory.get_values('pile.height').shape
         (3, 64)
     """
 
     _topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
-    until = 500
-    dt = 1
-    observables = (Observable('activity', _get_active, group='pile'),)
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         density: float = 2.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('activity', _get_active, group='pile'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the pile, built from its model parameters.
@@ -242,11 +263,23 @@ class ZhangSandpileSystem(BaseSystem):
         threshold:
             The energy at which a site relaxes, which is also the largest packet.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial energies.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -260,28 +293,38 @@ class ZhangSandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import ZhangSandpileSystem
-        >>> ZhangSandpileSystem((8, 8)).prepare().system_.interactions[0].mode
+        >>> ZhangSandpileSystem(shape=(8, 8)).prepare().system_.interactions[0].relaxation
         'reset'
     """
 
     _topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
-    until = 10000
-    dt = 100
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         threshold: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.threshold = threshold
-        self.random_state = random_state
 
     @staticmethod
     def _load(packet: float, energies: Array, *, random: np.random.Generator, **kwargs: object) -> Array:
@@ -310,7 +353,7 @@ class ZhangSandpileSystem(BaseSystem):
             state='energy',
             threshold=self.threshold,
             share=1 / 4,
-            mode='reset',
+            relaxation='reset',
             drive=partial(self._load, self.threshold),
         )
         self.system_ = System(
@@ -415,6 +458,18 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -427,31 +482,41 @@ class SelfOrganizedBranchingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
-        >>> SelfOrganizedBranchingSystem(0.4).prepare().system_.elements[0].values['p']
+        >>> SelfOrganizedBranchingSystem(p=0.4).prepare().system_.elements[0].values['p']
         0.4
-        >>> trajectory = SelfOrganizedBranchingSystem(0.5, random_state=0).prepare().simulate(until=100)
+        >>> trajectory = SelfOrganizedBranchingSystem(p=0.5, random_state=0).prepare().simulate(until=100)
         >>> trajectory.events[0].profile[0]
         1
     """
 
     _topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
-    until = 30000
-    dt = 1
 
     def __init__(
         self,
-        p: float = 0.3,
         *,
+        p: float = 0.3,
         generations: int = 10,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 30000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.p = p
         self.generations = generations
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the tree of the self-organized branching process.

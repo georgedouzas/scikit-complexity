@@ -6,6 +6,7 @@ The module holds the evolutionary Sherrington-Kirkpatrick game of Lesmana et al.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -200,11 +201,23 @@ class EvolutionarySKGameSystem(BaseSystem):
         max_temperature:
             The largest temperature of a newcomer, and of the initial temperatures drawn uniformly.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the couplings, the initial actions, and the initial temperatures.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -219,7 +232,7 @@ class EvolutionarySKGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import EvolutionarySKGameSystem
-        >>> system = EvolutionarySKGameSystem(16).prepare().system_
+        >>> system = EvolutionarySKGameSystem(n_agents=16).prepare().system_
         >>> couplings = system.interactions[0].couplings
         >>> system.elements[0].n_members, bool((couplings == couplings.T).all()), float(couplings.trace())
         (16, True, 0.0)
@@ -232,32 +245,41 @@ class EvolutionarySKGameSystem(BaseSystem):
         'extremal dynamics',
         'discrete map',
     )
-    until = 3000
-    dt = 1
-    observables = (
-        Observable('mean_reward', group='agents', variable='reward'),
-        Observable('mean_temperature', group='agents', variable='temperature'),
-        Observable('least_fitness', group='agents', variable='fitness', kind='min'),
-    )
 
     def __init__(
         self,
-        n_agents: int = 256,
         *,
+        n_agents: int = 256,
         memory: float = 0.75,
         temperature: npt.ArrayLike | None = None,
         max_temperature: float = 2.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('mean_reward', group='agents', variable='reward'),
+            Observable('mean_temperature', group='agents', variable='temperature'),
+            Observable('least_fitness', group='agents', variable='fitness', kind='min'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.memory = memory
         self.temperature = temperature
         self.max_temperature = max_temperature
-        self.random_state = random_state
 
     @staticmethod
     def _get_sk_couplings(n_agents: int, rng: np.random.Generator) -> Array:

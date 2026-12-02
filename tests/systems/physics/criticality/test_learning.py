@@ -9,7 +9,7 @@ def test_sk_game_freezes_at_low_temperature():
     """Test that SK game agents freeze into a rewarding state at low temperature and explore noisily at high."""
     outcomes = []
     for temperature in (0.05, 3.0):
-        system = SKGameSystem(128, temperature=temperature, random_state=0).prepare()
+        system = SKGameSystem(n_agents=128, temperature=temperature, random_state=0).prepare()
         couplings = system.system_.interactions[0].couplings
         actions = np.asarray(system.simulate(until=150, dt=1).get_values('agents.sigma'))[-50:]
         reward = np.einsum('ti,ij,tj->t', actions, couplings, actions).mean() / actions.shape[1]

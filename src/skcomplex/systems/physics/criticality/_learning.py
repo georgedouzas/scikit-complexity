@@ -6,6 +6,7 @@ The module holds the SK game of reinforcement learners on quenched random coupli
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -28,8 +29,7 @@ from ....core.types import Array, Observable, Role, check_random_state
 class LearningAgentElement(Element):
     """Agents of the SK game, each playing an action of ±1 from a softmax policy over its incentive to play +1.
 
-    `SKReinforcementInteraction` updates the incentive `Q` with the memory `alpha` and draws the action `sigma` at the
-    temperature `T`.
+    `SKReinforcementInteraction` updates the incentive `Q` and draws the action `sigma`.
 
     Args:
         label:
@@ -41,18 +41,12 @@ class LearningAgentElement(Element):
         Q:
             The initial incentive.
 
-        alpha:
-            The memory parameter, the weight of the latest reward.
-
-        temperature:
-            The exploration temperature `T` of the softmax policy.
-
         n_members:
             The number of agents, or `None` for one agent.
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import LearningAgentElement
-        >>> LearningAgentElement('agent').alpha
+        >>> LearningAgentElement('agent', Q=0.5).Q
         0.5
     """
 
@@ -62,15 +56,11 @@ class LearningAgentElement(Element):
         *,
         sigma: object = 1.0,
         Q: object = 0.0,
-        alpha: Annotated[float, RealSet.open(0, oo)] = 0.5,
-        temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.sigma = sigma
         self.Q = Q
-        self.alpha = alpha
-        self.temperature = temperature
 
 
 class SKReinforcementInteraction(Interaction):
@@ -78,7 +68,7 @@ class SKReinforcementInteraction(Interaction):
 
     Every step the incentive of an agent becomes `(1 - alpha) Q + alpha sum_j J_ij sigma_j`, with its memory `alpha`
     and the quenched couplings `J`, and the agent plays `sigma = 1` with the softmax probability `1 / (1 + exp(-2 Q /
-    T))` at its temperature `T`, and `-1` otherwise. Both run in parallel. It is a market of traders who follow their
+    T))` at the temperature `T`, and `-1` otherwise. Both run in parallel. It is a market of traders who follow their
     past gains, players of a repeated game, or neurons that learn from their inputs.
 
     Args:
@@ -86,10 +76,16 @@ class SKReinforcementInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the agents, whose values are `sigma`, `Q`, `alpha`, and `temperature`.
+            The path of the agents, whose values are `sigma` and `Q`.
 
         couplings:
             The coupling matrix `J`, one row and one column per agent, or `None` for none.
+
+        alpha:
+            The memory parameter, the weight of the latest reward.
+
+        temperature:
+            The exploration temperature `T` of the softmax policy.
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SKReinforcementInteraction
@@ -99,10 +95,20 @@ class SKReinforcementInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, couplings: npt.ArrayLike | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        couplings: npt.ArrayLike | None = None,
+        alpha: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        temperature: Annotated[float, RealSet.open(0, oo)] = 0.5,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.couplings = couplings
+        self.alpha = alpha
+        self.temperature = temperature
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the reinforcement of the incentive and the softmax draw of the action.
@@ -114,9 +120,9 @@ class SKReinforcementInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         reward = reduction(s.sigma, weights=self.couplings)
-        up = 1 / (1 + exp(-2 * s.Q / s.temperature))
+        up = 1 / (1 + exp(-2 * s.Q / context.temperature))
         self.laws_ = [
-            UpdateLaw(s.Q, (1 - s.alpha) * s.Q + s.alpha * reward),
+            UpdateLaw(s.Q, (1 - context.alpha) * s.Q + context.alpha * reward),
             UpdateLaw(s.sigma, where(draw('u', 'uniform') < up, 1, -1)),
         ]
 
@@ -144,11 +150,23 @@ class SKGameSystem(BaseSystem):
         temperature:
             The exploration temperature of every agent.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the couplings and of the initial actions.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -163,14 +181,12 @@ class SKGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SKGameSystem
-        >>> couplings = SKGameSystem(10).prepare().system_.interactions[0].couplings
+        >>> couplings = SKGameSystem(n_agents=10).prepare().system_.interactions[0].couplings
         >>> bool((couplings == couplings.T).all())
         True
     """
 
     _topics = ('spin glass', 'reinforcement learning', 'game', 'disorder', 'discrete map')
-    until = 200
-    dt = 1
 
     @staticmethod
     def _get_reward(actions: Array, couplings: Array) -> float:
@@ -180,20 +196,32 @@ class SKGameSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 256,
         *,
+        n_agents: int = 256,
         alpha: float = 0.5,
         temperature: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.alpha = alpha
         self.temperature = temperature
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the agents and their learning, and the observable of the mean reward per agent.
@@ -212,11 +240,15 @@ class SKGameSystem(BaseSystem):
             'agents',
             sigma=rng.choice([-1.0, 1.0], size=self.n_agents),
             Q=0.0,
-            alpha=self.alpha,
-            temperature=self.temperature,
             n_members=self.n_agents,
         )
-        learning = SKReinforcementInteraction('learning', target='agents', couplings=couplings)
+        learning = SKReinforcementInteraction(
+            'learning',
+            target='agents',
+            couplings=couplings,
+            alpha=self.alpha,
+            temperature=self.temperature,
+        )
         self.system_ = System(self.label, elements=[agents], interactions=[learning])
         if not self.observables_:
             reward = partial(SKGameSystem._get_reward, couplings=couplings)

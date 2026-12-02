@@ -15,7 +15,7 @@ SWEEP_STEPS = 3_000
 
 def test_evolutionary_sk_game_rules():
     """Test the symmetric couplings of variance 1/N, the uniform initial temperatures, and the fixed game."""
-    system = EvolutionarySKGameSystem(400, random_state=0).prepare().system_
+    system = EvolutionarySKGameSystem(n_agents=400, random_state=0).prepare().system_
     couplings = system.interactions[0].couplings
     assert np.array_equal(couplings, couplings.T)
     assert np.all(np.diag(couplings) == 0)
@@ -23,7 +23,7 @@ def test_evolutionary_sk_game_rules():
     temperatures = np.asarray(system.elements[0].temperature)
     assert temperatures.min() >= 0
     assert temperatures.max() <= 2
-    fixed = EvolutionarySKGameSystem(10, temperature=0.3).prepare().system_
+    fixed = EvolutionarySKGameSystem(n_agents=10, temperature=0.3).prepare().system_
     assert not fixed.interactions[0].evolving
     assert np.all(np.asarray(fixed.elements[0].temperature) == 0.3)
 
