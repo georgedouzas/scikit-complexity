@@ -11,7 +11,6 @@ from collections.abc import Hashable, Mapping, Sequence
 from typing import cast
 
 import numpy as np
-from sklearn.base import clone
 
 from ...errors import ValidationError
 from ...types import IntTuple
@@ -183,8 +182,8 @@ class Neighborhood(BaseNeighborhood):
             offsets:
                 The offsets in the order laws read them, or `None`.
         """
-        offsets = clone(self).prepare().offsets_
-        return self._get_radius_offsets(n_dim) if self.kind == 'radius' else offsets
+        self._check()
+        return self._get_radius_offsets(n_dim) if self.kind == 'radius' else self._get_lattice_offsets()
 
     def _join_slots(self, base: Hashable, slot: Hashable) -> Hashable:
         """Return the sum of an offset and the base offset it is read after, on a lattice.
@@ -312,7 +311,11 @@ class Neighborhood(BaseNeighborhood):
         It is `None` for a kind other than `'lattice'`.
         """
         super()._prepare(context)
+        self.offsets_ = self._get_lattice_offsets()
+
+    def _get_lattice_offsets(self) -> tuple[IntTuple, ...] | None:
+        """Return the lattice offsets as tuples of integers, or `None` for a kind other than `'lattice'`."""
         offsets = cast(Sequence[IntTuple], self._get_setting('offsets')) if self.kind == 'lattice' else None
-        self.offsets_ = (
+        return (
             None if offsets is None else tuple(tuple(int(step) for step in np.atleast_1d(offset)) for offset in offsets)
         )
