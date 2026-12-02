@@ -1970,6 +1970,59 @@ future cases.
   one-dimensional automata of the other-fields agent do, with the doctests of the automata analysis and the lattice
   solver, their tests, the gallery and the trajectory analysis spec.
 
+### Parameters on interactions everywhere: physics and mathematics (7.3.4.2 to 7.3.4.4)
+
+- **Recipe systems.** `DuffingSystem`, `DaisyworldSystem`, `SoilTemperatureSystem`, `PopulationPollutionSystem`,
+  `CircleMapSystem`, `TentMapSystem`, `CDNMapSystem` and `NetworkDiffusionSystem` read every parameter as `s.<name>`
+  and the states as `s.target.<name>`. Their doctests read `system_.get_params()['<state>_rate__<name>']`, or
+  `<state>_map__<name>` for a map, and the gallery of the tent and CDN maps gives `x_map.mu` and `x_map.beta` to the
+  analyses. The allowed values the pollution recipe gave its parameters became checks in `_check`.
+- **Observables of parameters.** An element observable reads only the namespace of its element, so an observable that
+  reads a parameter became an observable of the system labelled `<element>.<label>`, such as
+  `Observable('region.food_per_capita', ...)`, which keeps the recorded name. Its helpers take the namespace of the
+  element and the namespace of the interaction that holds the parameters, such as `_get_food(region, params, t)`.
+  This covers the pollution, Daisyworld, net energy, Kepler, Keplerian dumbbell and nuclear quadrupole observables.
+- **Interactions that took the parameters.** `LorenzInteraction` takes `sigma`, `rho` and `beta`,
+  `RotationInteraction` `m`, `r`, `beta` and `H`, `GyroscopeInteraction` the six moments of inertia,
+  `RotatingSwingInteraction` `J`, `m`, `n_chairs`, `a` and `l`, `HangingSwingInteraction` `rest` and `length`,
+  `ClockPendulumInteraction` `m`, `l`, `M`, `rho`, `lam` and `theta_c`, `SupportSpringInteraction` `m`, `l` and `M`
+  of both clocks, `ParametricPendulumInteraction` and `BlockSwingInteraction` `l`, `BulletImpactInteraction` `m`, `M`
+  and `l`, `DumbbellMotionInteraction` `delta`, `epsilon` and `mu`, `QuadrupoleMotionInteraction` `B`, and
+  `ShakenFrictionInteraction` `m`. The bounds of the element became `Annotated` bounds of the interaction arguments.
+  `HamiltonianInteraction` takes `params` like `Interaction`, so the Kepler Hamiltonian reads `s.G` and `s.mass`.
+  `EnergyReturnSystem` gives every rate of the sector to its flows and takes `decline`, `lifetime` and `death_rate`,
+  which were defaults of `EnergySectorElement`, with checks in `_check`. `ImpulsiveOscillatorElement` drops `H`, which
+  no law read. A schedule of a moved parameter names the interaction, such as `right_turn.r`.
+- **Left on elements, values per member.** The mass of a body that a reusable force reads from each body, such as the
+  springs, the wells, the accelerators and `MassPointElement`, the friction `gamma` of every Brownian particle, the
+  noise `eta` of every flocker, the control `c` of every tipping element, the depth `E` of every trap, the curl of the
+  wind at every site, and the weights `D` of the hypergraph nodes are values of a body or a member, as `X` holds one
+  row per sample.
+- **Left on elements, waiting for the core.** Three readers of the core read only element values:
+  - A visual reads the parameters and states of its element, so the lengths of `CartPendulumElement` and
+    `DoublePendulumElement`, the mass ratio `mu` of `RotatingFrameBodyElement` (the marks of the primaries), the
+    geometry of the billiards, the disc radius and the percolation disks stay.
+  - The member namespace of a group observable holds the values of one member and no interaction, so the constants of
+    `ContractileGelSiteElement`, `PolarGelSiteElement` and `NematicGelSiteElement`, which the velocity observables
+    read, and `Rd` of `QuasiGeostrophicSiteElement`, which the streamfunction observable reads, stay.
+  - The `toward` weight of a growth request is lowered in the scope of the nodes, which does not declare the parameters
+    of the interaction that holds the request. A weight that reads `s.alpha` fails with "A law of nodes uses the symbols
+    alpha_graphlet, which are not declared", so the closures of `mathematics/networks/_growth.py` keep capturing the
+    numbers, which a rebuild after `set_params` follows.
+- **Reads by a computed name.** The seven of physics read named attributes: the coordinates and momenta of
+  `HamiltonianInteraction`, the functions of the Stokesian mobility, the growth and lightning of the forest fire, and
+  the goal, time and noise of the kinetic relaxation, whose `_evaluate` takes the value and the name of its symbol.
+  The invariants analysis reads a role through the hook `_get_binding`. `COMPUTED_READ_FOLDERS` can cover `systems`
+  once the other fields have fixed theirs.
+- **Spacetimes.** `GeodesicInteraction` and the field equations of the metric cosmologies set `space_` to a prepared
+  clone of their space, so the space the user gave is never prepared in place. `SpacetimeSpace` keeps its tensors in
+  the module cache `DERIVED`, keyed by the text of the metric, of the coordinates and of the curvature flag, so a clone
+  derives nothing that an equal space derived before. `derived_from_` and `_is_derived` are gone, and `_derive`
+  returns the tensors.
+- **Solvers and backends.** Every system class of physics and mathematics takes `solver_params` and `backend_params`,
+  passes them on, and documents them, and the entries of `solver` and `backend` name the three forms.
+  `incompressible_flow` takes `solver_params` and passes it to the `System` it returns.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
