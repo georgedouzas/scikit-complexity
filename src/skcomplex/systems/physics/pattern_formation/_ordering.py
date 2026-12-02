@@ -7,7 +7,7 @@ A scalar order parameter relaxes in a double well, non-conserved and conserved.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.gradients import GradientInteraction
 
 
@@ -143,11 +143,23 @@ class AllenCahnSystem(BaseSystem):
         kappa:
             The stiffness of the domain walls.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial noise of amplitude 0.05.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for exponential steps of 0.5.
@@ -163,13 +175,11 @@ class AllenCahnSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import AllenCahnSystem
-        >>> AllenCahnSystem((8, 8), kappa=2.0).prepare().system_.interactions[0].kappa
+        >>> AllenCahnSystem(shape=(8, 8), kappa=2.0).prepare().system_.interactions[0].kappa
         2.0
     """
 
     _topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
-    until = 100.0
-    dt = 1.0
 
     @staticmethod
     def _get_ordering(
@@ -215,22 +225,34 @@ class AllenCahnSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (128, 128),
         *,
+        shape: Sequence[int] = (128, 128),
         length: float = 128.0,
         mean: float = 0.0,
         kappa: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.mean = mean
         self.kappa = kappa
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a phase field that relaxes without conserving its mean.
@@ -282,11 +304,23 @@ class CahnHilliardSystem(BaseSystem):
         temperature:
             The temperature of the conserved thermal noise, or 0 for the deterministic equation.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial noise of amplitude 0.05.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for exponential steps of 0.25 without noise.
@@ -302,37 +336,47 @@ class CahnHilliardSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import CahnHilliardSystem
-        >>> CahnHilliardSystem((8, 8), mean=0.3).prepare().system_.interactions[0].conserved
+        >>> CahnHilliardSystem(shape=(8, 8), mean=0.3).prepare().system_.interactions[0].conserved
         True
-        >>> system = CahnHilliardSystem((8, 8), temperature=0.1).prepare().system_
+        >>> system = CahnHilliardSystem(shape=(8, 8), temperature=0.1).prepare().system_
         >>> [interaction.label for interaction in system.interactions]
         ['energy', 'noise']
     """
 
     _topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
-    until = 1000.0
-    dt = 10.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         length: float = 64.0,
         mean: float = 0.0,
         kappa: float = 1.0,
         temperature: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.mean = mean
         self.kappa = kappa
         self.temperature = temperature
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a phase field that relaxes and conserves its mean.

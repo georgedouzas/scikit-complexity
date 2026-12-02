@@ -35,7 +35,7 @@ def test_rolls_grow_above_onset_and_decay_below():
 def test_complex_ginzburg_landau_seeds_both_parts():
     """Test that the random state fixes both the real and the imaginary part of the initial amplitude."""
     first, second, other = (
-        ComplexGinzburgLandauSystem((8, 8), random_state=seed).prepare().system_ for seed in (1, 1, 2)
+        ComplexGinzburgLandauSystem(shape=(8, 8), random_state=seed).prepare().system_ for seed in (1, 1, 2)
     )
     for part in ('u', 'v'):
         values = [np.asarray(getattr(system.elements[0], part)) for system in (first, second, other)]

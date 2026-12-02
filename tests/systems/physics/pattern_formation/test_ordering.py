@@ -47,14 +47,14 @@ def _mean_domain_size(field):
 
 def test_allen_cahn_does_not_conserve_the_order_parameter():
     """Test that System A from an off-critical mean relaxes to the uniform phase of its sign."""
-    system = AllenCahnSystem((32, 32), length=32.0, mean=0.1, solver=SplitSolver(method='etdrk4', dt=0.2))
+    system = AllenCahnSystem(shape=(32, 32), length=32.0, mean=0.1, solver=SplitSolver(method='etdrk4', dt=0.2))
     phi = system.prepare().simulate(until=100, dt=20.0).get_lattice('mixture.phi')
     np.testing.assert_allclose(phi[-1], 1.0, atol=1e-3)
 
 
 def test_cahn_hilliard_conserves_the_mean_and_coarsens_as_t_one_third():
     """Test that System B keeps the mean of the order parameter and its domains grow as t^(1/3)."""
-    system = CahnHilliardSystem((64, 64), length=64.0, mean=0.1)
+    system = CahnHilliardSystem(shape=(64, 64), length=64.0, mean=0.1)
     trajectory = system.prepare().simulate(dt=100.0)
     phi = trajectory.get_lattice('mixture.phi')
     np.testing.assert_allclose(phi.mean(axis=(1, 2)), phi[0].mean(), atol=1e-10)
@@ -67,7 +67,7 @@ def test_cahn_hilliard_conserves_the_mean_and_coarsens_as_t_one_third():
 def test_cahn_hilliard_with_temperature_keeps_the_mean_under_conserved_noise():
     """Test that thermal System B keeps the mean of the order parameter while its noise roughens the field."""
     system = CahnHilliardSystem(
-        (16, 16),
+        shape=(16, 16),
         length=16.0,
         mean=0.2,
         temperature=0.05,
@@ -78,6 +78,6 @@ def test_cahn_hilliard_with_temperature_keeps_the_mean_under_conserved_noise():
     phi = trajectory.get_lattice('mixture.phi')
     np.testing.assert_allclose(phi.mean(axis=(1, 2)), phi[0].mean(), rtol=1e-9)
     assert system.system_.elements[0].space.discretization == 'finite-difference'
-    deterministic = CahnHilliardSystem((16, 16), length=16.0, mean=0.2).prepare().system_
+    deterministic = CahnHilliardSystem(shape=(16, 16), length=16.0, mean=0.2).prepare().system_
     assert deterministic.elements[0].space.discretization == 'spectral'
     assert np.abs(phi[-1] - phi[0]).max() > 0.1

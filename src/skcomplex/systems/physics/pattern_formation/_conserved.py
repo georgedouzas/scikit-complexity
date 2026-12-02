@@ -6,7 +6,7 @@ The module holds the nonreciprocal Cahn-Hilliard equations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -19,7 +19,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 
 class NonreciprocalMixtureElement(Element):
@@ -157,11 +157,23 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
         kappa:
             The stiffness of the interfaces of `phi`.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the small random initial fields around the mixed state.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -176,36 +188,46 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import NonreciprocalCahnHilliardSystem
-        >>> NonreciprocalCahnHilliardSystem((16,), alpha=0.5).prepare().system_.interactions[0].alpha
+        >>> NonreciprocalCahnHilliardSystem(shape=(16,), alpha=0.5).prepare().system_.interactions[0].alpha
         0.5
     """
 
     _topics = ('field', 'conserved', 'nonreciprocal', 'traveling waves', 'phase separation', 'pde')
-    until = 400.0
-    dt = 2.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (128,),
         *,
+        shape: Sequence[int] = (128,),
         length: float = 40.0,
         chi: float = 0.0,
         alpha: float = 0.3,
         D: float = 0.1,
         kappa: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.chi = chi
         self.alpha = alpha
         self.D = D
         self.kappa = kappa
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the mixture with small random fields around the mixed state.

@@ -7,7 +7,7 @@ The module covers amplitude equations and rolls.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -21,8 +21,11 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.gradients import GradientInteraction
+
+COMPLEX_GINZBURG_LANDAU_SOLVER = SplitSolver(method='etdrk4', dt=0.1)
+SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
 
 
 class GinzburgLandauElement(Element):
@@ -215,11 +218,23 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         c:
             The nonlinear dispersion.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the small random initial amplitude.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for exponential steps of 0.1.
@@ -233,13 +248,11 @@ class ComplexGinzburgLandauSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import ComplexGinzburgLandauSystem
-        >>> ComplexGinzburgLandauSystem((8, 8)).prepare().system_.interactions[0].c
+        >>> ComplexGinzburgLandauSystem(shape=(8, 8)).prepare().system_.interactions[0].c
         -1.5
     """
 
     _topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
-    until = 50.0
-    dt = 1.0
 
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
@@ -248,22 +261,34 @@ class ComplexGinzburgLandauSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         length: float = 64.0,
         b: float = 1.0,
         c: float = -1.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = COMPLEX_GINZBURG_LANDAU_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.b = b
         self.c = c
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the complex Ginzburg-Landau equation from a small random amplitude.
@@ -284,7 +309,6 @@ class ComplexGinzburgLandauSystem(BaseSystem):
             self.label,
             elements=[medium],
             interactions=[dynamics],
-            solver=SplitSolver(method='etdrk4', dt=0.1),
         )
 
 
@@ -306,11 +330,23 @@ class SwiftHohenbergSystem(BaseSystem):
         r:
             The distance above onset.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the noise.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for exponential steps of 0.5.
@@ -325,30 +361,40 @@ class SwiftHohenbergSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
-        >>> SwiftHohenbergSystem((8, 8), r=0.1).prepare().system_.interactions[0].r
+        >>> SwiftHohenbergSystem(shape=(8, 8), r=0.1).prepare().system_.interactions[0].r
         0.1
     """
 
     _topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
-    until = 200.0
-    dt = 5.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         length: float = 16 * math.pi,
         r: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SWIFT_HOHENBERG_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.r = r
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Swift-Hohenberg equation from small noise.
@@ -365,5 +411,4 @@ class SwiftHohenbergSystem(BaseSystem):
             self.label,
             elements=[PatternFieldElement('cells', u=u.ravel(), space=space)],
             interactions=[SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r)],
-            solver=SplitSolver(method='etdrk4', dt=0.5),
         )
