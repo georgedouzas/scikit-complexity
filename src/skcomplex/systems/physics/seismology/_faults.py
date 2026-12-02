@@ -6,7 +6,7 @@ The module covers earthquakes on loaded faults.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -18,7 +18,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ..common.avalanches import TopplingInteraction
 
 THRESHOLD = 1.0
@@ -74,11 +74,23 @@ class EarthquakesSystem(BaseSystem):
         alpha:
             The fraction of force passed to each neighbour.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial forces.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -92,28 +104,38 @@ class EarthquakesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.seismology import EarthquakesSystem
-        >>> EarthquakesSystem((10, 10), alpha=0.15).prepare().system_.interactions[0].share
+        >>> EarthquakesSystem(shape=(10, 10), alpha=0.15).prepare().system_.interactions[0].share
         0.15
     """
 
     _topics = ('lattice', 'earthquakes', 'power law')
-    until = 5000
-    dt = 100
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
+        shape: Sequence[int] = (50, 50),
         alpha: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.alpha = alpha
-        self.random_state = random_state
 
     @staticmethod
     def _load(force: Array, *, random: np.random.Generator, **kwargs: object) -> Array:
@@ -145,7 +167,7 @@ class EarthquakesSystem(BaseSystem):
                     state='force',
                     threshold=THRESHOLD,
                     share=self.alpha,
-                    mode='reset',
+                    relaxation='reset',
                     drive=self._load,
                     neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True}),
                 ),
