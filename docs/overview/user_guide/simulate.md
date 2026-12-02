@@ -29,14 +29,14 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-trajectory = system.prepare().simulate(until=20, dt=1.0)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+trajectory = system.prepare().simulate()
 trajectory.get_values('prey.x').round(1)[:6].tolist()
 ```
 
 [prepare][skcomplex.core.systems.System.prepare] checks the system, compiles its [laws](glossary.md#law) into one
 problem, and picks a solver. [simulate][skcomplex.core.systems.System.simulate] advances the problem from time 0 to
-`until` in [frames](glossary.md#frame) of `dt`. Here a frame is one year. The simulated hares rise from 30.0 to 81.2
+the end time `until` of the system in [frames](glossary.md#frame) of `dt`. Here a frame is one year. The simulated hares rise from 30.0 to 81.2
 thousand in 1903 and fall to 18.6 thousand in 1905, as the records do.
 
 ```python continuation
@@ -76,7 +76,8 @@ The arguments of `simulate` set how a run starts and evolves. Each one left out 
 system, its parameters such as `until` and `dt`, which default to tuned values.
 
 ```python continuation
-system.until, system.dt, len(system.prepare().simulate().times)
+tuned = LotkaVolterraSystem()
+tuned.until, tuned.dt, len(tuned.prepare().simulate().times)
 ```
 
 `LotkaVolterraSystem` tunes `until=50.0` and `dt=0.1`, so a call without them runs fifty years in 501 frames. The
@@ -89,7 +90,8 @@ settings are these.
   keeps the run at most 1000 frames long. So a plain `System` run with `until=1000` takes frames of 1.
 - `initial_state` replaces initial values of the [elements](glossary.md#element) for one run, by dotted name.
 - `schedule` sets parameters from functions of time at every frame, such as a slow ramp of a control parameter.
-- `solver` and `backend` choose how the run steps and evaluates its laws, as the section on solvers shows.
+- `solver` and `backend`, parameters of the system, choose how the run steps and evaluates its laws, as the section
+  on solvers shows.
 - `observers` stream the run to a viewer, as the tutorial [Observe](observe.md) shows.
 
 The seed and what a run records are parameters of the system, set in its constructor or with `set_params`.
@@ -103,9 +105,9 @@ A schedule changes a parameter while the system runs, and `initial_state` contin
 Here the first run covers 1900 to 1910, and the second starts from its last frame with predation switched off.
 
 ```python continuation
-first = system.prepare().simulate(until=10, dt=1.0)
+first = system.set_params(until=10).prepare().simulate()
 last = {name: first.get_values(name)[-1] for name in ('prey.x', 'predators.x')}
-second = system.prepare().simulate(until=10, dt=1.0, initial_state=last, schedule={'predation.a': lambda t: 0.0})
+second = system.simulate(initial_state=last, schedule={'predation.a': lambda t: 0.0})
 second.get_values('prey.x')[0] == first.get_values('prey.x')[-1], second.get_values('prey.x').round(1)[-1]
 ```
 
@@ -123,7 +125,11 @@ import networkx as nx
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 
 opinions = [1.0] * 6 + [0.0] * 5
-voters = VoterSystem(graph=nx.star_graph(10), random_state=0).prepare().simulate(until=1, initial_state={'voters.opinion': opinions})
+voters = (
+    VoterSystem(graph=nx.star_graph(10), random_state=0, until=1)
+    .prepare()
+    .simulate(initial_state={'voters.opinion': opinions})
+)
 voters.get_agents('voters', 0).values['opinion'].tolist()
 ```
 
@@ -149,7 +155,9 @@ def get_constant(t, values):
 
 
 constant = Observable('constant', function=get_constant)
-observed = system.set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(until=20, dt=1.0)
+observed = (
+    system.set_params(observables=[constant], invariants={'constant': 1e-3}, until=20, dt=1.0).prepare().simulate()
+)
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
@@ -181,10 +189,19 @@ Euler with a step of 0.1 drifts off the orbit, and the [invariant](glossary.md#i
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 
-rk4 = system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+rk4 = (
+    system.set_params(solver=RungeKuttaSolver(), until=20, dt=1.0)
+    .prepare()
+    .simulate()
+    .get_values('prey.x')
+    .round(1)[:6]
+    .tolist()
+)
 euler = RungeKuttaSolver(method='euler', dt=0.1)
 try:
-    system.set_params(solver=euler, observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(until=20, dt=1.0)
+    system.set_params(
+        solver=euler, observables=[constant], invariants={'constant': 1e-3}, until=20, dt=1.0
+    ).prepare().simulate()
 except ConservationError as error:
     message = str(error)
 rk4, message
@@ -215,9 +232,9 @@ bind = Interaction(
     laws=lambda s: [JumpLaw(0.01 * s.a.n * s.b.n, {s.a.n: -1, s.b.n: -1, s.c.n: +1})],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
-network = System(elements=molecules, interactions=[bind], random_state=0).prepare()
-counted = network.simulate(until=5, dt=1).get_values('C.n').tolist()
-averaged = network.set_params(solver=ScipyODESolver()).prepare().simulate(until=5, dt=1).get_values('C.n')
+network = System(elements=molecules, interactions=[bind], random_state=0, until=5, dt=1).prepare()
+counted = network.simulate().get_values('C.n').tolist()
+averaged = network.set_params(solver=ScipyODESolver(), until=5, dt=1).prepare().simulate().get_values('C.n')
 counted, averaged.round(1).tolist()
 ```
 
@@ -262,7 +279,10 @@ reactions = {
     'deaths': ({'lynx': 1}, {}, 0.80),
 }
 jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
-runs = [jumps.set_params(random_state=seed).prepare().simulate(until=20, dt=1.0).get_values('hares.x')[:6].tolist() for seed in (0, 0, 1)]
+runs = [
+    jumps.set_params(random_state=seed, until=20, dt=1.0).prepare().simulate().get_values('hares.x')[:6].tolist()
+    for seed in (0, 0, 1)
+]
 jumps.get_tags().system_tags.randomness, runs
 ```
 
@@ -278,7 +298,10 @@ a run repeats exactly when it is fixed.
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 
 ```python continuation
-ends = [jumps.set_params(random_state=seed).prepare().simulate(until=10, dt=1.0).get_values('lynx.x')[-1] for seed in range(20)]
+ends = [
+    jumps.set_params(random_state=seed, until=10, dt=1.0).prepare().simulate().get_values('lynx.x')[-1]
+    for seed in range(20)
+]
 sum(end == 0 for end in ends)
 ```
 
@@ -294,7 +317,7 @@ number of equal steps on NumPy and Numba, and the Gillespie solver draws its eve
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 
 paths = [
-    jumps.set_params(backend=backend, random_state=0).prepare().simulate(until=20, dt=1.0).get_values('hares.x')
+    jumps.set_params(backend=backend, random_state=0, until=20, dt=1.0).prepare().simulate().get_values('hares.x')
     for backend in (NumpyBackend(), NumbaBackend())
 ]
 bool((paths[0] == paths[1]).all())
@@ -314,12 +337,14 @@ distribution from its own parameters and states, and its trajectory holds the to
 draws as `log_probability`.
 
 ```python continuation
-recorded = jumps.set_params(random_state=0).prepare().simulate(until=20, dt=1.0, record_draws=True)
+recorded = jumps.set_params(random_state=0, until=20, dt=1.0).prepare().simulate(record_draws=True)
 scores = {}
 for birth_rate in (0.45, 0.55, 0.65):
     changed = {**reactions, 'births': ({'hares': 1}, {'hares': 2}, birth_rate)}
-    candidate = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump', random_state=0)
-    replayed = candidate.prepare().simulate(until=20, dt=1.0, replay=recorded)
+    candidate = ReactionNetworkSystem(
+        species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump', random_state=0, until=20, dt=1.0
+    )
+    replayed = candidate.prepare().simulate(replay=recorded)
     scores[birth_rate] = round(float(replayed.log_probability), 1)
 len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all()), scores
 ```
@@ -347,8 +372,10 @@ from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
-trajectory = gas.prepare().simulate(until=0.5, dt=0.01)
+gas = IdealGasSystem(
+    n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend(), until=0.5, dt=0.01
+)
+trajectory = gas.prepare().simulate()
 trajectory.get_values('gas.x').shape
 ```
 
@@ -387,8 +414,8 @@ class Saturation(Interaction):
 
 
 herds = Element('herds', values={'n': 1.0}, n_members=2000)
-system = System(elements=[herds], interactions=[Saturation('growth', target='herds')])
-round(float(system.prepare().simulate(until=1, dt=0.1).get_values('herds.n')[-1, 0]), 4)
+system = System(elements=[herds], interactions=[Saturation('growth', target='herds')], until=1, dt=0.1)
+round(float(system.prepare().simulate().get_values('herds.n')[-1, 0]), 4)
 ```
 
 Each herd grows from 1 to 1.5571 in one time unit. A function compiled with Numba runs inside the compiled kernels,
@@ -465,8 +492,10 @@ atoms = System(
     space=ContinuousSpace(n_dim=2),
     solver=LammpsSolver(dt=0.005, pairs=pairs, fixes=fixes),
     random_state=0,
+    until=1,
+    dt=0.05,
 )
-trajectory = atoms.prepare().simulate(until=1, dt=0.05)
+trajectory = atoms.prepare().simulate()
 trajectory.get_values('atoms.x').shape
 ```
 
@@ -504,7 +533,7 @@ systems](glossary.md#nested-system), and each partition runs with its own solver
 ```python
 from skcomplex.systems.economics.resources import HarvestingSystem
 
-trajectory = HarvestingSystem(n_farmers=10, effort=0.05).prepare().simulate(until=50)
+trajectory = HarvestingSystem(n_farmers=10, effort=0.05, until=50).prepare().simulate()
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```
@@ -557,8 +586,10 @@ house = System(
         Thermostat('thermostat', heater='control/heater', room='house/room'),
         Heating('heating', room='house/room', heater='control/heater'),
     ],
+    until=60,
+    dt=1,
 ).prepare()
-trajectory = house.simulate(until=60, dt=1)
+trajectory = house.simulate()
 house.form_, set(trajectory.get_values('control/heater.power').tolist())
 ```
 
