@@ -29,7 +29,7 @@ def test_pair_formation_concurrency_raises_the_prevalence():
         runs = []
         for seed in range(2):
             trajectory = (
-                PairFormationSISSystem(n=300, k=k, random_state=seed)
+                PairFormationSISSystem(n_people=300, k=k, random_state=seed)
                 .prepare()
                 .system_.set_params(random_state=seed)
                 .prepare()

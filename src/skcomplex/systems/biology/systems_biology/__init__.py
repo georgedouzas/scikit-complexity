@@ -3,9 +3,6 @@
 The package covers gene circuits, Boolean networks, circadian clocks, signalling cascades, and Min-protein waves.
 """
 
-from ..common.kinetics import RepressionInteraction, SpeciesElement
-from ..common.metabolism import ToyFluxBalanceInteraction
-from ..common.networks import BooleanNodeElement
 from ._adaptation import (
     EnzymeAdaptationCircuitSystem,
     EnzymeNodeElement,
@@ -101,7 +98,6 @@ __all__: list[str] = [
     'BackboneVisual',
     'BiochemicalSystemsTheorySystem',
     'BooleanFunctionInteraction',
-    'BooleanNodeElement',
     'BooleanRepressilatorSystem',
     'BristleLateralInhibitionSystem',
     'Carbon13MFASystem',
@@ -155,16 +151,13 @@ __all__: list[str] = [
     'RandomBooleanNodeElement',
     'RegulatoryFBASystem',
     'RepressilatorSystem',
-    'RepressionInteraction',
     'SSystemInteraction',
-    'SpeciesElement',
     'Structure',
     'TcaFluxBalanceInteraction',
     'ThreeGeneBooleanNetworkSystem',
     'ThreeWayFateDecisionSystem',
     'ThresholdFunctionInteraction',
     'ToggleSwitchSystem',
-    'ToyFluxBalanceInteraction',
     'TruthTablesInteraction',
     'YeastCellCycleSystem',
     'fuzzy_oil_drop_measures',

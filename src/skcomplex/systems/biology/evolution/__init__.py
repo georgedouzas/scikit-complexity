@@ -3,7 +3,6 @@
 They cover evolutionary games, quasispecies, hypercycles, finite populations, landscapes, and coevolution.
 """
 
-from ..common.populations import ReplicatorInteraction
 from ._assembly import (
     AssemblyDiscoveryInteraction,
     AssemblyGrowthSystem,
@@ -109,7 +108,6 @@ __all__: list[str] = [
     'PolymerJoiningInteraction',
     'RNANeutralNetworksSystem',
     'ReplicatorDynamicsSystem',
-    'ReplicatorInteraction',
     'RockPaperScissorsSystem',
     'SoleManrubiaSystem',
     'SpeciesElement',

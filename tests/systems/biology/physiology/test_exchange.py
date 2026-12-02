@@ -45,8 +45,12 @@ class _PreviousExchangeInteraction(Interaction):
 
 def test_closed_contour_cell_exchange_synchronizes_in_the_stability_domain():
     """Test that the contour cells synchronize at a stable equilibrium in its domain, and a chaotic one does not."""
-    stable = ClosedContourCellExchangeSystem(r=2.5).prepare().simulate(dt=1, until=200).get_values('cells.x')
-    chaotic = ClosedContourCellExchangeSystem(r=3.9).prepare().simulate(dt=1, until=200).get_values('cells.x')
+    stable = (
+        ClosedContourCellExchangeSystem(r=2.5, random_state=0).prepare().simulate(dt=1, until=200).get_values('cells.x')
+    )
+    chaotic = (
+        ClosedContourCellExchangeSystem(r=3.9, random_state=0).prepare().simulate(dt=1, until=200).get_values('cells.x')
+    )
     equilibrium = stable[-1]
     assert np.ptp(stable[-20:], axis=0).max() < 1e-9
     assert np.ptp(equilibrium) < 1e-9
@@ -61,7 +65,9 @@ def test_nanotube_gap_junction_exchange_destabilizes_past_the_threshold():
     critical = 1.0 / (10.0 * 4)
     final = {}
     for share in (0.8, 1.2):
-        system = NanotubeGapJunctionExchangeSystem(graph, xi=share * critical, x=0.1).prepare().system_
+        system = (
+            NanotubeGapJunctionExchangeSystem(graph=graph, xi=share * critical, x=0.1, random_state=0).prepare().system_
+        )
         final[share] = system.prepare().simulate(dt=0.5, until=200).get_values('cells.x')[-1].mean()
     assert final[0.8] < 0.01
     assert final[1.2] > 10
@@ -70,7 +76,7 @@ def test_nanotube_gap_junction_exchange_destabilizes_past_the_threshold():
 @pytest.mark.parametrize('xi', [0.0, 0.01])
 def test_nanotube_gap_junction_exchange_keeps_the_trajectory_of_the_coupling_in_the_element(xi):
     """Test that the rebuilt exchange follows the previous element, which wrote it with the graph Laplacian."""
-    system = NanotubeGapJunctionExchangeSystem(xi=xi).prepare().system_
+    system = NanotubeGapJunctionExchangeSystem(xi=xi, random_state=0).prepare().system_
     field = system.elements[0]
     graph = field.space.graph
     degrees = np.array([graph.degree[node] for node in graph.nodes], dtype=float)

@@ -18,7 +18,7 @@ def _sensitivity_and_precision(links=None) -> tuple[float, float]:
     system = (
         EnzymeAdaptationCircuitSystem().prepare().system_
         if links is None
-        else EnzymeAdaptationCircuitSystem(links).prepare().system_
+        else EnzymeAdaptationCircuitSystem(links=links).prepare().system_
     )
     trajectory = system.prepare().simulate(dt=0.1, until=800)
     output, times = trajectory.get_values('C.X'), trajectory.times
@@ -55,4 +55,4 @@ def test_three_node_topologies_whose_input_reaches_the_output():
 def test_invalid_links_raise():
     """Test that a sign other than 1, -1, and 0 raises an error."""
     with pytest.raises(ValidationError):
-        EnzymeAdaptationCircuitSystem(((0, 2, 0), (0, 0, 1), (1, 0, 0))).prepare()
+        EnzymeAdaptationCircuitSystem(links=((0, 2, 0), (0, 0, 1), (1, 0, 0))).prepare()

@@ -27,7 +27,7 @@ def test_heterogeneous_mean_field_threshold():
 
 def test_metapopulation_conserves_individuals_and_spreads():
     """Test that travellers conserve the total population and carry the epidemic to every node."""
-    trajectory = _run_until(MetapopulationSystem(nx.path_graph(5), D=0.05), 200, dt=1.0)
+    trajectory = _run_until(MetapopulationSystem(graph=nx.path_graph(5), D=0.05), 200, dt=1.0)
     totals = trajectory.get_values('cities.S') + trajectory.get_values('cities.I') + trajectory.get_values('cities.R')
     assert totals.sum(axis=1) == pytest.approx(np.full(len(totals), 5000.0))
     assert trajectory.get_values('cities.R')[-1].min() > 100

@@ -23,7 +23,7 @@ TARGET = 30.0
 def _series(lattice, until, **parameters):
     """Return the trajectory of a cellular Potts tissue on a lattice."""
     return (
-        CellularPottsSystem(shape=SHAPE, lattice=lattice, **parameters, random_state=0).prepare().simulate(until=until)
+        CellularPottsSystem(shape=SHAPE, geometry=lattice, **parameters, random_state=0).prepare().simulate(until=until)
     )
 
 
@@ -108,7 +108,12 @@ def test_equal_adhesion_does_not_sort_the_kinds_of_cells():
 
 def test_disordered_lattice_tiles_the_box_with_weighted_contacts():
     """Test that the Voronoi sites tile the periodic box and that the contact weights have mean 1."""
-    graph = CellularPottsSystem(SHAPE, lattice='disordered').prepare().system_.elements[0].space.graph
+    graph = (
+        CellularPottsSystem(shape=SHAPE, geometry='disordered', random_state=0)
+        .prepare()
+        .system_.elements[0]
+        .space.graph
+    )
     areas = [area for _, area in graph.nodes(data='volume')]
     weights = [weight for *_, weight in graph.edges(data='weight')]
     assert abs(sum(areas) - SHAPE[0] * SHAPE[1]) < 1e-6
@@ -119,8 +124,8 @@ def test_disordered_lattice_tiles_the_box_with_weighted_contacts():
 @pytest.mark.parametrize(
     ('parameters', 'match'),
     [
-        ({'lattice': 'hexagonal'}, 'lattice'),
-        ({'shape': (31, 32)}, 'multiple of the cell shape'),
+        ({'geometry': 'hexagonal'}, 'lattice'),
+        ({'shape': (31, 32)}, 'multiple of the cell_shape'),
     ],
 )
 def test_cellular_potts_rejects_lattices_and_shapes_it_cannot_tile(parameters, match):

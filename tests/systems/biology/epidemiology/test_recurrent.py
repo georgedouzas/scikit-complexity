@@ -10,7 +10,7 @@ from ..conftest import _run_until
 
 def test_delayed_sirs_without_immunity_is_the_logistic_map():
     """Test that the discrete SIRS system without immunity and visits reduces to the logistic map."""
-    trajectory = _run_until(DelayedSIRSSystem(0.1, 0.0, a=2.5, recovery=0, e=0.0), 60, dt=1)
+    trajectory = _run_until(DelayedSIRSSystem(first=0.1, second=0.0, a=2.5, recovery=0, e=0.0), 60, dt=1)
     assert trajectory.get_values('first.x')[-1] == pytest.approx(1 - 1 / 2.5, rel=1e-6)
     assert trajectory.get_values('second.x')[-1] == 0
 

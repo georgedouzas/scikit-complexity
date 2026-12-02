@@ -7,9 +7,14 @@ The two strains compete for the medium.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -23,6 +28,10 @@ GROWTH = 'Biomass_Ecoli_core'
 GLUCOSE_EXCHANGE = 'EX_glc__D_e'
 SYNCHRONISATION = 0.05
 ODE_STEP = 0.005
+DYNAMIC_MULTISPECIESFBA_SOLVER = CoSimulationSolver(
+    sync_dt=SYNCHRONISATION,
+    solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)},
+)
 
 
 class DynamicMultispeciesFBASystem(BaseSystem):
@@ -54,8 +63,24 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -75,8 +100,6 @@ class DynamicMultispeciesFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
-    until = 8.0
-    dt = SYNCHRONISATION
 
     def __init__(
         self,
@@ -87,10 +110,24 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         glucose: float = 10.0,
         km: float = 0.015,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 8.0,
+        dt: float | None = SYNCHRONISATION,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DYNAMIC_MULTISPECIESFBA_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.fast_vmax = fast_vmax
         self.slow_vmax = slow_vmax
         self.biomass = biomass
@@ -149,5 +186,4 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                 ),
             ],
             interactions=interactions,
-            solver=CoSimulationSolver(sync_dt=SYNCHRONISATION, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
         )

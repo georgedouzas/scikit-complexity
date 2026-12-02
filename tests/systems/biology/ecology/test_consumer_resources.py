@@ -23,8 +23,8 @@ def test_gros_competition_for_one_resource_leaves_the_fastest_consumer():
     a, d = 2.0, 0.5
     system = (
         ConsumerResourceSystem(
-            [0.1, 0.1, 0.1],
-            [1.0],
+            consumers=[0.1, 0.1, 0.1],
+            resources=[1.0],
             c=((1.0,), (1.5,), (2.0,)),
             m=d,
             K=1.0,
@@ -66,4 +66,4 @@ def test_essential_resources_follow_their_equations():
 def test_consumer_resource_rejects_mismatched_initial_values():
     """Test that initial values that do not match the uptake matrix raise an error."""
     with pytest.raises(ValidationError):
-        ConsumerResourceSystem([0.1, 0.1, 0.1]).prepare()
+        ConsumerResourceSystem(consumers=[0.1, 0.1, 0.1]).prepare()

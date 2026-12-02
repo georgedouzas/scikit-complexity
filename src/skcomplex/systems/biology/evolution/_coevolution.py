@@ -6,6 +6,7 @@ The module holds the Bak-Sneppen system of punctuated equilibrium.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +24,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 SPECIES_NEIGHBORHOODS: dict[str, Neighborhood] = {
     'ring': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
@@ -158,7 +159,7 @@ class BakSneppenSystem(BaseSystem):
     is one extinction, so time counts the extinctions. The system has the fitnesses `species.fitness`.
 
     Args:
-        size:
+        n_species:
             The number of species on the ring, unused on a graph.
 
         graph:
@@ -172,11 +173,23 @@ class BakSneppenSystem(BaseSystem):
             The number of species renewed at every extinction with random neighbours, the least fit one included,
             unused with fixed neighbours.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial fitnesses.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -191,35 +204,61 @@ class BakSneppenSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import BakSneppenSystem
-        >>> BakSneppenSystem(50).prepare().system_.interactions[0].neighbors
+        >>> BakSneppenSystem(n_species=50, random_state=0).prepare().system_.interactions[0].neighbors
         'ring'
-        >>> fitness = BakSneppenSystem(50, neighbors='random', k=2, random_state=0).prepare().simulate(until=2000)
+        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0)
+        >>> fitness = system.prepare().simulate(until=2000)
         >>> bool(fitness.get_values('species.fitness')[-1].min() > 0.3)
         True
     """
 
     _topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
-    until = 400_000
-    dt = 2_000
 
     def __init__(
         self,
-        size: int = 200,
         *,
+        n_species: int = 200,
         graph: nx.Graph | None = None,
         neighbors: str = 'fixed',
         k: int = 3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400000,
+        dt: float | None = 2000,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.graph = graph
         self.neighbors = neighbors
         self.k = k
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.neighbors not in SPECIES_NEIGHBORS:
+            error_msg = (
+                f'BakSneppenSystem {self.label!r}: bakSneppenSystem has the neighbours {self.neighbors!r}. Use one '
+                f'of {", ".join(SPECIES_NEIGHBORS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the Bak-Sneppen system.
@@ -233,12 +272,7 @@ class BakSneppenSystem(BaseSystem):
                 The neighbours are neither `'fixed'` nor `'random'`.
         """
         super()._prepare(context)
-        if self.neighbors not in SPECIES_NEIGHBORS:
-            error_msg = (
-                f'BakSneppenSystem has the neighbours {self.neighbors!r}. Use one of {", ".join(SPECIES_NEIGHBORS)}.'
-            )
-            raise ValidationError(error_msg)
-        space = (LatticeSpace(self.size) if self.graph is None else NetworkSpace(self.graph)).prepare()
+        space = (LatticeSpace(self.n_species) if self.graph is None else NetworkSpace(self.graph)).prepare()
         count = int(space.size_ or 0)
         fitness = check_random_state(self.random_state).random(count)
         species = SpeciesElement('species', fitness=fitness, space=space)

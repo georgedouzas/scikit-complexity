@@ -55,4 +55,4 @@ def test_static_optimisation_approaches_the_direct_approach():
 def test_dynamic_fba_rejects_an_unknown_approach():
     """Test that an unknown approach raises an error that names the approaches."""
     with pytest.raises(ValidationError, match='static, direct'):
-        DynamicFBASystem('mixed').prepare()
+        DynamicFBASystem(approach='mixed').prepare()

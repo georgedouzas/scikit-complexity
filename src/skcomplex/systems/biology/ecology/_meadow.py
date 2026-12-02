@@ -4,7 +4,7 @@
 # License: MIT
 
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 
@@ -161,10 +161,10 @@ class PastureRegrowthInteraction(Interaction):
                 The namespace of the group of patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.pasture, self.regrow)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.pasture, self._regrow)]
 
     @staticmethod
-    def regrow(agent: PastureView, system: SystemView) -> None:
+    def _regrow(agent: PastureView, system: SystemView) -> None:
         """Grow the grass by one week of logistic growth.
 
         Args:
@@ -215,9 +215,9 @@ class GrazingInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.feed)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._feed)]
 
-    def feed(self, system: SystemViewProtocol) -> None:
+    def _feed(self, system: SystemViewProtocol) -> None:
         """Let every cow eat its bite of the grass of the patch in its cell, or what grass is left.
 
         Args:
@@ -322,11 +322,8 @@ class MeadowCapacitySystem(BaseSystem):
     The system has the groups `pasture` and `cows`.
 
     Args:
-        width:
-            The number of columns of the meadow.
-
-        height:
-            The number of rows of the meadow.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         cows:
             The initial number of cows.
@@ -340,11 +337,23 @@ class MeadowCapacitySystem(BaseSystem):
         threshold:
             The least grass a patch needs for a cow to move there.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial cells of the cows.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -357,35 +366,45 @@ class MeadowCapacitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MeadowCapacitySystem
-        >>> [group.n_members for group in MeadowCapacitySystem(10, 10, cows=5).prepare().system_.elements]
+        >>> system = MeadowCapacitySystem(shape=(10, 10), cows=5, random_state=0)
+        >>> [group.n_members for group in system.prepare().system_.elements]
         [100, 5]
     """
 
     _topics = ('carrying capacity', 'agents', 'grid', 'grazing', 'commons')
-    until = 25
 
     def __init__(
         self,
-        width: int = 40,
-        height: int = 40,
         *,
+        shape: tuple[int, int] = (40, 40),
         cows: int = 80,
         growth: float = 0.2,
         bite: float = 0.75,
         threshold: float = 0.9,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 25,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.cows = cows
         self.growth = growth
         self.bite = bite
         self.threshold = threshold
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of cows that graze a summer of 25 weeks on a meadow.
@@ -396,9 +415,9 @@ class MeadowCapacitySystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = [(column, row) for column in range(self.width) for row in range(self.height)]
+        cells = [(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]
         picks = rng.choice(len(cells), size=self.cows, replace=False)
-        space = LatticeSpace((self.width, self.height), boundary='fixed')
+        space = LatticeSpace(self.shape, boundary='fixed')
         self.system_ = System(
             self.label,
             elements=[

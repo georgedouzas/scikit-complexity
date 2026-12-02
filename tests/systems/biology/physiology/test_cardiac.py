@@ -9,7 +9,7 @@ from skcomplex.systems.biology.physiology import AlievPanfilovSystem, BarkleySys
 def test_aliev_panfilov_sustains_a_spiral():
     """Test that the broken wave in the Aliev-Panfilov tissue keeps the tissue active, as a re-entrant spiral."""
     trajectory = (
-        AlievPanfilovSystem((50, 50))
+        AlievPanfilovSystem(shape=(50, 50))
         .prepare()
         .system_.set_params(solver=RungeKuttaSolver(dt=0.05))
         .prepare()

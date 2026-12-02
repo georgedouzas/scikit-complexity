@@ -3,7 +3,6 @@
 The systems are compartmental, network, metapopulation, and agent-based.
 """
 
-from ..common.networks import HostElement, SpreadingInteraction
 from ._adaptive import (
     ActiveHostElement,
     ActivityDrivenEpidemicsSystem,
@@ -14,10 +13,8 @@ from ._adaptive import (
 )
 from ._agents import (
     AgentBasedSIRSystem,
-    NetworkSIRSystem,
     PersonElement,
     RandomWalkerEpidemicsSystem,
-    TravellerElement,
     WalkerElement,
 )
 from ._cities import ColocationInteraction, CommuterElement, EpisimsCitySystem
@@ -41,6 +38,7 @@ from ._factories import (
     SIRSSystem,
     SIRSystem,
     SISSystem,
+    TravellerElement,
     ZombieOutbreakSystem,
 )
 from ._networks import DegreeClassElement, HeterogeneousMeanFieldSISSystem, MetapopulationSystem
@@ -75,12 +73,10 @@ __all__: list[str] = [
     'EpisimsCitySystem',
     'HeterogeneousMeanFieldSIRSystem',
     'HeterogeneousMeanFieldSISSystem',
-    'HostElement',
     'ImmunityLossInteraction',
     'ImmunizingDegreeClassElement',
     'InfectionInteraction',
     'MetapopulationSystem',
-    'NetworkSIRSystem',
     'PairFormationSISSystem',
     'PartnershipEpidemicElement',
     'PartnershipInfectionInteraction',
@@ -96,7 +92,6 @@ __all__: list[str] = [
     'SIRSystem',
     'SIRVaccinationSystem',
     'SISSystem',
-    'SpreadingInteraction',
     'StrainDrawInteraction',
     'TravellerElement',
     'WalkerElement',

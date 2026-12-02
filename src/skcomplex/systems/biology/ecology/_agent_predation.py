@@ -4,7 +4,7 @@
 # License: MIT
 
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 
@@ -153,11 +153,8 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
     system has the groups `prey` and `predators`.
 
     Args:
-        width:
-            The number of columns of the torus.
-
-        height:
-            The number of rows of the torus.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         prey:
             The initial number of prey.
@@ -174,11 +171,23 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         death:
             The probability that a predator dies at every step.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial cells.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -193,38 +202,48 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import AgentBasedLotkaVolterraSystem
-        >>> system = AgentBasedLotkaVolterraSystem(10, 10, prey=50, predators=5).prepare().system_
+        >>> system = AgentBasedLotkaVolterraSystem(shape=(10, 10), prey=50, predators=5, random_state=0)
+        >>> system = system.prepare().system_
         >>> [group.n_members for group in system.elements]
         [50, 5]
     """
 
     _topics = ('predator-prey', 'agents', 'grid', 'oscillation')
-    until = 200
 
     def __init__(
         self,
-        width: int = 30,
-        height: int = 30,
         *,
+        shape: tuple[int, int] = (30, 30),
         prey: int = 300,
         predators: int = 60,
         birth: float = 0.2,
         conversion: float = 0.5,
         death: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.prey = prey
         self.predators = predators
         self.birth = birth
         self.conversion = conversion
         self.death = death
-        self.random_state = random_state
 
     @staticmethod
     def _get_birth(prey: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -313,8 +332,8 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = rng.integers(0, [self.width, self.height], size=(self.prey + self.predators, 2))
-        space = LatticeSpace((self.width, self.height), boundary='periodic')
+        cells = rng.integers(0, list(self.shape), size=(self.prey + self.predators, 2))
+        space = LatticeSpace(self.shape, boundary='periodic')
         prey, predators = cells[: self.prey], cells[self.prey :]
         self.system_ = System(
             self.label,

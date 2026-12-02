@@ -10,7 +10,7 @@ def test_active_walkers_bundle_trails():
     worn = []
     for attraction in (0.0, 1.0):
         trajectory = (
-            ActiveWalkersSystem(attraction=attraction)
+            ActiveWalkersSystem(attraction=attraction, random_state=0)
             .prepare()
             .system_.set_params(random_state=0)
             .prepare()

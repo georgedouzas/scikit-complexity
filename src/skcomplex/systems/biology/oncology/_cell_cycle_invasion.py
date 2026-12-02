@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,14 +26,15 @@ NEIGHBOURS = 6
 PHASES = ('g1', 'es', 'sg2m')
 MOVES = ('Mr', 'My', 'Mg')
 STEADY_SHARES = (25.0, 5.9, 12.5)
+PHASE_OBSERVABLES = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
 
 
 class CellSiteElement(Element):
     """Site of the triangular lattice of the cell invasion model of Carr et al. (2021).
 
     A site is vacant or holds one cell in the phase G1 (red), early S (yellow), or S/G2/M (green) of the fluorescent
-    cell cycle indicator, with the rates of the cell cycle and of moves that `CellCycleInvasionInteraction` reads, and
-    `open_k`, which is 0 where its neighbour `k` lies outside the lattice.
+    cell cycle indicator, with `open_k`, which is 0 where its neighbour `k` lies outside the lattice. The rates of the
+    cell cycle and of moves are parameters of `CellCycleInvasionInteraction`.
 
     Args:
         label:
@@ -46,24 +48,6 @@ class CellSiteElement(Element):
 
         sg2m:
             1 for a cell in S/G2/M.
-
-        Rr:
-            The rate per hour from G1 to early S.
-
-        Ry:
-            The rate per hour from early S to S/G2/M.
-
-        Rg:
-            The rate per hour of division.
-
-        Mr:
-            The rate per hour of moves of a cell in G1.
-
-        My:
-            The rate per hour of moves of a cell in early S.
-
-        Mg:
-            The rate per hour of moves of a cell in S/G2/M.
 
         open_0:
             1 when the neighbour at the first offset lies inside the lattice.
@@ -99,12 +83,6 @@ class CellSiteElement(Element):
         g1: Annotated[float | Array, BINARY] = 0,
         es: Annotated[float | Array, BINARY] = 0,
         sg2m: Annotated[float | Array, BINARY] = 0,
-        Rr: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.04,
-        Ry: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.17,
-        Rg: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.08,
-        Mr: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.25,
-        My: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.25,
-        Mg: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.25,
         open_0: Annotated[float | Array, BINARY] = 1,
         open_1: Annotated[float | Array, BINARY] = 1,
         open_2: Annotated[float | Array, BINARY] = 1,
@@ -117,12 +95,6 @@ class CellSiteElement(Element):
         self.g1 = g1
         self.es = es
         self.sg2m = sg2m
-        self.Rr = Rr
-        self.Ry = Ry
-        self.Rg = Rg
-        self.Mr = Mr
-        self.My = My
-        self.Mg = Mg
         self.open_0 = open_0
         self.open_1 = open_1
         self.open_2 = open_2
@@ -150,6 +122,24 @@ class CellCycleInvasionInteraction(Interaction):
         offsets:
             The six member offsets of the neighbours along the group order.
 
+        Rr:
+            The rate per hour from G1 to early S.
+
+        Ry:
+            The rate per hour from early S to S/G2/M.
+
+        Rg:
+            The rate per hour of division.
+
+        Mr:
+            The rate per hour of moves of a cell in G1.
+
+        My:
+            The rate per hour of moves of a cell in early S.
+
+        Mg:
+            The rate per hour of moves of a cell in S/G2/M.
+
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleInvasionInteraction
         >>> CellCycleInvasionInteraction('cycle', target='cells', offsets=(1, -1, 8, -8, -7, 7)).offsets[2]
@@ -158,10 +148,28 @@ class CellCycleInvasionInteraction(Interaction):
 
     _law_classes = (JumpLaw,)
 
-    def __init__(self, label: str, *, target: Role, offsets: tuple[int, ...]) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        offsets: tuple[int, ...],
+        Rr: Annotated[float, RealSet.closed_open(0, oo)] = 0.04,
+        Ry: Annotated[float, RealSet.closed_open(0, oo)] = 0.17,
+        Rg: Annotated[float, RealSet.closed_open(0, oo)] = 0.08,
+        Mr: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
+        My: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
+        Mg: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.offsets = offsets
+        self.Rr = Rr
+        self.Ry = Ry
+        self.Rg = Rg
+        self.Mr = Mr
+        self.My = My
+        self.Mg = Mg
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the jumps of the cell cycle, the divisions, and the moves of every site.
@@ -181,13 +189,13 @@ class CellCycleInvasionInteraction(Interaction):
         ]
         blocked: Expression = np.prod([1 - item for item in free])
         laws: list[BaseLaw] = [
-            JumpLaw(s.Rr * s.g1 * (1 - blocked), {s.g1: -1, s.es: 1}),
-            JumpLaw(s.Ry * s.es, {s.es: -1, s.sg2m: 1}),
+            JumpLaw(context.Rr * s.g1 * (1 - blocked), {s.g1: -1, s.es: 1}),
+            JumpLaw(context.Ry * s.es, {s.es: -1, s.sg2m: 1}),
         ]
         for offset, vacant in zip(self.offsets, free, strict=True):
             daughter = shift_member(s.g1, offset, boundary='fixed')
-            laws.append(JumpLaw(s.Rg / NEIGHBOURS * s.sg2m * vacant, {s.sg2m: -1, s.g1: 1, daughter: 1}))
-            for cell, rate in zip(cells, (s.Mr, s.My, s.Mg), strict=True):
+            laws.append(JumpLaw(context.Rg / NEIGHBOURS * s.sg2m * vacant, {s.sg2m: -1, s.g1: 1, daughter: 1}))
+            for cell, rate in zip(cells, (context.Mr, context.My, context.Mg), strict=True):
                 moved = shift_member(cell, offset, boundary='fixed')
                 laws.append(JumpLaw(rate / NEIGHBOURS * cell * vacant, {cell: -1, moved: 1}))
         self.laws_: list[BaseLaw] = laws
@@ -205,11 +213,8 @@ class CellCycleInvasionSystem(BaseSystem):
     summaries that ABC-SMC compares.
 
     Args:
-        width:
-            The number of sites per row.
-
-        height:
-            The number of rows.
+        shape:
+            The numbers of rows and of columns of sites of the rhombus, `(height, width)`.
 
         Rr:
             The rate per hour from G1 to early S.
@@ -235,11 +240,23 @@ class CellCycleInvasionSystem(BaseSystem):
         scratch:
             The fractions of the width between which the columns start vacant, or `None` for no scratch.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial cells and their phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -254,20 +271,16 @@ class CellCycleInvasionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleInvasionSystem
-        >>> CellCycleInvasionSystem(8, 4).prepare().system_.elements[0].n_members
+        >>> CellCycleInvasionSystem(shape=(4, 8), random_state=0).prepare().system_.elements[0].n_members
         32
     """
 
     _topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')
-    until = 48.0
-    dt = 1.0
-    observables = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
 
     def __init__(
         self,
-        width: int = 24,
-        height: int = 12,
         *,
+        shape: tuple[int, int] = (12, 24),
         Rr: float = 0.04,
         Ry: float = 0.17,
         Rg: float = 0.08,
@@ -276,14 +289,26 @@ class CellCycleInvasionSystem(BaseSystem):
         Mg: float = 0.25,
         density: float = 1.0,
         scratch: tuple[float, float] | None = (0.375, 0.625),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 48.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = PHASE_OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.Rr = Rr
         self.Ry = Ry
         self.Rg = Rg
@@ -292,7 +317,6 @@ class CellCycleInvasionSystem(BaseSystem):
         self.Mg = Mg
         self.density = density
         self.scratch = scratch
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the sites of the lattice with the initial monolayer and its scratch.
@@ -302,7 +326,7 @@ class CellCycleInvasionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        width, height = self.width, self.height
+        height, width = self.shape
         rows, columns = np.divmod(np.arange(width * height), width)
         steps = ((0, 1), (0, -1), (1, 0), (-1, 0), (-1, 1), (1, -1))
         opens = {
@@ -320,17 +344,16 @@ class CellCycleInvasionSystem(BaseSystem):
         phases = rng.choice(len(PHASES), size=width * height, p=shares)
         cycle_phases = {phase: (occupied & (phases == index)).astype(float) for index, phase in enumerate(PHASES)}
         offsets = tuple(row * width + column for row, column in steps)
-        cells = CellSiteElement(
-            'cells',
-            **cycle_phases,
-            **opens,
+        cells = CellSiteElement('cells', **cycle_phases, **opens, n_members=width * height)
+        cycle = CellCycleInvasionInteraction(
+            'cycle',
+            target='cells',
+            offsets=offsets,
             Rr=self.Rr,
             Ry=self.Ry,
             Rg=self.Rg,
             Mr=self.Mr,
             My=self.My,
             Mg=self.Mg,
-            n_members=width * height,
         )
-        cycle = CellCycleInvasionInteraction('cycle', target='cells', offsets=offsets)
         self.system_ = System(self.label, elements=[cells], interactions=[cycle])

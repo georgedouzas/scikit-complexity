@@ -4,8 +4,10 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -15,9 +17,12 @@ from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
+
+ONCOLYTIC_VIRUS_DENDRITIC_SOLVER = ScipyODESolver(method='LSODA')
 
 
 class OncolyticVirusElement(Element):
@@ -521,6 +526,21 @@ class TCRGeneTherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -538,28 +558,40 @@ class TCRGeneTherapySystem(BaseSystem):
     """
 
     _topics = ('gene therapy', 'immunotherapy', 'ode', 'predator-prey')
-    until = 1500.0
-    dt = 5.0
 
     def __init__(
         self,
-        E: float = 1e3,
-        A: float = 1e3,
         *,
+        E: float = 1000.0,
+        A: float = 1000.0,
         s: float = 1.0,
         alpha: float = 0.05,
         d1: float = 0.03,
         r1: float = 0.1245,
-        g1: float = 1e-3,
+        g1: float = 0.001,
         r2: float = 0.18,
-        b: float = 1e-9,
+        b: float = 1e-09,
         a: float = 1.0,
-        g2: float = 1e5,
+        g2: float = 100000.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.s = s
@@ -678,6 +710,21 @@ class SirnaTGFBetaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -695,25 +742,37 @@ class SirnaTGFBetaSystem(BaseSystem):
     """
 
     _topics = ('gene therapy', 'immunotherapy', 'cytokines', 'ode')
-    until = 200.0
-    dt = 0.5
 
     def __init__(
         self,
-        E: float = 1e3,
-        A: float = 1e3,
         *,
+        E: float = 1000.0,
+        A: float = 1000.0,
         alpha: float = 0.035,
-        rho4: float = 3e8,
+        rho4: float = 300000000.0,
         psi: float = 1.0,
         gamma3: float = 1.0,
         u: float = 0.0,
         du: float = 0.66,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.alpha = alpha
@@ -868,6 +927,21 @@ class OncolyticVirusSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -885,22 +959,34 @@ class OncolyticVirusSystem(BaseSystem):
     """
 
     _topics = ('virotherapy', 'ode', 'infection', 'competition')
-    until = 60.0
-    dt = 0.2
 
     def __init__(
         self,
-        AU: float = 0.1,
-        AV: float = 1e-4,
         *,
+        AU: float = 0.1,
+        AV: float = 0.0001,
         alpha: float = 1.0,
         r: float = 0.5,
         d: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AU = AU
         self.AV = AV
         self.alpha = alpha
@@ -983,8 +1069,24 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -1000,23 +1102,35 @@ class OncolyticVirusDendriticSystem(BaseSystem):
     """
 
     _topics = ('virotherapy', 'immunotherapy', 'dendritic cells', 'ode')
-    until = 30.0
-    dt = 0.1
 
     def __init__(
         self,
-        AU: float = 60.0,
         *,
-        uv: float = 2.5e9,
-        ud: float = 1e6,
+        AU: float = 60.0,
+        uv: float = 2500000000.0,
+        ud: float = 1000000.0,
         a0: float = 0.0,
         m: float = 0.0,
         a5: float = 0.22,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ONCOLYTIC_VIRUS_DENDRITIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AU = AU
         self.uv = uv
         self.ud = ud
@@ -1140,5 +1254,4 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             self.label,
             elements=[site],
             interactions=interactions,
-            solver=ScipyODESolver(method='LSODA'),
         )

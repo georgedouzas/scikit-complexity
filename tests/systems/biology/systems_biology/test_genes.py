@@ -23,8 +23,8 @@ def _autocorrelation_period(series, dt):
 def test_repressilator_oscillates_as_equations_and_jumps():
     """Test that the repressilator oscillates as ODEs and as a jump process, with periods within 10%."""
     periods = []
-    for stochastic in (False, True):
-        system = RepressilatorSystem(stochastic=stochastic).prepare().system_
+    for mode in ('rate', 'jump'):
+        system = RepressilatorSystem(mode=mode).prepare().system_
         trajectory = system.set_params(random_state=1).prepare().simulate(dt=0.5, until=250)
         protein = trajectory.get_values('gene_0.p')[trajectory.times > 50]
         assert protein.max() > 3 * max(protein.min(), 1.0)
@@ -37,7 +37,7 @@ def test_toggle_switch_remembers_its_initial_state():
     """Test that the toggle switch settles to opposite states from opposite initial conditions."""
     finals = []
     for proteins in ((60.0, 0.0), (0.0, 60.0)):
-        state = ToggleSwitchSystem(proteins).prepare().simulate(dt=1.0, until=100)
+        state = ToggleSwitchSystem(proteins=proteins).prepare().simulate(dt=1.0, until=100)
         finals.append((state.get_values('gene_0.p')[-1], state.get_values('gene_1.p')[-1]))
     (first_high, first_low), (second_low, second_high) = finals
     assert first_high > 10 * first_low

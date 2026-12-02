@@ -21,7 +21,7 @@ class BooleanNodeElement(Element):
             The initial value, 0 or 1.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import BooleanNodeElement
+        >>> from skcomplex.systems.biology.common.networks import BooleanNodeElement
         >>> BooleanNodeElement('Sic1', x=1).x
         1
     """

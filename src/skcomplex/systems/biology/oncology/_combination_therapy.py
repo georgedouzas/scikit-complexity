@@ -6,9 +6,11 @@ The other therapies are immunotherapy, viruses, antibodies, and antiangiogenic d
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, log, oo, sin
 from sage.sets.real_set import RealSet
 
@@ -28,6 +30,8 @@ from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
 INFUSIONS = ('constant', 'exponential', 'periodic')
+CHEMOIMMUNOTHERAPY_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-06, atol=1e-06)
+HER2_TARGETED_THERAPY_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-08, atol=1e-10)
 
 
 class AngiogenesisImmunotherapyTumourElement(Element):
@@ -919,8 +923,24 @@ class ChemoimmunotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -936,28 +956,40 @@ class ChemoimmunotherapySystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'ode', 'dosing')
-    until = 60.0
-    dt = 0.2
 
     def __init__(
         self,
-        A: float = 1e6,
-        N: float = 5e4,
-        E: float = 100.0,
-        C: float = 1.1e7,
         *,
-        u_til: float = 1e7,
-        u_il2: float = 1e7,
+        A: float = 1000000.0,
+        N: float = 50000.0,
+        E: float = 100.0,
+        C: float = 11000000.0,
+        u_til: float = 10000000.0,
+        u_il2: float = 10000000.0,
         u_chemo: float = 2.0,
         start: float = 7.0,
         period: float = 7.0,
         width: float = 1.0,
         doses: int = 3,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = CHEMOIMMUNOTHERAPY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A = A
         self.N = N
         self.E = E
@@ -1120,7 +1152,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             Interaction(
                 'lymphocyte_production',
@@ -1153,7 +1185,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'chemo_clearance',
@@ -1169,14 +1201,13 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
         ]
         self.system_ = System(
             self.label,
             elements=[tumour],
             interactions=interactions,
-            solver=ScipyODESolver(method='LSODA', rtol=1e-6, atol=1e-6),
         )
 
 
@@ -1220,6 +1251,21 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1237,25 +1283,37 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'heterogeneity', 'resistance', 'ode')
-    until = 300.0
-    dt = 1.0
 
     def __init__(
         self,
-        A1: float = 9e4,
-        A2: float = 4e4,
-        E: float = 500.0,
         *,
+        A1: float = 90000.0,
+        A2: float = 40000.0,
+        E: float = 500.0,
         c1: float = 0.1,
         c3: float = 0.1,
         u_chemo1: float = 0.2,
         u_chemo2: float = 0.02,
         u_vaccine: float = 20.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A1 = A1
         self.A2 = A2
         self.E = E
@@ -1398,6 +1456,21 @@ class ChemovirotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1415,27 +1488,54 @@ class ChemovirotherapySystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'oncolytic virus', 'ode')
-    until = 32.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         AU: float = 1.0,
         V: float = 0.1,
         U: float = 0.1,
-        *,
         u1: float = 10.0,
         infusion: str = 'constant',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 32.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AU = AU
         self.V = V
         self.U = U
         self.u1 = u1
         self.infusion = infusion
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.infusion not in INFUSIONS:
+            error_msg = (
+                f'ChemovirotherapySystem {self.label!r}: the infusion must be one of {INFUSIONS}, got '
+                f'{self.infusion!r}.'
+            )
+            raise ParameterError(error_msg)
 
     @staticmethod
     def _get_infusion_shape(s: SimpleNamespace, infusion: str) -> Expression:
@@ -1457,9 +1557,6 @@ class ChemovirotherapySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.infusion not in INFUSIONS:
-            error_msg = f'The infusion must be one of {INFUSIONS}, got {self.infusion!r}.'
-            raise ParameterError(error_msg)
         tumour = ChemovirotherapyTumourElement('tumour', AU=self.AU, V=self.V, U=self.U, u1=self.u1)
         interactions = [
             Interaction(
@@ -1546,6 +1643,21 @@ class GliomaChemovirotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1564,20 +1676,32 @@ class GliomaChemovirotherapySystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'glioma', 'neurons', 'ode')
-    until = 300.0
-    dt = 1.0
 
     def __init__(
         self,
-        AU: float = 6e10,
-        V: float = 1e9,
         *,
+        AU: float = 60000000000.0,
+        V: float = 1000000000.0,
         u1: float = 400.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AU = AU
         self.V = V
         self.u1 = u1
@@ -1737,8 +1861,24 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -1754,13 +1894,11 @@ class HER2TargetedTherapySystem(DynamicalSystem):
     """
 
     _topics = ('chemotherapy', 'targeted therapy', 'combination therapy', 'HER2', 'antibody', 'ode')
-    until = 10.0
-    dt = 0.02
 
     def __init__(
         self,
-        A: float = 0.035,
         *,
+        A: float = 0.035,
         antibody: float = 0.2,
         paclitaxel: float = 2.0,
         t_antibody: float = 1.0,
@@ -1768,10 +1906,20 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         t_p: float = 1.0,
         sigma: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = HER2_TARGETED_THERAPY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.A = A
         self.antibody = antibody
         self.paclitaxel = paclitaxel
@@ -1779,10 +1927,6 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         self.t_a = t_a
         self.t_p = t_p
         self.sigma = sigma
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
     def _get_element_label(self) -> str:
         """Return the label of the element that holds the states."""
@@ -1901,6 +2045,21 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1926,16 +2085,13 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         'resistance',
         'ode',
     )
-    until = 150.0
-    dt = 0.25
-    observables = (Observable('toxicity', _get_total_toxicity),)
 
     def __init__(
         self,
+        *,
         A: float = 5000.0,
         Vb: float = 625.0,
         E: float = 0.1,
-        *,
         dose_an: float = 15.0,
         dose_im: float = 20.0,
         a2: float = 1.35,
@@ -1943,10 +2099,24 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         period: float = 21.0,
         doses: int = 6,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (Observable('toxicity', _get_total_toxicity),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A = A
         self.Vb = Vb
         self.E = E
@@ -2063,7 +2233,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 dose=lambda s: s.target.dose_an / tumour.width,
                 period=tumour.period,
                 width=tumour.width,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'elimination_an',
@@ -2102,7 +2272,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 dose=lambda s: s.target.dose_im / tumour.width,
                 period=tumour.period,
                 width=tumour.width,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'elimination_im',

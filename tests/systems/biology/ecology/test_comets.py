@@ -76,7 +76,7 @@ def test_comets_defaults_are_the_published_values():
     }
     assert {name: parameters[name].default for name in published_values} == published_values
     assert 'threshold' not in parameters
-    assert CometsSystem.dt == 0.1
+    assert CometsSystem().dt == 0.1
     assert CometsSystem().prepare().solver_.dt == 0.1
 
 

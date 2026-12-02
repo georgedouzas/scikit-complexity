@@ -7,6 +7,7 @@ The synapses adapt to the activity of the neurons they join.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from itertools import permutations
 from types import SimpleNamespace
 from typing import Annotated
@@ -24,7 +25,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Period, Role, check_random_state
+from ....core.types import Array, Observable, Period, Role, check_random_state
 from ..common.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 
 
@@ -473,11 +474,23 @@ class STDPNetworkSystem(BaseSystem):
         kappa:
             The initial efficacy of every synapse.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the network, the excitabilities, and the initial phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -491,18 +504,16 @@ class STDPNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import STDPNetworkSystem
-        >>> STDPNetworkSystem(10).prepare().system_.elements[0].theta.shape
+        >>> STDPNetworkSystem(n_neurons=10, random_state=0).prepare().system_.elements[0].theta.shape
         (10,)
     """
 
     _topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
-    until = 150.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_neurons: int = 20,
         *,
+        n_neurons: int = 20,
         p: float = 0.3,
         eta: float = 0.5,
         spread: float = 0.2,
@@ -511,12 +522,25 @@ class STDPNetworkSystem(BaseSystem):
         A_minus: float = 1.05,
         tau: float = 2.0,
         kappa: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_neurons = n_neurons
         self.p = p
         self.eta = eta
@@ -526,7 +550,6 @@ class STDPNetworkSystem(BaseSystem):
         self.A_minus = A_minus
         self.tau = tau
         self.kappa = kappa
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of theta neurons on a random directed network.
@@ -598,11 +621,23 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         tau0:
             The baseline delay of every edge.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the frequencies and the initial phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -616,30 +651,41 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptiveDelayNetworkSystem
-        >>> len(AdaptiveDelayNetworkSystem(4).prepare().system_.interactions)
+        >>> len(AdaptiveDelayNetworkSystem(n_units=4, random_state=0).prepare().system_.interactions)
         16
     """
 
     _topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
-    until = 300.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_units: int = 5,
         *,
+        n_units: int = 5,
         omega: float = 1.0,
         spread: float = 0.1,
         kappa: float = 1.0,
         epsilon: float = 0.1,
         rho: float = 1.0,
         tau0: float = 3.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_units = n_units
         self.omega = omega
         self.spread = spread
@@ -647,7 +693,6 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         self.epsilon = epsilon
         self.rho = rho
         self.tau0 = tau0
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of phase units coupled all to all through adaptive delays.

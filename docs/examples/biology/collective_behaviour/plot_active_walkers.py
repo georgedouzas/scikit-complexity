@@ -18,7 +18,7 @@ from skcomplex.systems.biology.collective_behaviour import ActiveWalkersSystem
 SYSTEM = 'active_walkers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ActiveWalkersSystem(size=30, n_walkers=20, random_state=0).prepare().simulate(observers=[observer])
+trajectory = ActiveWalkersSystem(shape=30, n_walkers=20, random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Trails concentrate the wear

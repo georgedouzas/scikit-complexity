@@ -29,7 +29,7 @@ trajectory = ActivityDrivenEpidemicsSystem(random_state=1).prepare().simulate(ob
 # small probabilities and rise beyond a threshold. The edges of every step number about `2 m <a> n`.
 
 edges = np.mean([trajectory.get_network(frame).sources.size for frame in range(1, len(trajectory.times))])
-activity = ActivityDrivenEpidemicsSystem().prepare().system_.elements[0].a
+activity = ActivityDrivenEpidemicsSystem(random_state=1).prepare().system_.elements[0].a
 probabilities = np.linspace(0.05, 0.9, 8)
 prevalence = []
 for lam in probabilities:

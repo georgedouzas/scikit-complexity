@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -20,11 +20,14 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 from ...general.elements import PointElement
 from ._zones import ZoneCouplingInteraction
+
+DIMENSIONS = (2, 3)
 
 
 class BoidView(AgentViewProtocol, Protocol):
@@ -400,7 +403,7 @@ class HeadingInteraction(Interaction):
                 The namespace of the boids.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.steer, phase=self.phase)]
+        self.laws_ = [UpdateLaw(context.target, self._steer, phase=self.phase)]
 
     @staticmethod
     def _get_velocity(boid: SpatialBoidView) -> Array:
@@ -419,7 +422,7 @@ class HeadingInteraction(Interaction):
             + boid.alignment * (velocities.mean(axis=0) - HeadingInteraction._get_velocity(boid))
         )
 
-    def steer(self, agent: SpatialBoidView, system: SystemView) -> None:
+    def _steer(self, agent: SpatialBoidView, system: SystemView) -> None:
         """Steer a boid by the boids it sees, with its speed clipped.
 
         Args:
@@ -605,20 +608,25 @@ class SpatialFlightInteraction(MovementInteraction):
 
 
 class BoidsSystem(BaseSystem):
-    """Reynolds' boids in two dimensions.
+    """Reynolds' boids in two or three dimensions.
 
     They are birds that flock by local rules without a leader.
 
-    The boids start at random positions with random headings on a torus. Alignment makes neighbours fly in the same
-    direction and cohesion pulls them together, so the flock becomes polarized while separation keeps the birds apart.
-    The system has the group `flock` and the velocities `"x'"` and `"y'"` of its boids.
+    The boids start at random positions with random headings on a torus, the square of side `size` in two dimensions
+    or the cube of side `size` in three. Alignment makes neighbours fly in the same direction and cohesion pulls them
+    together, so the flock becomes polarized while separation keeps the birds apart. In three dimensions a flock with
+    alignment alone turns to one heading and keeps its spread in depth. The system has the group `flock` and the
+    velocities `"x'"` and `"y'"` of its boids, and `"z'"` in three dimensions.
 
     Args:
+        n_dim:
+            The number of dimensions of the torus, 2 or 3.
+
         n_boids:
             The number of boids.
 
         size:
-            The side of the square torus.
+            The side of the torus.
 
         radius:
             The distance within which a boid sees others.
@@ -632,11 +640,23 @@ class BoidsSystem(BaseSystem):
         alignment:
             The weight of alignment.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -650,50 +670,68 @@ class BoidsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-        >>> BoidsSystem(10).prepare().system_.elements[0].n_members
+        >>> BoidsSystem(n_boids=10, random_state=0).prepare().system_.elements[0].n_members
         10
+        >>> BoidsSystem(n_dim=3, n_boids=10, size=20.0, random_state=0).prepare().system_.space.extent
+        (20.0, 20.0, 20.0)
     """
 
-    _topics = ('agents', 'flocking', 'self-organization', 'continuous space')
-    until = 100
-    dt = 1
+    _topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
 
     def __init__(
         self,
-        n_boids: int = 40,
         *,
+        n_dim: int = 2,
+        n_boids: int = 40,
         size: float = 30.0,
         radius: float = 5.0,
         cohesion: float = 0.01,
         separation: float = 0.1,
         alignment: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_dim = n_dim
         self.n_boids = n_boids
         self.size = size
         self.radius = radius
         self.cohesion = cohesion
         self.separation = separation
         self.alignment = alignment
-        self.random_state = random_state
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Reynolds' boids in two dimensions.
+    def _check(self) -> None:
+        """Raise an error for a number of dimensions other than 2 or 3.
 
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+        Raises:
+            ValidationError:
+                The number of dimensions is not 2 or 3.
         """
-        super()._prepare(context)
-        rng = check_random_state(self.random_state)
+        super()._check()
+        if self.n_dim not in DIMENSIONS:
+            error_msg = f'The n_dim of BoidsSystem {self.label!r} is {self.n_dim!r}. Use one of 2, 3.'
+            raise ValidationError(error_msg)
+
+    def _get_flat_flock(self, rng: np.random.Generator, space: ContinuousSpace) -> BoidElement:
+        """Return the flock of boids on a square torus, with random positions and headings."""
         headings = rng.uniform(0.0, 2 * math.pi, self.n_boids)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 2))
-        space = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
-        flock = BoidElement(
+        return BoidElement(
             'flock',
             x=positions[:, 0],
             y=positions[:, 1],
@@ -707,104 +745,13 @@ class BoidsSystem(BaseSystem):
             n_members=self.n_boids,
             space=space,
         )
-        interactions = [FlockingInteraction('flocking', target='flock'), FlightInteraction('flight', target='flock')]
-        self.system_ = System(
-            self.label,
-            elements=[flock],
-            interactions=interactions,
-            space=space,
-        )
 
-
-class Boids3dSystem(BaseSystem):
-    """Boids in three dimensions, birds that flock by local rules in a periodic cube.
-
-    The boids start at random positions with random headings. Every step a boid steers by the boids within `radius` and
-    then flies along its velocity, so with alignment alone the flock turns to one heading and keeps its spread in depth.
-    The system has the group `flock` and the velocities `"x'"`, `"y'"`, and `"z'"` of its boids.
-
-    Args:
-        n_boids:
-            The number of boids.
-
-        size:
-            The side of the periodic cube.
-
-        radius:
-            The distance within which a boid sees others.
-
-        cohesion:
-            The weight of cohesion.
-
-        separation:
-            The weight of separation.
-
-        alignment:
-            The weight of alignment.
-
-        random_state:
-            The seed or generator of the initial positions and headings.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    References:
-        - Reynolds 1987
-        - Downey 2018
-
-    Examples:
-        >>> from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
-        >>> Boids3dSystem(10).prepare().system_.space.extent
-        (20.0, 20.0, 20.0)
-    """
-
-    _topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
-    until = 100
-    dt = 1
-
-    def __init__(
-        self,
-        n_boids: int = 50,
-        *,
-        size: float = 20.0,
-        radius: float = 6.0,
-        cohesion: float = 0.01,
-        separation: float = 0.1,
-        alignment: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n_boids = n_boids
-        self.size = size
-        self.radius = radius
-        self.cohesion = cohesion
-        self.separation = separation
-        self.alignment = alignment
-        self.random_state = random_state
-
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Boids in three dimensions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        rng = check_random_state(self.random_state)
+    def _get_spatial_flock(self, rng: np.random.Generator, space: ContinuousSpace) -> SpatialBoidElement:
+        """Return the flock of boids in a periodic cube, with random positions and unit velocities."""
         headings = rng.normal(size=(self.n_boids, 3))
         velocities = headings / np.linalg.norm(headings, axis=1, keepdims=True)
         positions = rng.uniform(0.0, self.size, (self.n_boids, 3))
-        space = ContinuousSpace(extent=(self.size, self.size, self.size), boundary='periodic')
-        flock = SpatialBoidElement(
+        return SpatialBoidElement(
             'flock',
             x=positions[:, 0],
             y=positions[:, 1],
@@ -817,10 +764,29 @@ class Boids3dSystem(BaseSystem):
             n_members=self.n_boids,
             space=space,
         )
-        interactions = [
-            HeadingInteraction('heading', target='flock'),
-            SpatialFlightInteraction('flight', target='flock'),
-        ]
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the system of Reynolds' boids.
+
+        Args:
+            context:
+                Nothing: a system prepares on its own components.
+        """
+        super()._prepare(context)
+        rng = check_random_state(self.random_state)
+        space = ContinuousSpace(extent=(float(self.size),) * self.n_dim, boundary='periodic')
+        if self.n_dim == DIMENSIONS[0]:
+            flock: Element = self._get_flat_flock(rng, space)
+            interactions: list[Interaction] = [
+                FlockingInteraction('flocking', target='flock'),
+                FlightInteraction('flight', target='flock'),
+            ]
+        else:
+            flock = self._get_spatial_flock(rng, space)
+            interactions = [
+                HeadingInteraction('heading', target='flock'),
+                SpatialFlightInteraction('flight', target='flock'),
+            ]
         self.system_ = System(
             self.label,
             elements=[flock],
@@ -860,11 +826,23 @@ class BirdSwarmSystem(BaseSystem):
         l_r:
             The range of the repulsion.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -878,30 +856,41 @@ class BirdSwarmSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import BirdSwarmSystem
-        >>> BirdSwarmSystem(5).prepare().system_.elements[0].n_members
+        >>> BirdSwarmSystem(n_birds=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
-    until = 50.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_birds: int = 30,
         *,
+        n_birds: int = 30,
         alpha: float = 1.0,
         beta: float = 0.5,
         C_a: float = 1.0,
         l_a: float = 2.0,
         C_r: float = 2.0,
         l_r: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_birds = n_birds
         self.alpha = alpha
         self.beta = beta
@@ -909,7 +898,6 @@ class BirdSwarmSystem(BaseSystem):
         self.l_a = l_a
         self.C_r = C_r
         self.l_r = l_r
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the birds at random places and velocities held together by a pair potential.

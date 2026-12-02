@@ -48,7 +48,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
 trajectory = (
-    WolfSheepSystem(width=30, height=30, sheep=200, wolves=20, regrowth=20.0, random_state=0)
+    WolfSheepSystem(shape=(30, 30), sheep=200, wolves=20, regrowth=20.0, random_state=0)
     .prepare()
     .simulate(observers=[observer], until=300)
 )

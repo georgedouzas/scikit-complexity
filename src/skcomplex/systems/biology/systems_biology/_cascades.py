@@ -6,7 +6,7 @@ A kinase cascade amplifies the pulse, and the G-protein timer switches it off.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -19,6 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import SpeciesElement
 
@@ -128,6 +129,18 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -149,14 +162,12 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
     """
 
     _topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
-    until = 30.0
-    dt = 0.2
 
     def __init__(
         self,
+        *,
         alpha: Sequence[float] = (10.0, 100.0, 1.0, 10.0, 10.0),
         beta: Sequence[float] = (1.0, 2.0, 0.5, 1.0, 1.0),
-        *,
         k_on: float = 1.0,
         k_gtp: float = 0.5,
         hormone: float = 1.0,
@@ -164,10 +175,23 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         width: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.alpha = alpha
         self.beta = beta
         self.k_on = k_on
@@ -175,7 +199,21 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         self.hormone = hormone
         self.start = start
         self.width = width
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if len(self.alpha) != len(STAGES) or len(self.beta) != len(STAGES):
+            error_msg = (
+                f'HormoneCascadeAmplifierSystem {self.label!r}: give one activation and one inactivation rate per '
+                f'stage, {len(STAGES)} of each.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the adenylate cyclase cascade.
@@ -185,9 +223,6 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if len(self.alpha) != len(STAGES) or len(self.beta) != len(STAGES):
-            error_msg = f'Give one activation and one inactivation rate per stage, {len(STAGES)} of each.'
-            raise ValidationError(error_msg)
         g_protein = GProteinElement(
             'g_protein',
             k_on=self.k_on,

@@ -6,6 +6,7 @@ The infection is in the mean-field limit and between subpopulations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,10 +21,13 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import laplacian, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
+
+MIN_NODES = 3
 
 
 class DegreeClassElement(Element):
@@ -103,6 +107,21 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -120,22 +139,34 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
     """
 
     _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
-    until = 50.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         exponent: float = 2.5,
         k_min: int = 3,
         k_max: int = 30,
-        *,
         lam: float = 0.2,
         rho: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.exponent = exponent
         self.k_min = k_min
         self.k_max = k_max
@@ -210,7 +241,10 @@ class MetapopulationSystem(NetworkDynamicalSystem):
 
     Args:
         graph:
-            The NetworkX graph, or `None` for a Barabási-Albert graph of 30 nodes.
+            The NetworkX graph, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from `random_state`.
+
+        n_nodes:
+            The number of nodes of the Barabási-Albert graph drawn when no graph is given.
 
         population:
             The initial number of individuals of every node.
@@ -230,6 +264,21 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -243,38 +292,74 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import MetapopulationSystem
-        >>> MetapopulationSystem(nx.path_graph(4)).prepare().simulate(until=0.0).get_values('cities.S').shape
+        >>> MetapopulationSystem(graph=nx.path_graph(4)).prepare().simulate(until=0.0).get_values('cities.S').shape
         (1, 4)
     """
 
     _topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
-    until = 150.0
-    dt = 1.0
 
     def __init__(
         self,
-        graph: object = None,
         *,
+        graph: object = None,
+        n_nodes: int = 30,
         population: float = 1000.0,
         infected: float = 10.0,
         beta: float = 0.3,
         gamma: float = 0.1,
         D: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.graph = graph
+        self.n_nodes = n_nodes
         self.population = population
         self.infected = infected
         self.beta = beta
         self.gamma = gamma
         self.D = D
 
+    def _check(self) -> None:
+        """Raise an error for a number of nodes the Barabási-Albert graph cannot take.
+
+        Raises:
+            ValidationError:
+                No graph is given and the number of nodes is below 3.
+        """
+        super()._check()
+        if self.graph is None and (not isinstance(self.n_nodes, int) or self.n_nodes < MIN_NODES):
+            error_msg = (
+                f'{type(self).__name__} {self.label!r}: n_nodes is {self.n_nodes!r}. Give an integer of at least 3.'
+            )
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: None = None) -> None:
+        """Draw the graph when none is given, then set the system of the subpopulations.
+
+        Args:
+            context:
+                Nothing: a system prepares on its own components.
+        """
+        rng = check_random_state(self.random_state)
+        self.graph_ = nx.barabasi_albert_graph(self.n_nodes, 2, seed=rng) if self.graph is None else self.graph
+        super()._prepare(context)
+
     def _get_graph(self) -> nx.Graph:
-        """Return the graph, a Barabási-Albert graph of 30 nodes by default."""
-        return nx.barabasi_albert_graph(30, 2, seed=0) if self.graph is None else self.graph
+        """Return the graph drawn or given at prepare."""
+        graph: nx.Graph = self.graph_
+        return graph
 
     def _get_element_label(self) -> str:
         """Return the label of the field of the nodes."""

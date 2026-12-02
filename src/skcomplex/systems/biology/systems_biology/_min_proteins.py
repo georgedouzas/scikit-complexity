@@ -6,7 +6,7 @@ The skeleton system has MinD and MinE cycling between the membrane and the cytos
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType, SimpleNamespace
 
 import numpy as np
@@ -15,11 +15,12 @@ from scipy.optimize import brentq
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import ReactionDiffusionSystem
 from ...general.reactions import ReactionInteraction
 
 RATES = MappingProxyType({'Dm': 0.013, 'Dc': 60.0, 'k_d': 0.1, 'k_dd': 0.1, 'k_de': 0.5, 'k_off': 0.4, 'lam': 6.0})
+MIN_PROTEIN_SKELETON_SOLVER = ScipyODESolver(method='BDF', jacobian='exact')
 
 
 class MinProteinSkeletonSystem(ReactionDiffusionSystem):
@@ -51,14 +52,27 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         total_E:
             The mean total density of MinE.
 
-        random_state:
-            The seed or generator of the 1% noise that moves MinD between the membrane and the cytosol.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or generator of the 1% noise that moves MinD between the membrane and the cytosol.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -70,37 +84,39 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MinProteinSkeletonSystem
-        >>> values = MinProteinSkeletonSystem(32).prepare().system_.elements[0].values
+        >>> values = MinProteinSkeletonSystem(n_sites=32, random_state=0).prepare().system_.elements[0].values
         >>> round(float(values['ce'].mean() + values['mde'].mean()), 6)
         120.0
     """
 
     _topics = ('field', 'min proteins', 'mass conserving', 'reaction-diffusion', 'traveling waves', 'pde')
-    until = 400.0
-    dt = 4.0
 
     def __init__(
         self,
-        n_sites: int = 128,
         *,
+        n_sites: int = 128,
         length: float = 100.0,
         total_D: float = 200.0,
         total_E: float = 120.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 4.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = MIN_PROTEIN_SKELETON_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.n_sites = n_sites
         self.length = length
         self.total_D = total_D
         self.total_E = total_E
         self.random_state = random_state
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return ScipyODESolver(method='BDF', jacobian='exact')
 
     @staticmethod
     def _get_uniform_state(total_D: float, total_E: float) -> dict[str, float]:

@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,7 +19,9 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
+
+HYPERBOLIC_CHEMOTAXIS_SOLVER = ScipyODESolver(method='BDF')
 
 
 class ChemotacticTissueElement(Element):
@@ -46,31 +49,13 @@ class ChemotacticTissueElement(Element):
         jy:
             The initial flux of the chemical along the second axis.
 
-        s:
-            The speed of the cells and of the chemical.
-
-        mu1:
-            The turning rate of the cells.
-
-        mu2:
-            The rate of turning of the cells towards the chemical.
-
-        sigma:
-            The turning rate of the chemical.
-
-        tau:
-            The time scale of the chemical.
-
-        alpha:
-            The chemotactic sensitivity of the cells.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ChemotacticTissueElement
-        >>> ChemotacticTissueElement('tissue').alpha
-        0.33
+        >>> ChemotacticTissueElement('tissue', n=1.0).n
+        1.0
     """
 
     def __init__(
@@ -83,12 +68,6 @@ class ChemotacticTissueElement(Element):
         c: float | Array = 0.0,
         jx: float | Array = 0.0,
         jy: float | Array = 0.0,
-        s: Annotated[float | Array, RealSet.open(0, oo)] = 100.0,
-        mu1: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,
-        mu2: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,
-        sigma: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5.0e6,
-        tau: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        alpha: float | Array = 0.33,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -98,12 +77,6 @@ class ChemotacticTissueElement(Element):
         self.c = c
         self.jx = jx
         self.jy = jy
-        self.s = s
-        self.mu1 = mu1
-        self.mu2 = mu2
-        self.sigma = sigma
-        self.tau = tau
-        self.alpha = alpha
 
 
 class HyperbolicChemotaxisInteraction(Interaction):
@@ -126,6 +99,24 @@ class HyperbolicChemotaxisInteraction(Interaction):
             The path of the tissue, whose values are `n`, `qx`, `qy`, `c`, `jx`, `jy`, `s`, `mu1`, `mu2`, `sigma`,
             `tau`, and `alpha`.
 
+        s:
+            The speed of the cells and of the chemical.
+
+        mu1:
+            The turning rate of the cells.
+
+        mu2:
+            The rate of turning of the cells towards the chemical.
+
+        sigma:
+            The turning rate of the chemical.
+
+        tau:
+            The time scale of the chemical.
+
+        alpha:
+            The chemotactic sensitivity of the cells.
+
     Examples:
         >>> from skcomplex.systems.biology.physiology import HyperbolicChemotaxisInteraction
         >>> HyperbolicChemotaxisInteraction('balance', target='tissue').target
@@ -134,9 +125,26 @@ class HyperbolicChemotaxisInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        s: Annotated[float | Array, RealSet.open(0, oo)] = 100.0,
+        mu1: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,
+        mu2: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5000.0,
+        sigma: Annotated[float | Array, RealSet.closed_open(0, oo)] = 5.0e6,
+        tau: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
+        alpha: float | Array = 0.33,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.s = s
+        self.mu1 = mu1
+        self.mu2 = mu2
+        self.sigma = sigma
+        self.tau = tau
+        self.alpha = alpha
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the balance laws of the cells and the chemical.
@@ -147,15 +155,15 @@ class HyperbolicChemotaxisInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        pressure = s.s**2 / 2
+        pressure = context.s**2 / 2
         cells, chemical = gradient(s.n), gradient(s.c)
         self.laws_ = [
             RateLaw(s.n, -divergence([s.qx, s.qy])),
-            RateLaw(s.qx, -pressure * cells[0] - s.mu1 * s.qx + s.mu2 * s.alpha * s.n * chemical[0]),
-            RateLaw(s.qy, -pressure * cells[1] - s.mu1 * s.qy + s.mu2 * s.alpha * s.n * chemical[1]),
-            RateLaw(s.c, (-divergence([s.jx, s.jy]) + s.n) / s.tau),
-            RateLaw(s.jx, (-pressure * chemical[0] - s.sigma * s.jx) / s.tau),
-            RateLaw(s.jy, (-pressure * chemical[1] - s.sigma * s.jy) / s.tau),
+            RateLaw(s.qx, -pressure * cells[0] - context.mu1 * s.qx + context.mu2 * context.alpha * s.n * chemical[0]),
+            RateLaw(s.qy, -pressure * cells[1] - context.mu1 * s.qy + context.mu2 * context.alpha * s.n * chemical[1]),
+            RateLaw(s.c, (-divergence([s.jx, s.jy]) + s.n) / context.tau),
+            RateLaw(s.jx, (-pressure * chemical[0] - context.sigma * s.jx) / context.tau),
+            RateLaw(s.jy, (-pressure * chemical[1] - context.sigma * s.jy) / context.tau),
         ]
 
 
@@ -201,8 +209,24 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -212,18 +236,16 @@ class HyperbolicChemotaxisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import HyperbolicChemotaxisSystem
-        >>> round(HyperbolicChemotaxisSystem(20).prepare().system_.elements[0].mu1)
+        >>> round(HyperbolicChemotaxisSystem(sites=20).prepare().system_.interactions[0].mu1)
         5000
     """
 
     _topics = ('chemotaxis', 'hyperbolic', 'kinetic theory', 'field', 'pde')
-    until = 0.015
-    dt = 0.0005
 
     def __init__(
         self,
-        sites: int = 40,
         *,
+        sites: int = 40,
         s: float = 100.0,
         D_n: float = 1.0,
         D_c: float = 0.001,
@@ -232,10 +254,24 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         n0: float = 0.25,
         width: float = 0.03,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.015,
+        dt: float | None = 0.0005,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = HYPERBOLIC_CHEMOTAXIS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.sites = sites
         self.s = s
         self.D_n = D_n
@@ -267,15 +303,19 @@ class HyperbolicChemotaxisSystem(BaseSystem):
                 ChemotacticTissueElement(
                     'tissue',
                     n=self.n0 / (2 * np.pi * self.width**2) * bumps,
+                    space=space,
+                ),
+            ],
+            interactions=[
+                HyperbolicChemotaxisInteraction(
+                    'balance',
+                    target='tissue',
                     s=self.s,
                     mu1=turning,
                     mu2=turning,
                     sigma=self.s**2 / (2 * self.D_c),
                     tau=self.tau,
                     alpha=self.alpha,
-                    space=space,
                 ),
             ],
-            interactions=[HyperbolicChemotaxisInteraction('balance', target='tissue')],
-            solver=ScipyODESolver(method='BDF'),
         )

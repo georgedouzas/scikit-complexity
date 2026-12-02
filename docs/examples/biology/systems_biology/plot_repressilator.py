@@ -29,7 +29,7 @@ trajectory = RepressilatorSystem().prepare().simulate(observers=[observer], unti
 # process of single molecules should still oscillate, with irregular amplitudes and periods.
 
 deterministic = trajectory
-noisy = RepressilatorSystem(stochastic=True).set_params(random_state=0).prepare().simulate(until=300)
+noisy = RepressilatorSystem(mode='jump').set_params(random_state=0).prepare().simulate(until=300)
 fig, axes = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
 for ax, trajectory, title in zip(axes, [deterministic, noisy], ['Differential equations', 'Jump process'], strict=True):
     for gene in range(3):

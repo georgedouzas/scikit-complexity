@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -306,11 +307,23 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         hard:
             Whether JAX runs draw exact agents with the gradients of the relaxation.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the population and of the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -325,18 +338,16 @@ class DifferentiableCovidAbmSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
-        >>> DifferentiableCovidAbmSystem(n_households=10).get_tags().system_tags.differentiable
+        >>> DifferentiableCovidAbmSystem(n_households=10, random_state=0).get_tags().system_tags.differentiable
         True
     """
 
     _topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
-    until = 30
-    observables = (Observable('daily_infections', group='people', variable='new', kind='sum'),)
 
     def __init__(
         self,
-        n_households: int = 100,
         *,
+        n_households: int = 100,
         n_schools: int = 4,
         n_companies: int = 10,
         beta_household: float = 0.9,
@@ -346,12 +357,27 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         initial_infected: int = 10,
         temperature: float = 0.1,
         hard: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('daily_infections', group='people', variable='new', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_households = n_households
         self.n_schools = n_schools
         self.n_companies = n_companies
@@ -362,7 +388,6 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         self.initial_infected = initial_infected
         self.temperature = temperature
         self.hard = hard
-        self.random_state = random_state
 
     @staticmethod
     def _get_contacts(places: npt.NDArray[np.intp]) -> scipy.sparse.csr_array:

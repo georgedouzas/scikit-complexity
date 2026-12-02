@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -147,6 +147,18 @@ class NeutralClusteringSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -160,36 +172,45 @@ class NeutralClusteringSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralClusteringSystem
-        >>> len(NeutralClusteringSystem(8).prepare().system_.elements[0].x)
+        >>> len(NeutralClusteringSystem(shape=8).prepare().system_.elements[0].x)
         8
     """
 
     _topics = ('neutral theory', 'clustering', 'jump process', 'lattice', 'birth-death', 'diffusion')
-    until = 50.0
-    dt = 0.5
-    observables = (
-        Observable('mean', group='patches', variable='x', kind='mean'),
-        Observable('variance', group='patches', variable='x', kind='var'),
-    )
 
     def __init__(
         self,
-        shape: int | Sequence[int] = 64,
         *,
+        shape: int | Sequence[int] = 64,
         n: float = 10.0,
         alpha: float = 1.0,
         beta: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (
+            Observable('mean', group='patches', variable='x', kind='mean'),
+            Observable('variance', group='patches', variable='x', kind='var'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.n = n
         self.alpha = alpha
         self.beta = beta
-        self.random_state = random_state
 
     @staticmethod
     def _get_neighbor_pairs(shape: tuple[int, ...]) -> list[tuple[int, int]]:

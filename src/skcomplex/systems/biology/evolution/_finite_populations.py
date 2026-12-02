@@ -7,7 +7,7 @@ The individuals reproduce, mutate, and climb fitness landscapes.
 # License: MIT
 
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import Annotated, Protocol
@@ -26,7 +26,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, EvolutionInteraction
 
 ORGANISMS = 'organisms'
@@ -234,9 +234,9 @@ class ClimbingInteraction(Interaction):
                 The namespace of the climbers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.climb)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._climb)]
 
-    def climb(self, agent: ClimberView, system: SystemView) -> None:
+    def _climb(self, agent: ClimberView, system: SystemView) -> None:
         """Flip a random bit, and keep the flip when it raises the fitness.
 
         Args:
@@ -488,14 +488,14 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         super().__init__(
             label,
             target=target,
-            birth=self.compute_birth,
+            birth=self._compute_birth,
             offspring=2,
             inherit=('trait',),
-            mutate=self.mutate_genome,
+            mutate=self._mutate_genome,
             schedule='member',
             phase=phase,
             replace=True,
-            cull=self.compute_kill,
+            cull=self._compute_kill,
             pick='random',
         )
         self.k = k
@@ -514,7 +514,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         np.fill_diagonal(couplings, 0.0)
         return couplings
 
-    def compute_birth(self, agent: IndividualView, system: SystemView) -> float:
+    def _compute_birth(self, agent: IndividualView, system: SystemView) -> float:
         """Return the probability that an organism of type `S` reproduces.
 
         The probability is `1 / (1 + exp(-H(S)))`.
@@ -536,7 +536,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         coupling = sum(row[int(np.asarray(genome))] * count for genome, count in composition.items())
         return float(expit(system.get_parameter('k') / size * coupling - system.get_parameter('mu') * size))
 
-    def compute_kill(self, agent: IndividualView, system: SystemView) -> float:
+    def _compute_kill(self, agent: IndividualView, system: SystemView) -> float:
         """Return the probability `p_kill` that a visit kills a random organism.
 
         Args:
@@ -552,7 +552,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         """
         return system.get_parameter('p_kill')
 
-    def mutate_genome(self, values: dict[str, object], system: SystemViewProtocol) -> dict[str, object]:
+    def _mutate_genome(self, values: dict[str, object], system: SystemViewProtocol) -> dict[str, object]:
         """Return the values of an offspring with mutated genome bits.
 
         Every genome bit flips with probability `p_mut`.
@@ -584,7 +584,7 @@ class MoranProcessSystem(BaseSystem):
     which distinguishes evolutionary diffusion from a random walk. The system has the group `population`.
 
     Args:
-        size:
+        n_individuals:
             The number of individuals.
 
         mutants:
@@ -602,6 +602,18 @@ class MoranProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -615,31 +627,42 @@ class MoranProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import MoranProcessSystem
-        >>> float(MoranProcessSystem(10, mutants=3).prepare().system_.elements[0].trait.sum())
+        >>> float(MoranProcessSystem(n_individuals=10, mutants=3).prepare().system_.elements[0].trait.sum())
         3.0
     """
 
     _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation')
-    until = 100
 
     def __init__(
         self,
-        size: int = 50,
         *,
+        n_individuals: int = 50,
         mutants: int = 1,
         selection: float = 0.0,
         mutation: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_individuals = n_individuals
         self.mutants = mutants
         self.selection = selection
         self.mutation = mutation
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Moran process.
@@ -649,7 +672,7 @@ class MoranProcessSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        traits = np.zeros(self.size)
+        traits = np.zeros(self.n_individuals)
         traits[: self.mutants] = 1.0
         self.system_ = System(
             self.label,
@@ -658,7 +681,7 @@ class MoranProcessSystem(BaseSystem):
                     'population',
                     trait=traits,
                     fitness=(1 + self.selection) ** traits,
-                    n_members=self.size,
+                    n_members=self.n_individuals,
                 ),
             ],
             interactions=[
@@ -699,11 +722,23 @@ class TangledNatureSystem(BaseSystem):
         landscape_seed:
             The seed of the couplings.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial type.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -717,29 +752,41 @@ class TangledNatureSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import TangledNatureSystem
-        >>> TangledNatureSystem(20).prepare().system_.elements[0].n_members
+        >>> TangledNatureSystem(organisms=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
-    until = 50
 
     def __init__(
         self,
-        organisms: int = 100,
         *,
+        organisms: int = 100,
         k: float = 5.0,
         mu: float = 0.01,
         p_mut: float = 0.01,
         p_kill: float = 0.2,
         length: int = 8,
         landscape_seed: int = 0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.organisms = organisms
         self.k = k
         self.mu = mu
@@ -747,7 +794,6 @@ class TangledNatureSystem(BaseSystem):
         self.p_kill = p_kill
         self.length = length
         self.landscape_seed = landscape_seed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Tangled Nature system.
@@ -786,7 +832,7 @@ class AdaptiveClimbingSystem(BaseSystem):
     genome and starts a new walk, the wandering regime. The system has the group `population`.
 
     Args:
-        size:
+        n_individuals:
             The number of individuals.
 
         u:
@@ -804,6 +850,18 @@ class AdaptiveClimbingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -815,31 +873,42 @@ class AdaptiveClimbingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AdaptiveClimbingSystem
-        >>> AdaptiveClimbingSystem(5).prepare().system_.elements[0].n_members
+        >>> AdaptiveClimbingSystem(n_individuals=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
-    until = 200
 
     def __init__(
         self,
-        size: int = 10,
         *,
+        n_individuals: int = 10,
         u: float = 0.1,
         length: int = 20,
         landscape_seed: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_individuals = n_individuals
         self.u = u
         self.length = length
         self.landscape_seed = landscape_seed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a finite population.
@@ -852,7 +921,9 @@ class AdaptiveClimbingSystem(BaseSystem):
         fitness = AdaptiveClimbingInteraction._get_random_fitness(0, self.landscape_seed)
         self.system_ = System(
             self.label,
-            elements=[ClimbingIndividualElement('population', trait=0.0, fitness=fitness, n_members=self.size)],
+            elements=[
+                ClimbingIndividualElement('population', trait=0.0, fitness=fitness, n_members=self.n_individuals),
+            ],
             interactions=[
                 AdaptiveClimbingInteraction(
                     'climbing',
@@ -877,7 +948,7 @@ class NKLandscapeSystem(BaseSystem):
         climbers:
             The number of agents.
 
-        n:
+        n_bits:
             The number of bits of a genome.
 
         k:
@@ -886,11 +957,23 @@ class NKLandscapeSystem(BaseSystem):
         landscape_seed:
             The seed of the landscape.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial genomes.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -905,31 +988,42 @@ class NKLandscapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKLandscapeSystem
-        >>> NKLandscapeSystem(5).prepare().system_.elements[0].n_members
+        >>> NKLandscapeSystem(climbers=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
-    until = 50
 
     def __init__(
         self,
-        climbers: int = 50,
         *,
-        n: int = 10,
+        climbers: int = 50,
+        n_bits: int = 10,
         k: int = 2,
         landscape_seed: int = 0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.climbers = climbers
-        self.n = n
+        self.n_bits = n_bits
         self.k = k
         self.landscape_seed = landscape_seed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of agents on an NK landscape.
@@ -939,15 +1033,15 @@ class NKLandscapeSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        genomes = check_random_state(self.random_state).integers(0, 2**self.n, size=self.climbers)
+        genomes = check_random_state(self.random_state).integers(0, 2**self.n_bits, size=self.climbers)
         fitness = [
-            ClimberElement._get_nk_fitness(int(genome), self.n, self.k, self.landscape_seed) for genome in genomes
+            ClimberElement._get_nk_fitness(int(genome), self.n_bits, self.k, self.landscape_seed) for genome in genomes
         ]
         climbers = ClimberElement(
             'climbers',
             genome=genomes.astype(float),
             fitness=np.asarray(fitness),
-            n=float(self.n),
+            n=float(self.n_bits),
             k=float(self.k),
             seed=float(self.landscape_seed),
             n_members=self.climbers,

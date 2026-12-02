@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -14,6 +15,7 @@ from ....core.components.spaces import BaseSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.populations import NeutralBirthInteraction, NeutralDeathInteraction
 
 
@@ -85,6 +87,18 @@ class NeutralMacroecologySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -98,36 +112,46 @@ class NeutralMacroecologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralMacroecologySystem
-        >>> NeutralMacroecologySystem(20).prepare().system_.elements[0].n_members
+        >>> NeutralMacroecologySystem(species=20).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         species: int = 100,
         n: float = 10.0,
-        *,
         b0: float = 1.0,
         b1: float = 0.9,
         d0: float = 0.0,
         d1: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.species = species
         self.n = n
         self.b0 = b0
         self.b1 = b1
         self.d0 = d0
         self.d1 = d1
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of many species under neutral birth.

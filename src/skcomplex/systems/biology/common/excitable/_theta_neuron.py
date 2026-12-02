@@ -39,7 +39,7 @@ class ThetaNeuronElement(Element):
             The space whose sites hold one neuron each, such as a network, or `None` for none.
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronElement
+        >>> from skcomplex.systems.biology.common.excitable import ThetaNeuronElement
         >>> ThetaNeuronElement('neurons', eta=0.5, n_members=10).n_members
         10
     """
@@ -73,7 +73,7 @@ class ThetaNeuronInteraction(Interaction):
             The path of the neurons, whose values are `theta` and `eta`.
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import ThetaNeuronInteraction
+        >>> from skcomplex.systems.biology.common.excitable import ThetaNeuronInteraction
         >>> ThetaNeuronInteraction('phases', target='neurons').target
         'neurons'
     """

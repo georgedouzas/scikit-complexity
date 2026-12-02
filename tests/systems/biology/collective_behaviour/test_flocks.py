@@ -10,7 +10,6 @@ from skcomplex.core.systems import System
 from skcomplex.systems.biology.collective_behaviour import (
     BirdSwarmSystem,
     BoidElement,
-    Boids3dSystem,
     BoidsSystem,
     FlightInteraction,
     FlockingInteraction,
@@ -22,7 +21,9 @@ from skcomplex.systems.biology.collective_behaviour import (
 
 def test_boids_align():
     """Test that boids starting with random headings become a polarized flock."""
-    trajectory = BoidsSystem().prepare().system_.set_params(random_state=0).prepare().simulate(until=100, dt=1)
+    trajectory = (
+        BoidsSystem(random_state=0).prepare().system_.set_params(random_state=0).prepare().simulate(until=100, dt=1)
+    )
 
     def polarization(frame):
         snapshot = trajectory.get_agents('flock', frame)
@@ -35,7 +36,20 @@ def test_boids_align():
 
 def test_boids_3d_align_in_three_dimensions():
     """Test that boids with only the alignment rule polarize and keep their spread over the depth of the box."""
-    system = Boids3dSystem(50, cohesion=0.0, separation=0.0, alignment=0.1, random_state=0).prepare().system_
+    system = (
+        BoidsSystem(
+            n_dim=3,
+            n_boids=50,
+            size=20.0,
+            radius=6.0,
+            cohesion=0.0,
+            separation=0.0,
+            alignment=0.1,
+            random_state=0,
+        )
+        .prepare()
+        .system_
+    )
     trajectory = system.set_params(random_state=0).prepare().simulate(dt=1, until=200)
 
     def polarization(frame):
@@ -51,7 +65,7 @@ def test_boids_3d_align_in_three_dimensions():
 
 def test_bird_swarm_flies_together():
     """Test that the swarm reaches the speed `sqrt(alpha / beta)` and stays together."""
-    trajectory = BirdSwarmSystem().prepare().simulate(dt=0.5, until=50)
+    trajectory = BirdSwarmSystem(random_state=0).prepare().simulate(dt=0.5, until=50)
     positions, velocities = trajectory.get_values('birds.x')[-1], trajectory.get_values("birds.x'")[-1]
     speeds = np.hypot(velocities[:, 0], velocities[:, 1])
     assert np.median(speeds) == pytest.approx(math.sqrt(2.0), rel=0.1)

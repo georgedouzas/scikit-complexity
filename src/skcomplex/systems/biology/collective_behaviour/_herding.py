@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class HerdedSheepView(AgentViewProtocol, Protocol):
@@ -222,9 +222,9 @@ class ShepherdingInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.herd)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._herd)]
 
-    def herd(self, system: SystemView) -> None:
+    def _herd(self, system: SystemView) -> None:
         """Move every sheep and every shepherd from the positions at the start of the step.
 
         Args:
@@ -324,11 +324,23 @@ class ShepherdingSystem(BaseSystem):
         goal:
             The position of the goal.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial positions.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -342,29 +354,40 @@ class ShepherdingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ShepherdingSystem
-        >>> [group.label for group in ShepherdingSystem(10).prepare().system_.elements]
+        >>> [group.label for group in ShepherdingSystem(n_sheep=10, random_state=0).prepare().system_.elements]
         ['sheep', 'shepherds']
     """
 
     _topics = ('shepherding', 'herding', 'agents', 'swarm control')
-    until = 300
 
     def __init__(
         self,
-        n_sheep: int = 30,
         *,
+        n_sheep: int = 30,
         size: float = 100.0,
         goal: tuple[float, float] = (5.0, 5.0),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sheep = n_sheep
         self.size = size
         self.goal = goal
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a shepherd that drives a scattered flock to a goal.

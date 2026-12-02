@@ -6,9 +6,11 @@ The neural masses are those of quadratic integrate-and-fire populations.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import cos, oo, pi
 from sage.sets.real_set import RealSet
 
@@ -19,7 +21,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 FIELDS = ('r', 's')
 SETUPS = ('ping', 'ing')
@@ -309,6 +311,21 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -325,18 +342,16 @@ class NextGenerationNeuralMassSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSystem
-        >>> [element.label for element in NextGenerationNeuralMassSystem('ing').prepare().system_.elements]
+        >>> [element.label for element in NextGenerationNeuralMassSystem(setup='ing').prepare().system_.elements]
         ['inhibitory']
     """
 
     _topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
-    until = 1000.0
-    dt = 0.5
 
     def __init__(
         self,
-        setup: str = 'ping',
         *,
+        setup: str = 'ping',
         H_e: float = 1.3,
         H_i: float | None = None,
         J_ee: float = 8.0,
@@ -347,10 +362,24 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         I0: float | None = None,
         nu: float = 5.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.setup = setup
         self.H_e = H_e
         self.H_i = H_i
@@ -362,6 +391,21 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         self.I0 = I0
         self.nu = nu
 
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.setup not in SETUPS:
+            error_msg = (
+                f'NextGenerationNeuralMassSystem {self.label!r}: the setup must be one of {", ".join(SETUPS)}, not '
+                f'{self.setup!r}.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the system of the exact quadratic integrate-and-fire neural mass.
 
@@ -370,9 +414,6 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.setup not in SETUPS:
-            error_msg = f'The setup must be one of {", ".join(SETUPS)}, not {self.setup!r}.'
-            raise ValidationError(error_msg)
         if self.setup == 'ing':
             population = NeuralMassElement(
                 'inhibitory',

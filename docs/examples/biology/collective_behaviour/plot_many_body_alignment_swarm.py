@@ -24,7 +24,7 @@ SYSTEM = 'many_body_alignment_swarm'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    ManyBodyAlignmentSwarmSystem(40, random_state=0, backend=NumbaBackend())
+    ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0, backend=NumbaBackend())
     .prepare()
     .simulate(observers=[observer], until=100)
 )
@@ -37,8 +37,8 @@ trajectory = (
 # should align into one flock. The many-body terms act only on agents with two or three neighbours around them, so they
 # change the path to the flock rather than its end.
 
-pairwise = ManyBodyAlignmentSwarmSystem(40, kappa_v=0.0, kappa_4=0.0, random_state=0)
-flanking = ManyBodyAlignmentSwarmSystem(40, kappa_4=0.0, random_state=0)
+pairwise = ManyBodyAlignmentSwarmSystem(n_agents=40, kappa_v=0.0, kappa_4=0.0, random_state=0)
+flanking = ManyBodyAlignmentSwarmSystem(n_agents=40, kappa_4=0.0, random_state=0)
 collectives = {
     'pairwise': pairwise.set_params(backend=NumbaBackend()).prepare().simulate(until=100),
     '3-body': flanking.set_params(backend=NumbaBackend()).prepare().simulate(until=100),

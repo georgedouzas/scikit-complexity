@@ -24,7 +24,7 @@ class DosingInteraction(Interaction):
     The drug enters constantly or in a schedule of infusions.
 
     Without a period the drug enters at the constant rate `dose`. With a period it enters at the rate `dose` for `width`
-    time units every `period` from `start`, `count` times or without end. The dose is a function of the namespace,
+    time units every `period` from `start`, `n_pulses` times or without end. The dose is a function of the namespace,
     which reads the parameters of the target, or a number.
 
     Args:
@@ -49,7 +49,7 @@ class DosingInteraction(Interaction):
         start:
             The time of the first infusion.
 
-        count:
+        n_pulses:
             The number of infusions, or `None` for a schedule that never ends.
 
     Raises:
@@ -60,7 +60,7 @@ class DosingInteraction(Interaction):
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
-        >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, count=3)
+        >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, n_pulses=3)
         >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing])
         >>> trajectory = system.prepare().simulate(until=40.0, dt=0.5)
         >>> round(float(trajectory.get_values('patient.x')[-1]), 3)
@@ -79,7 +79,7 @@ class DosingInteraction(Interaction):
         period: float | None = None,
         width: float = 1.0,
         start: float = 0.0,
-        count: int | None = None,
+        n_pulses: int | None = None,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -88,7 +88,7 @@ class DosingInteraction(Interaction):
         self.period = period
         self.width = width
         self.start = start
-        self.count = count
+        self.n_pulses = n_pulses
 
     def _check(self) -> None:
         """Raise an error for a state, a dose, or a schedule the input cannot take.
@@ -138,6 +138,6 @@ class DosingInteraction(Interaction):
             self.period,
             self.width,
             start=self.start,
-            n_pulses=self.count,
+            n_pulses=self.n_pulses,
         )
         return schedule

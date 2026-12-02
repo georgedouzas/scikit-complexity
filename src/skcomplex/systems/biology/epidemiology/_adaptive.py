@@ -6,6 +6,7 @@ They cover quenched mean field, adaptive rewiring, and activity-driven temporal 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.networks import HostElement, SpreadingInteraction
@@ -146,7 +147,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         graph:
             The network, or `None` for a Barabási-Albert network of `n` nodes with `m` edges per new node.
 
-        n:
+        n_nodes:
             The number of nodes of the default network.
 
         m:
@@ -158,11 +159,23 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         p:
             The initial probability that every node is infected.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the default network.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -177,32 +190,39 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import QuenchedMeanFieldSISSystem
-        >>> QuenchedMeanFieldSISSystem(nx.cycle_graph(10)).prepare().simulate(until=0.0).get_values('nodes.p').shape
+        >>> system = QuenchedMeanFieldSISSystem(graph=nx.cycle_graph(10), random_state=1)
+        >>> system.prepare().simulate(until=0.0).get_values('nodes.p').shape
         (1, 10)
     """
 
     _topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
-    until = 40.0
-    dt = 0.2
 
     random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
-        n: int = 300,
+        graph: nx.Graph | None = None,
+        n_nodes: int = 300,
         m: int = 3,
         lam: float = 0.2,
         p: float = 0.05,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.graph = graph
-        self.n = n
+        self.n_nodes = n_nodes
         self.m = m
         self.lam = lam
         self.p = p
@@ -211,7 +231,9 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     def _get_graph(self) -> nx.Graph:
         """Return the graph, a Barabási-Albert network of `n` nodes by default."""
         return (
-            self.graph if self.graph is not None else nx.barabasi_albert_graph(self.n, self.m, seed=self.random_state)
+            self.graph
+            if self.graph is not None
+            else nx.barabasi_albert_graph(self.n_nodes, self.m, seed=self.random_state)
         )
 
     def _get_element_label(self) -> str:
@@ -244,7 +266,7 @@ class AdaptiveSISSystem(BaseSystem):
     group `hosts` on the nodes and the variable group `contacts` on the edges.
 
     Args:
-        n:
+        n_nodes:
             The number of nodes.
 
         k:
@@ -262,11 +284,23 @@ class AdaptiveSISSystem(BaseSystem):
         infected:
             The initial share of infected nodes.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the network and of the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -281,38 +315,48 @@ class AdaptiveSISSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import AdaptiveSISSystem
-        >>> [component.label for component in AdaptiveSISSystem(n=20).prepare().system_.elements]
+        >>> [component.label for component in AdaptiveSISSystem(n_nodes=20, random_state=1).prepare().system_.elements]
         ['hosts', 'contacts']
     """
 
     _topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
-    until = 30.0
-    dt = 0.25
 
     random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n: int = 200,
-        k: float = 6.0,
         *,
+        n_nodes: int = 200,
+        k: float = 6.0,
         beta: float = 0.4,
         gamma: float = 1.0,
         w: float = 1.0,
         infected: float = 0.2,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_nodes = n_nodes
         self.k = k
         self.beta = beta
         self.gamma = gamma
         self.w = w
         self.infected = infected
-        self.random_state = random_state
 
     @staticmethod
     def _get_susceptible(node: SimpleNamespace) -> object:
@@ -350,8 +394,8 @@ class AdaptiveSISSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        space = self._get_random_network(self.n, self.k, self.random_state)
-        initial = (check_random_state(self.random_state).random(self.n) < self.infected).astype(float)
+        space = self._get_random_network(self.n_nodes, self.k, self.random_state)
+        initial = (check_random_state(self.random_state).random(self.n_nodes) < self.infected).astype(float)
         hosts = AdaptiveHostElement('hosts', i=initial, w=self.w, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
@@ -373,7 +417,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     of every step.
 
     Args:
-        n:
+        n_nodes:
             The number of nodes.
 
         m:
@@ -394,11 +438,23 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         infected:
             The initial share of infected nodes.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the activities and the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -412,40 +468,51 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ActivityDrivenEpidemicsSystem
-        >>> float(ActivityDrivenEpidemicsSystem(n=10, random_state=0).prepare().system_.elements[0].a.min()) >= 0.01
+        >>> system = ActivityDrivenEpidemicsSystem(n_nodes=10, random_state=0).prepare().system_
+        >>> float(system.elements[0].a.min()) >= 0.01
         True
     """
 
     _topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
-    until = 150
-    dt = 1.0
 
     random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n: int = 500,
         *,
+        n_nodes: int = 500,
         m: int = 2,
         exponent: float = 2.2,
         least: float = 0.01,
         lam: float = 0.9,
         mu: float = 0.1,
         infected: float = 0.05,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_nodes = n_nodes
         self.m = m
         self.exponent = exponent
         self.least = least
         self.lam = lam
         self.mu = mu
         self.infected = infected
-        self.random_state = random_state
 
     def _get_firing(self, s: SimpleNamespace) -> list[BaseLaw]:
         """Return the new edges of a node that fires at a step with the probability of its activity."""
@@ -480,9 +547,9 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        activities = np.minimum(self.least * (1 - rng.random(self.n)) ** (-1 / (self.exponent - 1)), 1.0)
-        initial = (rng.random(self.n) < self.infected).astype(float)
-        space = NetworkSpace(nx.empty_graph(self.n))
+        activities = np.minimum(self.least * (1 - rng.random(self.n_nodes)) ** (-1 / (self.exponent - 1)), 1.0)
+        initial = (rng.random(self.n_nodes) < self.infected).astype(float)
+        space = NetworkSpace(nx.empty_graph(self.n_nodes))
         hosts = ActiveHostElement('hosts', i=initial, a=activities, lam=self.lam, mu=self.mu, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         self.system_ = System(
@@ -524,11 +591,23 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         infected:
             The share of hosts drawn infected when the system is prepared.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the default graph and of the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -548,7 +627,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
-        >>> system = ContactNetworkEpidemicSystem(nx.path_graph(5), gamma=0.0, random_state=0).prepare()
+        >>> system = ContactNetworkEpidemicSystem(graph=nx.path_graph(5), gamma=0.0, random_state=0).prepare()
         >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
         >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start})
         >>> trajectory.get_values('hosts.state')[-1].tolist()
@@ -556,31 +635,56 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     """
 
     _topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
-    until = 30.0
-    dt = 0.25
 
     random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         compartments: str = 'sir',
         beta: float = 0.5,
         gamma: float = 1.0,
         infected: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.compartments = compartments
         self.beta = beta
         self.gamma = gamma
         self.infected = infected
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.compartments not in COMPARTMENTS:
+            error_msg = (
+                f'ContactNetworkEpidemicSystem {self.label!r}: unknown compartments {self.compartments!r}. Use one '
+                f'of {", ".join(COMPARTMENTS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the epidemic on the network.
@@ -594,9 +698,6 @@ class ContactNetworkEpidemicSystem(BaseSystem):
                 The compartments are unknown.
         """
         super()._prepare(context)
-        if self.compartments not in COMPARTMENTS:
-            error_msg = f'Unknown compartments {self.compartments!r}. Use one of {", ".join(COMPARTMENTS)}.'
-            raise ValidationError(error_msg)
         space = (
             AdaptiveSISSystem._get_random_network(DEFAULT_HOSTS, DEFAULT_DEGREE, self.random_state)
             if self.graph is None

@@ -24,7 +24,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 OXYGEN = 'tissue/tissue.oxygen'
@@ -318,11 +318,8 @@ class TumourAngiogenesisSystem(BaseSystem):
     and `tissue/tissue.vegf`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         n_sprouts:
             The number of tips on the parent vessel.
@@ -333,11 +330,23 @@ class TumourAngiogenesisSystem(BaseSystem):
         chemotaxis:
             How strongly VEGF draws the tips.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the positions of the tips.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -351,34 +360,42 @@ class TumourAngiogenesisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourAngiogenesisSystem
-        >>> [group.label for group in TumourAngiogenesisSystem().prepare().system_.systems[0].elements]
+        >>> [group.label for group in TumourAngiogenesisSystem(random_state=0).prepare().system_.systems[0].elements]
         ['tumour', 'vessels', 'sprouts']
     """
 
     _topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
-    until = 120
-    dt = 1
 
     def __init__(
         self,
-        width: int = 40,
-        height: int = 25,
         *,
+        shape: tuple[int, int] = (40, 25),
         n_sprouts: int = 5,
         radius: int = 2,
         chemotaxis: float = 30.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.n_sprouts = n_sprouts
         self.radius = radius
         self.chemotaxis = chemotaxis
-        self.random_state = random_state
 
     @staticmethod
     def _get_oxygen_decay(namespace: SimpleNamespace) -> Expression:
@@ -594,21 +611,21 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        center = (3 * self.width // 4, self.height // 2)
+        center = (3 * self.shape[0] // 4, self.shape[1] // 2)
         tumour = [
             (x, y)
             for x in range(center[0] - self.radius, center[0] + self.radius + 1)
             for y in range(center[1] - self.radius, center[1] + self.radius + 1)
             if (x - center[0]) ** 2 + (y - center[1]) ** 2 <= self.radius**2
         ]
-        tips = sorted(int(row) for row in rng.choice(self.height, size=self.n_sprouts, replace=False))
-        grid = LatticeSpace((self.width, self.height), boundary='fixed')
+        tips = sorted(int(row) for row in rng.choice(self.shape[1], size=self.n_sprouts, replace=False))
+        grid = LatticeSpace(self.shape, boundary='fixed')
         groups = [
             TumourCellElement('tumour', values=self._get_places(tumour), n_members=len(tumour), space=grid),
             VesselElement(
                 'vessels',
-                values=self._get_places([(0, row) for row in range(self.height)]),
-                n_members=self.height,
+                values=self._get_places([(0, row) for row in range(self.shape[1])]),
+                n_members=self.shape[1],
                 space=grid,
             ),
             SproutElement(
@@ -619,7 +636,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 space=grid,
             ),
         ]
-        tissue = TissueElement('tissue', space=LatticeSpace((self.width, self.height), boundary='reflecting'))
+        tissue = TissueElement('tissue', space=LatticeSpace(self.shape, boundary='reflecting'))
         self.system_ = System(
             self.label,
             systems=[

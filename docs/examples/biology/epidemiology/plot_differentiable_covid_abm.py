@@ -53,7 +53,7 @@ runs = [DifferentiableCovidAbmSystem(random_state=seed).prepare().simulate() for
 paths = ('cases.children', 'cases.adults')
 data = {path: (times, np.mean([run.get_values(path) for run in runs], axis=0)) for path in paths}
 posterior = calibrate(
-    DifferentiableCovidAbmSystem(),
+    DifferentiableCovidAbmSystem(random_state=0),
     data,
     dict.fromkeys(BETAS, (0.0, 2.0)),
     method='variational',

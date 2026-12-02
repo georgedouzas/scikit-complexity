@@ -26,7 +26,7 @@ SYSTEM = 'min_protein_skeleton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 simulation = (
-    MinProteinSkeletonSystem(solver=ScipyODESolver(method='BDF', jacobian='exact'))
+    MinProteinSkeletonSystem(solver=ScipyODESolver(method='BDF', jacobian='exact'), random_state=0)
     .set_params(random_state=0)
     .prepare()
     .simulate(observers=[observer])
@@ -43,7 +43,7 @@ simulation = (
 trajectory = simulation
 mind_total = sum(trajectory.get_values(f'cell.{name}') for name in ('md', 'mde', 'cdt', 'cdd')).sum(axis=1)
 mine_total = sum(trajectory.get_values(f'cell.{name}') for name in ('mde', 'ce')).sum(axis=1)
-relation = stability(MinProteinSkeletonSystem(n_sites=512, length=400.0), kind='dispersion')
+relation = stability(MinProteinSkeletonSystem(n_sites=512, length=400.0, random_state=0), kind='dispersion')
 order = np.argsort(relation.magnitudes)
 
 fig, (rates, totals) = plt.subplots(1, 2, figsize=(10, 4))

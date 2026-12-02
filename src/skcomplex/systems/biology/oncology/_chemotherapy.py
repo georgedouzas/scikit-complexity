@@ -6,9 +6,11 @@ The systems cover resistance, delays, and metastasis.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -19,6 +21,7 @@ from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ...general.reactions import ReactionInteraction
@@ -584,6 +587,21 @@ class DePillisRadunskayaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -601,24 +619,36 @@ class DePillisRadunskayaSystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
-    until = 150.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         E: float = 0.15,
         A: float = 0.25,
         N: float = 1.0,
-        *,
         u: float = 0.0,
         s: float = 0.33,
         r1: float = 1.5,
         a2: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.N = N
@@ -638,18 +668,11 @@ class DePillisRadunskayaSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                TumourImmuneChemotherapyElement(
-                    'patient',
-                    E=self.E,
-                    A=self.A,
-                    N=self.N,
-                    u=self.u,
-                    s=self.s,
-                    r1=self.r1,
-                    a2=self.a2,
-                ),
+                TumourImmuneChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, u=self.u),
             ],
-            interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient')],
+            interactions=[
+                TumourImmuneChemotherapyInteraction('dynamics', target='patient', s=self.s, r1=self.r1, a2=self.a2),
+            ],
         )
 
 
@@ -686,6 +709,21 @@ class MultidrugResistanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -703,22 +741,34 @@ class MultidrugResistanceSystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
-    until = 300.0
-    dt = 1.0
 
     def __init__(
         self,
-        S: float = 4.605e11,
         *,
+        S: float = 460500000000.0,
         r: float = 0.0099,
         u1: float = 10.0,
         u2: float = 10.0,
         u3: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.S = S
         self.r = r
         self.u1 = u1
@@ -866,6 +916,21 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -884,15 +949,13 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
     """
 
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
-    until = 400.0
-    dt = 1.0
 
     def __init__(
         self,
-        S: float = 0.01,
         *,
+        S: float = 0.01,
         u: float = 1.0,
-        m1: float = 1e-6,
+        m1: float = 1e-06,
         m2: float = 0.0,
         alpha_m: float = 0.01,
         alpha_p: float = 0.0,
@@ -900,10 +963,20 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         r2: float = 0.2,
         r3: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.S = S
         self.u = u
         self.m1 = m1
@@ -1024,6 +1097,21 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1042,23 +1130,35 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
-    until = 1500.0
-    dt = 5.0
 
     def __init__(
         self,
+        *,
         E: float = 0.01,
         Q: float = 0.48,
         A: float = 0.18,
-        *,
         u: float = 0.0,
         tau: float = 45.6,
         a: float = 0.001,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.Q = Q
         self.A = A
@@ -1198,6 +1298,21 @@ class DelayedMetastasisSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1215,24 +1330,36 @@ class DelayedMetastasisSystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
-    until = 10.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         Np: float = 1460.0,
         Ap: float = 165.0,
         Ns: float = 1750.0,
         As: float = 0.0,
-        *,
         up: float = 0.0,
         us: float = 0.0,
         tau: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.Np = Np
         self.Ap = Ap
         self.Ns = Ns

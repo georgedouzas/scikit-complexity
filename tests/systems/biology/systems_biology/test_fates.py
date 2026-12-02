@@ -15,8 +15,8 @@ def _fates(trajectory) -> np.ndarray:
 
 def test_cells_split_among_three_fates_until_a_signal_removes_two():
     """Test the elliptic umbilic: three attractors without signal, and one after a signal crosses the fold curves."""
-    assert len(_fates(_run_until(ThreeWayFateDecisionSystem(), 40, dt=0.5))) == 3
-    assert len(_fates(_run_until(ThreeWayFateDecisionSystem(v1=0.05), 40, dt=0.5))) == 1
+    assert len(_fates(_run_until(ThreeWayFateDecisionSystem(random_state=0), 40, dt=0.5))) == 3
+    assert len(_fates(_run_until(ThreeWayFateDecisionSystem(v1=0.05, random_state=0), 40, dt=0.5))) == 1
 
 
 def test_lateral_inhibition_leaves_spaced_neural_cells():

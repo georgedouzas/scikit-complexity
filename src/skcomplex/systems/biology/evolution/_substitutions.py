@@ -6,6 +6,7 @@ They walk by the origin and fixation of mutants.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -203,11 +204,23 @@ class OriginFixationWalkSystem(BaseSystem):
             The fitness of a genome without fields and couplings, above the sum of the `|h_i|` and `|J_ij|` so that
             every fitness is positive.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the fields and couplings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -222,13 +235,11 @@ class OriginFixationWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
-        >>> OriginFixationWalkSystem(8).prepare().system_.elements[0].h.shape
+        >>> OriginFixationWalkSystem(loci=8, random_state=0).prepare().system_.elements[0].h.shape
         (8,)
     """
 
     _topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
-    until = 640.0
-    dt = 10.0
 
     @staticmethod
     def _get_field_share(member: SimpleNamespace) -> Expression:
@@ -271,26 +282,38 @@ class OriginFixationWalkSystem(BaseSystem):
 
     def __init__(
         self,
-        loci: int = 96,
         *,
+        loci: int = 96,
         N: float = 100.0,
         mu: float = 0.01,
         field_scale: float = 0.01,
         coupling: float = 0.0,
         F0: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 640.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.loci = loci
         self.N = N
         self.mu = mu
         self.field_scale = field_scale
         self.coupling = coupling
         self.F0 = F0
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a monomorphic population.

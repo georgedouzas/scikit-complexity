@@ -7,7 +7,7 @@ Its species arise by speciation and vanish by drift.
 # License: MIT
 
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -133,11 +133,23 @@ class NeutralBiodiversitySystem(BaseSystem):
         species:
             The initial number of species, to which the individuals belong at random.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial species.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -152,30 +164,42 @@ class NeutralBiodiversitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import NeutralBiodiversitySystem
-        >>> NeutralBiodiversitySystem(20).prepare().system_.elements[0].n_members
+        >>> NeutralBiodiversitySystem(individuals=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
-    until = 500
-    observables = (Observable('richness', group='community', variable='species', kind=_get_richness),)
 
     def __init__(
         self,
-        individuals: int = 200,
         *,
+        individuals: int = 200,
         nu: float = 0.01,
         species: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('richness', group='community', variable='species', kind=_get_richness),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.individuals = individuals
         self.nu = nu
         self.species = species
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a neutral community of constant size.

@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
@@ -167,6 +168,21 @@ class ExponentialGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -183,19 +199,31 @@ class ExponentialGrowthSystem(BaseSystem):
     """
 
     _topics = ('population', 'ode')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         n: float = 10.0,
         r: float = 0.1,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
 
@@ -234,6 +262,21 @@ class LogisticGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -250,20 +293,32 @@ class LogisticGrowthSystem(BaseSystem):
     """
 
     _topics = ('population', 'ode')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         n: float = 10.0,
         r: float = 1.0,
         K: float = 100.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K
@@ -312,6 +367,21 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -329,22 +399,34 @@ class VaryingCapacityLogisticSystem(BaseSystem):
     """
 
     _topics = ('population', 'ode', 'forcing', 'periodic')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        n: float = 10.0,
         *,
+        n: float = 10.0,
         r: float = 2.0,
         K: float = 100.0,
         amplitude: float = 0.5,
         period: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K
@@ -398,6 +480,21 @@ class HutchinsonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -415,21 +512,33 @@ class HutchinsonSystem(BaseSystem):
     """
 
     _topics = ('population', 'delay', 'oscillation')
-    until = 100.0
-    dt = 0.1
 
     def __init__(
         self,
-        n: float = 50.0,
         *,
+        n: float = 50.0,
         r: float = 1.0,
         K: float = 100.0,
         tau: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K
@@ -480,6 +589,15 @@ class LotkaVolterraSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
@@ -503,26 +621,36 @@ class LotkaVolterraSystem(BaseSystem):
     """
 
     _topics = ('predator-prey', 'ode', 'oscillation')
-    until = 50.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         prey: float = 40.0,
         predators: float = 9.0,
-        *,
         r: float = 1.1,
         a: float = 0.4,
         b: float = 0.1,
         d: float = 0.4,
         K: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.prey = prey
         self.predators = predators
         self.r = r
@@ -530,8 +658,6 @@ class LotkaVolterraSystem(BaseSystem):
         self.b = b
         self.d = d
         self.K = K
-        self.observables = observables
-        self.invariants = invariants
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of prey and predators whose populations oscillate.
@@ -577,6 +703,21 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -593,19 +734,27 @@ class FibonacciRabbitsSystem(DynamicalSystem):
     """
 
     _topics = ('population', 'discrete map', 'second order', 'age structure')
-    until = 20
-    dt = 1
 
     def __init__(
         self,
+        *,
         pairs: float = 1.0,
         previous: float = 0.0,
-        *,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.pairs = pairs
         self.previous = previous
 
@@ -621,7 +770,7 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         """Return the initial value of every state by name."""
         return {
             'pairs': self.pairs,
-            'pairs[-1]': 0.0,
+            'pairs[-1]': self.previous,
         }
 
     def _get_parameters(self) -> dict[str, object]:
@@ -654,6 +803,21 @@ class RickerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -671,19 +835,31 @@ class RickerSystem(BaseSystem):
     """
 
     _topics = ('population', 'discrete map', 'period doubling', 'chaos')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        n: float = 0.5,
         *,
+        n: float = 0.5,
         r: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
 
@@ -740,6 +916,21 @@ class PenaeidShrimpSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -757,23 +948,31 @@ class PenaeidShrimpSystem(DynamicalSystem):
     """
 
     _topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
-    until = 60.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         gut: float = 0.5,
         biomass: float = 1.0,
-        *,
         ration: float = 2.5,
         respiration: float = 0.05,
         L_inf: float = 29.9,
         K: float = 0.013,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.gut = gut
         self.biomass = biomass
         self.ration = ration

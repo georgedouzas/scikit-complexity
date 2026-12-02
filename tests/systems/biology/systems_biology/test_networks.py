@@ -17,7 +17,7 @@ def test_goodwin_oscillator_switches_at_hill_coefficient_eight():
     amplitudes = {}
     for n in (6.0, 12.0):
         trajectory = _run_with_solver(
-            GoodwinOscillatorSystem(3, n=n),
+            GoodwinOscillatorSystem(n_stages=3, n=n),
             until=200.0,
             dt=0.1,
             solver=SYSTEMS_PRECISE,

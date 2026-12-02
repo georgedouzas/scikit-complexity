@@ -7,6 +7,8 @@ The linear program runs at every site of the lattice.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
 import numpy as np
 
 from ....core.components.elements import Element
@@ -17,6 +19,7 @@ from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -32,6 +35,7 @@ STEP = 0.1
 SECONDS_PER_HOUR = 3600.0
 MMOL_PER_MOL = 1000.0
 GLUCOSE_MOLAR_MASS = 180.16
+COMETS_SOLVER = SplitSolver(dt=STEP)
 
 
 class ColonyCellElement(Element):
@@ -110,8 +114,24 @@ class CometsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -131,27 +151,39 @@ class CometsSystem(BaseSystem):
     """
 
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
-    until = 14.0
-    dt = STEP
 
     def __init__(
         self,
-        shape: tuple[int, int] = (50, 50),
         *,
+        shape: tuple[int, int] = (50, 50),
         box: float = 0.02,
-        inoculum: float = 3e-7,
+        inoculum: float = 3e-07,
         glucose: float = 5.0,
         plate_glucose: float = 0.0088,
         biomass_diffusion: float = 3e-10,
-        glucose_diffusion: float = 5e-6,
+        glucose_diffusion: float = 5e-06,
         vmax: float = 10.0,
         km: float = 0.01,
         interval: float = STEP,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 14.0,
+        dt: float | None = STEP,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = COMETS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.box = box
         self.inoculum = inoculum
@@ -223,5 +255,4 @@ class CometsSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=SplitSolver(dt=STEP),
         )
