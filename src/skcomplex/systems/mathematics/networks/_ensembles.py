@@ -482,8 +482,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
         >>> system = RandomGraphEnsemblesSystem(
-        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0
-        ... until=5).prepare()
+        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0, until=5
+        ... ).prepare()
         >>> trajectory = system.simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         80

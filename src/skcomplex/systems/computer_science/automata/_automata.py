@@ -341,8 +341,8 @@ class GameOfLifeSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
         >>> GameOfLifeSystem(
-        ...     shape=(20, 30), random_state=0
-        ... until=1).prepare().simulate().get_lattice('cells.alive').shape
+        ...     shape=(20, 30), random_state=0, until=1
+        ... ).prepare().simulate().get_lattice('cells.alive').shape
         (2, 20, 30)
     """
 

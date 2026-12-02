@@ -729,8 +729,8 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
         >>> RealQuadraticAutomatonSystem(
-        ...     size=8, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.value').shape
+        ...     size=8, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.value').shape
         (2, 8)
     """
 
@@ -828,8 +828,8 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
         >>> GroupDifferenceAutomatonSystem(
-        ...     size=10, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.value').shape
+        ...     size=10, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.value').shape
         (2, 10)
     """
 

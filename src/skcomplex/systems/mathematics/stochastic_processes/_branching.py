@@ -324,8 +324,8 @@ class GaltonWatsonSystem(BaseSystem):
         >>> GaltonWatsonSystem(n_individuals=5, m=1.2).prepare().system_.elements[0].n_members
         5
         >>> system = GaltonWatsonSystem(
-        ...     n_individuals=5, offspring=[0.0, 0.0, 1.0], individuals=False, random_state=0
-        ... until=3).prepare()
+        ...     n_individuals=5, offspring=[0.0, 0.0, 1.0], individuals=False, random_state=0, until=3
+        ... ).prepare()
         >>> system.simulate().get_values('population.count')[-1]
         40.0
     """

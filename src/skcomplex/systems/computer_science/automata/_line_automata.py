@@ -303,8 +303,8 @@ class InvolutiveAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
         >>> values = InvolutiveAutomatonSystem(
-        ...     n=3, size=20, random_state=0
-        ... until=2).prepare().simulate().get_values('cells.alive')
+        ...     n=3, size=20, random_state=0, until=2
+        ... ).prepare().simulate().get_values('cells.alive')
         >>> bool((values[2] == values[0]).all())
         True
     """

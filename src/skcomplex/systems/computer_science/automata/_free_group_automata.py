@@ -343,8 +343,8 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SurjectiveLinearAutomatonSystem
         >>> SurjectiveLinearAutomatonSystem(
-        ...     radius=2, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.first').shape
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.first').shape
         (2, 17)
     """
 

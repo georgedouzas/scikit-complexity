@@ -396,8 +396,8 @@ class HegselmannKrauseSystem(BaseSystem):
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
         >>> trajectory = HegselmannKrauseSystem(
-        ...     n_agents=50, confidence=0.3, random_state=0
-        ... until=20).prepare().simulate()
+        ...     n_agents=50, confidence=0.3, random_state=0, until=20
+        ... ).prepare().simulate()
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """

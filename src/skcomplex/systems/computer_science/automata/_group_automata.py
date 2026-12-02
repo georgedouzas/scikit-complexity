@@ -341,8 +341,8 @@ class FreeGroupAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
         >>> FreeGroupAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 53)
     """
 
@@ -439,8 +439,8 @@ class LamplighterAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem
         >>> LamplighterAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 39)
     """
 
@@ -531,8 +531,8 @@ class HeisenbergAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HeisenbergAutomatonSystem
         >>> HeisenbergAutomatonSystem(
-        ...     radius=2, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.alive').shape
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
@@ -633,8 +633,8 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import BaumslagSolitarAutomatonSystem
         >>> BaumslagSolitarAutomatonSystem(
-        ...     radius=2, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.alive').shape
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
@@ -909,8 +909,8 @@ class GrigorchukAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem
         >>> GrigorchukAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... until=1).prepare().simulate().get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 23)
     """
 
