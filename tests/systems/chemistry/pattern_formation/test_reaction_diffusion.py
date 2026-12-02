@@ -87,6 +87,20 @@ def test_gray_scott_holds_its_rates_on_the_reactions():
     assert np.abs(activator[-1]).max() < np.abs(activator[0]).max()
 
 
+def test_brusselator_and_schnakenberg_hold_their_supplies_on_the_reactions():
+    """Test that the supplies are rate constants of the reactions and the diffusivities of the Brusselator params."""
+    brusselator = BrusselatorSystem(shape=(8, 8), a=1.5, b=2.5, Dv=6.0, random_state=0).prepare().system_
+    params = brusselator.get_params()
+    assert (params['feed__k'], params['conversion__k'], params['v_diffusion__Dv']) == (1.5, 2.5, 6.0)
+    assert 'cells__b' not in params
+    reactor = BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_
+    stopped = reactor.set_params(feed__k=0.0, conversion__k=0.0).prepare().simulate(until=50, dt=50)
+    assert stopped.get_values('reactor.u')[-1] < stopped.get_values('reactor.u')[0]
+    schnakenberg = SchnakenbergSystem(shape=(8, 8), a=0.2, b=0.8, random_state=0).prepare().system_.get_params()
+    assert (schnakenberg['production_u__k'], schnakenberg['production_v__k']) == (0.2, 0.8)
+    assert 'cells__a' not in schnakenberg
+
+
 def test_gray_scott_streams_images(tmp_path):
     """Test that both Gray-Scott fields are logged as images every frame."""
     trajectory = (

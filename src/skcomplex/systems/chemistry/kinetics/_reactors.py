@@ -28,8 +28,8 @@ class CatalystPelletElement(Element):
 
     The concentration is relative to the bulk.
 
-    The mass transfer and the surface reaction of `CatalystPelletSystem` change the concentration and read their
-    constants from the pellet.
+    The mass transfer and the surface reaction of `CatalystPelletSystem` change the concentration and hold their
+    constants.
 
     Args:
         label:
@@ -38,19 +38,10 @@ class CatalystPelletElement(Element):
         c:
             The initial surface concentration.
 
-        h:
-            The coefficient of mass transfer from the bulk.
-
-        k:
-            The rate constant of the surface reaction.
-
-        K:
-            The adsorption constant, which sets the inhibition.
-
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CatalystPelletElement
-        >>> CatalystPelletElement('pellet').K
-        20.0
+        >>> CatalystPelletElement('pellet', c=0.5).c
+        0.5
     """
 
     def __init__(
@@ -58,15 +49,9 @@ class CatalystPelletElement(Element):
         label: str,
         *,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        h: Annotated[float, RealSet.open(0, oo)] = 0.1,
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        K: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
     ) -> None:
         super().__init__(label)
         self.c = c
-        self.h = h
-        self.k = k
-        self.K = K
 
 
 class PulsedElectrodeElement(Element):
@@ -238,7 +223,7 @@ class CatalystPelletSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CatalystPelletSystem
-        >>> CatalystPelletSystem(k=5.0).prepare().system_.elements[0].k
+        >>> CatalystPelletSystem(k=5.0).prepare().system_.get_params()['reaction__k']
         5.0
     """
 
@@ -282,7 +267,7 @@ class CatalystPelletSystem(BaseSystem):
         It is the propensity of the reaction at the surface of a pellet.
         """
         pellet = s.reactants[0]
-        return pellet.k * pellet.c / (1 + pellet.K * pellet.c) ** 2
+        return s.k * pellet.c / (1 + s.K * pellet.c) ** 2
 
     @staticmethod
     def _get_transfer_time(s: SimpleNamespace) -> Expression:
@@ -290,7 +275,7 @@ class CatalystPelletSystem(BaseSystem):
 
         The transfer is from the bulk.
         """
-        return 1 / s.target.h
+        return 1 / s.h
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the pellet, the mass transfer, and the reaction at the surface.
@@ -300,10 +285,23 @@ class CatalystPelletSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[CatalystPelletElement('pellet', c=self.c, h=self.h, k=self.k, K=self.K)],
+            elements=[CatalystPelletElement('pellet', c=self.c)],
             interactions=[
-                MassExchangeInteraction('transfer', target='pellet', state='c', goal=1.0, time=self._get_transfer_time),
-                ReactionInteraction('reaction', reactants={('pellet', 'c'): 1}, propensity=self._get_surface_reaction),
+                MassExchangeInteraction(
+                    'transfer',
+                    target='pellet',
+                    state='c',
+                    goal=1.0,
+                    time=self._get_transfer_time,
+                    params={'h': self.h},
+                ),
+                ReactionInteraction(
+                    'reaction',
+                    reactants={('pellet', 'c'): 1},
+                    k=self.k,
+                    propensity=self._get_surface_reaction,
+                    params={'K': self.K},
+                ),
             ],
         )
 
