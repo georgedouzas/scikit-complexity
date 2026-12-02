@@ -49,13 +49,13 @@ def test_turing_spots_have_predicted_wavelength():
 
 def test_brusselator_in_one_reactor_has_hopf_bifurcation():
     """Test that the Brusselator rests at `(a, b / a)` below `b = 1 + a**2` and oscillates above it."""
-    resting = BrusselatorSystem(shape=None, b=1.5, u=1.0, v=1.0).prepare().simulate(until=60.0, dt=0.5)
+    resting = BrusselatorSystem(shape=None, b=1.5, u=1.0, v=1.0, random_state=0).prepare().simulate(until=60.0, dt=0.5)
     assert np.allclose(
         [resting.get_values('reactor.u')[-1], resting.get_values('reactor.v')[-1]],
         [1.0, 1.5],
         atol=1e-3,
     )
-    oscillating = BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().simulate(until=60.0, dt=0.1)
+    oscillating = BrusselatorSystem(shape=None, u=1.0, v=1.0, random_state=0).prepare().simulate(until=60.0, dt=0.1)
     assert np.ptp(oscillating.get_values('reactor.u')[oscillating.times > 30.0]) > 1.0
 
 
@@ -79,12 +79,16 @@ def test_brusselator_and_heat_stay_bounded():
 
 def test_gray_scott_streams_images(tmp_path):
     """Test that both Gray-Scott fields are logged as images every frame."""
-    trajectory = GrayScottSystem(shape=(32, 32), solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=40, dt=20)
+    trajectory = (
+        GrayScottSystem(shape=(32, 32), solver=RungeKuttaSolver(dt=1.0), random_state=0)
+        .prepare()
+        .simulate(until=40, dt=20)
+    )
     problem, recording = trajectory.problem, Images()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     for step in range(len(trajectory.times)):
         visual.apply(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
     assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
     observer = RerunObserver('gray-scott', save_path=tmp_path / 'gray-scott.rrd')
-    GrayScottSystem(shape=(32, 32)).prepare().simulate(until=40, observers=[observer])
+    GrayScottSystem(shape=(32, 32), random_state=0).prepare().simulate(until=40, observers=[observer])
     assert observer.logged_frames_ == 3
