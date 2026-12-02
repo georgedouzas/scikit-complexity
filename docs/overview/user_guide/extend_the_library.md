@@ -44,6 +44,16 @@ The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `
 so `get_params` and `set_params` name the parameter `fill__q` in the system. A subclass of an interaction of the
 catalog renames nothing: it keeps the arguments of its parent and adds its own.
 
+A one-off `Interaction` takes the same parameter in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
+Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off rule are interchangeable.
+
+```python continuation
+fill = Interaction('fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [RateLaw(s.stock.level, s.q)])
+one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
+levels = one_off.prepare().simulate(until=1, dt=0.1).get_values('tank.level')
+one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
+```
+
 ### Variants
 
 This section chooses the variant of a general binding or law. A variant is given as a named value, a frozen

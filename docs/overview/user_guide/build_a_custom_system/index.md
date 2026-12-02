@@ -48,9 +48,10 @@ hares and 4.0 thousand lynx.
 ## From the components of the core
 
 Each population is an `Element` with one value `x`, such as `Element('hares', values={'x': 30.0})`. Each term of the
-equations is a one-off `Interaction` whose roles name the elements it reads and changes, and whose `laws` give the
-rate of change as a function of the namespace `s`. A value that a law changes is a state, so `x` is a state of both
-populations. [How the components fit](../core_components/index.md) explains each component in turn.
+equations is a one-off `Interaction` whose roles name the elements it reads and changes, whose `params` hold its rate,
+and whose `laws` give the rate of change as a function of the namespace `s`, which reads the rate as `s.alpha`. A
+value that a law changes is a state, so `x` is a state of both populations.
+[How the components fit](../core_components/index.md) explains each component in turn.
 
 ```python continuation
 from skcomplex.core.components.elements import Element
@@ -59,20 +60,28 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.systems import System
 
 
+def grow(s):
+    return [RateLaw(s.target.x, s.alpha * s.target.x)]
+
+
 def hunt(s):
-    return [RateLaw(s.prey.x, -0.028 * s.prey.x * s.predator.x)]
+    return [RateLaw(s.prey.x, -s.beta * s.prey.x * s.predator.x)]
 
 
 def feed(s):
-    return [RateLaw(s.predator.x, 0.024 * s.prey.x * s.predator.x)]
+    return [RateLaw(s.predator.x, s.delta * s.prey.x * s.predator.x)]
+
+
+def die(s):
+    return [RateLaw(s.target.x, -s.gamma * s.target.x)]
 
 
 hare_population = Element('hares', values={'x': 30.0})
 lynx_population = Element('lynx', values={'x': 4.0})
-births = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, 0.55 * s.target.x)])
-hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunt)
-feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, laws=feed)
-deaths = Interaction('deaths', roles={'target': 'lynx'}, laws=lambda s: [RateLaw(s.target.x, -0.80 * s.target.x)])
+births = Interaction('births', roles={'target': 'hares'}, params={'alpha': 0.55}, laws=grow)
+hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, params={'beta': 0.028}, laws=hunt)
+feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, params={'delta': 0.024}, laws=feed)
+deaths = Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': 0.80}, laws=die)
 pelts = System(elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
 trajectory = pelts.prepare().simulate(until=20, dt=1.0)
 trajectory.get_values('hares.x').round(1)[:6].tolist()
@@ -84,6 +93,13 @@ thousand in 1905. The root mean square difference to the records, 7.8 thousand p
 ```python continuation
 fit = np.sqrt(np.mean((trajectory.get_values('hares.x') - hares) ** 2))
 round(float(fit), 1)
+```
+
+The system lists the rate of every interaction under its label, as `births__alpha`, so `set_params`, grid searches,
+and sweeps reach it.
+
+```python continuation
+pelts.get_params()['births__alpha'], pelts.get_params()['deaths__gamma']
 ```
 
 ## As a subclass of a shared recipe
@@ -177,16 +193,12 @@ class PeltSystem(BaseSystem):
 
     def _prepare(self, context=None):
         super()._prepare(context)
-        alpha, beta, gamma, delta = self.alpha, self.beta, self.gamma, self.delta
-
-        def predation(s):
-            contacts = s.prey.x * s.predator.x
-            return [RateLaw(s.prey.x, -beta * contacts), RateLaw(s.predator.x, delta * contacts)]
-
+        predators = {'prey': 'hares', 'predator': 'lynx'}
         interactions = [
-            Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, alpha * s.target.x)]),
-            Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
-            Interaction('deaths', roles={'target': 'lynx'}, laws=lambda s: [RateLaw(s.target.x, -gamma * s.target.x)]),
+            Interaction('births', roles={'target': 'hares'}, params={'alpha': self.alpha}, laws=grow),
+            Interaction('hunting', roles=predators, params={'beta': self.beta}, laws=hunt),
+            Interaction('feeding', roles=predators, params={'delta': self.delta}, laws=feed),
+            Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': self.gamma}, laws=die),
         ]
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
         self.system_ = System(self.label, elements=elements, interactions=interactions)
