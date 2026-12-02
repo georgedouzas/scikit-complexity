@@ -72,8 +72,8 @@ def bouncing(s):
 
 
 fall = Interaction('fall', roles={'target': 'ball'}, laws=bouncing)
-ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall])
-trajectory = ball.prepare().simulate(until=3, dt=0.01)
+ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall], until=3, dt=0.01)
+trajectory = ball.prepare().simulate()
 [round(event.time, 6) for event in trajectory.events]
 ```
 
@@ -108,8 +108,13 @@ def respond(s):
 
 
 lowpass = Element('filter', values={'y': 0.0, 'k': 1.0})
-system = System(elements=[lowpass], interactions=[Interaction('response', roles={'target': 'filter'}, laws=respond)])
-filtered = system.prepare().simulate(until=10, dt=0.5)
+system = System(
+    elements=[lowpass],
+    interactions=[Interaction('response', roles={'target': 'filter'}, laws=respond)],
+    until=10,
+    dt=0.5,
+)
+filtered = system.prepare().simulate()
 round(float(filtered.get_values('filter.y')[-1]), 4)
 ```
 
@@ -141,8 +146,10 @@ def grow(s):
 
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
-growth = System(elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0)
-round(float(growth.prepare().simulate(until=1).states[-1][0]), 3)
+growth = System(
+    elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0, until=1
+)
+round(float(growth.prepare().simulate().states[-1][0]), 3)
 ```
 
 The asset is worth 4.235 after one time unit on this draw. The compiler adds the drift correction `α g ∂g/∂x`, with
@@ -244,8 +251,8 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0)
-density = system.prepare().simulate(until=5).get_values('gas.rho')
+system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0, until=5)
+density = system.prepare().simulate().get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```
 

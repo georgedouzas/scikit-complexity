@@ -51,8 +51,8 @@ Its laws read it as `s.q`, and the system names it `fill__q` too, so the class a
 
 ```python continuation
 fill = Interaction('fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [RateLaw(s.stock.level, s.q)])
-one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
-levels = one_off.prepare().simulate(until=1, dt=0.1).get_values('tank.level')
+one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill], until=1, dt=0.1)
+levels = one_off.prepare().simulate().get_values('tank.level')
 one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
 ```
 
@@ -140,8 +140,8 @@ class Meal(Interaction):
 space = ContinuousSpace(extent=(10.0, 10.0))
 eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, n_members=3, space=space)
 providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, n_members=2, space=space)
-system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0)
-trajectory = system.prepare().simulate(until=1)
+system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0, until=1)
+trajectory = system.prepare().simulate()
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
 
@@ -186,7 +186,7 @@ starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
 queues = QueueElement('queues', orders=starts, n_members=2)
 ordering = Interaction('ordering', roles={'target': 'queues'}, laws=lambda s: [UpdateLaw(s.target, record)])
-trajectory = System(elements=[queues], interactions=[ordering], random_state=0).prepare().simulate(until=1)
+trajectory = System(elements=[queues], interactions=[ordering], random_state=0, until=1).prepare().simulate()
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```
 

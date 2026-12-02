@@ -211,8 +211,8 @@ def ising(s):
 spins = Element('spins', values={'spin': np.ones(1024), 'J': 1.0, 'temperature': 1.5}, space=LatticeSpace((32, 32)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
 solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=nearest)
-system = System(elements=[spins], interactions=[magnet], solver=solver, random_state=0).prepare()
-abs(system.simulate(until=200, dt=50).get_values('spins.spin')[-1].mean()) > 0.9
+system = System(elements=[spins], interactions=[magnet], solver=solver, random_state=0, until=200, dt=50).prepare()
+abs(system.simulate().get_values('spins.spin')[-1].mean()) > 0.9
 ```
 
 After 200 units of time the mean spin stays above 0.9 in absolute value, so the magnet stays ordered.
@@ -230,7 +230,7 @@ a value of the system, so the `schedule` of `simulate` can change it during a ru
 
 ```python continuation
 heating = {'spins.temperature': lambda t: 1.5 if t < 100 else 5.0}
-hot = system.simulate(until=200, dt=50, schedule=heating)
+hot = system.simulate(schedule=heating)
 round(float(abs(hot.get_values('spins.spin')[-1].mean())), 2)
 ```
 
@@ -316,7 +316,7 @@ solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=Neighborhoo
 magnet = System(
     elements=[spins], interactions=[Interaction('energy', roles={'target': 'spins'}, laws=energy)], random_state=0
 )
-values = magnet.set_params(solver=solver).prepare().simulate(until=200, dt=50).get_values('spins.spin')
+values = magnet.set_params(solver=solver, until=200, dt=50).prepare().simulate().get_values('spins.spin')
 abs(values[-1].mean()) > 0.9
 ```
 
@@ -407,8 +407,10 @@ def shift_laws(s):
 start = np.zeros((6, 4))
 start[3, 0] = 1
 cells = Series('cells', value=start, space=LatticeSpace(6))
-series = System(elements=[cells], interactions=[Interaction('difference', roles={'target': 'cells'}, laws=shift_laws)])
-final = series.prepare().simulate(until=3).get_values('cells.value')[-1]
+series = System(
+    elements=[cells], interactions=[Interaction('difference', roles={'target': 'cells'}, laws=shift_laws)], until=3
+)
+final = series.prepare().simulate().get_values('cells.value')[-1]
 RING.get_series_of(final[2])
 ```
 
@@ -461,9 +463,13 @@ def extinction(s):
 fitness = np.random.default_rng(0).random(100)
 ring = Element('ring', values={'fitness': fitness}, space=LatticeSpace(100))
 system = System(
-    elements=[ring], interactions=[Interaction('evolution', roles={'target': 'ring'}, laws=extinction)], random_state=0
+    elements=[ring],
+    interactions=[Interaction('evolution', roles={'target': 'ring'}, laws=extinction)],
+    random_state=0,
+    until=1,
+    dt=1,
 )
-trajectory = system.prepare().simulate(until=1, dt=1)
+trajectory = system.prepare().simulate()
 changed = np.flatnonzero(trajectory.states[1] != trajectory.states[0])
 changed.tolist(), int(np.argmin(fitness))
 ```

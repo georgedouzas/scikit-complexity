@@ -82,8 +82,10 @@ births = Interaction('births', roles={'target': 'hares'}, params={'alpha': 0.55}
 hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, params={'beta': 0.028}, laws=hunt)
 feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, params={'delta': 0.024}, laws=feed)
 deaths = Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': 0.80}, laws=die)
-pelts = System(elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
-trajectory = pelts.prepare().simulate(until=20, dt=1.0)
+pelts = System(
+    elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths], until=20, dt=1.0
+)
+trajectory = pelts.prepare().simulate()
 trajectory.get_values('hares.x').round(1)[:6].tolist()
 ```
 

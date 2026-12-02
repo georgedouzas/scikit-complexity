@@ -35,8 +35,8 @@ solver = MetropolisSolver(
     moves={'candidates.x': 'gaussian'},
     neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
 )
-system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0)
-values = system.prepare().simulate(until=200).get_values('candidates.x')
+system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0, until=200)
+values = system.prepare().simulate().get_values('candidates.x')
 round(float(abs(values[0] - 2).mean()), 2), round(float(abs(values[-1] - 2).mean()), 2)
 ```
 

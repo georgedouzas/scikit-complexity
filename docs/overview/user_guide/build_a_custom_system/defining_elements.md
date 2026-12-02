@@ -137,7 +137,12 @@ class Decay(Interaction):
 
 
 data = {'a': 1.0, 'b': 2.0}
-decay = System(elements=[Element('decay', values=data)], interactions=[Decay('decay_rate', target='decay')])
+decay = System(
+    elements=[Element('decay', values=data)],
+    interactions=[Decay('decay_rate', target='decay')],
+    until=1.0,
+    dt=0.1,
+)
 faster = clone(decay).set_params(decay_rate__k=1.0)
 decay.get_params()['decay_rate__k'], faster.get_params()['decay_rate__k']
 ```
@@ -146,7 +151,7 @@ The system keeps the rate 0.5, and its clone takes the rate 1.0 under the nested
 like any other.
 
 ```python continuation
-round(float(decay.prepare().simulate(until=1.0, dt=0.1).get_values('decay.b')[-1]), 3)
+round(float(decay.prepare().simulate().get_values('decay.b')[-1]), 3)
 ```
 
 The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values given as data follow these rules.
@@ -307,9 +312,12 @@ class Walk(Interaction):
 
 def walk(seed):
     system = System(
-        elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')], random_state=seed
+        elements=[Element('a', values={'level': 1.0})],
+        interactions=[Walk('walk', target='a')],
+        random_state=seed,
+        until=5,
     )
-    return system.prepare().simulate(until=5).get_values('a.level')
+    return system.prepare().simulate().get_values('a.level')
 
 
 np.array_equal(walk(1), walk(1))
@@ -340,8 +348,8 @@ class Herd(Interaction):
 shapes = []
 for median in (False, True):
     herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, n_members=3)
-    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)])
-    shapes.append(system.prepare().simulate(until=1, dt=0.01).get_values('herd.level').shape)
+    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)], until=1, dt=0.01)
+    shapes.append(system.prepare().simulate().get_values('herd.level').shape)
 shapes
 ```
 
@@ -604,8 +612,8 @@ fibonacci = Interaction(
     roles={'target': 'fib'},
     laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.x(t=s.t - 1))],
 )
-numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci]).prepare()
-numbers.simulate(until=6).get_values('fib.x').tolist()
+numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci], until=6).prepare()
+numbers.simulate().get_values('fib.x').tolist()
 ```
 
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.

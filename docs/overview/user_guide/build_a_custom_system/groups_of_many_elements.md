@@ -23,8 +23,10 @@ rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction('coast', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
-gas = System(elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast]).prepare()
-trajectory = gas.simulate(until=0.5, dt=0.01)
+gas = System(
+    elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast], until=0.5, dt=0.01
+).prepare()
+trajectory = gas.simulate()
 trajectory.get_values('gas.x').shape
 ```
 
@@ -74,8 +76,10 @@ def relax(s):
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
-system.simulate(until=2, dt=0.5).get_values('units.x')[-1, :3].round(3).tolist()
+system = System(
+    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)], until=2, dt=0.5
+).prepare()
+system.simulate().get_values('units.x')[-1, :3].round(3).tolist()
 ```
 
 The first three units end at -0.861, -0.855, and -0.85 at time 2. The initial values sum to zero up to a rounding
@@ -319,8 +323,10 @@ def relax(s):
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
-problem = system.simulate(until=1).problem
+system = System(
+    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)], until=1
+).prepare()
+problem = system.simulate().problem
 state = RunState(0.0, problem.initial_state, problem.initial_parameters)
 jacobian = problem.jacobian.prepare(problem).apply(state).values_
 jacobian.shape, problem.jacobian.get_pattern().nnz
@@ -381,8 +387,8 @@ pairs = Interaction(
     within=Neighborhood('radius', {'radius': 2.5}),
     laws=lennard_jones,
 )
-liquid = System(elements=[atoms], interactions=[pairs], space=plane).prepare()
-liquid.simulate(until=1, dt=0.05).get_values('atoms.x').shape
+liquid = System(elements=[atoms], interactions=[pairs], space=plane, until=1, dt=0.05).prepare()
+liquid.simulate().get_values('atoms.x').shape
 ```
 
 The positions hold 21 frames of 100 atoms in two dimensions. The laws are written once for a pair of members and run
@@ -411,7 +417,7 @@ def reflected(s):
 
 walkers = Element('walkers', values={'x': 0.1}, n_members=1000)
 wall = Interaction('wall', roles={'target': 'walkers'}, laws=reflected)
-trajectory = System(elements=[walkers], interactions=[wall], random_state=0).prepare().simulate(until=10, dt=0.01)
+trajectory = System(elements=[walkers], interactions=[wall], random_state=0, until=10, dt=0.01).prepare().simulate()
 x = trajectory.get_values('walkers.x')
 bool(x.min() >= 0), round(float(x[-1].mean()), 2)
 ```

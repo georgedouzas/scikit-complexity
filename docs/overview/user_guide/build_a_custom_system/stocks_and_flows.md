@@ -72,7 +72,7 @@ and the observer `ConservationObserver` checks at every frame that each total ch
 trajectory, with one row per flow and one column per holder.
 
 ```python continuation
-monitored = crowd.simulate(until=10, dt=1.0, observers=[ConservationObserver()])
+monitored = crowd.simulate(observers=[ConservationObserver()])
 loops(monitored, kind='flow-matrix').matrix.sum(axis=1).tolist()
 ```
 
@@ -179,7 +179,7 @@ class Trader(Element):
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
 balance = Observable('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
-traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(until=3)
+traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}, until=3).prepare().simulate()
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
 

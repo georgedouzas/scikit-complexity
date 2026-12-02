@@ -36,8 +36,8 @@ class Walk(Interaction):
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
-system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0).prepare()
-x = system.simulate(until=100).get_agents('walkers', 100).values['x']
+system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0, until=100).prepare()
+x = system.simulate().get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
 ```
 
@@ -86,8 +86,8 @@ class Branching(Interaction):
 
 
 population = Element('population', values={'generation': 0}, n_members=20)
-system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0).prepare()
-system.simulate(until=4).get_values('population.count').tolist()
+system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0, until=4).prepare()
+system.simulate().get_values('population.count').tolist()
 ```
 
 In this run the generations have 20, 25, 36, 47, and 64 individuals, against the mean sizes 20, 30, 45, 68, and 101,
@@ -145,8 +145,9 @@ system = System(
     interactions=[Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
+    until=20,
 )
-int(system.prepare().simulate(until=20).get_values('foragers.count')[-1])
+int(system.prepare().simulate().get_values('foragers.count')[-1])
 ```
 
 Of the 50 foragers, 17 are alive after 20 steps, since most of them lose more food than they find.
