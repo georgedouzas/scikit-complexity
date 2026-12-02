@@ -39,12 +39,9 @@ class AxonElement(Element):
         tau:
             The initial conduction delay.
 
-        tau0:
-            The baseline delay that the delay relaxes to.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AxonElement
-        >>> AxonElement('axon', tau0=2.0).tau0
+        >>> AxonElement('axon', tau=2.0).tau
         2.0
     """
 
@@ -53,11 +50,9 @@ class AxonElement(Element):
         label: str,
         *,
         tau: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        tau0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.tau = tau
-        self.tau0 = tau0
 
 
 class PhaseUnitElement(Element):
@@ -70,12 +65,9 @@ class PhaseUnitElement(Element):
         theta:
             The initial phase.
 
-        omega:
-            The natural frequency.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PhaseUnitElement
-        >>> PhaseUnitElement('unit', omega=1.5).omega
+        >>> PhaseUnitElement('unit', theta=1.5).theta
         1.5
     """
 
@@ -84,11 +76,9 @@ class PhaseUnitElement(Element):
         label: str,
         *,
         theta: Annotated[float, Period(2 * math.pi)] = 0.0,
-        omega: float = 1.0,
     ) -> None:
         super().__init__(label)
         self.theta = theta
-        self.omega = omega
 
 
 class RotationInteraction(Interaction):
@@ -101,19 +91,23 @@ class RotationInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the unit, whose values are `theta` and `omega`.
+            The path of the unit, whose value is `theta`.
+
+        omega:
+            The natural frequency of the unit.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import RotationInteraction
-        >>> RotationInteraction('rotation', target='unit_0').target
-        'unit_0'
+        >>> RotationInteraction('rotation', target='unit_0', omega=1.5).omega
+        1.5
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, omega: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
+        self.omega = omega
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rotation of the phase of the target.
@@ -123,7 +117,7 @@ class RotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.theta, context.target.omega)]
+        self.laws_ = [RateLaw(context.target.theta, context.omega)]
 
 
 class SynapseElement(Element):
@@ -179,19 +173,13 @@ class TracedThetaNeuronElement(ThetaNeuronElement):
         eta:
             The excitability.
 
-        tau_plus:
-            The time of the potentiation window.
-
-        tau_minus:
-            The time of the depression window.
-
         space:
             The network whose nodes hold one neuron each, or `None` for one neuron.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import TracedThetaNeuronElement
-        >>> TracedThetaNeuronElement('neuron').tau_plus
-        2.0
+        >>> TracedThetaNeuronElement('neuron').a
+        0.0
     """
 
     def __init__(
@@ -202,15 +190,11 @@ class TracedThetaNeuronElement(ThetaNeuronElement):
         a: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         b: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         eta: float | Array = 1.0,
-        tau_plus: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        tau_minus: Annotated[float, RealSet.open(0, oo)] = 2.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, theta=theta, eta=eta, space=space)
         self.a = a
         self.b = b
-        self.tau_plus = tau_plus
-        self.tau_minus = tau_minus
 
 
 class SpikeTraceInteraction(Interaction):
@@ -226,19 +210,34 @@ class SpikeTraceInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the neurons, whose values are `theta`, `a`, `b`, `tau_plus`, and `tau_minus`.
+            The path of the neurons, whose values are `theta`, `a`, and `b`.
+
+        tau_plus:
+            The decay time of the presynaptic trace.
+
+        tau_minus:
+            The decay time of the postsynaptic trace.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SpikeTraceInteraction
-        >>> SpikeTraceInteraction('traces', target='neurons').target
-        'neurons'
+        >>> SpikeTraceInteraction('traces', target='neurons').tau_plus
+        2.0
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        tau_plus: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        tau_minus: Annotated[float, RealSet.open(0, oo)] = 2.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.tau_plus = tau_plus
+        self.tau_minus = tau_minus
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the traces of the spikes of the target.
@@ -251,8 +250,8 @@ class SpikeTraceInteraction(Interaction):
         s = context.target
         pulse = 2 * (1 - cos(s.theta)) ** 2 / 3
         self.laws_ = [
-            RateLaw(s.a, pulse - s.a / s.tau_plus),
-            RateLaw(s.b, pulse - s.b / s.tau_minus),
+            RateLaw(s.a, pulse - s.a / context.tau_plus),
+            RateLaw(s.b, pulse - s.b / context.tau_minus),
         ]
 
 
@@ -289,6 +288,9 @@ class DelayAdaptationInteraction(Interaction):
         rho:
             The strength of the push of the phase difference on the delay.
 
+        tau0:
+            The baseline delay that the delay relaxes to.
+
         width:
             The width of the smooth step.
 
@@ -313,6 +315,7 @@ class DelayAdaptationInteraction(Interaction):
         kappa: float = 0.1,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         rho: float = 1.0,
+        tau0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         width: Annotated[float, RealSet.open(0, oo)] = 0.05,
         shortest: float = 0.1,
     ) -> None:
@@ -323,6 +326,7 @@ class DelayAdaptationInteraction(Interaction):
         self.kappa = kappa
         self.epsilon = epsilon
         self.rho = rho
+        self.tau0 = tau0
         self.width = width
         self.shortest = shortest
 
@@ -339,7 +343,7 @@ class DelayAdaptationInteraction(Interaction):
         step = (1 + tanh(tau / s.width)) / 2
         self.laws_ = [
             RateLaw(target.diff(t), s.kappa * sin(source(t=t - clip(tau, low=self.shortest)) - target)),
-            RateLaw(tau.diff(t), s.epsilon * step * (-(tau - s.axon.tau0) + s.rho * sin(source - target))),
+            RateLaw(tau.diff(t), s.epsilon * step * (-(tau - s.tau0) + s.rho * sin(source - target))),
         ]
 
 
@@ -578,8 +582,6 @@ class STDPNetworkSystem(BaseSystem):
             'neurons',
             theta=rng.uniform(0, 2 * np.pi, self.n_neurons),
             eta=self.eta + rng.uniform(-self.spread, self.spread, self.n_neurons),
-            tau_plus=self.tau,
-            tau_minus=self.tau,
             space=space,
         )
         synapses = SynapseElement('synapses', kappa=self.kappa, space=space, on='edges')
@@ -592,7 +594,7 @@ class STDPNetworkSystem(BaseSystem):
             A_minus=self.A_minus,
         )
         phases = ThetaNeuronInteraction('phases', target='neurons')
-        traces = SpikeTraceInteraction('traces', target='neurons')
+        traces = SpikeTraceInteraction('traces', target='neurons', tau_plus=self.tau, tau_minus=self.tau)
         self.system_ = System(
             self.label,
             elements=[neurons, synapses],
@@ -728,12 +730,9 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         super()._prepare(context)
         rng = check_random_state(self.random_state)
         phases, frequencies = rng.uniform(0, 2 * np.pi, self.n_units), rng.normal(self.omega, self.spread, self.n_units)
-        units = [
-            PhaseUnitElement(f'unit_{index}', theta=float(phases[index]), omega=float(frequencies[index]))
-            for index in range(self.n_units)
-        ]
+        units = [PhaseUnitElement(f'unit_{index}', theta=float(phases[index])) for index in range(self.n_units)]
         pairs = list(permutations(range(self.n_units), 2))
-        axons = [AxonElement(f'axon_{source}_{target}', tau=self.tau0, tau0=self.tau0) for source, target in pairs]
+        axons = [AxonElement(f'axon_{source}_{target}', tau=self.tau0) for source, target in pairs]
         adaptations = [
             DelayAdaptationInteraction(
                 f'myelination_{source}_{target}',
@@ -743,8 +742,12 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
                 kappa=self.kappa / self.n_units,
                 epsilon=self.epsilon,
                 rho=self.rho,
+                tau0=self.tau0,
             )
             for source, target in pairs
         ]
-        rotations = [RotationInteraction(f'rotation_{index}', target=f'unit_{index}') for index in range(self.n_units)]
+        rotations = [
+            RotationInteraction(f'rotation_{index}', target=f'unit_{index}', omega=float(frequencies[index]))
+            for index in range(self.n_units)
+        ]
         self.system_ = System(self.label, elements=[*units, *axons], interactions=[*rotations, *adaptations])

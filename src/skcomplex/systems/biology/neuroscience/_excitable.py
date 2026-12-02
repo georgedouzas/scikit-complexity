@@ -13,8 +13,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import NN, SR, exp, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import NN, SR, exp
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -36,8 +35,9 @@ class ExcitableElement(Element):
 
     Transitions move its phase every step. A quiescent element is excited by the external stimulus with probability
     `1 - exp(-r)`, where `r` is the stimulus rate per step, or by each excited neighbour with the transmission
-    probability `p`, so it stays quiescent with probability `exp(-r) (1 - p)^n` when `n` neighbours are excited. An
-    excited or refractory element moves to the next state, and the last refractory state returns to quiescence.
+    probability `p`, both parameters of the excitation, so it stays quiescent with probability `exp(-r) (1 - p)^n`
+    when `n` neighbours are excited. An excited or refractory element moves to the next state, and the last refractory
+    state returns to quiescence.
 
     Args:
         label:
@@ -46,19 +46,13 @@ class ExcitableElement(Element):
         phase:
             The initial state, 0 for quiescent, 1 for excited, and 2 to `n_states - 1` for refractory.
 
-        p:
-            The probability that an excited neighbour excites the element in one step.
-
-        stimulus:
-            The rate `r` of the external stimulus per step.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ExcitableElement
-        >>> ExcitableElement('neuron').p
-        0.1
+        >>> ExcitableElement('neuron').phase
+        0
     """
 
     def __init__(
@@ -66,14 +60,10 @@ class ExcitableElement(Element):
         label: str,
         *,
         phase: Annotated[float, NN] = 0,
-        p: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        stimulus: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.phase = phase
-        self.p = p
-        self.stimulus = stimulus
 
 
 def _get_excited_fraction(phases: AnyArray) -> float:
@@ -155,7 +145,7 @@ class KinouchiCopelliSystem(BaseSystem):
         >>> from skcomplex.systems.biology.neuroscience import KinouchiCopelliSystem
         >>> system = KinouchiCopelliSystem(graph=nx.random_regular_graph(4, 20, seed=0), sigma=1.0, random_state=0)
         >>> system = system.prepare().system_
-        >>> system.elements[0].p
+        >>> system.get_params()['excitation__p']
         0.25
     """
 
@@ -210,7 +200,7 @@ class KinouchiCopelliSystem(BaseSystem):
         """
         phase = s.target.phase
         excited = neighbors(where(s.target.other.phase == EXCITED, 1, 0))
-        probability = 1 - exp(-s.target.stimulus) * (1 - s.target.p) ** excited
+        probability = 1 - exp(-s.stimulus) * (1 - s.p) ** excited
         moves = draw('transition_excitation', 'uniform') < probability
         return [UpdateLaw(phase, where(phase == 0, where(moves, EXCITED, 0), phase), source=0)]
 
@@ -260,11 +250,14 @@ class KinouchiCopelliSystem(BaseSystem):
         neurons = ExcitableElement(
             'neurons',
             phase=phase,
-            p=self.sigma / degree,
-            stimulus=self.stimulus,
             space=NetworkSpace(graph),
         )
-        excitation = Interaction('excitation', roles={'target': 'neurons'}, laws=self._get_excitation)
+        excitation = Interaction(
+            'excitation',
+            roles={'target': 'neurons'},
+            laws=self._get_excitation,
+            params={'p': self.sigma / degree, 'stimulus': self.stimulus},
+        )
         self.system_ = System(
             self.label,
             elements=[neurons],

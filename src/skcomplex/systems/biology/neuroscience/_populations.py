@@ -49,13 +49,10 @@ class PolyhomeostaticNeuronElement(Element):
         b:
             The initial threshold.
 
-        mu:
-            The target mean firing rate.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronElement
-        >>> PolyhomeostaticNeuronElement('neuron').mu
-        0.2
+        >>> PolyhomeostaticNeuronElement('neuron').a
+        1.0
     """
 
     def __init__(
@@ -65,19 +62,17 @@ class PolyhomeostaticNeuronElement(Element):
         x: float = 0.0,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         b: float = 0.0,
-        mu: Annotated[float, RealSet.open(0, oo)] = 0.2,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.a = a
         self.b = b
-        self.mu = mu
 
 
 class RateUnitElement(Element):
     """Neural unit of a competitive network, whose activity grows with its input and saturates.
 
-    A `SaturatingGrowthInteraction` grows it as `tau x' = x (I - x)`.
+    A `SaturatingGrowthInteraction` grows it as `tau x' = x (I - x)`, with its input `I` and time constant `tau`.
 
     Args:
         label:
@@ -86,16 +81,10 @@ class RateUnitElement(Element):
         x:
             The initial activity.
 
-        I:
-            The input.
-
-        tau:
-            The time constant.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import RateUnitElement
-        >>> RateUnitElement('unit', I=1.2).I
-        1.2
+        >>> RateUnitElement('unit', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -103,19 +92,15 @@ class RateUnitElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        I: float = 1.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
-        self.I = I
-        self.tau = tau
 
 
 class SaturatingGrowthInteraction(Interaction):
     """Self-limited growth of the activity of a neural unit, `tau x' = x (I - x)`.
 
-    The input `I` and the time constant `tau` are values of the unit, a `RateUnitElement`.
+    The input `I` and the time constant `tau` are parameters of the interaction.
 
     Args:
         label:
@@ -126,15 +111,24 @@ class SaturatingGrowthInteraction(Interaction):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SaturatingGrowthInteraction
-        >>> SaturatingGrowthInteraction('growth', target='unit').target
-        'unit'
+        >>> SaturatingGrowthInteraction('growth', target='unit', I=1.2).I
+        1.2
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        I: float = 1.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.I = I
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the self-limited growth of the activity.
@@ -144,8 +138,8 @@ class SaturatingGrowthInteraction(Interaction):
                 The namespace of the unit.
         """
         super()._prepare(context)
-        s = context.target
-        self.laws_: list[BaseLaw] = [RateLaw(s.x, s.x * (s.I - s.x) / s.tau)]
+        x = context.target.x
+        self.laws_: list[BaseLaw] = [RateLaw(x, x * (context.I - x) / context.tau)]
 
 
 class WilsonCowanElement(Element):
@@ -168,46 +162,10 @@ class WilsonCowanElement(Element):
         I:
             The initial inhibitory activity.
 
-        c1:
-            The excitatory to excitatory coupling.
-
-        c2:
-            The inhibitory to excitatory coupling.
-
-        c3:
-            The excitatory to inhibitory coupling.
-
-        c4:
-            The inhibitory to inhibitory coupling.
-
-        a_e:
-            The gain of the excitatory response.
-
-        theta_e:
-            The threshold of the excitatory response.
-
-        a_i:
-            The gain of the inhibitory response.
-
-        theta_i:
-            The threshold of the inhibitory response.
-
-        r_e:
-            The refractory period of excitatory cells.
-
-        r_i:
-            The refractory period of inhibitory cells.
-
-        P:
-            The external input to the excitatory population.
-
-        Q:
-            The external input to the inhibitory population.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanElement
-        >>> WilsonCowanElement('cortex', P=1.25).c1
-        16.0
+        >>> WilsonCowanElement('cortex', E=0.2).E
+        0.2
     """
 
     def __init__(
@@ -216,42 +174,18 @@ class WilsonCowanElement(Element):
         *,
         E: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         I: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 16.0,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 12.0,
-        c3: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
-        c4: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        a_e: Annotated[float, RealSet.open(0, oo)] = 1.3,
-        theta_e: float = 4.0,
-        a_i: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        theta_i: float = 3.7,
-        r_e: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        P: float = 1.25,
-        Q: float = 0.0,
     ) -> None:
         super().__init__(label)
         self.E = E
         self.I = I
-        self.c1 = c1
-        self.c2 = c2
-        self.c3 = c3
-        self.c4 = c4
-        self.a_e = a_e
-        self.theta_e = theta_e
-        self.a_i = a_i
-        self.theta_i = theta_i
-        self.r_e = r_e
-        self.r_i = r_i
-        self.P = P
-        self.Q = Q
 
 
 class MutualInhibitionInteraction(Interaction):
     """Inhibition of every unit by the summed activity of all the other units.
 
-    The inhibition is `-beta x_i sum_{j != i} x_j / tau_i`.
+    The inhibition is `-beta x_i sum_{j != i} x_j / tau`.
 
-    It is the coupling of separate units to each other, with the term `-beta x_i x_j / tau_i` of every other unit `j`.
+    It is the coupling of separate units to each other, with the term `-beta x_i x_j / tau` of every other unit `j`.
 
     Args:
         label:
@@ -262,6 +196,9 @@ class MutualInhibitionInteraction(Interaction):
 
         beta:
             The strength of the inhibition.
+
+        tau:
+            The time constant of the units.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import MutualInhibitionInteraction
@@ -277,10 +214,12 @@ class MutualInhibitionInteraction(Interaction):
         *,
         units: tuple[Role, ...],
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.units = units
         self.beta = beta
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the inhibition of every unit by the other units, term by term.
@@ -293,7 +232,7 @@ class MutualInhibitionInteraction(Interaction):
         laws: list[BaseLaw] = []
         for unit in context.units:
             parts = [
-                SR(1) * (-context.beta * unit.x * other.x / unit.tau) for other in context.units if other is not unit
+                SR(1) * (-context.beta * unit.x * other.x / context.tau) for other in context.units if other is not unit
             ]
             laws.append(RateLaw(unit.x, sum(parts[1:], parts[0])))
         self.laws_ = laws
@@ -396,6 +335,24 @@ class WilsonCowanSystem(BaseSystem):
         tau_i:
             The time constant of the inhibitory population.
 
+        a_e:
+            The gain of the excitatory sigmoid.
+
+        theta_e:
+            The threshold of the excitatory sigmoid.
+
+        a_i:
+            The gain of the inhibitory sigmoid.
+
+        theta_i:
+            The threshold of the inhibitory sigmoid.
+
+        r_e:
+            The refractory period of the excitatory population.
+
+        r_i:
+            The refractory period of the inhibitory population.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -434,7 +391,7 @@ class WilsonCowanSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
-        >>> WilsonCowanSystem(P=0.0).prepare().system_.elements[0].P
+        >>> WilsonCowanSystem(P=0.0).prepare().system_.get_params()['excitatory_relaxation__P']
         0.0
     """
 
@@ -453,6 +410,12 @@ class WilsonCowanSystem(BaseSystem):
         c4: float = 3.0,
         tau_e: Annotated[float, RealSet.open(0, oo)] = 1.0,
         tau_i: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        a_e: Annotated[float, RealSet.open(0, oo)] = 1.3,
+        theta_e: float = 4.0,
+        a_i: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        theta_i: float = 3.7,
+        r_e: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
@@ -486,6 +449,12 @@ class WilsonCowanSystem(BaseSystem):
         self.c4 = c4
         self.tau_e = tau_e
         self.tau_i = tau_i
+        self.a_e = a_e
+        self.theta_e = theta_e
+        self.a_i = a_i
+        self.theta_i = theta_i
+        self.r_e = r_e
+        self.r_i = r_i
 
     @staticmethod
     def _get_response(x: Expression, gain: Expression, threshold: Expression) -> Expression:
@@ -505,20 +474,20 @@ class WilsonCowanSystem(BaseSystem):
     def _get_excitation(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan excitatory population to its input."""
         c = s.target
-        excitation: Expression = (self._get_saturation(c.a_e, c.theta_e) - c.r_e * c.E) * self._get_response(
-            c.c1 * c.E - c.c2 * c.I + c.P,
-            c.a_e,
-            c.theta_e,
+        excitation: Expression = (self._get_saturation(s.a_e, s.theta_e) - s.r_e * c.E) * self._get_response(
+            s.c1 * c.E - s.c2 * c.I + s.P,
+            s.a_e,
+            s.theta_e,
         )
         return excitation
 
     def _get_inhibition(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan inhibitory population to its input."""
         c = s.target
-        inhibition: Expression = (self._get_saturation(c.a_i, c.theta_i) - c.r_i * c.I) * self._get_response(
-            c.c3 * c.E - c.c4 * c.I + c.Q,
-            c.a_i,
-            c.theta_i,
+        inhibition: Expression = (self._get_saturation(s.a_i, s.theta_i) - s.r_i * c.I) * self._get_response(
+            s.c3 * c.E - s.c4 * c.I + s.Q,
+            s.a_i,
+            s.theta_i,
         )
         return inhibition
 
@@ -534,12 +503,6 @@ class WilsonCowanSystem(BaseSystem):
             'cortex',
             E=self.E,
             I=self.I,
-            P=self.P,
-            Q=self.Q,
-            c1=self.c1,
-            c2=self.c2,
-            c3=self.c3,
-            c4=self.c4,
         )
         relaxations = [
             LeakyIntegrationInteraction(
@@ -548,6 +511,14 @@ class WilsonCowanSystem(BaseSystem):
                 state='E',
                 goal=self._get_excitation,
                 time=self.tau_e,
+                params={
+                    'c1': self.c1,
+                    'c2': self.c2,
+                    'P': self.P,
+                    'a_e': self.a_e,
+                    'theta_e': self.theta_e,
+                    'r_e': self.r_e,
+                },
             ),
             LeakyIntegrationInteraction(
                 'inhibitory_relaxation',
@@ -555,6 +526,14 @@ class WilsonCowanSystem(BaseSystem):
                 state='I',
                 goal=self._get_inhibition,
                 time=self.tau_i,
+                params={
+                    'c3': self.c3,
+                    'c4': self.c4,
+                    'Q': self.Q,
+                    'a_i': self.a_i,
+                    'theta_i': self.theta_i,
+                    'r_i': self.r_i,
+                },
             ),
         ]
         self.system_ = System(self.label, elements=[cortex], interactions=relaxations)
@@ -812,14 +791,16 @@ class WinnersTakeAllSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        units = [
-            RateUnitElement(f'unit_{index}', x=self.x, I=value, tau=self.tau) for index, value in enumerate(self.inputs)
+        units = [RateUnitElement(f'unit_{index}', x=self.x) for index in range(len(self.inputs))]
+        growth = [
+            SaturatingGrowthInteraction(f'growth_{unit.label}', target=unit.label, I=value, tau=self.tau)
+            for unit, value in zip(units, self.inputs, strict=True)
         ]
-        growth = [SaturatingGrowthInteraction(f'growth_{unit.label}', target=unit.label) for unit in units]
         inhibition = MutualInhibitionInteraction(
             'inhibition',
             units=tuple(unit.label for unit in units),
             beta=self.beta,
+            tau=self.tau,
         )
         self.system_ = System(self.label, elements=units, interactions=[*growth, inhibition])
 
@@ -895,7 +876,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronSystem
-        >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.elements[0].mu
+        >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.get_params()['gain_plasticity__mu']
         0.1
     """
 
@@ -950,7 +931,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         """
         neuron = s.target
         rate = logistic(neuron.x, neuron.b, 1 / neuron.a)
-        gradient: Expression = 1 - (2 + 1 / neuron.mu) * rate + rate**2 / neuron.mu
+        gradient: Expression = 1 - (2 + 1 / s.mu) * rate + rate**2 / s.mu
         return gradient
 
     def _prepare(self, context: None = None) -> None:
@@ -961,10 +942,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        neuron = PolyhomeostaticNeuronElement(
-            'neuron',
-            mu=self.mu,
-        )
+        neuron = PolyhomeostaticNeuronElement('neuron')
         interactions = [
             LeakyIntegrationInteraction(
                 'membrane',
@@ -977,7 +955,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
             Interaction(
                 'gain_plasticity',
                 roles={'target': 'neuron'},
-                params={'eps_a': self.eps_a},
+                params={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
                     RateLaw(
                         s.target.a,
@@ -988,7 +966,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
             Interaction(
                 'threshold_plasticity',
                 roles={'target': 'neuron'},
-                params={'eps_b': self.eps_b},
+                params={'eps_b': self.eps_b, 'mu': self.mu},
                 laws=lambda s: [RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s))],
             ),
         ]
