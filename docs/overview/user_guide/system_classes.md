@@ -64,8 +64,30 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class DrainingTankSystem(BaseSystem):
-    def __init__(self, level=1.0, *, k=0.5, label='system', until=10.0, dt=0.1):
-        super().__init__(label, until=until, dt=dt)
+    def __init__(
+        self,
+        *,
+        level=1.0,
+        k=0.5,
+        label='system',
+        random_state=None,
+        until=10.0,
+        dt=0.1,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.level = level
         self.k = k
 
@@ -129,10 +151,15 @@ class VaccinatedSIRSystem(SIRSystem):
         gamma=0.1,
         nu=0.02,
         mode='rate',
+        mode_params=None,
         label='system',
         random_state=None,
         until=100.0,
         dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
     ):
         super().__init__(
             susceptible=susceptible,
@@ -141,10 +168,15 @@ class VaccinatedSIRSystem(SIRSystem):
             beta=beta,
             gamma=gamma,
             mode=mode,
+            mode_params=mode_params,
             label=label,
             random_state=random_state,
             until=until,
             dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
         )
         self.nu = nu
 

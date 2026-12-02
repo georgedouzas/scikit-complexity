@@ -100,19 +100,34 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 class HareLynxSystem(ReactionNetworkSystem):
     def __init__(
         self,
+        *,
         hares=30.0,
         lynx=4.0,
-        *,
         alpha=0.55,
         beta=0.028,
         gamma=0.80,
         delta=0.024,
         mode='rate',
         label='system',
+        random_state=None,
         until=20.0,
         dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
     ):
-        super().__init__(mode=mode, label=label, until=until, dt=dt)
+        super().__init__(
+            mode=mode,
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -156,18 +171,32 @@ from skcomplex.core.systems import BaseSystem
 class PeltSystem(BaseSystem):
     def __init__(
         self,
+        *,
         hares=30.0,
         lynx=4.0,
-        *,
         alpha=0.55,
         beta=0.028,
         gamma=0.80,
         delta=0.024,
         label='system',
+        random_state=None,
         until=20.0,
         dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
     ):
-        super().__init__(label, until=until, dt=dt)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -211,8 +240,8 @@ round(float(faster.max()), 1)
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-catalog = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-catalog.prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+catalog = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+catalog.prepare().simulate().get_values('prey.x').round(1)[:6].tolist()
 ```
 
 ## Recipes by kind of system
