@@ -7,8 +7,10 @@ It is the Euler-Lagrange equation of a bob on a rigid rod under gravity.
 # License: MIT
 
 from types import SimpleNamespace
+from typing import Annotated
 
-from sage.all__sagemath_symbolics import Expression, cos
+from sage.all__sagemath_symbolics import Expression, cos, oo
+from sage.sets.real_set import RealSet
 
 from .....core.types import Role
 from ._lagrangian import LagrangianInteraction
@@ -17,8 +19,8 @@ from ._lagrangian import LagrangianInteraction
 class PendulumSwingInteraction(LagrangianInteraction):
     """Motion of a pendulum, the Euler-Lagrange equation of `L = m l² θ'² / 2 + m g l cos θ`.
 
-    The equation is Newton's law `m l² θ'' = -m g l sin θ` for the angle `θ` of the target, whose mass `m`, length
-    `l`, and gravity `g` are values of the target.
+    The equation is Newton's law `m l² θ'' = -m g l sin θ` for the angle `θ` of the target, whose mass `m` and length
+    `l` are values of the target, under the gravity `g` of the interaction.
 
     Args:
         label:
@@ -27,15 +29,19 @@ class PendulumSwingInteraction(LagrangianInteraction):
         target:
             The path of the pendulum.
 
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.common.mechanics import PendulumSwingInteraction
         >>> PendulumSwingInteraction('swing', target='bob').target
         'bob'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
@@ -64,4 +70,4 @@ class PendulumSwingInteraction(LagrangianInteraction):
                 The Lagrangian.
         """
         bob = context.target
-        return bob.m * bob.l**2 * velocities[0] ** 2 / 2 + bob.m * bob.g * bob.l * cos(positions[0])
+        return bob.m * bob.l**2 * velocities[0] ** 2 / 2 + bob.m * context.g * bob.l * cos(positions[0])

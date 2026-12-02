@@ -20,7 +20,7 @@ from .....core.components.spaces import BaseNeighborhood, Neighborhood
 from .....core.errors import ValidationError
 from .....core.types import Array, Role
 
-MODES = ('redistribute', 'reset', 'random')
+RELAXATIONS = ('redistribute', 'reset', 'random')
 NEIGHBORS = ('fixed', 'random')
 
 
@@ -28,15 +28,16 @@ class TopplingInteraction(Interaction):
     """Cascade of the members whose state reaches a threshold.
 
     These members relax and pass shares to their neighbours. At every step the drive changes the state, and then every
-    member whose state reaches `threshold` relaxes, all at once, until no member does. In the mode `'redistribute'` a
-    relaxing member loses `threshold` and each of its neighbours gains `share`. In the mode `'reset'` a relaxing member
-    falls to 0 and each of its neighbours gains `share` times the state it relaxed from. In the mode `'random'` a
-    relaxing member loses `threshold` in parcels of `share`, and every parcel goes to one of its neighbours drawn at
-    random. Neighbours outside a fixed boundary take no share, so it leaves the system, and the mode `'random'` treats
-    every lattice as bounded. With `neighbors='random'`, the neighbours of a relaxing member are drawn afresh at every
-    relaxation: every parcel of `share` goes to a member drawn uniformly among all members with the probability
-    `conservation` and leaves the system otherwise, the random neighbour rule of the mean-field sandpile. Every cascade
-    is recorded as an event with its size, the number of relaxations, its duration, and its area.
+    member whose state reaches `threshold` relaxes, all at once, until no member does. In the relaxation
+    `'redistribute'` a relaxing member loses `threshold` and each of its neighbours gains `share`. In the relaxation
+    `'reset'` a relaxing member falls to 0 and each of its neighbours gains `share` times the state it relaxed from. In
+    the relaxation `'random'` a relaxing member loses `threshold` in parcels of `share`, and every parcel goes to one of
+    its neighbours drawn at random. Neighbours outside a fixed boundary take no share, so it leaves the system, and the
+    relaxation `'random'` treats every lattice as bounded. With `neighbors='random'`, the neighbours of a relaxing
+    member are drawn afresh at every relaxation: every parcel of `share` goes to a member drawn uniformly among all
+    members with the probability `conservation` and leaves the system otherwise, the random neighbour rule of the
+    mean-field sandpile. Every cascade is recorded as an event with its size, the number of relaxations, its duration,
+    and its area.
 
     Args:
         label:
@@ -52,10 +53,10 @@ class TopplingInteraction(Interaction):
             The value of the state at which a member relaxes, fixed during a run.
 
         share:
-            What a neighbour of a relaxing member gains, an amount, a fraction of the state in the mode `'reset'`,
-            or the amount of one parcel in the mode `'random'`, fixed during a run.
+            What a neighbour of a relaxing member gains, an amount, a fraction of the state in the relaxation `'reset'`,
+            or the amount of one parcel in the relaxation `'random'`, fixed during a run.
 
-        mode:
+        relaxation:
             `'redistribute'`, `'reset'`, or `'random'`.
 
         drive:
@@ -66,7 +67,7 @@ class TopplingInteraction(Interaction):
         neighborhood:
             The neighbourhood of the member itself first and its neighbours, or `None` for the von Neumann neighbourhood
             of a square lattice with its centre. A network takes `Neighborhood('adjacency', {'center': True})`, and the
-            mode `'random'` takes a lattice neighbourhood.
+            relaxation `'random'` takes a lattice neighbourhood.
 
         neighbors:
             `'fixed'` for the neighbourhood of the space, or `'random'` for members drawn afresh at every relaxation.
@@ -76,15 +77,15 @@ class TopplingInteraction(Interaction):
 
     Raises:
         ValidationError:
-            The mode or the neighbours are unknown, the drive is not callable, the neighbourhood leaves out the member
-            itself, the mode `'random'` has no lattice neighbourhood, a threshold is not a whole number of parcels in
-            the mode `'random'` or with random neighbours, random neighbours have the mode `'reset'`, or the
-            conservation lies outside the unit interval.
+            The relaxation or the neighbours are unknown, the drive is not callable, the neighbourhood leaves out the
+            member itself, the relaxation `'random'` has no lattice neighbourhood, a threshold is not a whole number of
+            parcels in the relaxation `'random'` or with random neighbours, random neighbours have the relaxation
+            `'reset'`, or the conservation lies outside the unit interval.
 
     Examples:
         >>> from skcomplex.systems.physics.common.avalanches import TopplingInteraction
         >>> cascade = TopplingInteraction('cascade', target='sites', state='height', threshold=4, share=1)
-        >>> cascade.mode
+        >>> cascade.relaxation
         'redistribute'
     """
 
@@ -95,7 +96,9 @@ class TopplingInteraction(Interaction):
 
         It draws by parcels sent at random, or by a drive, which receives the generator.
         """
-        return super()._get_draws() or self.mode == 'random' or self.neighbors == 'random' or self.drive is not None
+        return (
+            super()._get_draws() or self.relaxation == 'random' or self.neighbors == 'random' or self.drive is not None
+        )
 
     def __init__(
         self,
@@ -105,7 +108,7 @@ class TopplingInteraction(Interaction):
         state: str = 'x',
         threshold: float = 1.0,
         share: float = 0.0,
-        mode: str = 'redistribute',
+        relaxation: str = 'redistribute',
         drive: Callable[..., Array] | None = None,
         neighborhood: BaseNeighborhood | None = None,
         neighbors: str = 'fixed',
@@ -116,7 +119,7 @@ class TopplingInteraction(Interaction):
         self.state = state
         self.threshold = threshold
         self.share = share
-        self.mode = mode
+        self.relaxation = relaxation
         self.drive = drive
         self.neighborhood = neighborhood
         self.neighbors = neighbors
@@ -133,14 +136,14 @@ class TopplingInteraction(Interaction):
             raise ValidationError(error_msg)
 
     def _check_random_neighbors(self) -> None:
-        """Raise an error for random neighbours of the mode `'reset'`, a bad conservation, or broken parcels."""
+        """Raise an error for random neighbours of the relaxation `'reset'`, a bad conservation, or broken parcels."""
         self._check_variant('neighbors', self.neighbors, NEIGHBORS, custom=True)
         if self.neighbors != 'random':
             return
-        if self.mode == 'reset':
+        if self.relaxation == 'reset':
             error_msg = (
-                "The cascade sends parcels to random neighbours, which the mode 'reset' does not pass. Use the mode "
-                "'redistribute' or 'random'."
+                "The cascade sends parcels to random neighbours, which the relaxation 'reset' does not pass. Use the "
+                "relaxation 'redistribute' or 'random'."
             )
             raise ValidationError(error_msg)
         if not 0 <= self.conservation <= 1:
@@ -153,7 +156,7 @@ class TopplingInteraction(Interaction):
 
         The cascade needs a lattice neighbourhood and a whole number of parcels.
         """
-        if self.mode != 'random':
+        if self.relaxation != 'random':
             return
         lattice = isinstance(self.neighborhood, Neighborhood) and self.neighborhood.kind in ('lattice', 'radius')
         if self.neighborhood is not None and not lattice:
@@ -164,16 +167,16 @@ class TopplingInteraction(Interaction):
         self._check_parcels()
 
     def _check(self) -> None:
-        """Raise an error for a mode, drive, neighbourhood, or parcels it cannot take.
+        """Raise an error for a relaxation, drive, neighbourhood, or parcels it cannot take.
 
         Raises:
             ValidationError:
-                The mode or the neighbours are unknown, the drive is not callable, the neighbourhood leaves out the
-                member itself, the mode `'random'` has no lattice neighbourhood, the parcels are broken, or random
-                neighbours have the mode `'reset'` or a conservation outside the unit interval.
+                The relaxation or the neighbours are unknown, the drive is not callable, the neighbourhood leaves out
+                the member itself, the relaxation `'random'` has no lattice neighbourhood, the parcels are broken, or
+                random neighbours have the relaxation `'reset'` or a conservation outside the unit interval.
         """
         super()._check()
-        self._check_variant('mode', self.mode, MODES, custom=True)
+        self._check_variant('relaxation', self.relaxation, RELAXATIONS, custom=True)
         if self.drive is not None and not callable(self.drive):
             error_msg = f'The drive of the cascade must be callable, but it is {self.drive!r}.'
             raise ValidationError(error_msg)
@@ -204,9 +207,9 @@ class TopplingInteraction(Interaction):
 
         The rule reads the state of the member first and the states of its neighbours.
         """
-        if self.mode not in MODES:
-            raise self._get_variant_error(self.mode, 'mode', '_relax')
-        reset = self.mode == 'reset'
+        if self.relaxation not in RELAXATIONS:
+            raise self._get_variant_error(self.relaxation, 'relaxation', '_relax')
+        reset = self.relaxation == 'reset'
 
         def relax(value: Array, *around: Array, **kwargs: object) -> Array:
             gains = sum((np.where(item >= threshold, share * (item if reset else 1.0), 0.0) for item in around), 0.0)
@@ -268,7 +271,7 @@ class TopplingInteraction(Interaction):
             rules: list[BaseLaw] = [
                 UpdateLaw(value, self._scatter_anywhere(threshold, share), arrays=True, stochastic=True),
             ]
-        elif self.mode == 'random':
+        elif self.relaxation == 'random':
             rules = [
                 UpdateLaw(value, self._scatter(neighborhood, threshold, share), arrays=True, stochastic=True),
             ]

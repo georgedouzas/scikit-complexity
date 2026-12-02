@@ -9,7 +9,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.systems import System
 
-SITES = {'spin': 1.0, 'color': 0.0, 'theta': 0.0, 'J': 1.0, 'h': 0.0, 'temperature': 1.0}
+SITES = {'spin': 1.0, 'color': 0.0, 'theta': 0.0}
 
 
 def _run(

@@ -15,7 +15,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 )
 def test_langevin_thermostat_reaches_its_temperature(solver):
     """Test that a gas at temperature 0.5 under a thermostat at 2 approaches 2 within 5 percent."""
-    gas = IdealGasSystem(2000, kT=0.5, size=40.0, random_state=0).prepare().system_
+    gas = IdealGasSystem(n_molecules=2000, kT=0.5, size=40.0, random_state=0).prepare().system_
     system = System(
         elements=gas.elements,
         interactions=[*gas.interactions, LangevinThermostatInteraction('bath', target='gas', temperature=2.0)],

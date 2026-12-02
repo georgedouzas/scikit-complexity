@@ -88,7 +88,7 @@ def test_redistribution_keeps_the_grains_inside_a_periodic_lattice():
 
 
 def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
-    """Test that in the mode reset a relaxing node falls to 0 and its neighbours gain a share of its state."""
+    """Test that with the relaxation reset a relaxing node falls to 0 and its neighbours gain a share of its state."""
     space = NetworkSpace(nx.path_graph(3))
     trajectory = _run(
         space,
@@ -97,7 +97,7 @@ def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
         1,
         share=0.5,
         neighborhood=Neighborhood('adjacency', {'center': True}),
-        mode='reset',
+        relaxation='reset',
     )
     assert np.allclose(trajectory.states[-1], [0.6, 0.0, 0.7])
     (event,) = trajectory.events
@@ -105,12 +105,20 @@ def test_reset_passes_a_fraction_of_the_relaxed_state_to_the_neighbours():
 
 
 def test_random_mode_passes_parcels_to_random_neighbours():
-    """Test that in the mode random a relaxing site sends each parcel to a random neighbour, keeping them inside."""
+    """Test that with the relaxation random a relaxing site sends each parcel to a random neighbour inside."""
     heights = np.zeros((9, 9))
     heights[4, 4] = 2.0
     single = 0
     for seed in range(RUNS):
-        trajectory = _run(LatticeSpace((9, 9), boundary='fixed'), heights.ravel(), 2, 1, seed, share=1, mode='random')
+        trajectory = _run(
+            LatticeSpace((9, 9), boundary='fixed'),
+            heights.ravel(),
+            2,
+            1,
+            seed,
+            share=1,
+            relaxation='random',
+        )
         following = trajectory.states[-1].reshape(9, 9)
         (event,) = trajectory.events
         assert following.sum() == 2.0
@@ -124,7 +132,7 @@ def test_random_mode_passes_parcels_to_random_neighbours():
 def test_random_mode_drives_a_stochastic_sandpile_to_a_stationary_density():
     """Test that random parcels of two grains on a bounded lattice settle at a mean height below the threshold."""
     space = LatticeSpace((20, 20), boundary='fixed')
-    trajectory = _run(space, np.zeros(400), 2, 3000, share=1, mode='random', drive=_drop)
+    trajectory = _run(space, np.zeros(400), 2, 3000, share=1, relaxation='random', drive=_drop)
     heights = trajectory.get_values('sites.height')
     assert heights.max() < 2
     assert 0.5 < heights[-1].mean() < 1.0
@@ -152,13 +160,16 @@ def test_random_neighbors_keep_each_grain_with_the_conservation():
 @pytest.mark.parametrize(
     ('arguments', 'match'),
     [
-        ({'mode': 'flip'}, 'Unknown mode'),
+        ({'relaxation': 'flip'}, 'relaxation'),
         ({'drive': 1.0}, 'callable'),
         ({'neighborhood': Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})}, 'leaves out the member'),
-        ({'mode': 'random', 'neighborhood': Neighborhood('adjacency', {'center': True})}, 'lattice neighbourhood'),
-        ({'mode': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
+        (
+            {'relaxation': 'random', 'neighborhood': Neighborhood('adjacency', {'center': True})},
+            'lattice neighbourhood',
+        ),
+        ({'relaxation': 'random', 'threshold': 3.0, 'share': 2.0}, 'divides the threshold'),
         ({'neighbors': 'ring'}, 'Unknown neighbors'),
-        ({'neighbors': 'random', 'mode': 'reset', 'share': 0.5}, "mode 'reset'"),
+        ({'neighbors': 'random', 'relaxation': 'reset', 'share': 0.5}, "relaxation 'reset'"),
         ({'neighbors': 'random', 'threshold': 4.0, 'share': 1.0, 'conservation': 1.5}, r'in \[0, 1\]'),
     ],
 )

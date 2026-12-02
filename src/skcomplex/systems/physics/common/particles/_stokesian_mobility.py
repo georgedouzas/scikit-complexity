@@ -217,7 +217,7 @@ class StokesianMobilityInteraction(Interaction):
     orientation turns by `Omega dt + sqrt(2 kT dt) (B xi)_p` and is normalized. The divergence of both tensors vanishes
     in an unbounded fluid, so the step needs no drift correction. `root='cholesky'` factors the dense mobility, and
     `root='lanczos'` applies a Krylov approximation of its square root to `xi` with the matrix-free product, until the
-    relative change of the sample falls below `tolerance`. In the map form the time of the namespace counts steps, so
+    relative change of the sample falls below `tol`. In the map form the time of the namespace counts steps, so
     a force of the physical time reads `s.t * s.dt`.
 
     Positions in the plane are the plane `z = 0` of a three-dimensional fluid. A torque is then a number, the torque
@@ -268,7 +268,7 @@ class StokesianMobilityInteraction(Interaction):
         root:
             `'cholesky'` or `'lanczos'`, the square root of the mobility the noise of the map form draws with.
 
-        tolerance:
+        tol:
             The relative change of the Lanczos sample at which its iteration stops.
 
         radius:
@@ -329,7 +329,7 @@ class StokesianMobilityInteraction(Interaction):
         potential: PairPotential | None = None,
         cutoff: float | None = None,
         root: str = 'cholesky',
-        tolerance: float = 1e-6,
+        tol: float = 1e-6,
         radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         viscosity: Annotated[float, RealSet.open(0, oo)] = 1.0,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -349,7 +349,7 @@ class StokesianMobilityInteraction(Interaction):
         self.potential = potential
         self.cutoff = cutoff
         self.root = root
-        self.tolerance = tolerance
+        self.tol = tol
         self.radius = radius
         self.viscosity = viscosity
         self.temperature = temperature
@@ -608,7 +608,7 @@ class StokesianMobilityInteraction(Interaction):
                 raise ValidationError(error_msg)
             root = vectors @ (np.sqrt(np.clip(values, 0, None)) * vectors[0])
             sample = norm * stacked.T @ root
-            if previous is not None and np.linalg.norm(sample - previous) <= self.tolerance * np.linalg.norm(sample):
+            if previous is not None and np.linalg.norm(sample - previous) <= self.tol * np.linalg.norm(sample):
                 break
             previous = sample
             beta = float(np.linalg.norm(work))
@@ -623,7 +623,7 @@ class StokesianMobilityInteraction(Interaction):
         dimension: int,
         pair_force: Callable[..., float] | None,
         arguments: tuple[Array, ...],
-        rng: np.random.Generator | None,
+        random_state: np.random.Generator | None,
     ) -> tuple[Array, Array]:
         """Return the displacement of the positions and the rotation of the orientations.
 
@@ -660,9 +660,9 @@ class StokesianMobilityInteraction(Interaction):
         if self.form == 'rate':
             return linear, spin
         linear, spin = linear * dt, spin * dt
-        if kT > 0 and rng is not None:
+        if kT > 0 and random_state is not None:
             indices = self._get_indices(size, dimension)
-            normal = rng.standard_normal(indices.size)
+            normal = random_state.standard_normal(indices.size)
             draw = self._get_cholesky_sample if self.root == 'cholesky' else self._get_lanczos_sample
             full = np.zeros(6 * size)
             full[indices] = math.sqrt(2 * kT * dt) * draw(x, indices, normal, a, eta)
@@ -677,7 +677,7 @@ class StokesianMobilityInteraction(Interaction):
         pair_force: Callable[..., float] | None,
         t: float,
         *arguments: Array,
-        rng: np.random.Generator | None = None,
+        random_state: np.random.Generator | None = None,
     ) -> Array:
         """Return the rates or next values of the positions or orientations of members.
 
@@ -700,7 +700,7 @@ class StokesianMobilityInteraction(Interaction):
             *arguments:
                 The values of the arguments of the call, one array over the members each.
 
-            rng:
+            random_state:
                 The random stream of the run, in the map form.
 
         Returns:
@@ -710,7 +710,7 @@ class StokesianMobilityInteraction(Interaction):
         key = (float(t), *(np.asarray(argument, dtype=float).tobytes() for argument in arguments))
         cache = getattr(self, '_cache', None)
         if cache is None or cache[0] != key:
-            cache = (key, self._get_motion(dimension, pair_force, arguments, rng))
+            cache = (key, self._get_motion(dimension, pair_force, arguments, random_state))
             self._cache = cache
         linear, spin = cache[1]
         size = linear.shape[0]
