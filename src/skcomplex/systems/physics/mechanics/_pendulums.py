@@ -7,7 +7,7 @@ The module covers double, coupled, parametric, magnetic, and ballistic pendulums
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +22,7 @@ from ....core.components.laws import EventLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
-from ....core.types import Period, Role
+from ....core.types import Observable, Period, Role
 from ..common.mechanics import LagrangianInteraction, PendulumSwingInteraction
 from ..common.particles import LinearDragInteraction, RestoringForceInteraction
 
@@ -56,9 +56,6 @@ class BallisticPendulumElement(Element):
         l:
             The length of the rod.
 
-        g:
-            The gravitational acceleration.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
@@ -77,7 +74,6 @@ class BallisticPendulumElement(Element):
         m: Annotated[float, RealSet.open(0, oo)] = 0.01,
         M: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -86,7 +82,6 @@ class BallisticPendulumElement(Element):
         self.m = m
         self.M = M
         self.l = l
-        self.g = g
 
 
 def _get_cart_and_bob(y: float, theta: float, l: float, **_: float) -> np.ndarray:
@@ -121,9 +116,6 @@ class CartPendulumElement(Element):
         l:
             The length of the rod.
 
-        g:
-            The gravitational acceleration.
-
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CartPendulumElement
         >>> CartPendulumElement('cart', m1=5.0).m1
@@ -141,7 +133,6 @@ class CartPendulumElement(Element):
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
     ) -> None:
         super().__init__(label)
         self.y = y
@@ -149,7 +140,6 @@ class CartPendulumElement(Element):
         self.m1 = m1
         self.m2 = m2
         self.l = l
-        self.g = g
 
 
 class ClockPendulumElement(Element):
@@ -176,9 +166,6 @@ class ClockPendulumElement(Element):
 
         M:
             The mass of the support.
-
-        g:
-            The gravitational acceleration.
 
         rho:
             The damping of the support.
@@ -207,7 +194,6 @@ class ClockPendulumElement(Element):
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
         M: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.8,
         rho: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         lam: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         theta_c: Annotated[float, RealSet.open(0, oo)] = 0.1,
@@ -219,7 +205,6 @@ class ClockPendulumElement(Element):
         self.m = m
         self.l = l
         self.M = M
-        self.g = g
         self.rho = rho
         self.lam = lam
         self.theta_c = theta_c
@@ -264,9 +249,6 @@ class DoublePendulumElement(Element):
         l2:
             The length of the lower rod.
 
-        g:
-            The gravitational acceleration.
-
         values:
             Further values by name, such as the initial angular velocities `theta1'` and `theta2'`, or `None`.
 
@@ -291,7 +273,6 @@ class DoublePendulumElement(Element):
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         l2: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -301,7 +282,6 @@ class DoublePendulumElement(Element):
         self.m2 = m2
         self.l1 = l1
         self.l2 = l2
-        self.g = g
 
 
 class ParametricPendulumElement(Element):
@@ -315,9 +295,6 @@ class ParametricPendulumElement(Element):
 
         theta:
             The initial angle.
-
-        g:
-            The gravitational acceleration.
 
         l:
             The length of the rod.
@@ -336,13 +313,11 @@ class ParametricPendulumElement(Element):
         label: str,
         *,
         theta: Annotated[float, Period(2 * math.pi)] = 0.1,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.theta = theta
-        self.g = g
         self.l = l
 
 
@@ -361,6 +336,9 @@ class CartPendulumInteraction(LagrangianInteraction):
         target:
             The path of the cart and pendulum.
 
+        g:
+            The gravitational acceleration.
+
         F:
             A constant horizontal force on the cart.
 
@@ -370,9 +348,17 @@ class CartPendulumInteraction(LagrangianInteraction):
         1.0
     """
 
-    def __init__(self, label: str, *, target: Role, F: float = 0.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+        F: float = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
         self.F = F
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
@@ -414,7 +400,7 @@ class CartPendulumInteraction(LagrangianInteraction):
         theta = positions[1]
         v, w = velocities
         kinetic = (p.m1 + p.m2) * v**2 / 2 + p.m2 * p.l * v * w * cos(theta) + p.m2 * p.l**2 * w**2 / 2
-        return kinetic + p.m2 * p.g * p.l * cos(theta)
+        return kinetic + p.m2 * context.g * p.l * cos(theta)
 
 
 class ClockPendulumInteraction(LagrangianInteraction):
@@ -433,15 +419,19 @@ class ClockPendulumInteraction(LagrangianInteraction):
         target:
             The path of the clock.
 
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ClockPendulumInteraction
         >>> ClockPendulumInteraction('motion', target='clock').target
         'clock'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.8) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum and the position of its support."""
@@ -485,7 +475,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
         theta = positions[0]
         w, v = velocities
         kinetic = (p.M + p.m) * v**2 / 2 + p.m * p.l * v * w * cos(theta) + p.m * p.l**2 * w**2 / 2
-        return kinetic + p.m * p.g * p.l * cos(theta)
+        return kinetic + p.m * context.g * p.l * cos(theta)
 
 
 class DoublePendulumInteraction(LagrangianInteraction):
@@ -503,15 +493,19 @@ class DoublePendulumInteraction(LagrangianInteraction):
         target:
             The path of the double pendulum.
 
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DoublePendulumInteraction
         >>> DoublePendulumInteraction('motion', target='pendulum').target
         'pendulum'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angles of the two rods."""
@@ -544,7 +538,7 @@ class DoublePendulumInteraction(LagrangianInteraction):
         w1, w2 = velocities
         kinetic = (p.m1 + p.m2) * p.l1**2 * w1**2 / 2 + p.m2 * p.l2**2 * w2**2 / 2
         kinetic += p.m2 * p.l1 * p.l2 * w1 * w2 * cos(theta1 - theta2)
-        return kinetic + (p.m1 + p.m2) * p.g * p.l1 * cos(theta1) + p.m2 * p.g * p.l2 * cos(theta2)
+        return kinetic + (p.m1 + p.m2) * context.g * p.l1 * cos(theta1) + p.m2 * context.g * p.l2 * cos(theta2)
 
 
 class MagnetInteraction(Interaction):
@@ -631,6 +625,9 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         target:
             The path of the pendulum.
 
+        g:
+            The gravitational acceleration.
+
         epsilon:
             The amplitude of the acceleration of the suspension point, relative to `g`.
 
@@ -658,6 +655,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         label: str,
         *,
         target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         epsilon: float = 0.2,
         Omega: Annotated[float, RealSet.closed_open(0, oo)] = 2 * math.sqrt(9.81),
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -665,6 +663,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
         self.epsilon = epsilon
         self.Omega = Omega
         self.c = c
@@ -721,8 +720,8 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         theta = positions[0]
         drive = context.epsilon * cos(context.Omega * context.t)
         if self.direction == 'horizontal':
-            return velocities[0] ** 2 / 2 + p.g / p.l * (cos(theta) - drive * sin(theta))
-        return velocities[0] ** 2 / 2 + p.g / p.l * (1 + drive) * cos(theta)
+            return velocities[0] ** 2 / 2 + context.g / p.l * (cos(theta) - drive * sin(theta))
+        return velocities[0] ** 2 / 2 + context.g / p.l * (1 + drive) * cos(theta)
 
 
 class PendulumSpringInteraction(Interaction):
@@ -895,6 +894,21 @@ class DoublePendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -912,26 +926,38 @@ class DoublePendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
-    until = 20.0
-    dt = 0.02
 
     def __init__(
         self,
+        *,
         theta1: float = math.pi / 2,
         theta2: float = math.pi / 2,
         omega1: float = 0.0,
         omega2: float = 0.0,
-        *,
         m1: float = 1.0,
         m2: float = 1.0,
         l1: float = 1.0,
         l2: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta1 = theta1
         self.theta2 = theta2
         self.omega1 = omega1
@@ -958,10 +984,9 @@ class DoublePendulumSystem(systems.BaseSystem):
             m2=self.m2,
             l1=self.l1,
             l2=self.l2,
-            g=self.g,
             values={"theta1'": self.omega1, "theta2'": self.omega2},
         )
-        motion = DoublePendulumInteraction('motion', target='pendulum')
+        motion = DoublePendulumInteraction('motion', target='pendulum', g=self.g)
         self.system_ = systems.System(self.label, elements=[pendulum], interactions=[motion])
 
 
@@ -1004,6 +1029,21 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1020,14 +1060,12 @@ class CoupledPendulumsSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
-    until = 40.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         theta1: float = 0.2,
         theta2: float = 0.0,
-        *,
         k: float = 0.5,
         m1: float = 1.0,
         m2: float = 1.0,
@@ -1035,10 +1073,24 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         l2: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta1 = theta1
         self.theta2 = theta2
         self.k = k
@@ -1059,13 +1111,13 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         self.system_ = systems.System(
             self.label,
             elements=[
-                Element('left', values={'theta': self.theta1, 'm': self.m1, 'l': self.l1, 'g': self.g}),
-                Element('right', values={'theta': self.theta2, 'm': self.m2, 'l': self.l2, 'g': self.g}),
+                Element('left', values={'theta': self.theta1, 'm': self.m1, 'l': self.l1}),
+                Element('right', values={'theta': self.theta2, 'm': self.m2, 'l': self.l2}),
             ],
             interactions=[
                 PendulumSpringInteraction('spring', first='left', second='right', k=self.k),
-                PendulumSwingInteraction('left_swing', target='left'),
-                PendulumSwingInteraction('right_swing', target='right'),
+                PendulumSwingInteraction('left_swing', target='left', g=self.g),
+                PendulumSwingInteraction('right_swing', target='right', g=self.g),
             ],
         )
 
@@ -1105,6 +1157,21 @@ class CartPendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1121,24 +1188,36 @@ class CartPendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
-    until = 10.0
-    dt = 0.02
 
     def __init__(
         self,
+        *,
         theta: float = 0.5,
         y: float = 0.0,
-        *,
         m1: float = 1.0,
         m2: float = 1.0,
         l: float = 1.0,
         g: float = 9.81,
         F: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta = theta
         self.y = y
         self.m1 = m1
@@ -1155,8 +1234,8 @@ class CartPendulumSystem(systems.BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        cart = CartPendulumElement('cart', y=self.y, theta=self.theta, m1=self.m1, m2=self.m2, l=self.l, g=self.g)
-        motion = CartPendulumInteraction('motion', target='cart', F=self.F)
+        cart = CartPendulumElement('cart', y=self.y, theta=self.theta, m1=self.m1, m2=self.m2, l=self.l)
+        motion = CartPendulumInteraction('motion', target='cart', F=self.F, g=self.g)
         self.system_ = systems.System(self.label, elements=[cart], interactions=[motion])
 
 
@@ -1201,6 +1280,21 @@ class ParametricPendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1217,14 +1311,12 @@ class ParametricPendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
-    until = 30.0
-    dt = 0.02
 
     def __init__(
         self,
+        *,
         theta: float = 0.1,
         omega: float = 0.0,
-        *,
         g: float = 9.81,
         l: float = 1.0,
         epsilon: float = 0.2,
@@ -1232,10 +1324,24 @@ class ParametricPendulumSystem(systems.BaseSystem):
         c: float = 0.0,
         direction: str = 'vertical',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta = theta
         self.omega = omega
         self.g = g
@@ -1256,12 +1362,13 @@ class ParametricPendulumSystem(systems.BaseSystem):
         motion = ParametricPendulumInteraction(
             'motion',
             target='swing',
+            g=self.g,
             epsilon=self.epsilon,
             Omega=self.Omega,
             c=self.c,
             direction=self.direction,
         )
-        swing = ParametricPendulumElement('swing', theta=self.theta, g=self.g, l=self.l, values={"theta'": self.omega})
+        swing = ParametricPendulumElement('swing', theta=self.theta, l=self.l, values={"theta'": self.omega})
         self.system_ = systems.System(self.label, elements=[swing], interactions=[motion])
 
 
@@ -1298,6 +1405,21 @@ class MagneticPendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1314,24 +1436,36 @@ class MagneticPendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 1.5,
-        *,
         n_magnets: int = 3,
         omega: float = 1.0,
         q: float = 0.2,
         gamma: float = 1.0,
         d: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.n_magnets = n_magnets
@@ -1384,15 +1518,19 @@ class BlockSwingInteraction(LagrangianInteraction):
         target:
             The path of the bullet and pendulum.
 
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BlockSwingInteraction
         >>> BlockSwingInteraction('swing', target='pendulum').target
         'pendulum'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
@@ -1420,7 +1558,7 @@ class BlockSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        return context.target.l * velocities[0] ** 2 / 2 + context.target.g * cos(positions[0])
+        return context.target.l * velocities[0] ** 2 / 2 + context.g * cos(positions[0])
 
 
 class BulletImpactInteraction(Interaction):
@@ -1495,6 +1633,21 @@ class BallisticPendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1511,23 +1664,35 @@ class BallisticPendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
-    until = 3.0
-    dt = 0.01
 
     def __init__(
         self,
+        *,
         speed: float = 200.0,
         distance: float = 1.0,
-        *,
         m: float = 0.01,
         M: float = 1.0,
         l: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.speed = speed
         self.distance = distance
         self.m = m
@@ -1549,14 +1714,13 @@ class BallisticPendulumSystem(systems.BaseSystem):
             m=self.m,
             M=self.M,
             l=self.l,
-            g=self.g,
             values={"x'": self.speed},
         )
         self.system_ = systems.System(
             self.label,
             elements=[pendulum],
             interactions=[
-                BlockSwingInteraction('swing', target='pendulum'),
+                BlockSwingInteraction('swing', target='pendulum', g=self.g),
                 BulletImpactInteraction('impact', target='pendulum'),
             ],
         )
@@ -1610,6 +1774,21 @@ class HuygensClocksSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1623,18 +1802,16 @@ class HuygensClocksSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HuygensClocksSystem
-        >>> len(HuygensClocksSystem(3).prepare().system_.interactions)
+        >>> len(HuygensClocksSystem(n_clocks=3).prepare().system_.interactions)
         5
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_clocks: int = 2,
         *,
+        n_clocks: int = 2,
         theta: float = 0.2,
         k: float = 1.0,
         m: float = 1.0,
@@ -1645,10 +1822,24 @@ class HuygensClocksSystem(systems.BaseSystem):
         lam: float = 0.1,
         theta_c: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_clocks = n_clocks
         self.theta = theta
         self.k = k
@@ -1675,7 +1866,6 @@ class HuygensClocksSystem(systems.BaseSystem):
                 m=self.m,
                 l=self.l,
                 M=self.M,
-                g=self.g,
                 rho=self.rho,
                 lam=self.lam,
                 theta_c=self.theta_c,
@@ -1687,6 +1877,7 @@ class HuygensClocksSystem(systems.BaseSystem):
             for index in range(self.n_clocks - 1)
         ]
         motions = [
-            ClockPendulumInteraction(f'motion_{index}', target=f'clock_{index}') for index in range(self.n_clocks)
+            ClockPendulumInteraction(f'motion_{index}', target=f'clock_{index}', g=self.g)
+            for index in range(self.n_clocks)
         ]
         self.system_ = systems.System(self.label, elements=clocks, interactions=[*springs, *motions])

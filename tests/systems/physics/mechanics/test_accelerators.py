@@ -10,7 +10,7 @@ from skcomplex.systems.physics.mechanics import BeamBeamMapSystem, FrictionOscil
 
 def _beam_beam_orbit(x, y, nu, c, until):
     """Return the positions and momenta of an orbit of the beam-beam map."""
-    trajectory = BeamBeamMapSystem(x, y, nu=nu, c=c).prepare().simulate(until=until)
+    trajectory = BeamBeamMapSystem(x=x, y=y, nu=nu, c=c).prepare().simulate(until=until)
     return np.ravel(trajectory.get_values('particle.x')), np.ravel(trajectory.get_values('particle.y'))
 
 

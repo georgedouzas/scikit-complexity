@@ -6,7 +6,7 @@ The module covers pendulums, oscillators, projectiles, and collisions.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,7 +20,7 @@ from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import EventLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.mechanics import PendulumSwingInteraction
 from ..common.particles import (
     FreeFlightInteraction,
@@ -134,9 +134,6 @@ class HangingBallElement(Element):
         rest:
             The rest position.
 
-        g:
-            The gravitational acceleration.
-
         length:
             The length of the string.
 
@@ -155,14 +152,12 @@ class HangingBallElement(Element):
         *,
         x: float = 0.0,
         rest: float = 0.0,
-        g: float = 9.81,
         length: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
         self.rest = rest
-        self.g = g
         self.length = length
 
 
@@ -234,6 +229,9 @@ class HangingSwingInteraction(Interaction):
         target:
             The path of the ball.
 
+        g:
+            The gravitational acceleration.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HangingSwingInteraction
         >>> HangingSwingInteraction('swing', target='ball').target
@@ -242,9 +240,10 @@ class HangingSwingInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the ball.
@@ -255,7 +254,7 @@ class HangingSwingInteraction(Interaction):
         """
         super()._prepare(context)
         ball = context.target
-        self.laws_ = [RateLaw(ball.x.diff(context.t, 2), -ball.g * (ball.x - ball.rest) / ball.length)]
+        self.laws_ = [RateLaw(ball.x.diff(context.t, 2), -context.g * (ball.x - ball.rest) / ball.length)]
 
 
 class UniformGravityInteraction(Interaction):
@@ -408,6 +407,21 @@ class ProjectileSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -425,21 +439,33 @@ class ProjectileSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode')
-    until = 2.0
-    dt = 0.01
 
     def __init__(
         self,
+        *,
         speed: float = 10.0,
         angle: float = 45.0,
-        *,
         mass: float = 1.0,
         drag: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.speed = speed
         self.angle = angle
         self.mass = mass
@@ -492,6 +518,21 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -508,22 +549,34 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'oscillation')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         k: float = 1.0,
         mass: float = 1.0,
         damping: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.v = v
         self.k = k
@@ -569,6 +622,21 @@ class PendulumSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -586,22 +654,34 @@ class PendulumSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation')
-    until = 10.0
-    dt = 0.01
 
     def __init__(
         self,
+        *,
         theta: float = 0.5,
         omega: float = 0.0,
-        *,
         m: float = 1.0,
         g: float = 9.81,
         l: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta = theta
         self.omega = omega
         self.m = m
@@ -616,11 +696,11 @@ class PendulumSystem(systems.BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'g': self.g, 'l': self.l})
+        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'l': self.l})
         self.system_ = systems.System(
             self.label,
             elements=[bob],
-            interactions=[PendulumSwingInteraction('swing', target='bob')],
+            interactions=[PendulumSwingInteraction('swing', target='bob', g=self.g)],
         )
 
 
@@ -656,6 +736,21 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -672,24 +767,36 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         v: float = 0.0,
-        *,
         m: float = 1.0,
         k: float = 1.0,
         c: float = 0.1,
         F: float = 0.0,
         omega: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.v = v
         self.m = m
@@ -742,6 +849,21 @@ class BouncingBallSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -760,21 +882,33 @@ class BouncingBallSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'events', 'impacts')
-    until = 3.0
-    dt = 0.01
 
     def __init__(
         self,
+        *,
         h: float = 1.0,
         v: float = 0.0,
-        *,
         g: float = 9.81,
         e: float = 0.8,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.h = h
         self.v = v
         self.g = g
@@ -829,6 +963,21 @@ class NewtonsCradleSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -845,23 +994,35 @@ class NewtonsCradleSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'events', 'impacts', 'momentum')
-    until = 5.0
-    dt = 0.01
 
     def __init__(
         self,
-        n_balls: int = 5,
         *,
+        n_balls: int = 5,
         speed: float = 0.5,
         diameter: float = 0.1,
         gap: float = 0.001,
         length: float = 1.0,
         g: float = 9.81,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_balls = n_balls
         self.speed = speed
         self.diameter = diameter
@@ -883,14 +1044,13 @@ class NewtonsCradleSystem(systems.BaseSystem):
                 f'ball_{index}',
                 x=index * spacing,
                 rest=index * spacing,
-                g=self.g,
                 length=self.length,
                 values={"x'": self.speed if index == 0 else 0.0},
             )
             for index in range(self.n_balls)
         ]
         swings: list[BaseInteraction] = [
-            HangingSwingInteraction(f'swing_{index}', target=f'ball_{index}') for index in range(self.n_balls)
+            HangingSwingInteraction(f'swing_{index}', target=f'ball_{index}', g=self.g) for index in range(self.n_balls)
         ]
         collisions: list[BaseInteraction] = [
             ElasticCollisionInteraction(
@@ -929,6 +1089,21 @@ class CircularBilliardSystem(systems.BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -946,22 +1121,34 @@ class CircularBilliardSystem(systems.BaseSystem):
     """
 
     _topics = ('mechanics', 'events', 'billiard', 'integrable')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 0.3,
         y: float = 0.0,
         vx: float = 0.4,
         vy: float = 1.0,
-        *,
         radius: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.vx = vx

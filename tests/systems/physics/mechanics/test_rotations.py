@@ -20,7 +20,7 @@ def test_rotating_swing_conserves_angular_momentum():
 def test_rotating_balls_turn_faster_when_pulled_in():
     """Test that halving the radius of the balls quadruples their angular velocity."""
     radius = {'right.r': lambda t: 1.0 if t < 1 else 0.5}
-    trajectory = _run(RotatingBallsOnRodsSystem(1.0, r=1.0), 2.0, 0.1, schedule=radius)
+    trajectory = _run(RotatingBallsOnRodsSystem(omega=1.0, r=1.0), 2.0, 0.1, schedule=radius)
     theta = np.unwrap(_series(trajectory, 'right.theta')[0])
     early, late = np.diff(theta[:10]).mean(), np.diff(theta[-5:]).mean()
     assert late / early == pytest.approx(4.0)

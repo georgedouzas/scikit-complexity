@@ -7,10 +7,11 @@ The module covers a rotating swing, balls on rotating rods, and a gyroscope in a
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
@@ -20,7 +21,7 @@ from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role
+from ....core.types import Observable, Period, Role
 from ..common.mechanics import LagrangianInteraction
 
 
@@ -188,9 +189,6 @@ class RotatingSwingElement(Element):
         l:
             The length of the chains.
 
-        g:
-            The gravitational acceleration.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
@@ -211,7 +209,6 @@ class RotatingSwingElement(Element):
         n_chairs: Annotated[float, RealSet.open(0, oo)] = 8.0,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         l: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -222,7 +219,6 @@ class RotatingSwingElement(Element):
         self.n_chairs = n_chairs
         self.a = a
         self.l = l
-        self.g = g
 
 
 class RotationInteraction(Interaction):
@@ -351,6 +347,9 @@ class RotatingSwingInteraction(LagrangianInteraction):
         target:
             The path of the swing.
 
+        g:
+            The gravitational acceleration.
+
         torque:
             The torque that drives the stand.
 
@@ -368,11 +367,13 @@ class RotatingSwingInteraction(LagrangianInteraction):
         label: str,
         *,
         target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         torque: float = 0.0,
         friction: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.g = g
         self.torque = torque
         self.friction = friction
 
@@ -426,7 +427,7 @@ class RotatingSwingInteraction(LagrangianInteraction):
         radius = p.a + p.l * sin(theta)
         kinetic = (p.J + chairs * radius**2) * velocities[0] ** 2 / 2
         kinetic += chairs * p.l**2 * velocities[1] ** 2 / 2
-        return kinetic + chairs * p.g * p.l * cos(theta)
+        return kinetic + chairs * context.g * p.l * cos(theta)
 
 
 class RotatingSwingSystem(BaseSystem):
@@ -474,6 +475,21 @@ class RotatingSwingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -491,14 +507,12 @@ class RotatingSwingSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         omega: float = 2.0,
         theta: float = 0.1,
-        *,
         n_chairs: int = 8,
         J: float = 10.0,
         m: float = 1.0,
@@ -508,10 +522,24 @@ class RotatingSwingSystem(BaseSystem):
         torque: float = 0.0,
         friction: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.omega = omega
         self.theta = theta
         self.n_chairs = n_chairs
@@ -539,10 +567,15 @@ class RotatingSwingSystem(BaseSystem):
             m=self.m,
             a=self.a,
             l=self.l,
-            g=self.g,
             values={"phi'": self.omega},
         )
-        motion = RotatingSwingInteraction('motion', target='swing', torque=self.torque, friction=self.friction)
+        motion = RotatingSwingInteraction(
+            'motion',
+            target='swing',
+            g=self.g,
+            torque=self.torque,
+            friction=self.friction,
+        )
         self.system_ = System(self.label, elements=[swing], interactions=[motion])
 
 
@@ -572,6 +605,21 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -588,21 +636,33 @@ class RotatingBallsOnRodsSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
-    until = 10.0
-    dt = 0.02
 
     def __init__(
         self,
-        omega: float = 1.0,
         *,
+        omega: float = 1.0,
         r: float = 1.0,
         beta: float = math.pi / 2,
         m: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.omega = omega
         self.r = r
         self.beta = beta
@@ -670,6 +730,21 @@ class GimballedGyroscopeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -687,14 +762,12 @@ class GimballedGyroscopeSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
-    until = 10.0
-    dt = 0.01
 
     def __init__(
         self,
+        *,
         spin: float = 50.0,
         beta: float = 0.3,
-        *,
         A: float = 1.0,
         C: float = 2.0,
         A1: float = 0.5,
@@ -703,10 +776,24 @@ class GimballedGyroscopeSystem(BaseSystem):
         A2: float = 1.0,
         torque: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.spin = spin
         self.beta = beta
         self.A = A
