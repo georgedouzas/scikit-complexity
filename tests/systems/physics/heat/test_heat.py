@@ -21,3 +21,10 @@ def test_heat_on_the_l_shape_relaxes_to_the_harmonic_temperature():
     nodes = system.system_.elements[0].space.prepare().positions_
     exact = harmonic(nodes[:, 0], nodes[:, 1])
     assert np.abs(trajectory.get_values('plate.u')[-1] - exact).max() < 0.05
+
+
+def test_heat_diffusion_reads_its_diffusivity_as_a_parameter():
+    """Test that the compiled equation names the diffusivity of the conduction, which the built system sets."""
+    built = HeatDiffusionSystem(D=0.5).prepare().system_
+    assert built.get_params()['conduction__coefficient'] == 0.5
+    assert 'coefficient_conduction' in str(built.prepare().simulate(until=0).problem.linear[0].coefficient)

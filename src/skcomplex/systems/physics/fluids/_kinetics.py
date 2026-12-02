@@ -207,7 +207,6 @@ class WaveBreakingSystem(BaseSystem):
         centers = (np.arange(self.n_cells) + 0.5) * spacing
         space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
         train = WaveNumberElement('train', k=self.k0 * (1 + self.amplitude * np.sin(centers)), space=space)
-        g = self.g
         self.system_ = System(
             self.label,
             elements=[train],
@@ -215,7 +214,8 @@ class WaveBreakingSystem(BaseSystem):
                 Interaction(
                     'action',
                     roles={'target': 'train'},
-                    laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(g * s.target.k)]))],
+                    params={'g': self.g},
+                    laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(s.g * s.target.k)]))],
                 ),
             ],
         )
@@ -311,12 +311,13 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         self.kappa = kappa
         self.length = length
 
-    def _get_collisions(self, s: SimpleNamespace) -> Expression:
+    @staticmethod
+    def _get_collisions(s: SimpleNamespace) -> Expression:
         """Return the net rate at which collisions turn left movers into right movers.
 
         The rate is `kappa (f_minus^2 - f_plus^2)`.
         """
-        return self.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
+        return s.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a gas on a periodic line that starts from a pulse of right movers.
@@ -336,7 +337,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
             f_minus=np.full(self.n_cells, 0.5),
             space=space,
         )
-        c = self.c
+        movers = {'c': self.c, 'kappa': self.kappa}
         self.system_ = System(
             self.label,
             elements=[gas],
@@ -344,16 +345,18 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                 Interaction(
                     'right_movers',
                     roles={'target': 'gas'},
+                    params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_plus, -divergence([c * s.target.f_plus])),
+                        RateLaw(s.target.f_plus, -divergence([s.c * s.target.f_plus])),
                         RateLaw(s.target.f_plus, self._get_collisions(s)),
                     ],
                 ),
                 Interaction(
                     'left_movers',
                     roles={'target': 'gas'},
+                    params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_minus, -divergence([-c * s.target.f_minus])),
+                        RateLaw(s.target.f_minus, -divergence([-s.c * s.target.f_minus])),
                         RateLaw(s.target.f_minus, -self._get_collisions(s)),
                     ],
                 ),

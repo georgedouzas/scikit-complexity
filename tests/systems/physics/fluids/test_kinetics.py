@@ -25,3 +25,10 @@ def test_discrete_velocity_boltzmann_conserves_mass_and_relaxes():
     right, left = trajectory.get_values('gas.f_plus'), trajectory.get_values('gas.f_minus')
     assert (right + left).sum(axis=1) == pytest.approx(np.full(len(right), (right + left)[0].sum()))
     assert np.abs(right - left).max(axis=1)[-1] < 0.05 * np.abs(right - left).max(axis=1)[0]
+
+
+def test_discrete_velocity_boltzmann_holds_its_speed_and_collisions_on_the_movers():
+    """Test that the speed and the collision rate are parameters of both movers, set by nested name."""
+    params = DiscreteVelocityBoltzmannSystem(n_cells=16, c=2.0, kappa=0.5).prepare().system_.get_params()
+    assert (params['right_movers__c'], params['left_movers__kappa']) == (2.0, 0.5)
+    assert WaveBreakingSystem(n_cells=16, g=2.0).prepare().system_.get_params()['action__g'] == 2.0

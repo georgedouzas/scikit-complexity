@@ -378,9 +378,9 @@ class ActivePassiveFlockingSystem(BaseSystem):
         s: SimpleNamespace,
         r: Expression,
         *,
-        epsilon: float,
+        epsilon: Expression,
         radius: float,
-        exponent: float,
+        exponent: Expression,
     ) -> Expression:
         """Return the energy of the soft repulsion between agents.
 
@@ -403,9 +403,9 @@ class ActivePassiveFlockingSystem(BaseSystem):
         energy = self._get_repulsion_energy(
             s,
             distance,
-            epsilon=self.epsilon,
+            epsilon=s.epsilon,
             radius=self.radius,
-            exponent=self.exponent,
+            exponent=s.exponent,
         )
         slope = SR(energy).diff(distance).subs({distance: r})
         push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
@@ -481,7 +481,12 @@ class ActivePassiveFlockingSystem(BaseSystem):
             space=box,
         )
         interactions = [
-            Interaction('repulsion', roles={'target': 'agents'}, laws=self._get_repulsion_laws),
+            Interaction(
+                'repulsion',
+                roles={'target': 'agents'},
+                params={'epsilon': self.epsilon, 'exponent': self.exponent},
+                laws=self._get_repulsion_laws,
+            ),
             TargetSpeedInteraction(
                 'propulsion',
                 target='agents',

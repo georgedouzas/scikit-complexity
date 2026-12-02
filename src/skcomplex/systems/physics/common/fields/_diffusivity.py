@@ -84,7 +84,7 @@ class DiffusivityInteraction(Interaction):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate `D laplacian(u)` of the state.
+        """Set the rate `D laplacian(u)` of the state, with a number `D` read as the parameter `coefficient`.
 
         Args:
             context:
@@ -92,5 +92,5 @@ class DiffusivityInteraction(Interaction):
         """
         super()._prepare(context)
         u = getattr(context.target, self.state)
-        coefficient = self.coefficient(context) if callable(self.coefficient) else self.coefficient
+        coefficient = self.coefficient(context) if callable(self.coefficient) else context.coefficient
         self.laws_ = [RateLaw(u, coefficient * laplacian(u))]
