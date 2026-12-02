@@ -48,13 +48,14 @@ ELEMENT_CLASS = '''class {name}(Element):
         """Store the label, the stocks, and the constants."""
         super().__init__(label{n_members})
 {assignments}'''
-FLOW = """                FlowInteraction(
+FLOWS = """                FlowInteraction(
                     {name!r},
                     target={label!r},
-                    leaves={leaves!r},
-                    enters={enters!r},
-                    amount=_amount__{name},
+                    flows={{
+{flows}
+                    }},
                 ),"""
+FLOW = "{indent}{name!r}: ({leaves!r}, {enters!r}, _amount__{name}),"
 RATE = """                Interaction(
                     {name!r},
                     roles={{'target': {label!r}}},
@@ -335,20 +336,25 @@ class _ModuleWriter:
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
-        """Return the functions of the flow amounts and the source of their interactions."""
-        imports = self.expressions.imports
-        functions, interactions = [], []
+        """Return the functions of the flow amounts and the source of the interaction of the flows, labelled `flows`.
+
+        There is no interaction without flows.
+        """
+        functions, entries = [], []
         for name, (leaving, entering) in flows.items():
             functions.append(
                 self._write_function(
                     f'_amount__{name}(s: SimpleNamespace) -> Expression',
                     f'Return the amount of the flow `{self._get_original(name)}`.',
-                    f'{INDENT}return _{name}(s.target, s.t)',
+                    f'{INDENT}return _{name}(SimpleNamespace(**vars(s), **vars(s.target)), s.t)',
                 ),
             )
-            interactions.append(FLOW.format(name=name, label=self.label, leaves=leaving, enters=entering))
-            imports.add((STOCK_FLOW_MODULE, 'FlowInteraction'))
-        return functions, interactions
+            entries.append(FLOW.format(indent=INDENT * 6, name=name, leaves=leaving, enters=entering))
+        if not entries:
+            return functions, []
+        self.expressions.imports.add((STOCK_FLOW_MODULE, 'FlowInteraction'))
+        interaction = FLOWS.format(name=self._get_label('flows'), label=self.label, flows='\n'.join(entries))
+        return functions, [interaction]
 
     def _write_relaxation(self, stock: str, form: tuple[object, object, bool]) -> tuple[list[str], str, str]:
         """Return the functions, rate source, and rate label of a goal-seeking stock.
@@ -414,25 +420,40 @@ class _ModuleWriter:
         interaction = RATE.format(name=self._get_label(f'{stock}_rate'), label=self.label, stock=stock)
         return f'{function}\n\n\n{self._write_laws(stock)}', interaction
 
-    def _write_observable(self, name: str) -> str:
+    def _write_observable(self, name: str, stock_flow: bool) -> str:
         """Return the source of the observable of a name.
 
-        The observable is of the element or reduced over the group.
+        The observable is of the element, of the system when the flows hold the constants, or reduced over the group.
         """
+        if stock_flow:
+            return f'{INDENT * 2}Observable({name!r}, _observed__{name}),'
         if not self.variables.members:
             return f'{INDENT * 2}Observable({name!r}, _observed__{name}, element={self.label!r}),'
         reduction = '_member_values' if self.variables.is_per_member(name) else "'mean'"
         return f'{INDENT * 2}Observable({name!r}, _observed__{name}, group={self.label!r}, kind={reduction}),'
 
-    def _write_observables(self, flows: Mapping[str, object], relaxations: Sequence[str]) -> tuple[list[str], str]:
-        """Return the functions of the observables and the constant `OBSERVABLES`."""
+    def _write_observables(
+        self,
+        flows: Mapping[str, object],
+        relaxations: Sequence[str],
+        stock_flow: bool,
+    ) -> tuple[list[str], str]:
+        """Return the functions of the observables and the constant `OBSERVABLES`.
+
+        In a subclass of `StockFlowSystem` the interaction of the flows holds the constants, so an observable reads the
+        namespace of the system, with the stocks under the label of the element and the constants under `flows`.
+        """
         variables = self.variables
         names = [name for name in sorted(variables.auxiliaries) if name not in flows and variables.is_observable(name)]
+        read = 's'
+        if stock_flow:
+            constants = ', **vars(s.flows)' if variables.constants else ''
+            read = f'SimpleNamespace(**vars(s.{self.label}){constants})'
         functions = [
             self._write_function(
                 f'_observed__{name}(s: SimpleNamespace) -> Expression',
                 f'Return the auxiliary `{self._get_original(name)}` at a frame.',
-                f'{INDENT}return _{name}(s, s.t)',
+                f'{INDENT}return _{name}({read}, s.t)',
             )
             for name in names
         ]
@@ -444,7 +465,7 @@ class _ModuleWriter:
                     f'{INDENT}return values',
                 ),
             )
-        written = '\n'.join(self._write_observable(name) for name in [*names, *relaxations])
+        written = '\n'.join(self._write_observable(name, stock_flow) for name in [*names, *relaxations])
         return functions, f'OBSERVABLES = (\n{written}\n)' if written else 'OBSERVABLES = ()'
 
     def _get_system_name(self) -> str:
@@ -608,8 +629,9 @@ class _ModuleWriter:
                 function, interaction = self._write_rate(stock, terms)
                 rates.append(function)
                 interactions.append(interaction)
-        observed, observables = self._write_observables(flows, relaxations)
-        if flows and not rates and not variables.members:
+        stock_flow = bool(flows) and not rates and not variables.members
+        observed, observables = self._write_observables(flows, relaxations, stock_flow)
+        if stock_flow:
             imports = self.expressions.imports
             imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (TYPES_MODULE, 'Observable')}
             imports -= {(STOCK_FLOW_MODULE, 'FlowInteraction')}

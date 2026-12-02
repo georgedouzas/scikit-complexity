@@ -9,7 +9,6 @@ from types import SimpleNamespace
 import numpy as np
 
 from ....core.components.elements import BaseElement, Element
-from ....core.components.interactions import BaseInteraction
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
@@ -17,7 +16,6 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.types import Observable
 from ._dynamical import DynamicalSystem
-from ._equation import EquationInteraction
 from .types import Equations, Noises
 
 
@@ -25,15 +23,15 @@ class ReactionDiffusionSystem(DynamicalSystem):
     """A dynamical system of fields on a lattice, with local kinetics and diffusion.
 
     The states are the values of an element with one member on every site of a `LatticeSpace`, and the parameters belong
-    to every interaction the system builds, read as `s.<name>`. The
-    equations are the local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate
-    `D laplacian(u)`, a separate `EquationInteraction`, so a split solver can treat it apart. A diffusivity is a number
-    or a function of the namespace. An initial value is one number for every site or an array of the shape of the
+    to the one `EquationInteraction` of the equations, labelled `equations`, read as `s.<name>`. The equations are the
+    local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate `D laplacian(u)`, which a
+    split solver finds as the linear part of the rate and treats apart. A diffusivity is a number or a function of the
+    namespace. An initial value is one number for every site or an array of the shape of the
     lattice. The system runs in continuous time.
 
     A subclass returns the diffusivities from `_get_diffusivities`, the lattice from `_get_space`, and the boundary of
     every field from `_get_boundaries`, besides the hooks of `DynamicalSystem`. A system whose kinetics are reactions
-    returns them from `_get_equation_interactions`.
+    returns them from `_get_equation_interactions`, each with the rates it reads.
 
     Unlike `NetworkDynamicalSystem`, which couples nodes of a graph, it couples the sites of a lattice by a Laplacian,
     written with an element on a lattice and a diffusion per field. Choose it when substances react locally and spread
@@ -139,8 +137,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
                 The discretization of the fields, `'finite-difference'` or `'spectral'`.
 
             parameters:
-                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
-                and its functions read them as `s.<name>`.
+                The value of every model parameter by name, or `None`. The interaction of the equations holds them, as
+                `equations__<name>`, and its functions and diffusivities read them as `s.<name>`.
 
             noises:
                 The noise amplitude of every field that has one, by name, or `None` for none.
@@ -261,33 +259,24 @@ class ReactionDiffusionSystem(DynamicalSystem):
         """
         return Element(self._get_element_label(), values=dict(self._get_states()), space=self._get_space())
 
-    def _get_diffusion_interactions(self) -> list[EquationInteraction]:
-        """Return the diffusion `D laplacian(u)` of every field that diffuses.
-
-        Each diffusion is labelled `<field>_diffusion`.
-        """
-        element = self._get_element_label()
-        return [
-            EquationInteraction(
-                f'{state}_diffusion',
-                target=element,
-                state=state,
-                equation=self._get_diffusion_rate(state, diffusivity),
-                params=self._get_interaction_params(),
-            )
-            for state, diffusivity in self._get_diffusivities().items()
-        ]
+    def _get_rates(self) -> Equations:
+        """Return the local kinetics of every field, with the rate `D laplacian(u)` of every field that diffuses."""
+        rates = dict(super()._get_rates())
+        for state, diffusivity in self._get_diffusivities().items():
+            rates[state] = self._get_diffused(rates.get(state), state, diffusivity)
+        return rates
 
     @staticmethod
-    def _get_diffusion_rate(
+    def _get_diffused(
+        rate: Callable[[SimpleNamespace], object] | None,
         state: str,
         diffusivity: Callable[[SimpleNamespace], object] | float,
     ) -> Callable[[SimpleNamespace], object]:
-        """Return the rate `D laplacian(u)` of a field as a function of the namespace."""
-        if callable(diffusivity):
-            return lambda s: diffusivity(s) * laplacian(getattr(s.target, state))
-        return lambda s: diffusivity * laplacian(getattr(s.target, state))
+        """Return the rate of a field with its diffusion `D laplacian(u)` added, as a function of the namespace."""
 
-    def _get_interactions(self) -> list[BaseInteraction]:
-        """Return the local kinetics and the diffusion of the fields."""
-        return [*super()._get_interactions(), *self._get_diffusion_interactions()]
+        def diffused(s: SimpleNamespace) -> object:
+            coefficient = diffusivity(s) if callable(diffusivity) else diffusivity
+            diffusion = coefficient * laplacian(getattr(s.target, state))
+            return diffusion if rate is None else rate(s) + diffusion
+
+        return diffused

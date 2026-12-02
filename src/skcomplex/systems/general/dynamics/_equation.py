@@ -1,9 +1,9 @@
-"""Define the interaction that gives one state its equation."""
+"""Define the interaction that gives the states of an element their equations."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -11,44 +11,48 @@ from ....core import Tags
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.types import Role
+from .types import Equations, Noises
+
+PRIME = "'"
 
 
 class EquationInteraction(Interaction):
-    """An interaction that gives one state of an element its rate or its next value.
+    """An interaction that gives the states of an element their rates or their next values.
 
-    In continuous time the equation is the rate of the state, or of its derivative of order `k` when the state is named
-    with `k` primes, such as `"x''"` for an acceleration, and a noise amplitude adds a noise in the Itô or Stratonovich
-    convention. In discrete time the equation is the next value of the state, read from the values at the start of the
-    step. An equation and a noise are functions of the namespace whose `target` holds the values of the element and
-    whose `t` holds the time.
+    In continuous time the equation of a state is its rate, or the rate of its derivative of order `k` when the state is
+    named with `k` primes, such as `"x''"` for an acceleration, and a noise amplitude adds a noise in the Itô or
+    Stratonovich convention. In discrete time the equation is the next value of the state, read from the values at the
+    start of the step. An equation and a noise are functions of the namespace whose `target` holds the values of the
+    element, whose `t` holds the time, and which holds every entry of `params` by name, such as
+    `lambda s: -s.k * s.target.x`.
 
-    Unlike `Interaction`, which a subclass gives laws of its own, it takes the equation as a function. Choose it when
-    one state follows one formula, with no class of its own.
+    Unlike `Interaction`, which a subclass gives laws of its own, it takes the equations as functions, and it holds the
+    model parameters they read, as one scikit-learn estimator holds the parameters of its model. Choose it when states
+    follow formulas, with no class of their own.
 
     It appears in many fields. The decay of a tank, the logistic map of a population, and the income of an economy are
-    each one equation of one state.
+    equations of states.
 
     Args:
         label:
             The label of the interaction, unique among the components of its system.
 
         target:
-            The path of the element whose state the equation changes.
+            The path of the element whose states the equations change.
 
-        state:
-            The name of the state, with a prime for every order of the derivative the equation gives.
+        equations:
+            The rate or the next value of every state, by name, as a function of the namespace, or `None`. The name of
+            a state takes a prime for every order of the derivative its equation gives.
 
-        equation:
-            The rate or the next value as a function of the namespace, or `None` for a noise alone.
-
-        noise:
-            The noise amplitude as a function of the namespace or a number, or `None` for none.
+        noises:
+            The noise amplitude of every state that has one, by name, as a function of the namespace or a number, or
+            `None` for none.
 
         convention:
-            The stochastic calculus of the noise, `'ito'` or `'stratonovich'`.
+            The stochastic calculus of the noises, `'ito'` or `'stratonovich'`.
 
         time:
-            The time of the equation, `'continuous'` for a rate or `'discrete'` for a next value.
+            The time of the equations, `'continuous'` for rates or `'discrete'` for next values.
 
         params:
             The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
@@ -58,10 +62,10 @@ class EquationInteraction(Interaction):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.dynamics import EquationInteraction
-        >>> decay = EquationInteraction('decay', target='tank', state='x', equation=lambda s: -s.target.k * s.target.x)
-        >>> system = System(
-        ...     elements=[Element('tank', values={'x': 1.0, 'k': 0.5})], interactions=[decay], until=2.0, dt=2.0
+        >>> decay = EquationInteraction(
+        ...     'decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, params={'k': 0.5}
         ... )
+        >>> system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[decay], until=2.0, dt=2.0)
         >>> round(float(system.prepare().simulate().get_values('tank.x')[-1]), 4)
         0.3679
     """
@@ -73,45 +77,48 @@ class EquationInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        state: str,
-        equation: Callable[[SimpleNamespace], object] | None = None,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
+        equations: Equations | None = None,
+        noises: Noises | None = None,
         convention: str = 'ito',
         time: str = 'continuous',
         params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, params=params)
         self.target = target
-        self.state = state
-        self.equation = equation
-        self.noise = noise
+        self.equations = equations
+        self.noises = noises
         self.convention = convention
         self.time = time
 
     def _get_tags(self) -> Tags:
-        """Return the tags of the update, or of the rate and the noise the equation has."""
+        """Return the tags of the updates, or of the rates and the noises the equations have."""
         if self.time == 'discrete':
             return self._get_variant_tags((UpdateLaw,))
-        classes = (RateLaw,) if self.equation is not None else ()
-        return self._get_variant_tags((*classes, NoiseLaw) if self.noise is not None else classes)
+        classes = (RateLaw,) if self.equations else ()
+        return self._get_variant_tags((*classes, NoiseLaw) if self.noises else classes)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate and the noise, or the next value, of the state.
+        """Set the rate and the noise, or the next value, of every state.
 
         Args:
             context:
                 The namespace of the element.
         """
         super()._prepare(context)
-        name = self.state.rstrip("'")
-        order = len(self.state) - len(name)
-        state = getattr(context.target, name)
+        equations = self.equations or {}
+        noises = (self.noises or {}) if self.time != 'discrete' else {}
         laws: list[BaseLaw] = []
-        if self.time == 'discrete' and self.equation is not None:
-            laws.append(UpdateLaw(state, self.equation(context)))
-        elif self.equation is not None:
-            laws.append(RateLaw(state.diff(context.t, max(order, 1)), self.equation(context)))
-        if self.time != 'discrete' and self.noise is not None:
-            noise = self.noise(context) if callable(self.noise) else self.noise
-            laws.append(NoiseLaw(state.diff(context.t, max(order, 1)), noise, convention=self.convention))
+        for name in [*equations, *(name for name in noises if name not in equations)]:
+            state = getattr(context.target, name.rstrip(PRIME))
+            order = len(name) - len(name.rstrip(PRIME))
+            equation, noise = equations.get(name), noises.get(name)
+            if self.time == 'discrete' and equation is not None:
+                laws.append(UpdateLaw(state, equation(context)))
+                continue
+            rate = state.diff(context.t, max(order, 1))
+            if equation is not None:
+                laws.append(RateLaw(rate, equation(context)))
+            if noise is not None:
+                amplitude = noise(context) if callable(noise) else noise
+                laws.append(NoiseLaw(rate, amplitude, convention=self.convention))
         self.laws_: list[BaseLaw] = laws

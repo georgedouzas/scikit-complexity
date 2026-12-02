@@ -11,7 +11,7 @@ from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -0.5 * s.target.x)
+decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -0.5 * s.target.x})
 system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay], until=2.0, dt=0.01).prepare()
 round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
@@ -117,7 +117,7 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 stock = Element('stock', values={'x': 5.0})
-decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -s.target.x)
+decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -s.target.x})
 system = System(elements=[stock], interactions=[decay], until=1.0, dt=1.0).prepare()
 round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
@@ -141,16 +141,19 @@ This section writes differential equations, with or without noise, from rates, p
 Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with an
 `EquationInteraction`.
 
-`EquationInteraction(label, target=..., state=..., equation=..., noise=None, convention='ito', time='continuous')`
-adds the rate `equation(s)`, and the noise `noise(s) dW`, to a state, or to its derivative of order `k` when the state
-is named with `k` primes, such as `"x''"`.
+`EquationInteraction(label, target=..., equations=..., noises=None, convention='ito', time='continuous',
+params=None)` adds the rate `equations[x](s)`, and the noise `noises[x](s) dW`, to every state `x` it names, or to its
+derivative of order `k` when the state is named with `k` primes, such as `"x''"`. Its functions read the entries of
+`params` as `s.<name>`, so one interaction holds the parameters of all its equations once.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-smoothing = EquationInteraction('smoothing', target='belief', state='x', equation=lambda s: (10.0 - s.target.x) / 0.5)
+smoothing = EquationInteraction(
+    'smoothing', target='belief', equations={'x': lambda s: (s.goal - s.target.x) / 0.5}, params={'goal': 10.0}
+)
 system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing], until=5.0, dt=0.01).prepare()
 round(float(system.simulate().get_values('belief.x')[-1]), 3)
 ```
@@ -362,7 +365,7 @@ rates = {
 totals = {}
 for label, rate in rates.items():
     wave = Element('wave', values=values, space=space)
-    interaction = EquationInteraction(label, target='wave', state='u', equation=rate)
+    interaction = EquationInteraction(label, target='wave', equations={'u': rate})
     system = System(elements=[wave], interactions=[interaction], until=0.5, dt=0.01).prepare()
     total = system.simulate().get_values('wave.u')[-1].sum()
     totals[label] = round(float(total), 6)
@@ -391,7 +394,7 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 logistic = EquationInteraction(
-    'map', target='value', state='x', equation=lambda s: 3 * s.target.x * (1 - s.target.x), time='discrete'
+    'map', target='value', equations={'x': lambda s: 3 * s.target.x * (1 - s.target.x)}, time='discrete'
 )
 system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic], until=2).prepare()
 system.simulate().get_values('value.x').tolist()
@@ -410,7 +413,7 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 step = lambda s: clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0)
-search = EquationInteraction('search', target='quote', state='x', equation=step, time='discrete')
+search = EquationInteraction('search', target='quote', equations={'x': step}, time='discrete')
 system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search], until=3).prepare()
 system.simulate().get_values('quote.x').tolist()
 ```
@@ -792,7 +795,7 @@ class Step(Interaction):
         agent.steps = agent.x
 
 
-symbolic = EquationInteraction('step', target='walkers', state='x', equation=lambda s: s.target.x + 1, time='discrete')
+symbolic = EquationInteraction('step', target='walkers', equations={'x': lambda s: s.target.x + 1}, time='discrete')
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
 mapped = System(elements=[walkers], interactions=[symbolic], until=4).prepare()
 ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0, until=4).prepare()
@@ -815,19 +818,25 @@ Each of the three walkers records 4.0 steps after four steps.
 
 ## Learning
 
-This section lets members learn from payoffs. When members keep a score per option, an `EquationInteraction` per
-score moves it towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second.
+This section lets members learn from payoffs. When members keep a score per option, an `EquationInteraction` moves
+every score towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second, at the
+learning rate it holds.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-first = lambda s: s.target.first + 0.5 * (1.0 - s.target.first)
-second = lambda s: s.target.second + 0.5 * (2.0 - s.target.second)
+first = lambda s: s.target.first + s.rate * (1.0 - s.target.first)
+second = lambda s: s.target.second + s.rate * (2.0 - s.target.second)
 learning = [
-    EquationInteraction('first', target='learners', state='first', equation=first, time='discrete'),
-    EquationInteraction('second', target='learners', state='second', equation=second, time='discrete'),
+    EquationInteraction(
+        'learning',
+        target='learners',
+        equations={'first': first, 'second': second},
+        time='discrete',
+        params={'rate': 0.5},
+    ),
 ]
 learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
 trajectory = System(elements=[learners], interactions=learning, until=10).prepare().simulate()
@@ -887,8 +896,8 @@ The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upp
   and a flow out of it only the stock it leaves.
 - The [loops analysis](stocks_and_flows.md#feedback-loops) and its flow matrix read the signs of the stocks, so they
   draw every flow from the stock it leaves to the stock it enters.
-- [`FlowInteraction`](../core_components/general.md#flowinteraction) writes such a flow between two stocks of one
-  element from a function of its amount, and [`StockFlowSystem`](../core_components/general.md#stockflowsystem) builds a
+- [`FlowInteraction`](../core_components/general.md#flowinteraction) writes such flows between the stocks of one
+  element from functions of their amounts, and [`StockFlowSystem`](../core_components/general.md#stockflowsystem) builds a
   whole system of stocks and flows.
 
 Amounts can also move within one group in discrete time, as in the exclusion process of particles hopping along a lane.

@@ -9,10 +9,10 @@ each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}
 ## Stocks and their flows
 
 This section builds a population whose only changes are births and deaths. A
-[`FlowInteraction`](../core_components/general.md#flowinteraction) moves an amount from one stock to another. A flow
-from outside the system names only the stock it enters, and a flow out of it only the stock it leaves. The population
-is an [`AnnotatedElement`](../core_components/general.md#annotatedelement) with ten people of the quantity `people`, a
-birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero between 100 and 200 people
+[`FlowInteraction`](../core_components/general.md#flowinteraction) moves amounts between stocks, one named flow at a
+time, and holds the rates the flows read. A flow from outside the system leaves `None`, and a flow out of it enters
+`None`. The population is an [`AnnotatedElement`](../core_components/general.md#annotatedelement) with ten people of
+the quantity `people`, and the flows hold a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero between 100 and 200 people
 through `series(x, points, values)`, a table function that is piecewise linear between its points and flat outside
 them.
 
@@ -23,33 +23,44 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
 
 
-def birth_rate(s):
-    return s.b * s.n * series(s.n, (0, 100, 200), (1.0, 1.0, 0.0))
+def birth_rate(n, b):
+    return b * n * series(n, (0, 100, 200), (1.0, 1.0, 0.0))
 
 
-people = AnnotatedElement('crowd', values={'n': 10.0, 'b': 0.03, 'd': 0.01}, quantities={'n': 'people'})
-births = FlowInteraction('births', target='crowd', enters='n', amount=lambda s: birth_rate(s.target))
-deaths = FlowInteraction('deaths', target='crowd', leaves='n', amount=lambda s: s.target.d * s.target.n)
-crowd = System(elements=[people], interactions=[births, deaths]).prepare()
-observed = [Observable('birth_rate', birth_rate, element='crowd')]
+def observed_birth_rate(s):
+    return birth_rate(s.crowd.n, s.flows.b)
+
+
+people = AnnotatedElement('crowd', values={'n': 10.0}, quantities={'n': 'people'})
+flows = FlowInteraction(
+    'flows',
+    target='crowd',
+    flows={
+        'births': (None, 'n', lambda s: birth_rate(s.target.n, s.b)),
+        'deaths': ('n', None, lambda s: s.d * s.target.n),
+    },
+    params={'b': 0.03, 'd': 0.01},
+)
+crowd = System(elements=[people], interactions=[flows]).prepare()
+observed = [Observable('birth_rate', observed_birth_rate)]
 trajectory = crowd.set_params(observables=observed, until=10, dt=1.0).prepare().simulate()
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
 After ten years the births run at 0.366 people a year and the deaths at 0.122. A `FlowInteraction` sets one rate law
-whose target maps each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`,
+per flow whose target maps each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`,
 and an interaction of your own may set it directly. The trajectory records every flow `f` under its label, after the element of its stocks, such as
 `crowd.births`, or after the interaction when its stocks belong to several elements.
 
-An intermediate expression, such as the birth rate, is a function of the namespace that the laws call.
-`Observable(label, function, element=element)` records the same function as the observable `<element>.<label>`,
-which Rerun logs under the element.
+An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`
+records it from the namespace of the system, which holds the values of every element under its label, such as
+`s.crowd.n`, and the parameters of every interaction under its label, such as `s.flows.b`.
 
 ```python continuation
-round(float(trajectory.get_values('crowd.birth_rate')[-1]), 3)
+round(float(trajectory.get_values('birth_rate')[-1]), 3)
 ```
 
-The observable `crowd.birth_rate` reads 0.366 at ten years, the same value as the flow `crowd.births`.
+The observable `birth_rate` reads 0.366 at ten years, the same value as the flow `crowd.births`.
 
 ## Conservation
 
@@ -242,7 +253,7 @@ The class runs like any system, with its constants as model parameters.
 ```python continuation
 system = module.PeopleSystem(birth_fraction=0.04)
 trajectory = system.prepare().simulate()
-trajectory.get_values('people.births')[0], trajectory.get_values('people.doubling_share')[0]
+trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share')[0]
 ```
 
 With a birth fraction of 0.04, the births start at 4.0 people a year and the doubling share at 0.5, a population of
@@ -269,15 +280,17 @@ are the stocks and whose parameters are the constants, and a system class on
 
 Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file become these.
 
-- A flow variable that leaves one stock and enters another is a flow between them, a
-  [`FlowInteraction`](../core_components/general.md#flowinteraction) labelled with the name of the flow. A
-  flow variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
+- A flow variable that leaves one stock and enters another is a flow between them, named after the variable, in the
+  one [`FlowInteraction`](../core_components/general.md#flowinteraction) of the flows, labelled `flows`. A flow
+  variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
   reports each flow as `<element>.<flow>`.
 - The rest of the net rate of a stock is a [`RateLaw`](../core_components/laws.md#ratelaw) of an interaction.
   When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is `(goal - stock) / time` of a
   goal function and a time function.
 - An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
-  snake-case name.
+  snake-case name. In a subclass of `StockFlowSystem` the interaction of the flows holds the constants, so the
+  observable reads the namespace of the system and the trajectory records it under its name alone, such as
+  `doubling_share`, and in a custom system it reads the element and is recorded under it.
 - A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
   uniform and normal draws of `draw`.

@@ -21,28 +21,29 @@ from .types import Equations, Noises
 
 TIMES = ('continuous', 'discrete')
 PRIME = "'"
+EQUATIONS = 'equations'
 STARTING = re.compile(r"(?P<name>\w+)('+|\[-\d+\])")
 
 
 class DynamicalSystem(BaseSystem):
     """A system of states and the equations that evolve them, as rates or as maps.
 
-    The states are the values of one element, and the parameters of the model are parameters of every equation, as
-    scikit-learn keeps the data apart from the parameters of an estimator. In continuous time the equation of a state is
-    its rate, or the rate of its derivative when the state is named with primes, such as `"x''"` for an acceleration,
-    and it may carry a noise amplitude in the Itô or Stratonovich convention. In discrete time it is the next value of
-    the state, and every map reads the states at the start of the step. An equation is a function of a namespace whose
-    `target` holds the states as functions of the time `t`, and which holds the time and every parameter by name, such
-    as `lambda s: -s.k * s.target.x`. A derivative or a past value starts from the value named with primes or a past
-    index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
+    The states are the values of one element, and the parameters of the model belong to the one `EquationInteraction` of
+    the equations, labelled `equations`, as scikit-learn keeps the data apart from the parameters of an estimator. In
+    continuous time the equation of a state is its rate, or the rate of its derivative when the state is named with
+    primes, such as `"x''"` for an acceleration, and it may carry a noise amplitude in the Itô or Stratonovich
+    convention. In discrete time it is the next value of the state, and every map reads the states at the start of the
+    step. An equation is a function of a namespace whose `target` holds the states as functions of the time `t`, and
+    which holds the time and every parameter by name, such as `lambda s: -s.k * s.target.x`. A derivative or a past
+    value starts from the value named with primes or a past index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
 
     A subclass takes the parameters of its model under its own names and returns the states, equations, parameters, and
     noises from `_get_states`, `_get_equations`, `_get_parameters`, and `_get_noises`, the allowed values and
     quantities of its states from `_get_allowed` and `_get_quantities`, the time from `_get_time`, and the label of the
     element from `_get_element_label`.
 
-    Unlike `System`, which takes any components, it is written with one element and one `EquationInteraction` per
-    state. Choose it when a model is a set of equations, one per state.
+    Unlike `System`, which takes any components, it is written with one element and one `EquationInteraction`.
+    Choose it when a model is a set of equations, one per state.
 
     It appears in many fields. The Lorenz flow of mathematics, the populations of Wilson and Cowan in neuroscience, the
     Hénon map, and the multiplier and accelerator model of economics are dynamical systems.
@@ -128,8 +129,8 @@ class DynamicalSystem(BaseSystem):
                 The rate or the next value of every state, by name, as a function of the namespace, or `None`.
 
             parameters:
-                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
-                and its functions read them as `s.<name>`.
+                The value of every model parameter by name, or `None`. The interaction of the equations holds them, as
+                `equations__<name>`, and its functions read them as `s.<name>`.
 
             noises:
                 The noise amplitude of every state that has one, by name, as a function of the namespace or a
@@ -301,37 +302,19 @@ class DynamicalSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _get_equation_interactions(self) -> Sequence[BaseInteraction]:
-        """Return an equation for every state that has one, in the order of the equations.
+    def _get_rates(self) -> Equations:
+        """Return the rate or the next value of every state by name, from all the terms the system writes.
 
-        A rate is labelled `<state>_rate` and a map `<state>_map`, after the state without its primes.
-
-        Returns:
-            interactions:
-                The equations of the states as interactions on the element.
+        They are the equations here. The subclasses that place the states add their couplings or their diffusion.
         """
-        element = self._get_element_label()
-        time = self._get_time()
-        equations = self._get_equations()
-        noises = self._get_noises()
-        suffix = 'map' if time == 'discrete' else 'rate'
-        return [
-            EquationInteraction(
-                f'{state.rstrip(PRIME)}_{suffix}',
-                target=element,
-                state=state,
-                equation=equations.get(state),
-                noise=noises.get(state),
-                convention=self.convention,
-                time=time,
-                params=self._get_interaction_params(),
-            )
-            for state in [*equations, *(state for state in noises if state not in equations)]
-        ]
+        return self._get_equations()
 
-    def _get_interaction_params(self) -> dict[str, object] | None:
-        """Return the model parameters that every interaction takes, or `None`."""
-        return dict(self._get_parameters()) or None
+    def _get_equation_interactions(self) -> list[BaseInteraction]:
+        """Return the interactions that a subclass writes for the local kinetics in place of equations.
+
+        There are none here. A subclass whose kinetics are reactions returns them, each with the rates it reads.
+        """
+        return []
 
     def _get_element(self) -> BaseElement:
         """Return the element that holds the states.
@@ -347,11 +330,21 @@ class DynamicalSystem(BaseSystem):
         )
 
     def _get_interactions(self) -> list[BaseInteraction]:
-        """Return the interactions of the system, the equations here.
+        """Return the kinetics a subclass writes and the interaction of the equations.
 
-        The subclasses that place the states add their couplings or their diffusion.
+        The interaction of the equations is labelled `equations` and holds the model parameters its functions read, so
+        a model parameter is listed once, as `equations__<name>`, and compiled once, as `equations.<name>`.
         """
-        return list(self._get_equation_interactions())
+        equations = EquationInteraction(
+            EQUATIONS,
+            target=self._get_element_label(),
+            equations=dict(self._get_rates()),
+            noises=dict(self._get_noises()),
+            convention=self.convention,
+            time=self._get_time(),
+            params=dict(self._get_parameters()) or None,
+        )
+        return [*self._get_equation_interactions(), equations]
 
     def _prepare(self, context: None = None) -> None:
         """Check the equations and set `system_` to the element and its equations.

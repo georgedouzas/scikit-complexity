@@ -16,14 +16,17 @@ from ._annotated_element import AnnotatedElement
 from ._flow import FlowInteraction
 from .types import FlowTable
 
+FLOWS = 'flows'
+
 
 class StockFlowSystem(BaseSystem):
     """A system of stocks that change only through named flows between them.
 
-    The stocks are the values of one element, and the parameters belong to every flow. Every flow leaves a stock, or
-    comes from outside the system, and enters a stock, or leaves the system, at a rate that is a function of a namespace
-    whose `target` holds the stocks, whose `t` holds the time, and which holds every parameter by name. A flow is a
-    `FlowInteraction`, the rate law `RateLaw({leaves: -1, enters: +1}, f, label=flow)`, so the trajectory reports it as
+    The stocks are the values of one element, and the parameters belong to the one `FlowInteraction` of the flows,
+    labelled `flows`, as scikit-learn keeps the data apart from the parameters of an estimator. Every flow leaves a
+    stock, or comes from outside the system, and enters a stock, or leaves the system, at a rate that is a function of
+    a namespace whose `target` holds the stocks, whose `t` holds the time, and which holds every parameter by name. A
+    flow is the rate law `RateLaw({leaves: -1, enters: +1}, f, label=flow)`, so the trajectory reports it as
     `<element>.<flow>`, and a flow between two stocks keeps their total.
 
     A subclass returns the stocks, flows, and parameters from the hooks `_get_stocks`, `_get_flows`, and
@@ -109,8 +112,8 @@ class StockFlowSystem(BaseSystem):
                 flow out of the system, and the rate of every flow, by name, or `None` for no flows.
 
             parameters:
-                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
-                and its functions read them as `s.<name>`.
+                The value of every model parameter by name, or `None`. The interaction of the flows holds them, as
+                `flows__<name>`, and the rates read them as `s.<name>`.
 
             allowed:
                 The allowed values of some stocks by name, a `RealSet` such as `RealSet.closed_open(0, oo)` for a stock
@@ -243,25 +246,17 @@ class StockFlowSystem(BaseSystem):
                 )
                 raise ValidationError(error_msg)
 
-    def _get_flow_interactions(self) -> list[FlowInteraction]:
-        """Return the interaction of every flow, labelled with its name.
+    def _get_flow_interaction(self) -> FlowInteraction:
+        """Return the interaction of the flows, which holds the model parameters they read.
 
-        Returns:
-            interactions:
-                The flows, in their order.
+        It is labelled `flows`, so a model parameter is listed as `flows__<name>` and compiled as `flows.<name>`, once.
         """
-        element = self._get_element_label()
-        return [
-            FlowInteraction(
-                name,
-                target=element,
-                leaves=leaves,
-                enters=enters,
-                amount=rate,
-                params=dict(self._get_parameters()) or None,
-            )
-            for name, (leaves, enters, rate) in self._get_flows().items()
-        ]
+        return FlowInteraction(
+            FLOWS,
+            target=self._get_element_label(),
+            flows=dict(self._get_flows()),
+            params=dict(self._get_parameters()) or None,
+        )
 
     def _prepare(self, context: None = None) -> None:
         """Check the flows and set `system_` to the stocks and their flows.
@@ -281,6 +276,6 @@ class StockFlowSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[element],
-            interactions=self._get_flow_interactions(),
+            interactions=[self._get_flow_interaction()],
             solver=self._get_solver(),
         )

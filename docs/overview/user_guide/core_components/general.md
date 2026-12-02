@@ -612,74 +612,78 @@ See its [API entry][skcomplex.systems.general.mechanics].
 
 ## EquationInteraction
 
-An `EquationInteraction` gives one state of an element its equation, written as a function. In continuous time the
-equation is the rate of the state, and in discrete time it is the next value. A state named with a prime takes the
-rate of its derivative, so `"x''"` gives an acceleration. The function reads the values of the element from `s.target`
-and the time from `s.t`. Here a tank drains at half its level.
+An `EquationInteraction` gives the states of an element their equations, written as functions, and holds the model
+parameters they read in `params`, as one scikit-learn estimator holds the parameters of its model. In continuous time
+the equation of a state is its rate, and in discrete time it is the next value. A state named with a prime takes the
+rate of its derivative, so `"x''"` gives an acceleration. A function reads the values of the element from `s.target`,
+the time from `s.t`, and a parameter as `s.<name>`. Here a tank drains at half its level.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
-tank = Element('tank', values={'x': 1.0, 'k': 0.5})
-decay = EquationInteraction('decay', target='tank', state='x', equation=lambda s: -s.target.k * s.target.x)
+tank = Element('tank', values={'x': 1.0})
+decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, params={'k': 0.5})
 system = System(elements=[tank], interactions=[decay], until=2.0, dt=1.0).prepare()
 system.simulate().get_values('tank.x').round(3).tolist()
 ```
 
-The level falls from 1.0 to 0.607 and 0.368, the curve `exp(-t / 2)`. The same interaction with `time='discrete'` is
-the logistic map of a population, whose next value reads the value at the start of the step.
+The level falls from 1.0 to 0.607 and 0.368, the curve `exp(-t / 2)`, and the system lists the rate as `decay__k`.
+The same interaction with `time='discrete'` is the logistic map of a population, whose next value reads the value at
+the start of the step.
 
 ```python continuation
-population = Element('population', values={'n': 0.2, 'r': 3.2})
+population = Element('population', values={'n': 0.2})
 growth = EquationInteraction(
     'growth',
     target='population',
-    state='n',
-    equation=lambda s: s.target.r * s.target.n * (1 - s.target.n),
+    equations={'n': lambda s: s.r * s.target.n * (1 - s.target.n)},
     time='discrete',
+    params={'r': 3.2},
 )
 logistic = System(elements=[population], interactions=[growth], until=3).prepare()
 logistic.simulate().get_values('population.n').round(3).tolist()
 ```
 
-The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude, such
-as `noise=0.1`, adds a noise in the Itô convention, or in the Stratonovich one with `convention='stratonovich'`.
-`DynamicalSystem` writes one such interaction for every state.
+The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude per
+state, such as `noises={'n': 0.1}`, adds a noise in the Itô convention, or in the Stratonovich one with
+`convention='stratonovich'`. `DynamicalSystem` writes one such interaction for all its states, so every model parameter
+is held once.
 
 See its [API entry][skcomplex.systems.general.dynamics].
 
 ## FlowInteraction
 
-A `FlowInteraction` moves an amount per unit of time from one stock of an element to another. It sets one rate law
-whose target maps the stock it leaves to `-1` and the stock it enters to `+1`, `RateLaw({leaves: -1, enters: +1}, f,
-label=label)`, so what leaves one stock enters the other and the trajectory records the flow `f` under its label. The amount reads the values of the
-element from `s.target` and the time from `s.t`. Here people die at a rate of 0.05 and are counted among the dead.
+A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and
+holds the model parameters they read in `params`. Every flow sets one rate law whose target maps the stock it leaves to
+`-1` and the stock it enters to `+1`, `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so what leaves one stock
+enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the element
+from `s.target`, the time from `s.t`, and a parameter as `s.<name>`. Here people die at a rate of 0.05 and are counted
+among the dead.
 
 ```python
 from skcomplex.core.components.elements import Element
 from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import FlowInteraction
 
-population = Element('population', values={'alive': 100.0, 'dead': 0.0, 'd': 0.05})
-deaths = FlowInteraction(
-    'deaths',
+population = Element('population', values={'alive': 100.0, 'dead': 0.0})
+flows = FlowInteraction(
+    'flows',
     target='population',
-    leaves='alive',
-    enters='dead',
-    amount=lambda s: s.target.d * s.target.alive,
+    flows={'deaths': ('alive', 'dead', lambda s: s.d * s.target.alive)},
+    params={'d': 0.05},
 )
-trajectory = System(elements=[population], interactions=[deaths], until=10.0, dt=10.0).prepare().simulate()
+trajectory = System(elements=[population], interactions=[flows], until=10.0, dt=10.0).prepare().simulate()
 trajectory.get_values('population.alive').round(2).tolist(), trajectory.get_values('population.deaths').round(
     2
 ).tolist()
 ```
 
 The living fall from 100 to 60.65, the curve `100 exp(-t / 20)`, the dead hold the other 39.35, and the flow
-`population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system gives only `enters`, such as
-births, and a flow out of it only `leaves`. The [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) reads the flow as
-a node between its stocks.
+`population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system leaves `None`, such as births, and
+a flow out of it enters `None`. The [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) reads
+every flow as a node between its stocks.
 
 See its [API entry][skcomplex.systems.general.dynamics].
 
@@ -715,8 +719,8 @@ See its [API entry][skcomplex.systems.general.dynamics].
 
 A `DynamicalSystem` is a set of states and the equations that evolve them, rates in continuous time or next values in
 discrete time. It takes its data by name and writes one [`AnnotatedElement`](#annotatedelement) with one
-[`EquationInteraction`](#equationinteraction) per state. The populations of Wilson and Cowan
-in neuroscience are rates.
+[`EquationInteraction`](#equationinteraction) for all its states, which holds the model parameters. The populations
+of Wilson and Cowan in neuroscience are rates.
 
 ```python
 from sage.all__sagemath_symbolics import exp
@@ -763,7 +767,9 @@ The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around 
 **How the engine runs it.** In continuous time the rates form an ordinary differential equation, or a stochastic one
 with `noises`, whose amplitudes are read in the Itô or Stratonovich convention. In discrete time the maps set the
 next values once per step. An equation is a function of a namespace whose `target` holds the states, whose `t` holds
-the time, and which holds every parameter by name, since the parameters belong to every equation, as `s.r`.
+the time, and which holds every parameter by name, as `s.r`. The one interaction of the equations, labelled
+`equations`, holds the parameters, so the built system lists each once, such as `equations__r`, and compiles it once,
+as `equations.r`.
 
 **How it combines.** It is a `BaseSystem`, so every workflow takes it. A subclass takes the parameters of its model
 under its own names and returns its data from the hooks `_get_states`, `_get_equations`, `_get_parameters`,
@@ -887,9 +893,9 @@ rooms.prepare().simulate().get_values('rooms.u')[-1].round(3).tolist()
 The rooms reach the same temperature, 1.0 each, and the total stays 3.
 
 **How the engine runs it.** The states are the values of an [`Element`](elements.md#element) with one member on
-every node of the [`NetworkSpace`](spaces.md#networkspace) of the graph. The equations are
-[`EquationInteraction`](#equationinteraction) components, and every coupling is one more whose rate is the reduction
-`neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The rate laws make the
+every node of the [`NetworkSpace`](spaces.md#networkspace) of the graph. The equations are one
+[`EquationInteraction`](#equationinteraction), which holds the model parameters, and every coupling adds to the rate of
+its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The rate laws make the
 time continuous.
 
 **How it combines.** A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides
@@ -962,13 +968,14 @@ round(float(channel.prepare().simulate().get_values('medium.u')[-1].sum()), 3)
 The total falls to 0.607, which is `exp(-0.5)`, since diffusion keeps the total and only the decay removes it.
 
 **How the engine runs it.** The states are the values of an `Element` with one member on every site of a
-`LatticeSpace`. The diffusion of every field is a separate `EquationInteraction`, so a split solver can treat it apart
-from the kinetics, and the compiler turns the Laplacian into a stencil of the lattice.
+`LatticeSpace`. The diffusion of every field adds to its rate in the one `EquationInteraction` of the equations, which
+holds the model parameters. A split solver finds it as the linear part of the rate and treats it apart from the
+kinetics, and the compiler turns the Laplacian into a stencil of the lattice.
 
 **How it combines.** A subclass returns the diffusivities from `_get_diffusivities`, the lattice from `_get_space`, and
 the boundary of every field from `_get_boundaries`, besides the hooks of `DynamicalSystem`. A chemistry system whose
-kinetics are reactions returns them from `_get_equation_interactions`, as the Gray-Scott system of pattern formation
-does.
+kinetics are reactions returns them from `_get_equation_interactions`, each with the rates it reads, as the Gray-Scott
+system of pattern formation does.
 
 **Limits and errors.** Every diffusivity must name a declared state, and `prepare` raises a `ValidationError`
 otherwise.
@@ -1035,12 +1042,13 @@ tub.prepare().simulate().get_values('tub.water').round(3).tolist()
 The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 where the drain matches the tap.
 
 **How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement),
-which holds the allowed values and quantities given by `allowed=` and `quantities=`. Every flow is a
-[`FlowInteraction`](#flowinteraction), the rate terms `-f` on the stock it leaves and `f` on the stock it enters, so a
+which holds the allowed values and quantities given by `allowed=` and `quantities=`. The flows are one
+[`FlowInteraction`](#flowinteraction), labelled `flows`, and every flow is the rate terms `-f` on the stock it leaves
+and `f` on the stock it enters, so a
 flow between two stocks keeps their total, and the trajectory reports it as `<element>.<flow>`. `None` stands for the
 outside of the system, which the flow matrix of the [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
 `'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every parameter by name, such as
-`s.k`, since the parameters belong to every flow.
+`s.k`, since the interaction of the flows holds the parameters, once, as `flows__k`.
 
 **How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_parameters`,
 `_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into this system.
