@@ -584,16 +584,32 @@ class KauaiPopulationSystem(BaseSystem):
             weights[weighted, topic] = rng.uniform(MIN_WEIGHT, 1.0, n_weighted)
         return weights
 
+    def _get_regions(self) -> tuple[Mapping[str, Sequence[Polygon]], Sequence[int]]:
+        """Return the layers of the island and the population of every census region."""
+        regions = load_island_layers() if self.layers is None else self.layers
+        counts = load_island_populations() if self.populations is None else self.populations
+        return regions, counts
+
+    def _check(self) -> None:
+        """Raise an error for populations that do not give one number per census region.
+
+        Raises:
+            ValidationError:
+                The number of populations differs from the number of census regions.
+        """
+        super()._check()
+        regions, counts = self._get_regions()
+        if len(counts) != len(regions['census']):
+            error_msg = (
+                f'The populations {counts} of {type(self).__name__} need one number for each of the '
+                f'{len(regions["census"])} census regions.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        regions = load_island_layers() if self.layers is None else self.layers
-        counts = load_island_populations() if self.populations is None else self.populations
-        if len(counts) != len(regions['census']):
-            error_msg = (
-                f'The populations {counts} need one number for each of the {len(regions["census"])} census regions.'
-            )
-            raise ValidationError(error_msg)
+        regions, counts = self._get_regions()
         rng = check_random_state(self.random_state)
         census = np.repeat(np.arange(len(counts)), counts)
         size = len(census)

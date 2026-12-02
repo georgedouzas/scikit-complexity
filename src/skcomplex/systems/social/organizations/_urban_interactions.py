@@ -215,15 +215,25 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
+    def _check(self) -> None:
+        """Raise an error for a degree exponent or a temperature the growth cannot take.
+
+        Raises:
+            ValidationError:
+                The exponent is not above 2, or the temperature is not between 0 and 1.
+        """
+        super()._check()
+        name = type(self).__name__
+        if self.exponent <= MIN_EXPONENT:
+            error_msg = f'The exponent of {name} is {self.exponent!r}. Give an exponent above {MIN_EXPONENT}.'
+            raise ValidationError(error_msg)
+        if not 0 < self.temperature < 1:
+            error_msg = f'The temperature of {name} is {self.temperature!r}. Give a temperature between 0 and 1.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        if self.exponent <= MIN_EXPONENT:
-            error_msg = f'The degree exponent of the city is {self.exponent!r}. Give an exponent above {MIN_EXPONENT}.'
-            raise ValidationError(error_msg)
-        if not 0 < self.temperature < 1:
-            error_msg = f'The temperature of the city is {self.temperature!r}. Give a temperature between 0 and 1.'
-            raise ValidationError(error_msg)
         seed_nodes = self.edges + 1
         fading = 1 / (self.exponent - 1)
         arrivals = seed_nodes + 1
@@ -256,10 +266,11 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         bridging = Interaction(
             'bridging',
             roles={'target': 'residents'},
+            params={'internal': self.internal},
             laws=lambda s: [
                 UpdateLaw(
                     None,
-                    where(s.t < self.population - seed_nodes, self.internal, 0),
+                    where(s.t < self.population - seed_nodes, s.internal, 0),
                     request='add-edge',
                     request_params=bridge,
                 ),
@@ -278,7 +289,8 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         meetings = Interaction(
             'meetings',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=self.meeting))],
+            params={'meeting': self.meeting},
+            laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=s.meeting))],
         )
         self.system_ = System(
             self.label,

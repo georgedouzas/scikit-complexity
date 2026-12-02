@@ -26,6 +26,7 @@ from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 RULES = ('infection', 'influence')
+THRESHOLDS = ('uniform', 'normal')
 N_LEVELS = 4
 PASSIONATE = 3
 INNOVATORS = 0.025
@@ -508,6 +509,20 @@ class ThresholdAdoptionSystem(BaseSystem):
         angle = system.random_state.uniform(0, 2 * np.pi)
         position = np.asarray(agent.location, dtype=float) + np.array([np.cos(angle), np.sin(angle)])
         return np.mod(position, size)
+
+    def _check(self) -> None:
+        """Raise an error for an unknown distribution of the thresholds.
+
+        Raises:
+            ValidationError:
+                The thresholds are neither `'uniform'` nor `'normal'`.
+        """
+        super()._check()
+        if self.thresholds not in THRESHOLDS:
+            error_msg = (
+                f'{type(self).__name__} has no thresholds {self.thresholds!r}. Use one of {", ".join(THRESHOLDS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

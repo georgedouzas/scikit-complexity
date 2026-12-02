@@ -171,3 +171,14 @@ def test_coevolving_voters_record_the_degrees_of_the_initial_network():
     degrees = system.simulate(until=3).get_values('voters.degree')
     edges = system.system_.elements[0].space.graph.number_of_edges()
     assert float(np.sum(degrees[0])) == 2 * edges
+
+
+def test_coevolving_voters_hold_their_rates_on_the_copying_and_the_separations():
+    """Test that the activity and the rewiring are parameters of the copying and of every separation."""
+    built = VoterSystem(network='coevolving', n_voters=20, rewiring=0.4, random_state=0).prepare().system_
+    params = built.get_params()
+    assert (params['copying__activity'], params['copying__rewiring']) == (0.5, 0.4)
+    assert params['separation_source_1__rewiring'] == 0.4
+    assert 'voters__rewiring' not in params
+    club = JoinAClubSystem(n_agents=20, beta=2.0, random_state=0).prepare().system_.get_params()
+    assert (club['choice__beta'], club['choice__appeal']) == (2.0, 0.0)

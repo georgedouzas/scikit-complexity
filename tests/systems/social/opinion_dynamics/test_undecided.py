@@ -48,3 +48,12 @@ def test_three_state_opinion_draws_half_undecided():
     trajectory = _run(ThreeStateOpinionSystem(n_agents=400, sensitivity=1.0, random_state=0), 20)
     undecided = np.mean([np.mean(_values(trajectory, 'voters', 'opinion', frame) == 0) for frame in range(5, 21)])
     assert undecided == pytest.approx(0.5, abs=0.03)
+
+
+def test_three_state_opinion_holds_the_sensitivity_on_the_redraw():
+    """Test that the sensitivity is a parameter of the redraw, which the voters read during the run."""
+    built = ThreeStateOpinionSystem(n_agents=20, sensitivity=3.0, random_state=0).prepare().system_
+    assert built.get_params()['redraw__sensitivity'] == 3.0
+    calm = built.set_params(redraw__sensitivity=0.0).prepare().simulate(until=20)
+    opinions = calm.get_values('voters.opinion')[1:]
+    assert abs(float(np.mean(opinions))) < 0.2

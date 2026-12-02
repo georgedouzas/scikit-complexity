@@ -62,7 +62,7 @@ def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
 @pytest.mark.parametrize(
     ('settings', 'message'),
     [
-        ({'exponent': 2.0}, 'degree exponent'),
+        ({'exponent': 2.0}, 'exponent of UrbanScalingInteractionsSystem'),
         ({'temperature': 0.0}, 'temperature'),
         ({'temperature': 1.0}, 'temperature'),
     ],
@@ -71,3 +71,9 @@ def test_urban_scaling_interactions_rejects_invalid_settings(settings: dict[str,
     """Test that an exponent not above 2 and a temperature outside the unit interval raise an error."""
     with pytest.raises(ValidationError, match=message):
         UrbanScalingInteractionsSystem(population=20, **settings).prepare()
+
+
+def test_urban_scaling_interactions_hold_their_rates_on_the_interactions():
+    """Test that the bridging and the meeting probabilities are parameters of their interactions."""
+    params = UrbanScalingInteractionsSystem(population=20, random_state=0).prepare().system_.get_params()
+    assert {'bridging__internal', 'meetings__meeting'} <= set(params)

@@ -28,6 +28,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
+GROUPS = ('partition', 'sample')
+
 
 @runtime_checkable
 class PersuaderView(AgentViewProtocol, Protocol):
@@ -594,6 +596,18 @@ class GalamMajoritySystem(BaseSystem):
         self.groups = groups
         self.share = share
 
+    def _check(self) -> None:
+        """Raise an error for groups that are neither `'partition'` nor `'sample'`.
+
+        Raises:
+            ValidationError:
+                The groups are unknown.
+        """
+        super()._check()
+        if self.groups not in GROUPS:
+            error_msg = f'{type(self).__name__} has no groups {self.groups!r}. Use one of {", ".join(GROUPS)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
@@ -610,17 +624,10 @@ class GalamMajoritySystem(BaseSystem):
         Returns:
             discussions:
                 The interaction that sets every agent to the majority of its group.
-
-        Raises:
-            ValidationError:
-                The groups are neither `'partition'` nor `'sample'`.
         """
         if self.groups == 'partition':
             return DiscussionsInteraction('talks', among='citizens', size=self.group_size)
-        if self.groups == 'sample':
-            return SampledDiscussionsInteraction('talks', target='citizens', size=self.group_size)
-        error_msg = f"The groups of {self.label!r} are {self.groups!r}. Give 'partition' or 'sample'."
-        raise ValidationError(error_msg)
+        return SampledDiscussionsInteraction('talks', target='citizens', size=self.group_size)
 
 
 class SocialImpactSystem(BaseSystem):

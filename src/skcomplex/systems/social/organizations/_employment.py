@@ -134,8 +134,8 @@ class EmploymentTakeoverSystem(BaseSystem):
     `cells.employer`.
 
     Args:
-        size:
-            The even number of rows and columns.
+        shape:
+            The numbers of rows and columns of the grid, both even.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -166,7 +166,7 @@ class EmploymentTakeoverSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmploymentTakeoverSystem
-        >>> EmploymentTakeoverSystem(size=4, random_state=0).prepare().system_.elements[0].colour.size
+        >>> EmploymentTakeoverSystem(shape=(4, 4), random_state=0).prepare().system_.elements[0].colour.size
         16
     """
 
@@ -175,7 +175,7 @@ class EmploymentTakeoverSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 32,
+        shape: Sequence[int] = (32, 32),
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50,
@@ -195,15 +195,15 @@ class EmploymentTakeoverSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.shape = shape
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        rows, columns = np.indices((self.size, self.size))
+        rows, columns = np.indices(tuple(self.shape))
         employers = ((rows + columns) % 2 == 0).astype(float)
-        colours = np.zeros((self.size, self.size))
+        colours = np.zeros(tuple(self.shape))
         for kind in (1.0, 0.0):
             cells = np.flatnonzero(employers.ravel() == kind)
             colours.ravel()[rng.choice(cells, len(cells) // 2, replace=False)] = 1.0
@@ -211,7 +211,7 @@ class EmploymentTakeoverSystem(BaseSystem):
             'cells',
             colour=colours,
             employer=employers,
-            space=LatticeSpace((self.size, self.size)),
+            space=LatticeSpace(tuple(self.shape)),
         )
         takeover = EmploymentTakeoverInteraction('takeover', target='cells')
         self.system_ = System(self.label, elements=[cells], interactions=[takeover])

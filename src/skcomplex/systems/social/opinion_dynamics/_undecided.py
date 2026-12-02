@@ -35,13 +35,13 @@ class UndecidedView(AgentViewProtocol, Protocol):
     """
 
     opinion: float
-    sensitivity: float
 
 
 class UndecidedElement(Element):
     """Voter who is against, undecided, or for, at -1, 0, or 1.
 
-    It redraws its opinion from its neighbours.
+    It redraws its opinion from its neighbours, with the sensitivity that the redraw of `ThreeStateOpinionSystem`
+    holds.
 
     Args:
         label:
@@ -50,16 +50,13 @@ class UndecidedElement(Element):
         opinion:
             The opinion, -1, 0, or 1.
 
-        sensitivity:
-            The sensitivity `beta` of the opinion to the sum of the opinions of the neighbours.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedElement
-        >>> UndecidedElement('voter').sensitivity
-        2.0
+        >>> UndecidedElement('voter', opinion=1.0).opinion
+        1.0
     """
 
     _visual = ('agents', {'color_by': 'opinion', 'color_range': (-1.0, 1.0)})
@@ -69,12 +66,10 @@ class UndecidedElement(Element):
         label: str,
         *,
         opinion: Annotated[object, FiniteEnumeratedSet([-1, 0, 1])] = 0.0,
-        sensitivity: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.sensitivity = sensitivity
 
 
 class UndecidedFlowsElement(Element):
@@ -232,8 +227,9 @@ class ThreeStateOpinionSystem(BaseSystem):
     def _redraw(voter: UndecidedView, system: SystemViewProtocol) -> float:
         """Return the opinion a voter draws from the sum of the opinions of its neighbours."""
         total = sum(neighbor.opinion for neighbor in voter.get_neighbors() if isinstance(neighbor, UndecidedView))
-        against = ThreeStateOpinionSystem._get_logistic_half(-voter.sensitivity * total)
-        support = ThreeStateOpinionSystem._get_logistic_half(voter.sensitivity * total)
+        sensitivity = system.get_parameter('sensitivity')
+        against = ThreeStateOpinionSystem._get_logistic_half(-sensitivity * total)
+        support = ThreeStateOpinionSystem._get_logistic_half(sensitivity * total)
         draw = float(system.random_state.random())
         if draw < against:
             return -1.0
@@ -256,10 +252,14 @@ class ThreeStateOpinionSystem(BaseSystem):
         voters = UndecidedElement(
             'voters',
             opinion=rng.choice([-1.0, 0.0, 1.0], self.n_agents),
-            sensitivity=self.sensitivity,
             n_members=self.n_agents,
         )
-        redraw = Interaction('redraw', roles={'target': 'voters'}, laws=lambda s: [UpdateLaw(s, self._vote)])
+        redraw = Interaction(
+            'redraw',
+            roles={'target': 'voters'},
+            params={'sensitivity': self.sensitivity},
+            laws=lambda s: [UpdateLaw(s, self._vote)],
+        )
         self.system_ = System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
 
 

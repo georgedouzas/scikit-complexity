@@ -29,3 +29,10 @@ def test_obesity_gains_follow_habits_whatever_the_access():
     gain = _values(trajectory, 'people', 'weight') - _values(trajectory, 'people', 'weight', 0)
     means = [gain[habits == habit].mean() for habit in range(3)]
     assert means[0] < means[1] < means[2]
+
+
+def test_obesity_holds_the_activity_on_the_diet():
+    """Test that the activity factor is a parameter of the diet, not of the people."""
+    params = ObesitySystem(n_people=10, n_places=5, activity=1.9, random_state=0).prepare().system_.get_params()
+    assert params['diet__activity'] == 1.9
+    assert 'people__activity' not in params

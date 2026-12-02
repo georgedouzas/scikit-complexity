@@ -189,7 +189,7 @@ class StandardizedAgentsSystem(BaseSystem):
     mean spin.
 
     Args:
-        agents:
+        n_agents:
             The number of agents `N`.
 
         K:
@@ -240,7 +240,7 @@ class StandardizedAgentsSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import StandardizedAgentsSystem
         >>> StandardizedAgentsSystem(
-        ...     agents=10, standardized=0.0, random_state=0
+        ...     n_agents=10, standardized=0.0, random_state=0
         ... ).prepare().system_.elements[0].spin.tolist()
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
@@ -254,7 +254,7 @@ class StandardizedAgentsSystem(BaseSystem):
     def __init__(
         self,
         *,
-        agents: int = 100,
+        n_agents: int = 100,
         K: float = 10.0,
         J: float = 1.0,
         T: float = 0.5,
@@ -279,7 +279,7 @@ class StandardizedAgentsSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.agents = agents
+        self.n_agents = n_agents
         self.K = K
         self.J = J
         self.T = T
@@ -296,11 +296,11 @@ class StandardizedAgentsSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        marked = rng.random(self.agents) < self.standardized
+        marked = rng.random(self.n_agents) < self.standardized
         configurations = np.where(
             marked,
-            rng.integers(MARKED, size=self.agents),
-            rng.integers(MARKED, self.H + MARKED, size=self.agents),
+            rng.integers(MARKED, size=self.n_agents),
+            rng.integers(MARKED, self.H + MARKED, size=self.n_agents),
         )
         configurations = configurations.astype(float)
         self.system_ = System(
@@ -310,7 +310,7 @@ class StandardizedAgentsSystem(BaseSystem):
                     'agents',
                     configuration=configurations,
                     spin=StandardizationInteraction._get_spins(configurations),
-                    n_members=self.agents,
+                    n_members=self.n_agents,
                 ),
             ],
             interactions=[
