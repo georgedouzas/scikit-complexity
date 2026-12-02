@@ -42,9 +42,6 @@ class ContourCellElement(Element):
         x:
             The initial concentration of signalling molecules in the cell, between 0 and 1.
 
-        r:
-            The logistic parameter, the disposition of the environment to communication.
-
         c:
             The coupling of the cell to the next one.
 
@@ -56,8 +53,8 @@ class ContourCellElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ContourCellElement
-        >>> ContourCellElement('cells').r
-        2.5
+        >>> ContourCellElement('cells').c
+        0.1
     """
 
     def __init__(
@@ -65,14 +62,12 @@ class ContourCellElement(Element):
         label: str,
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 2.5,
         c: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.r = r
         self.c = c
         self.p = p
 
@@ -87,25 +82,13 @@ class ExchangingCellElement(Element):
         x:
             The initial concentration of the substance.
 
-        alpha:
-            The maximal rate of metabolism.
-
-        beta:
-            The half-saturation concentration of metabolism.
-
-        g:
-            The exchange coefficient of the gap junctions.
-
-        xi:
-            The strength of the nanotubes.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ExchangingCellElement
-        >>> ExchangingCellElement('cells').g
-        0.1
+        >>> ExchangingCellElement('cells', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -113,25 +96,17 @@ class ExchangingCellElement(Element):
         label: str,
         *,
         x: float | Array = 1.0,
-        alpha: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        beta: Annotated[float | Array, RealSet.open(0, oo)] = 10.0,
-        g: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        xi: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
-        self.alpha = alpha
-        self.beta = beta
-        self.g = g
-        self.xi = xi
 
 
 class MetabolismInteraction(Interaction):
     """Michaelis-Menten metabolism of a substance, `dx/dt = -alpha x / (beta + x)`.
 
-    The concentration of a cell that exchanges the substance with its neighbours follows `dx_i/dt = -alpha_i x_i /
-    (beta_i + x_i) + Σ_j [g (x_j - x_i) + xi A_ij x_j]`, where the first term is the metabolism, `g` the exchange
+    The concentration of a cell that exchanges the substance with its neighbours follows `dx_i/dt = -alpha x_i /
+    (beta + x_i) + Σ_j [g (x_j - x_i) + xi A_ij x_j]`, where the first term is the metabolism, `g` the exchange
     coefficient of the gap junctions, and `xi` the strength of the tunnelling nanotubes along the same links. The sum
     over the neighbours is an interaction along the links of a network of cells.
 
@@ -140,19 +115,34 @@ class MetabolismInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the cells, whose values are `x`, `alpha`, and `beta`.
+            The path of the cells, whose value is `x`.
+
+        alpha:
+            The maximal rate of metabolism.
+
+        beta:
+            The half-saturation concentration of metabolism.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import MetabolismInteraction
-        >>> MetabolismInteraction('metabolism', target='cells').target
-        'cells'
+        >>> MetabolismInteraction('metabolism', target='cells', beta=5.0).beta
+        5.0
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        beta: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.alpha = alpha
+        self.beta = beta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the metabolism of the substance.
@@ -163,13 +153,13 @@ class MetabolismInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_ = [RateLaw(s.x, -s.alpha * hill(s.x, s.beta))]
+        self.laws_ = [RateLaw(s.x, -context.alpha * hill(s.x, context.beta))]
 
 
 class ContourUptakeInteraction(Interaction):
     """Uptake of every cell of a contour from the next cell.
 
-    It is `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^p_i`.
+    It is `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^p_i`, with the growth rate `r` of the logistic map.
 
     It is the map form of coupling to the next member of the group, with the power `x_{i+1}^{p_i}` of the next cell
     combined with the logistic map of the cell. The last cell of the contour takes up from the first.
@@ -180,6 +170,9 @@ class ContourUptakeInteraction(Interaction):
 
         target:
             The path of the group of cells.
+
+        r:
+            The growth rate of the logistic map of a cell.
 
     Examples:
         >>> import numpy as np
@@ -194,9 +187,10 @@ class ContourUptakeInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, r: Annotated[float, RealSet.closed_open(0, oo)] = 2.5) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the logistic map of every cell mixed with the power uptake from the next cell.
@@ -208,7 +202,7 @@ class ContourUptakeInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         uptake = shift_member(member.x, 1) ** member.p * SR(1)
-        mixed = (1 - member.c) * member.r * member.x * (1 - member.x) + member.c * uptake
+        mixed = (1 - member.c) * context.r * member.x * (1 - member.x) + member.c * uptake
         self.laws_: list[BaseLaw] = [UpdateLaw(member.x, mixed)]
 
 
@@ -256,10 +250,18 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mihailović et al. 2023
@@ -286,7 +288,9 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -296,7 +300,9 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.r = r
@@ -315,12 +321,11 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         cells = ContourCellElement(
             'cells',
             x=rng.uniform(0.2, 0.8, self.n_cells),
-            r=self.r,
             c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
             p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
             n_members=self.n_cells,
         )
-        uptake = ContourUptakeInteraction('uptake', target='cells')
+        uptake = ContourUptakeInteraction('uptake', target='cells', r=self.r)
         self.system_ = System(self.label, elements=[cells], interactions=[uptake])
 
 
@@ -376,10 +381,18 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mihailović et al. 2023
@@ -395,12 +408,13 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
     _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
 
     @staticmethod
-    def _get_exchange(member: SimpleNamespace, other: SimpleNamespace) -> Expression:
+    def _get_exchange(s: SimpleNamespace, member: SimpleNamespace, other: SimpleNamespace) -> Expression:
         """Return the exchange of a cell with a neighbour.
 
-        It runs through their gap junction and the nanotube between them.
+        It runs through their gap junction and the nanotube between them, with the coefficients `g` and `xi` of the
+        exchange.
         """
-        exchange: Expression = member.g * (other.x - member.x) + member.xi * other.x
+        exchange: Expression = s.g * (other.x - member.x) + s.xi * other.x
         return exchange
 
     @staticmethod
@@ -408,8 +422,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         """Return the exchange of the two cells at the ends of a link, each with the other."""
         get_exchange = NanotubeGapJunctionExchangeSystem._get_exchange
         return [
-            RateLaw(s.target.x, get_exchange(s.target, s.source)),
-            RateLaw(s.source.x, get_exchange(s.source, s.target)),
+            RateLaw(s.target.x, get_exchange(s, s.target, s.source)),
+            RateLaw(s.source.x, get_exchange(s, s.source, s.target)),
         ]
 
     def __init__(
@@ -428,7 +442,9 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -438,7 +454,9 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.graph = graph
         self.alpha = alpha
@@ -468,10 +486,6 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         cells = ExchangingCellElement(
             'cells',
             x=initial,
-            alpha=self.alpha,
-            beta=self.beta,
-            g=self.g,
-            xi=self.xi,
             space=NetworkSpace(graph),
         )
         exchange = Interaction(
@@ -479,8 +493,9 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             roles={'nodes': 'cells'},
             laws=NanotubeGapJunctionExchangeSystem._exchange,
             along='edges',
+            params={'g': self.g, 'xi': self.xi},
         )
-        metabolism = MetabolismInteraction('metabolism', target='cells')
+        metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)
         self.system_ = System(
             self.label,
             elements=[cells],

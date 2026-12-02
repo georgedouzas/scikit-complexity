@@ -49,9 +49,6 @@ class ImmunizingDegreeClassElement(Element):
         r:
             The initial recovered density.
 
-        beta:
-            The rate of transmission along one contact.
-
         k:
             The degree of the class.
 
@@ -74,7 +71,6 @@ class ImmunizingDegreeClassElement(Element):
         s: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.999,
         i: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.001,
         r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        beta: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
@@ -83,7 +79,6 @@ class ImmunizingDegreeClassElement(Element):
         self.s = s
         self.i = i
         self.r = r
-        self.beta = beta
         self.k = k
         self.P = P
 
@@ -149,10 +144,18 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bertin 2021
@@ -186,7 +189,9 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         ),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -196,7 +201,9 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.exponent = exponent
         self.k_min = k_min
@@ -217,7 +224,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         The infection is by the nodes of another class.
         """
         member, other = namespace.member, namespace.other
-        return member.beta * member.k * member.s * (other.k - 1) * other.i / other.k
+        return namespace.beta * member.k * member.s * (other.k - 1) * other.i / other.k
 
     def _get_susceptible_loss(self, namespace: SimpleNamespace) -> Expression:
         """Return the loss of susceptible density of a degree class.
@@ -234,7 +241,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     @staticmethod
     def _get_mean(s: SimpleNamespace, term: Callable[[SimpleNamespace], Expression]) -> Expression:
         """Return the mean of a term over every degree class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other)
+        pair = SimpleNamespace(member=s.target, other=s.target.other, beta=s.beta)
         weight = HeterogeneousMeanFieldSIRSystem._get_edge_weight(pair)
         mean: Expression = reduction(weight * term(pair), over=s.target.other) / reduction(weight, over=s.target.other)
         return mean
@@ -254,7 +261,6 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             s=1.0 - self.infected,
             i=self.infected,
             r=0.0,
-            beta=self.beta,
             k=degrees,
             P=weights,
             n_members=len(degrees),
@@ -264,11 +270,13 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
                 'infection',
                 roles={'target': 'network'},
                 laws=lambda s: [RateLaw(s.target.i, self._get_mean(s, self._get_infection))],
+                params={'beta': self.beta},
             ),
             Interaction(
                 'contagion',
                 roles={'target': 'network'},
                 laws=lambda s: [RateLaw(s.target.s, self._get_mean(s, self._get_susceptible_loss))],
+                params={'beta': self.beta},
             ),
             Interaction(
                 'recovery',

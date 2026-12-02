@@ -45,9 +45,6 @@ class DegreeClassElement(Element):
         rho:
             The initial infected density.
 
-        lam:
-            The spreading rate, the ratio of the infection and recovery rates.
-
         k:
             The degree of the class.
 
@@ -68,14 +65,12 @@ class DegreeClassElement(Element):
         label: str,
         *,
         rho: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.01,
-        lam: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.rho = rho
-        self.lam = lam
         self.k = k
         self.P = P
 
@@ -123,10 +118,18 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Pastor-Satorras and Vespignani 2001
@@ -155,7 +158,9 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -165,7 +170,9 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.exponent = exponent
         self.k_min = k_min
@@ -187,15 +194,15 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
     def _get_infection(namespace: SimpleNamespace) -> Expression:
         """Return the infection `lam k (1 - rho_k) rho_k'` of a degree class.
 
-        The infection is by the nodes of another class.
+        The infection is by the nodes of another class, at the rate `lam` of the infection.
         """
         member = namespace.member
-        return member.lam * member.k * (1 - member.rho) * namespace.other.rho
+        return namespace.lam * member.k * (1 - member.rho) * namespace.other.rho
 
     @staticmethod
     def _get_infection_laws(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the infection of every degree class by every class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other)
+        pair = SimpleNamespace(member=s.target, other=s.target.other, lam=s.lam)
         infection = HeterogeneousMeanFieldSISSystem._get_infection(pair)
         weight = HeterogeneousMeanFieldSISSystem._get_edge_weight(pair)
         mean = reduction(weight * infection, over=s.target.other) / reduction(weight, over=s.target.other)
@@ -214,7 +221,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         classes = DegreeClassElement(
             'network',
             rho=self.rho,
-            lam=self.lam,
             k=degrees,
             P=weights,
             n_members=len(degrees),
@@ -225,7 +231,12 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
                 roles={'target': 'network'},
                 laws=lambda s: [RateLaw(s.target.rho, self._get_recovery(s))],
             ),
-            Interaction('infection', roles={'target': 'network'}, laws=self._get_infection_laws),
+            Interaction(
+                'infection',
+                roles={'target': 'network'},
+                laws=self._get_infection_laws,
+                params={'lam': self.lam},
+            ),
         ]
         self.system_ = System(self.label, elements=[classes], interactions=interactions)
 
@@ -280,10 +291,18 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Colizza, Pastor-Satorras, and Vespignani 2007
@@ -315,7 +334,9 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='cities',
@@ -326,7 +347,9 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.graph = graph
         self.n_nodes = n_nodes
@@ -380,14 +403,13 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the infections, recoveries, and hops of every node."""
         return {
-            'S': lambda s: -self._get_infections(s.target) + s.target.D * laplacian(s.target.S),
-            'I': lambda s: (
-                self._get_infections(s.target) - s.target.gamma * s.target.I + s.target.D * laplacian(s.target.I)
-            ),
-            'R': lambda s: s.target.gamma * s.target.I + s.target.D * laplacian(s.target.R),
+            'S': lambda s: -self._get_infections(s) + s.D * laplacian(s.target.S),
+            'I': lambda s: (self._get_infections(s) - s.gamma * s.target.I + s.D * laplacian(s.target.I)),
+            'R': lambda s: s.gamma * s.target.I + s.D * laplacian(s.target.R),
         }
 
     @staticmethod
-    def _get_infections(cities: SimpleNamespace) -> Expression:
+    def _get_infections(s: SimpleNamespace) -> Expression:
         """Return the new infections per unit time of a node."""
-        return cities.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)
+        cities = s.target
+        return s.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)

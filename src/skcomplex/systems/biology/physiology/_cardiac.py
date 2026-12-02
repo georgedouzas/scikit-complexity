@@ -185,11 +185,18 @@ class AlievPanfilovSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Aliev and Panfilov 1996
@@ -220,7 +227,9 @@ class AlievPanfilovSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = ALIEV_PANFILOV_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -230,7 +239,9 @@ class AlievPanfilovSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.D = D
@@ -332,11 +343,18 @@ class BarkleySystem(ReactionDiffusionSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Barkley 1991
@@ -344,7 +362,7 @@ class BarkleySystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import BarkleySystem
-        >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.elements[0].values['gamma']
+        >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.get_params()['u_rate__gamma']
         3.0
     """
 
@@ -367,7 +385,9 @@ class BarkleySystem(ReactionDiffusionSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = BARKLEY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='medium',
@@ -378,7 +398,9 @@ class BarkleySystem(ReactionDiffusionSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape: Sequence[int] = shape
         self.spacing = spacing
@@ -408,8 +430,8 @@ class BarkleySystem(ReactionDiffusionSystem):
     def _get_equations(self) -> Equations:
         """Return the cubic excitation and its slow recovery."""
         return {
-            'u': lambda s: s.target.u * (1 - s.target.u) * (s.target.u - (s.target.w + s.target.b) / s.target.a),
-            'w': lambda s: s.target.epsilon * (s.target.u**s.target.gamma - s.target.w),
+            'u': lambda s: s.target.u * (1 - s.target.u) * (s.target.u - (s.target.w + s.b) / s.a),
+            'w': lambda s: s.epsilon * (s.target.u**s.gamma - s.target.w),
         }
 
     def _get_diffusivities(self) -> dict[str, float]:

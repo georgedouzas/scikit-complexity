@@ -161,16 +161,13 @@ class MajorityNodeElement(Element):
         sigma:
             The state, -1 or 1.
 
-        eta:
-            The probability that the node takes the state opposite to the majority.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MajorityNodeElement
-        >>> MajorityNodeElement('node', eta=0.1).eta
-        0.1
+        >>> MajorityNodeElement('node', sigma=-1.0).sigma
+        -1.0
     """
 
     def __init__(
@@ -178,12 +175,10 @@ class MajorityNodeElement(Element):
         label: str,
         *,
         sigma: Annotated[float | Array, FiniteEnumeratedSet([-1, 1])] = 1.0,
-        eta: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.sigma = sigma
-        self.eta = eta
 
 
 class NoisyMajorityInteraction(Interaction):
@@ -204,6 +199,9 @@ class NoisyMajorityInteraction(Interaction):
         inputs:
             The input matrix, dense or sparse, one row per node with 1 for every input, an odd number per row.
 
+        eta:
+            The probability that a node takes the state opposite to the majority.
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import NoisyMajorityInteraction
         >>> NoisyMajorityInteraction('majority', nodes='nodes', inputs=((0.0, 1.0), (1.0, 0.0))).nodes
@@ -220,10 +218,12 @@ class NoisyMajorityInteraction(Interaction):
         *,
         nodes: Role,
         inputs: Sequence[Sequence[float]] | scipy.sparse.sparray = ((0.0,),),
+        eta: Annotated[float, RealSet.closed(0, 1)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.nodes = nodes
         self.inputs = inputs
+        self.eta = eta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noisy majority update.
@@ -237,7 +237,7 @@ class NoisyMajorityInteraction(Interaction):
         weights = self.inputs if scipy.sparse.issparse(self.inputs) else np.asarray(self.inputs, dtype=float)
         majority = where(reduction(node.sigma, weights=weights) > 0, 1, -1)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(node.sigma, where(draw('flip', 'uniform') < node.eta, -majority, majority)),
+            UpdateLaw(node.sigma, where(draw('flip', 'uniform') < context.eta, -majority, majority)),
         ]
 
 
@@ -271,10 +271,18 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Raman 2021
@@ -337,7 +345,9 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -347,7 +357,9 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
 
@@ -399,10 +411,18 @@ class MammalianCellCycleSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -432,7 +452,9 @@ class MammalianCellCycleSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -442,7 +464,9 @@ class MammalianCellCycleSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.active = active
         self.knockouts = knockouts
@@ -500,10 +524,18 @@ class BooleanRepressilatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -533,7 +565,9 @@ class BooleanRepressilatorSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -543,7 +577,9 @@ class BooleanRepressilatorSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.delay = delay
@@ -634,10 +670,18 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -668,7 +712,9 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -678,7 +724,9 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_nodes = n_nodes
         self.k = k
@@ -711,6 +759,11 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         inputs = np.zeros((self.n_nodes, self.n_nodes))
         for node in range(self.n_nodes):
             inputs[node, rng.choice(np.delete(np.arange(self.n_nodes), node), size=self.k, replace=False)] = 1.0
-        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n_nodes), eta=self.eta, n_members=self.n_nodes)
-        majority = NoisyMajorityInteraction('majority', nodes='nodes', inputs=scipy.sparse.csr_array(inputs))
+        nodes = MajorityNodeElement('nodes', sigma=np.ones(self.n_nodes), n_members=self.n_nodes)
+        majority = NoisyMajorityInteraction(
+            'majority',
+            nodes='nodes',
+            inputs=scipy.sparse.csr_array(inputs),
+            eta=self.eta,
+        )
         self.system_ = System(self.label, elements=[nodes], interactions=[majority])

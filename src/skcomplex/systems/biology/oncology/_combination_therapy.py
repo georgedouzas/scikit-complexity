@@ -46,8 +46,8 @@ class AngiogenesisImmunotherapyTumourElement(Element):
     `c^g / ((f U50)^g + c^g)`, where `f = 1 + delta_r R` and `R` integrates `max(0, u_theta - c)`, so the drug loses
     potency while its concentration stays low. Volumes are in mm³, and time is in days.
 
-    The element holds the states and the values `tox_an` and `tox_im` and has no laws of its own. The interactions of
-    `AngiogenesisImmunotherapySystem` hold the parameters.
+    The element holds the states and has no laws of its own. The interactions of `AngiogenesisImmunotherapySystem` hold
+    the parameters.
 
     Args:
         label:
@@ -80,12 +80,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
         R_im:
             The initial resistance integral of the immunotherapeutic drug.
 
-        tox_an:
-            The amount of antiangiogenic drug at which its toxicity turns exponential.
-
-        tox_im:
-            The amount of immunotherapeutic drug at which its toxicity turns exponential.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import AngiogenesisImmunotherapyTumourElement
         >>> AngiogenesisImmunotherapyTumourElement('tumour').Vb
@@ -105,8 +99,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
         c_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         q_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         R_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        tox_an: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        tox_im: Annotated[float, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.A = A
@@ -118,8 +110,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
         self.c_im = c_im
         self.q_im = q_im
         self.R_im = R_im
-        self.tox_an = tox_an
-        self.tox_im = tox_im
 
 
 class ChemoimmunotherapyTumourElement(Element):
@@ -488,11 +478,18 @@ class ChemoimmunotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -555,7 +552,9 @@ class ChemoimmunotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = CHEMOIMMUNOTHERAPY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -565,7 +564,9 @@ class ChemoimmunotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A = A
         self.N = N
@@ -910,10 +911,18 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -956,7 +965,9 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -966,7 +977,9 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A1 = A1
         self.A2 = A2
@@ -1168,10 +1181,18 @@ class ChemovirotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -1209,7 +1230,9 @@ class ChemovirotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1219,7 +1242,9 @@ class ChemovirotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.AU = AU
         self.V = V
@@ -1430,10 +1455,18 @@ class GliomaChemovirotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -1478,7 +1511,9 @@ class GliomaChemovirotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1488,7 +1523,9 @@ class GliomaChemovirotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.AU = AU
         self.V = V
@@ -1685,11 +1722,18 @@ class HER2TargetedTherapySystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -1697,7 +1741,7 @@ class HER2TargetedTherapySystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import HER2TargetedTherapySystem
-        >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.elements[0].values['sigma']
+        >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.get_params()['A_rate__sigma']
         1.5
     """
 
@@ -1720,7 +1764,9 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = HER2_TARGETED_THERAPY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='tumour',
@@ -1731,7 +1777,9 @@ class HER2TargetedTherapySystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A = A
         self.antibody = antibody
@@ -1772,32 +1820,34 @@ class HER2TargetedTherapySystem(DynamicalSystem):
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return the logistic growth of the cells, slowed by the antibody and capped by the paclitaxel."""
         tumour = s.target
-        inhibition = where(s.t > self.t_a, tumour.a1 * tumour.Ab, 0)
+        inhibition = where(s.t > self.t_a, s.a1 * tumour.Ab, 0)
         cytotoxicity = where(
             s.t >= self.t_p,
-            tumour.sigma * tumour.a2 * exp(-tumour.gamma_p * (s.t - self.t_p)) * tumour.Pin,
+            s.sigma * s.a2 * exp(-s.gamma_p * (s.t - self.t_p)) * tumour.Pin,
             0,
         )
-        return tumour.r * (1 - inhibition) * (1 - tumour.A / (tumour.kc - cytotoxicity)) * tumour.A
+        return s.r * (1 - inhibition) * (1 - tumour.A / (s.kc - cytotoxicity)) * tumour.A
 
     def _get_binding(self, s: SimpleNamespace) -> Expression:
         """Return the binding of the free antibody to the receptors while it is present."""
         tumour = s.target
-        free_antibody = where(s.t >= self.t_antibody, tumour.antibody, 0)
-        binding = tumour.theta_ab * (free_antibody - tumour.Ab) * (tumour.theta_r * tumour.A - tumour.Ab)
+        free_antibody = where(s.t >= self.t_antibody, s.antibody, 0)
+        binding = s.theta_ab * (free_antibody - tumour.Ab) * (s.theta_r * tumour.A - tumour.Ab)
         return where(free_antibody > 0, binding, 0)
 
     def _get_uptake(self, s: SimpleNamespace) -> Expression:
         """Return the uptake of the free paclitaxel into the cells while it is present."""
         tumour = s.target
-        free_paclitaxel = where(s.t >= self.t_p, tumour.paclitaxel, 0)
-        return where(free_paclitaxel > 0, tumour.alpha_p * (free_paclitaxel - tumour.Pin) * tumour.A, 0)
+        free_paclitaxel = where(s.t >= self.t_p, s.paclitaxel, 0)
+        return where(free_paclitaxel > 0, s.alpha_p * (free_paclitaxel - tumour.Pin) * tumour.A, 0)
 
 
 def _get_total_toxicity(s: SimpleNamespace) -> Expression:
     """Return the mean toxicity of the antiangiogenic and the immunotherapeutic drug."""
     tumour = s.tumour
-    return (_get_toxicity(tumour.c_an, tumour.tox_an) + _get_toxicity(tumour.c_im, tumour.tox_im)) / 2
+    return (
+        _get_toxicity(tumour.c_an, s.elimination_an.tox_an) + _get_toxicity(tumour.c_im, s.elimination_im.tox_im)
+    ) / 2
 
 
 def _get_toxicity(concentration: Expression, scale: Expression) -> Expression:
@@ -1920,6 +1970,12 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         width:
             The duration of an infusion.
 
+        tox_an:
+            The amount of antiangiogenic drug at which its toxicity turns exponential.
+
+        tox_im:
+            The amount of immunotherapeutic drug at which its toxicity turns exponential.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -1939,10 +1995,18 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -1999,6 +2063,8 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         beta_im: Annotated[float, RealSet.open(0, oo)] = 0.0271,
         u50_im: Annotated[float, RealSet.open(0, oo)] = 7.1903,
         width: float = 1 / 24,
+        tox_an: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        tox_im: Annotated[float, RealSet.open(0, oo)] = 10.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 150.0,
@@ -2006,7 +2072,9 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (Observable('toxicity', _get_total_toxicity),),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -2016,7 +2084,9 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A = A
         self.Vb = Vb
@@ -2050,6 +2120,8 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         self.beta_im = beta_im
         self.u50_im = u50_im
         self.width = width
+        self.tox_an = tox_an
+        self.tox_im = tox_im
 
     @staticmethod
     def _get_drug_effect(s: SimpleNamespace, drug: str) -> Expression:
@@ -2156,6 +2228,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'c_an': 1},
                 k=self.alpha_an * self.beta_an / self.k21_an,
+                params={'tox_an': self.tox_an},
             ),
             ReactionInteraction(
                 'distribution_an',
@@ -2196,6 +2269,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'c_im': 1},
                 k=self.alpha_im * self.beta_im / self.k21_im,
+                params={'tox_im': self.tox_im},
             ),
             ReactionInteraction(
                 'distribution_im',

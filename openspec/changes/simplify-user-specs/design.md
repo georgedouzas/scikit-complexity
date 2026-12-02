@@ -2023,6 +2023,65 @@ future cases.
   passes them on, and documents them, and the entries of `solver` and `backend` name the three forms.
   `incompressible_flow` takes `solver_params` and passes it to the `System` it returns.
 
+### Parameters on interactions everywhere: biology (7.3.4.3, 7.3.4.4)
+
+- **Recipe systems.** The biology systems built on `DynamicalSystem`, `ReactionDiffusionSystem` and
+  `NetworkDynamicalSystem` read every parameter that `_get_parameters` returns as `s.<name>`, and the reactions that
+  `MinProteinSkeletonSystem` builds in place of the equations take `params=self._get_interaction_params()`. A helper
+  that took the namespace of the target, such as `_get_room(tumour)` of `DrugResistanceSwitchingSystem` or
+  `_get_infections(cities)` of `MetapopulationSystem`, takes the namespace of the interaction. Doctests read a
+  parameter by its nested name, such as `get_params()['u_rate__gamma']` of `BarkleySystem`.
+- **Controls stay states.** The vaccination rate `u` of `SIRVaccinationSystem`, which its `ObjectiveLaw` steers, is a
+  state of the element with its bounds, and the weights `a` and `b` of the cost are parameters of the `burden`
+  interaction. The bounds of `beta`, `gamma`, `a` and `b`, which the element held as allowed values, are checks of
+  `_check` of the system, since the equations are general interactions without checks of their own.
+- **Constructors.** Every biology system takes `solver_params` after `solver` and `backend_params` after `backend`
+  and passes them on, with the docstring entries of the core.
+- **Reads by a computed name.** The six reads of biology, in the checks of `MichaelisMentenInteraction`,
+  `LeakyIntegrationInteraction` and `StemCellDifferentiationSystem` and the shape check of the S-systems, read their
+  arguments explicitly, and `_evaluate` of the leaky integration takes the value it evaluates. The convention check can
+  cover `systems/biology`.
+- **Interaction classes take the parameters.** A parameter that a dedicated interaction read from its target is an
+  argument of that interaction, with the bound it had on the element as `Annotated`, which a system checks at
+  `prepare`: the steering of boids and fish (`FlockingInteraction`, `HeadingInteraction`, `SchoolingInteraction`), the
+  flights and swims, `EvaporationInteraction` (its rate is a number, no longer the name of a value of the target),
+  `TermanWangInteraction`, the global inhibitor of LEGION, `NeuralMassInteraction` and `ThetaForcingInteraction`,
+  `RotationInteraction`, `SpikeTraceInteraction`, `DelayAdaptationInteraction` (`tau0`), `ReservoirInteraction`,
+  `SaturatingGrowthInteraction`, `MutualInhibitionInteraction` (`tau`), `ResistiveFlowInteraction` (the unstressed
+  volumes and elastances of both chambers and the heartbeat), `VesselSizingInteraction`, `MetabolismInteraction`,
+  `ContourUptakeInteraction`, `EllipticUmbilicInteraction`, `LateralInhibitionInteraction` and
+  `NoisyMajorityInteraction`. A parameter that several interactions read is given to each, as the width and height of
+  the torus of the boids, `phi`, `theta_x` and `kappa` of LEGION, and `beta` of the degree classes of SIR.
+- **Agent rules.** Rules of interactions that hold the parameter read it with `system.get_parameter(name)`, such as the
+  radii and weights of the boids, the turn and the swim of the Couzin shoal, the angular noise of its `deviation`,
+  the deposit of the `marking` of the ants and the footprint of the walkers. `ZoneCouplingInteraction` reads a radius
+  or a bound given by name from its own parameters, and takes `params` for a one-off use.
+- **Rules of general agent interactions.** `MovementInteraction` and `BirthDeathInteraction` of the general systems do
+  not take `params`, so the steps and conditions of the ants and the walkers, which are methods of their systems, read
+  the parameters of the ready-made system, such as `self.attraction`, `self.outward` and `self.food_radius`, and the
+  nest and the food follow from `shape`. The elements no longer hold them. Moving them onto those interactions needs
+  `params` on the general agent interactions.
+- **Observables.** `toxicity` of `AngiogenesisImmunotherapySystem` reads `s.elimination_an.tox_an` and
+  `s.elimination_im.tox_im`, parameters of the two eliminations, and the system takes `tox_an` and `tox_im`. The PSA
+  weights `x1` to `x3` of the intermittent androgen systems are parameters of both therapy switches, which take
+  `params`, and the systems take them.
+- **Degree classes.** `lam` of the SIS degree classes and `beta` of the SIR degree classes are parameters of the
+  infection (and the contagion), and the pair namespace of the mean field carries them beside `member` and `other`.
+- **Values per member stay.** Values that differ between members and are data of the run stay on elements, as the
+  design of phase 2 says: the input `I`, mark `m` and link weights `W` of the Terman-Wang lattice, the excitabilities
+  `eta` of theta neurons, the frequencies `omega` and adjacency `a` of the sepsis cells and links, the quotas `c` and
+  powers `p` of the contour cells, and the informed weights `omega` of the shoal.
+- **Glycolysis.** `GlycolysisInteraction` takes its rate constants as `params`, and its doctest builds it with
+  `params=CONSTANTS`, while the extract holds only the concentrations.
+- **Still on elements.** The agent models of ecology (agent predation, meadow, stigmergy animals, wolf sheep,
+  sequential ecosystems) and of epidemiology (agents, adaptive and activity-driven networks, records, recurrent
+  centres, differentiable COVID), the angiogenesis, cell-cycle invasion and off-lattice tumours of oncology, the
+  consumer-resource, microbial and speciation models of ecology, and the assembly, drift, finite population,
+  substitution and network models of evolution still hold model parameters on elements. Most of their rules run in
+  `MovementInteraction`, `BirthDeathInteraction` or other general agent interactions without `params`, and several
+  hold per-species vectors that the laws read member by member, so they wait for `params` on the general agent
+  interactions and for a decision on per-member vectors of parameters.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

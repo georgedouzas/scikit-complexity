@@ -53,8 +53,9 @@ def test_unknown_setup_raises():
 
 def test_mean_field_interaction_gives_the_montbrio_rates():
     """Test that the interaction gives `r`, `v`, and `s` the exact mean-field rates of one population."""
-    population = NeuralMassElement('e', r=0.02, v=-1.5, s=0.01, tau=20.0, delta=1.0, H=-5.0, tau_d=10.0)
-    system = System(elements=[population], interactions=[NeuralMassInteraction('mean_field', target='e')])
+    population = NeuralMassElement('e', r=0.02, v=-1.5, s=0.01)
+    mean_field = NeuralMassInteraction('mean_field', target='e', tau=20.0, delta=1.0, H=-5.0, tau_d=10.0)
+    system = System(elements=[population], interactions=[mean_field])
     problem = system.prepare().simulate(until=0).problem
     rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     expected = [

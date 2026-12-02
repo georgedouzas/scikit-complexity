@@ -41,22 +41,13 @@ class AssociativeSiteElement(Element):
         phi:
             The initial reservoir.
 
-        x_c:
-            The activity above which a site counts as active.
-
-        gamma_plus:
-            The recovery rate of the reservoir.
-
-        gamma_minus:
-            The depletion rate of the reservoir.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AssociativeSiteElement
-        >>> AssociativeSiteElement('sites').x_c
-        0.85
+        >>> AssociativeSiteElement('sites').phi
+        1.0
     """
 
     def __init__(
@@ -65,17 +56,11 @@ class AssociativeSiteElement(Element):
         *,
         x: Annotated[float | Array, UNIT] = 0.0,
         phi: Annotated[float | Array, UNIT] = 1.0,
-        x_c: Annotated[float | Array, RealSet.open(0, 1)] = 0.85,
-        gamma_plus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
-        gamma_minus: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.005,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
         self.phi = phi
-        self.x_c = x_c
-        self.gamma_plus = gamma_plus
-        self.gamma_minus = gamma_minus
 
 
 class ReservoirInteraction(Interaction):
@@ -91,17 +76,37 @@ class ReservoirInteraction(Interaction):
         target:
             The path of the sites, whose values are `x`, `phi`, `x_c`, `gamma_plus`, and `gamma_minus`.
 
+        x_c:
+            The activity above which a site is active.
+
+        gamma_plus:
+            The recovery rate of the reservoirs.
+
+        gamma_minus:
+            The depletion rate of the reservoirs.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ReservoirInteraction
-        >>> ReservoirInteraction('reservoirs', target='sites').target
-        'sites'
+        >>> ReservoirInteraction('reservoirs', target='sites', x_c=0.8).x_c
+        0.8
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        x_c: Annotated[float, RealSet.open(0, 1)] = 0.85,
+        gamma_plus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+        gamma_minus: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.x_c = x_c
+        self.gamma_plus = gamma_plus
+        self.gamma_minus = gamma_minus
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of the target.
@@ -111,9 +116,9 @@ class ReservoirInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        target = context.target
-        recovery = target.gamma_plus * (1 - target.phi) * (1 - target.x / target.x_c)
-        self.laws_ = [RateLaw(target.phi, where(target.x > target.x_c, -target.gamma_minus * target.phi, recovery))]
+        target, s = context.target, context
+        recovery = s.gamma_plus * (1 - target.phi) * (1 - target.x / s.x_c)
+        self.laws_ = [RateLaw(target.phi, where(target.x > s.x_c, -s.gamma_minus * target.phi, recovery))]
 
 
 class CliqueCompetitionInteraction(Interaction):
@@ -268,10 +273,18 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Gros 2007
@@ -302,7 +315,9 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -312,7 +327,9 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.cliques = cliques
         self.w = w
@@ -341,9 +358,6 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             'sites',
             x=activities,
             phi=1.0,
-            x_c=self.x_c,
-            gamma_plus=self.gamma_plus,
-            gamma_minus=self.gamma_minus,
             n_members=size,
         )
         competition = CliqueCompetitionInteraction(
@@ -352,5 +366,11 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             w=tuple(map(tuple, links.tolist())),
             z=self.z,
         )
-        reservoirs = ReservoirInteraction('reservoirs', target='sites')
+        reservoirs = ReservoirInteraction(
+            'reservoirs',
+            target='sites',
+            x_c=self.x_c,
+            gamma_plus=self.gamma_plus,
+            gamma_minus=self.gamma_minus,
+        )
         self.system_ = System(self.label, elements=[sites], interactions=[reservoirs, competition])

@@ -313,10 +313,18 @@ class DePillisRadunskayaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -347,7 +355,9 @@ class DePillisRadunskayaSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -357,7 +367,9 @@ class DePillisRadunskayaSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.E = E
         self.A = A
@@ -474,10 +486,18 @@ class MultidrugResistanceSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -519,7 +539,9 @@ class MultidrugResistanceSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -529,7 +551,9 @@ class MultidrugResistanceSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.S = S
         self.r = r
@@ -711,10 +735,18 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -723,7 +755,7 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import DrugResistanceSwitchingSystem
-        >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.elements[0].values['alpha_m']
+        >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.get_params()['S_rate__alpha_m']
         0.0
     """
 
@@ -748,7 +780,9 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='tumour',
@@ -759,7 +793,9 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.S = S
         self.u = u
@@ -802,46 +838,42 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         return {'S': self._get_sensitive_rate, 'Rm': self._get_mutated_rate, 'Rp': self._get_switched_rate}
 
     @staticmethod
-    def _get_room(tumour: SimpleNamespace) -> Expression:
+    def _get_room(s: SimpleNamespace) -> Expression:
         """Return the room left for growth, `1 - b V`."""
-        return 1 - tumour.b * (tumour.S + tumour.Rm + tumour.Rp)
+        tumour = s.target
+        return 1 - s.b * (tumour.S + tumour.Rm + tumour.Rp)
 
     @staticmethod
     def _get_sensitive_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the sensitive cells."""
         tumour = s.target
-        room = DrugResistanceSwitchingSystem._get_room(tumour)
+        room = DrugResistanceSwitchingSystem._get_room(s)
         return (
-            tumour.r1 * room * tumour.S
-            - (tumour.m1 + tumour.m2) * tumour.S
-            - (tumour.alpha_m + tumour.alpha_p) * tumour.u * tumour.S
-            - tumour.a * tumour.u * tumour.S
-            + tumour.m5 * tumour.Rp
+            s.r1 * room * tumour.S
+            - (s.m1 + s.m2) * tumour.S
+            - (s.alpha_m + s.alpha_p) * s.u * tumour.S
+            - s.a * s.u * tumour.S
+            + s.m5 * tumour.Rp
         )
 
     @staticmethod
     def _get_mutated_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the cells resistant by mutation."""
         tumour = s.target
-        room = DrugResistanceSwitchingSystem._get_room(tumour)
-        return (
-            tumour.r2 * room * tumour.Rm
-            + tumour.m1 * tumour.S
-            + tumour.alpha_m * tumour.u * tumour.S
-            - tumour.am * tumour.u * tumour.Rm
-        )
+        room = DrugResistanceSwitchingSystem._get_room(s)
+        return s.r2 * room * tumour.Rm + s.m1 * tumour.S + s.alpha_m * s.u * tumour.S - s.am * s.u * tumour.Rm
 
     @staticmethod
     def _get_switched_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the cells resistant by phenotype switching."""
         tumour = s.target
-        room = DrugResistanceSwitchingSystem._get_room(tumour)
+        room = DrugResistanceSwitchingSystem._get_room(s)
         return (
-            tumour.r3 * room * tumour.Rp
-            + tumour.m2 * tumour.S
-            + tumour.alpha_p * tumour.u * tumour.S
-            - tumour.m5 * tumour.Rp
-            - tumour.ap * tumour.u * tumour.Rp
+            s.r3 * room * tumour.Rp
+            + s.m2 * tumour.S
+            + s.alpha_p * s.u * tumour.S
+            - s.m5 * tumour.Rp
+            - s.ap * s.u * tumour.Rp
         )
 
 
@@ -926,10 +958,18 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -971,7 +1011,9 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -981,7 +1023,9 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.E = E
         self.Q = Q
@@ -1223,10 +1267,18 @@ class DelayedMetastasisSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -1281,7 +1333,9 @@ class DelayedMetastasisSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1291,7 +1345,9 @@ class DelayedMetastasisSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.Np = Np
         self.Ap = Ap

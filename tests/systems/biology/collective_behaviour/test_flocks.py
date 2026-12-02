@@ -79,8 +79,7 @@ def _get_velocity(values):
 
 def _velocities(values, locations, interactions, until=1):
     """Return the group of boids at the last frame of a run in a periodic cube of side 10."""
-    values = dict(values)
-    velocity = np.asarray(values.pop('velocity'))
+    velocity = np.asarray(values['velocity'])
     points = np.asarray(locations)
     space = ContinuousSpace(extent=(10.0, 10.0, 10.0), boundary='periodic')
     flock = SpatialBoidElement(
@@ -88,7 +87,6 @@ def _velocities(values, locations, interactions, until=1):
         x=points[:, 0],
         y=points[:, 1],
         z=points[:, 2],
-        **values,
         values={"x'": velocity[:, 0], "y'": velocity[:, 1], "z'": velocity[:, 2]},
         n_members=len(locations),
         space=space,
@@ -109,14 +107,10 @@ def test_spatial_flight_moves_boids_by_velocity_across_the_depth_boundary():
 
 def test_heading_aligns_with_the_velocity_of_the_boids_in_sight():
     """Test that alignment turns a boid to its neighbour and that speeds stay within their bounds."""
-    values = {
-        'velocity': np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
-        'cohesion': 0.0,
-        'separation': 0.0,
-        'alignment': 0.5,
-    }
+    values = {'velocity': np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])}
+    heading = HeadingInteraction('heading', target='flock', cohesion=0.0, separation=0.0, alignment=0.5)
     locations = [(5.0, 5.0, 4.0), (5.0, 5.0, 6.0)]
-    velocities = _get_velocity(_velocities(values, locations, [HeadingInteraction('heading', target='flock')]).values)
+    velocities = _get_velocity(_velocities(values, locations, [heading]).values)
     assert velocities[0][2] > 0.0
     assert velocities[1][0] > 0.0
     assert np.linalg.norm(velocities, axis=1).max() <= 1.0 + 1e-12
@@ -125,14 +119,15 @@ def test_heading_aligns_with_the_velocity_of_the_boids_in_sight():
 
 def test_heading_steers_towards_far_boids_and_away_from_close_ones():
     """Test that cohesion pulls a boid along the depth towards a far boid and separation pushes it from a close one."""
-    far = {'velocity': np.array([[0.5, 0.0, 0.0]] * 2), 'cohesion': 0.1, 'separation': 0.0, 'alignment': 0.0}
+    values = {'velocity': np.array([[0.5, 0.0, 0.0]] * 2)}
+    far = HeadingInteraction('heading', target='flock', cohesion=0.1, separation=0.0, alignment=0.0)
     locations = [(5.0, 5.0, 3.0), (5.0, 5.0, 6.0)]
-    velocities = _get_velocity(_velocities(far, locations, [HeadingInteraction('heading', target='flock')]).values)
+    velocities = _get_velocity(_velocities(values, locations, [far]).values)
     assert velocities[0][2] == pytest.approx(-velocities[1][2], rel=0.5)
     assert min(velocities[0][2], -velocities[1][2]) > 0.0
-    close = {'velocity': np.array([[0.5, 0.0, 0.0]] * 2), 'cohesion': 0.0, 'separation': 0.5, 'alignment': 0.0}
+    close = HeadingInteraction('heading', target='flock', cohesion=0.0, separation=0.5, alignment=0.0)
     locations = [(5.0, 5.0, 4.8), (5.0, 5.0, 5.2)]
-    velocities = _get_velocity(_velocities(close, locations, [HeadingInteraction('heading', target='flock')]).values)
+    velocities = _get_velocity(_velocities(values, locations, [close]).values)
     assert velocities[0][2] < 0.0
     assert velocities[1][2] > 0.0
 
@@ -151,16 +146,15 @@ def test_flocking_interaction_steers_by_cohesion_and_separation_with_bounded_spe
         'flock',
         x=[29.6, 0.4],
         y=[1.0, 1.0],
-        cohesion=0.1,
-        separation=0.5,
-        alignment=0.0,
         values={"x'": [0.5, 0.0], "y'": [0.0, 0.5]},
         n_members=2,
         space=space,
     )
     system = System(
         elements=[flock],
-        interactions=[FlockingInteraction('flocking', target='flock')],
+        interactions=[
+            FlockingInteraction('flocking', target='flock', cohesion=0.1, separation=0.5, alignment=0.0),
+        ],
         space=space,
         random_state=0,
     )

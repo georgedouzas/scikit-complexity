@@ -37,18 +37,17 @@ def test_couzin_leadership_informed_minority_leads():
 
 
 def test_swimming_interaction_turns_by_deviation_and_swims():
-    """Test that a fish turns its heading by its deviation and swims `speed` along the new heading."""
+    """Test that a fish turns its heading by its deviation and swims the `speed` of the swimming along it."""
     shoal = ShoalMemberElement(
         'shoal',
         deviation=0.5,
-        speed=2.0,
         values={'x': [99.0], 'y': [1.0]},
         n_members=1,
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     system = System(
         elements=[shoal],
-        interactions=[SwimmingInteraction('swimming', target='shoal')],
+        interactions=[SwimmingInteraction('swimming', target='shoal', speed=2.0)],
         random_state=0,
     ).prepare()
     snapshot = system.simulate(until=1).get_agents('shoal', 1)
@@ -62,14 +61,13 @@ def _headings(locations):
     points = np.asarray(locations)
     shoal = ShoalMemberElement(
         'shoal',
-        max_turn=0.4,
         values={'x': points[:, 0], 'y': points[:, 1]},
         n_members=len(locations),
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     system = System(
         elements=[shoal],
-        interactions=[SchoolingInteraction('schooling', target='shoal', phase='turn')],
+        interactions=[SchoolingInteraction('schooling', target='shoal', max_turn=0.4, phase='turn')],
         solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
         random_state=0,
     ).prepare()

@@ -33,8 +33,8 @@ class PheromoneElement(Element):
 
     It is a level that diffuses to the neighbouring cells and evaporates.
 
-    The element holds the level and its parameters. The system adds the diffusion `D laplacian(level)` and the
-    evaporation `-evaporation level` as interactions.
+    The element holds the level. The system adds the diffusion `D laplacian(level)` and the evaporation
+    `-evaporation level` as interactions, which hold the parameters.
 
     Args:
         label:
@@ -43,16 +43,13 @@ class PheromoneElement(Element):
         level:
             The initial level of pheromone.
 
-        evaporation:
-            The rate at which the pheromone evaporates.
-
         space:
             The lattice whose cells hold the pheromone, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import PheromoneElement
-        >>> PheromoneElement('pheromone').evaporation
-        0.05
+        >>> PheromoneElement('pheromone').level
+        0.0
     """
 
     def __init__(
@@ -60,31 +57,21 @@ class PheromoneElement(Element):
         label: str,
         *,
         level: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        evaporation: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.level = level
-        self.evaporation = evaporation
 
 
 @runtime_checkable
 class AntView(AgentViewProtocol, Protocol):
-    """View of an ant, with its states and parameters as attributes.
+    """View of an ant, with its states as attributes.
 
     The rules of `AntElement` read them with checked types.
     """
 
     carrying: float
     arrived: float
-    nest_x: float
-    nest_y: float
-    food_x: float
-    food_y: float
-    food_radius: float
-    attraction: float
-    outward: float
-    deposit: float
 
 
 class AntElement(Element):
@@ -107,30 +94,6 @@ class AntElement(Element):
 
         arrived:
             Whether the ant stood at the nest with food, or near the food without it, at the end of the previous step.
-
-        nest_x:
-            The column of the nest.
-
-        nest_y:
-            The row of the nest.
-
-        food_x:
-            The column of the food.
-
-        food_y:
-            The row of the food.
-
-        food_radius:
-            The distance from the food within which ants pick it up.
-
-        attraction:
-            How strongly pheromone draws searching ants.
-
-        outward:
-            How strongly searching ants move away from the nest.
-
-        deposit:
-            The pheromone an ant deposits per step home.
 
         values:
             Further values by name, such as the cells `x` and `y` of the ants, or `None`.
@@ -155,14 +118,6 @@ class AntElement(Element):
         *,
         carrying: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
         arrived: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        nest_x: float = 5.0,
-        nest_y: float = 10.0,
-        food_x: float = 34.0,
-        food_y: float = 10.0,
-        food_radius: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        attraction: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
-        outward: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        deposit: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -170,14 +125,6 @@ class AntElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.carrying = carrying
         self.arrived = arrived
-        self.nest_x = nest_x
-        self.nest_y = nest_y
-        self.food_x = food_x
-        self.food_y = food_y
-        self.food_radius = food_radius
-        self.attraction = attraction
-        self.outward = outward
-        self.deposit = deposit
 
 
 class PheromoneForagingSystem(BaseSystem):
@@ -205,6 +152,15 @@ class PheromoneForagingSystem(BaseSystem):
         attraction:
             How strongly pheromone draws searching ants.
 
+        outward:
+            How strongly searching ants move away from the nest.
+
+        food_radius:
+            The distance from the food within which ants pick it up.
+
+        deposit:
+            The pheromone an ant deposits per step home.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -224,10 +180,18 @@ class PheromoneForagingSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Argun et al. 2021
@@ -248,7 +212,10 @@ class PheromoneForagingSystem(BaseSystem):
         n_ants: int = 40,
         D: float = 0.05,
         evaporation: float = 0.05,
-        attraction: float = 5.0,
+        attraction: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        outward: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        food_radius: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        deposit: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 600,
@@ -256,7 +223,9 @@ class PheromoneForagingSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -266,13 +235,18 @@ class PheromoneForagingSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.n_ants = n_ants
         self.D = D
         self.evaporation = evaporation
         self.attraction = attraction
+        self.outward = outward
+        self.food_radius = food_radius
+        self.deposit = deposit
 
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
@@ -280,10 +254,13 @@ class PheromoneForagingSystem(BaseSystem):
         coefficient: Expression = namespace.D
         return coefficient
 
-    @staticmethod
-    def _get_nest(ant: AntView) -> tuple[int, int]:
-        """Return the cell of the nest of an ant."""
-        return round(ant.nest_x), round(ant.nest_y)
+    def _get_nest(self) -> tuple[int, int]:
+        """Return the cell of the nest, near the left edge."""
+        return 5, self.shape[1] // 2
+
+    def _get_food(self) -> tuple[int, int]:
+        """Return the cell of the food, near the right edge."""
+        return self.shape[0] - 6, self.shape[1] // 2
 
     def _is_homing(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether an ant carries food away from the nest.
@@ -291,10 +268,9 @@ class PheromoneForagingSystem(BaseSystem):
         Such an ant walks home.
         """
         del system
-        return isinstance(ant, AntView) and bool(ant.carrying) and ant.location != self._get_nest(ant)
+        return isinstance(ant, AntView) and bool(ant.carrying) and ant.location != self._get_nest()
 
-    @staticmethod
-    def _searches(ant: AgentViewProtocol, system: SystemViewProtocol) -> bool:
+    def _searches(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether an ant without food stands farther than `food_radius` from the food.
 
         Such an ant searches.
@@ -303,7 +279,8 @@ class PheromoneForagingSystem(BaseSystem):
         if not isinstance(ant, AntView) or ant.carrying:
             return False
         x, y = cast('tuple[int, int]', ant.location)
-        return bool(np.hypot(x - ant.food_x, y - ant.food_y) > ant.food_radius)
+        food = self._get_food()
+        return bool(np.hypot(x - food[0], y - food[1]) > self.food_radius)
 
     def _get_home_step(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return the cell one step straight toward the nest."""
@@ -311,7 +288,7 @@ class PheromoneForagingSystem(BaseSystem):
         if not isinstance(ant, AntView):
             return None
         x, y = cast('tuple[int, int]', ant.location)
-        nest = self._get_nest(ant)
+        nest = self._get_nest()
         return x + int(np.sign(nest[0] - x)), y + int(np.sign(nest[1] - y))
 
     def _get_search_step(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> object:
@@ -322,13 +299,13 @@ class PheromoneForagingSystem(BaseSystem):
         if not isinstance(ant, AntView):
             return None
         x, y = cast('tuple[int, int]', ant.location)
-        nest = self._get_nest(ant)
+        nest = self._get_nest()
         cells = cast('list[tuple[int, int]]', list(ant.get_neighbor_cells()))
         distance = np.hypot(x - nest[0], y - nest[1])
         weights = np.asarray(
             [
-                (1.0 + ant.attraction * system.get_field(PHEROMONE, cell))
-                * np.exp(ant.outward * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
+                (1.0 + self.attraction * system.get_field(PHEROMONE, cell))
+                * np.exp(self.outward * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
                 for cell in cells
             ],
         )
@@ -345,9 +322,9 @@ class PheromoneForagingSystem(BaseSystem):
 
     @staticmethod
     def _get_deposit(ant: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
-        """Return the pheromone `deposit` an ant leaves on its cell."""
-        del cell, system
-        return float(ant.deposit) if isinstance(ant, AntView) else 0.0
+        """Return the pheromone `deposit` of the marking that an ant leaves on its cell."""
+        del cell
+        return float(system.get_parameter('deposit')) if isinstance(ant, AntView) else 0.0
 
     def _mark(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Leave the pheromone of an ant that carries food on the ground of its cell."""
@@ -393,22 +370,16 @@ class PheromoneForagingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        nest, food = (5, self.shape[1] // 2), (self.shape[0] - 6, self.shape[1] // 2)
+        nest = self._get_nest()
         grid = LatticeSpace(self.shape, boundary='fixed')
         ants = AntElement(
             'ants',
-            nest_x=float(nest[0]),
-            nest_y=float(nest[1]),
-            food_x=float(food[0]),
-            food_y=float(food[1]),
-            attraction=self.attraction,
             values={'x': np.full(self.n_ants, nest[0]), 'y': np.full(self.n_ants, nest[1])},
             n_members=self.n_ants,
             space=grid,
         )
         pheromone = PheromoneElement(
             'pheromone',
-            evaporation=self.evaporation,
             space=LatticeSpace(self.shape, boundary={'level': 'zero-flux'}),
         )
         self.system_ = System(
@@ -427,7 +398,12 @@ class PheromoneForagingSystem(BaseSystem):
                                 RateLaw(s.target.level, self._get_diffusion(s) * laplacian(s.target.level)),
                             ],
                         ),
-                        EvaporationInteraction('evaporation', target='pheromone', state='level'),
+                        EvaporationInteraction(
+                            'evaporation',
+                            target='pheromone',
+                            state='level',
+                            evaporation=self.evaporation,
+                        ),
                     ],
                 ),
             ],
@@ -443,6 +419,7 @@ class PheromoneForagingSystem(BaseSystem):
                     'marking',
                     roles={'target': 'colony/ants', 'pheromone': 'ground/pheromone'},
                     laws=lambda s: [UpdateLaw(s.target, self._mark)],
+                    params={'deposit': self.deposit},
                 ),
                 MovementInteraction(
                     'search',

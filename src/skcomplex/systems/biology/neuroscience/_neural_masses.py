@@ -35,8 +35,8 @@ class NeuralMassElement(Element):
     The excitabilities of the neurons follow a Lorentzian distribution of median `H` and half-width `delta`, so the
     firing rate `r` and the mean membrane potential `v` of the population follow `dr/dt = delta / (tau^2 pi) + 2 r v
     / tau` and `dv/dt = (v^2 + H) / tau - tau (pi r)^2` exactly, with the membrane time constant `tau`. The synaptic
-    field `s` filters the rate with exponential synapses, `ds/dt = (r - s) / tau_d`. The element holds the states and
-    parameters, a `NeuralMassInteraction` gives these laws, and couplings and inputs add to the rate of `v`.
+    field `s` filters the rate with exponential synapses, `ds/dt = (r - s) / tau_d`. The element holds the states, a
+    `NeuralMassInteraction` gives these laws with their parameters, and couplings and inputs add to the rate of `v`.
 
     Args:
         label:
@@ -51,6 +51,39 @@ class NeuralMassElement(Element):
         s:
             The initial synaptic field.
 
+    Examples:
+        >>> from skcomplex.systems.biology.neuroscience import NeuralMassElement
+        >>> NeuralMassElement('excitatory', r=0.02).r
+        0.02
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        v: float = -1.0,
+        s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.r = r
+        self.v = v
+        self.s = s
+
+
+class NeuralMassInteraction(Interaction):
+    """Exact mean-field dynamics of one population of quadratic integrate-and-fire neurons.
+
+    It gives the population of its target the rate `dr/dt = delta / (tau^2 pi) + 2 r v / tau`, the potential
+    `dv/dt = (v^2 + H) / tau - tau (pi r)^2`, and the synaptic field `ds/dt = (r - s) / tau_d`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the population.
+
         tau:
             The membrane time constant, in milliseconds.
 
@@ -64,58 +97,29 @@ class NeuralMassElement(Element):
             The decay time of the synapses, in milliseconds.
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import NeuralMassElement
-        >>> NeuralMassElement('excitatory', tau=20.0).tau
-        20.0
+        >>> from skcomplex.systems.biology.neuroscience import NeuralMassInteraction
+        >>> NeuralMassInteraction('mean_field', target='e', tau=10.0).tau
+        10.0
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        v: float = -1.0,
-        s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        target: Role,
         tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
         delta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         H: float = -5.0,
         tau_d: Annotated[float, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
-        self.r = r
-        self.v = v
-        self.s = s
+        self.target = target
         self.tau = tau
         self.delta = delta
         self.H = H
         self.tau_d = tau_d
-
-
-class NeuralMassInteraction(Interaction):
-    """Exact mean-field dynamics of one population of quadratic integrate-and-fire neurons.
-
-    It gives the population of its target the rate `dr/dt = delta / (tau^2 pi) + 2 r v / tau`, the potential
-    `dv/dt = (v^2 + H) / tau - tau (pi r)^2`, and the synaptic field `ds/dt = (r - s) / tau_d`, with the parameters of
-    the target.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the population.
-
-    Examples:
-        >>> from skcomplex.systems.biology.neuroscience import NeuralMassInteraction
-        >>> NeuralMassInteraction('mean_field', target='e').target
-        'e'
-    """
-
-    _law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the mean-field rate, potential, and synaptic field of the target.
@@ -125,11 +129,11 @@ class NeuralMassInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        p = context.target
+        p, tau = context.target, context.tau
         self.laws_ = [
-            RateLaw(p.r, p.delta / (p.tau**2 * pi) + 2 * p.r * p.v / p.tau),
-            RateLaw(p.v, (p.v**2 + p.H) / p.tau - p.tau * (pi * p.r) ** 2),
-            RateLaw(p.s, (p.r - p.s) / p.tau_d),
+            RateLaw(p.r, context.delta / (tau**2 * pi) + 2 * p.r * p.v / tau),
+            RateLaw(p.v, (p.v**2 + context.H) / tau - tau * (pi * p.r) ** 2),
+            RateLaw(p.s, (p.r - p.s) / context.tau_d),
         ]
 
 
@@ -229,6 +233,9 @@ class ThetaForcingInteraction(Interaction):
         nu:
             The frequency of the forcing, in hertz.
 
+        tau:
+            The membrane time constant of the population, in milliseconds.
+
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import ThetaForcingInteraction
         >>> ThetaForcingInteraction('theta', target='e', nu=8.0).nu
@@ -244,11 +251,13 @@ class ThetaForcingInteraction(Interaction):
         target: Role,
         I0: float = 10.0,
         nu: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.I0 = I0
         self.nu = nu
+        self.tau = tau
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the forcing current of the potential.
@@ -260,7 +269,7 @@ class ThetaForcingInteraction(Interaction):
         super()._prepare(context)
         s = context
         current = s.I0 / 2 * (1 - cos(2 * pi * s.nu * s.t / 1000))
-        self.laws_ = [RateLaw(s.target.v, current / s.target.tau)]
+        self.laws_ = [RateLaw(s.target.v, current / s.tau)]
 
 
 class NextGenerationNeuralMassSystem(BaseSystem):
@@ -327,10 +336,18 @@ class NextGenerationNeuralMassSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -368,7 +385,9 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -378,7 +397,9 @@ class NextGenerationNeuralMassSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.setup = setup
         self.H_e = H_e
@@ -415,17 +436,18 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         """
         super()._prepare(context)
         if self.setup == 'ing':
-            population = NeuralMassElement(
-                'inhibitory',
-                tau=10.0,
-                delta=0.3 if self.delta is None else self.delta,
-                H=2.0 if self.H_i is None else self.H_i,
-            )
+            population = NeuralMassElement('inhibitory')
             self.system_ = System(
                 self.label,
                 elements=[population],
                 interactions=[
-                    NeuralMassInteraction('inhibitory_mean_field', target='inhibitory'),
+                    NeuralMassInteraction(
+                        'inhibitory_mean_field',
+                        target='inhibitory',
+                        tau=10.0,
+                        delta=0.3 if self.delta is None else self.delta,
+                        H=2.0 if self.H_i is None else self.H_i,
+                    ),
                     SynapticDriveInteraction(
                         'ii',
                         target='inhibitory',
@@ -438,6 +460,7 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                         target='inhibitory',
                         I0=9.0 if self.I0 is None else self.I0,
                         nu=self.nu,
+                        tau=10.0,
                     ),
                 ],
             )
@@ -446,12 +469,18 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                NeuralMassElement('excitatory', tau=20.0, delta=width, H=self.H_e),
-                NeuralMassElement('inhibitory', tau=10.0, delta=width, H=-5.0 if self.H_i is None else self.H_i),
+                NeuralMassElement('excitatory'),
+                NeuralMassElement('inhibitory'),
             ],
             interactions=[
-                NeuralMassInteraction('excitatory_mean_field', target='excitatory'),
-                NeuralMassInteraction('inhibitory_mean_field', target='inhibitory'),
+                NeuralMassInteraction('excitatory_mean_field', target='excitatory', tau=20.0, delta=width, H=self.H_e),
+                NeuralMassInteraction(
+                    'inhibitory_mean_field',
+                    target='inhibitory',
+                    tau=10.0,
+                    delta=width,
+                    H=-5.0 if self.H_i is None else self.H_i,
+                ),
                 SynapticDriveInteraction('ee', target='excitatory', source='excitatory', J=self.J_ee),
                 SynapticDriveInteraction('ie', target='excitatory', source='inhibitory', J=-self.J_ie),
                 SynapticDriveInteraction('ei', target='inhibitory', source='excitatory', J=self.J_ei),
@@ -466,6 +495,7 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                     target='excitatory',
                     I0=10.0 if self.I0 is None else self.I0,
                     nu=self.nu,
+                    tau=20.0,
                 ),
             ],
         )

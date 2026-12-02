@@ -143,10 +143,18 @@ class HahnfeldtSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -182,7 +190,9 @@ class HahnfeldtSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -192,7 +202,9 @@ class HahnfeldtSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A = A
         self.Vb = Vb
@@ -313,11 +325,18 @@ class VascularCorePeripherySystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -325,7 +344,7 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VascularCorePeripherySystem
-        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.elements[0].values['dose']
+        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.get_params()['Ar_rate__dose']
         0.0
     """
 
@@ -348,7 +367,9 @@ class VascularCorePeripherySystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = VASCULAR_CORE_PERIPHERY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='tumour',
@@ -359,7 +380,9 @@ class VascularCorePeripherySystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.Vx = Vx
         self.xi_e = xi_e
@@ -417,10 +440,10 @@ class VascularCorePeripherySystem(DynamicalSystem):
             'Ap': lambda s: -self._transfer(s) * s.target.Ap + self._get_proliferation(s),
             'An': self._get_necrosis,
             'Vbc': lambda s: self._get_internalization(s) + self._get_angiogenesis(s),
-            'Vbp': lambda s: s.target.Vx * self._get_volume_increment(s)
+            'Vbp': lambda s: s.Vx * self._get_volume_increment(s)
             - self._get_internalization(s)
             + self._get_angiogenesis(s),
-            'U': lambda s: self._get_infusion(s) - s.target.du * s.target.U,
+            'U': lambda s: self._get_infusion(s) - s.du * s.target.U,
         }
 
     def _get_ratio(self, s: SimpleNamespace) -> Expression:
@@ -441,7 +464,7 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.target.r1 * logistic(self._get_density(s), s.target.p_g, s.target.kappa_g)
+        return s.r1 * logistic(self._get_density(s), s.p_g, s.kappa_g)
 
     def _get_core_increment(self, s: SimpleNamespace) -> Expression:
         """Return `core_increment` from the namespace of an equation."""
@@ -463,44 +486,40 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     def _get_core_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `core_nutrient` from the namespace of an equation."""
-        return s.target.Vbc / (self._get_core(s) * s.target.rv_ref)
+        return s.target.Vbc / (self._get_core(s) * s.rv_ref)
 
     def _get_periphery_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `periphery_nutrient` from the namespace of an equation."""
-        return s.target.Vbp / (self._get_periphery(s) * s.target.rv_ref)
+        return s.target.Vbp / (self._get_periphery(s) * s.rv_ref)
 
     def _get_necrosis(self, s: SimpleNamespace) -> Expression:
         """Return `necrosis` from the namespace of an equation."""
-        return (
-            s.target.m
-            * logistic(self._get_core_nutrient(s), s.target.p3, s.target.kappa3) ** s.target.theta1
-            * s.target.Ac
-        )
+        return s.m * logistic(self._get_core_nutrient(s), s.p3, s.kappa3) ** s.theta1 * s.target.Ac
 
     def _get_proliferation(self, s: SimpleNamespace) -> Expression:
         """Return `proliferation` from the namespace of an equation."""
         return (
-            s.target.r2
-            * logistic(self._get_periphery_nutrient(s), s.target.p1, s.target.kappa1)
-            * logistic(self._get_density(s), s.target.p2, s.target.kappa2)
+            s.r2
+            * logistic(self._get_periphery_nutrient(s), s.p1, s.kappa1)
+            * logistic(self._get_density(s), s.p2, s.kappa2)
             * s.target.Ap
         )
 
     def _get_signal(self, s: SimpleNamespace) -> Expression:
         """Return `signal` from the namespace of an equation."""
-        return logistic(self._get_core_nutrient(s), s.target.p4, s.target.kappa4) ** s.target.theta2
+        return logistic(self._get_core_nutrient(s), s.p4, s.kappa4) ** s.theta2
 
     def _get_angiogenesis(self, s: SimpleNamespace) -> Expression:
         """Return `angiogenesis` from the namespace of an equation."""
-        return s.target.a1 * exp(-s.target.xi_e * s.target.U) * self._get_signal(s) * s.target.Vbp
+        return s.a1 * exp(-s.xi_e * s.target.U) * self._get_signal(s) * s.target.Vbp
 
     def _get_internalization(self, s: SimpleNamespace) -> Expression:
         """Return `internalization` from the namespace of an equation."""
-        return s.target.r3 * s.target.Ar**s.target.beta * self._transfer(s) * s.target.Vbp
+        return s.r3 * s.target.Ar**s.beta * self._transfer(s) * s.target.Vbp
 
     def _get_infusion(self, s: SimpleNamespace) -> Expression:
         """Return `infusion` from the namespace of an equation."""
-        return s.target.dose * pulse_train(s.t, self.period, self.width, start=self.start)
+        return s.dose * pulse_train(s.t, self.period, self.width, start=self.start)
 
     @staticmethod
     def _get_ball(radius: Expression) -> Expression:

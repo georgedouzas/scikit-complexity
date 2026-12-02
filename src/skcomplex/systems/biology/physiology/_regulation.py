@@ -198,10 +198,18 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Konieczny et al. 2023
@@ -238,7 +246,9 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -248,7 +258,9 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.glucagon = glucagon
         self.meal = meal
@@ -425,10 +437,18 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Konieczny et al. 2023
@@ -464,7 +484,9 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -474,7 +496,9 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.injury = injury
         self.injury_time = injury_time
@@ -631,10 +655,18 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Wach et al. 2015
@@ -642,7 +674,7 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import SteerableFeedbackLoopSystem
-        >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.elements[0].values['tau']
+        >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.get_params()['x_rate__tau']
         3.0
     """
 
@@ -667,7 +699,9 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='loop',
@@ -678,7 +712,9 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.v = v
         self.d = d
@@ -712,14 +748,14 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the synthesis and consumption of the product and the effector response."""
         return {
-            'x': lambda s: s.target.v * s.target.e - s.target.d * s.target.x,
-            'e': lambda s: (self._get_receptor(s) - s.target.e) / s.target.T,
+            'x': lambda s: s.v * s.target.e - s.d * s.target.x,
+            'e': lambda s: (self._get_receptor(s) - s.target.e) / s.T,
         }
 
     def _get_sensitivity(self, s: SimpleNamespace) -> Expression:
         """Return `sensitivity` from the namespace of an equation."""
-        return s.target.K * (1 + s.target.steering * pulse(s.t, self.start, self.duration))
+        return s.K * (1 + s.steering * pulse(s.t, self.start, self.duration))
 
     def _get_receptor(self, s: SimpleNamespace) -> Expression:
         """Return `receptor` from the namespace of an equation."""
-        return 1 / (1 + (s.target.x(t=s.t - s.target.tau) / self._get_sensitivity(s)) ** s.target.n)
+        return 1 / (1 + (s.target.x(t=s.t - s.tau) / self._get_sensitivity(s)) ** s.n)

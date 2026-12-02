@@ -28,19 +28,24 @@ from skcomplex.systems.biology.neuroscience import (
 class _PreviousOscillationInteraction(Interaction):
     """Oscillation with the excitation by the neighbours in the same law, as before the coupling interaction."""
 
-    def __init__(self, label, *, target: Role):
+    def __init__(self, label, *, target: Role, epsilon=0.02, gamma=6.0, beta=0.1, theta_x=-0.5, kappa=0.02):
         super().__init__(label)
         self.target = target
+        self.epsilon = epsilon
+        self.gamma = gamma
+        self.beta = beta
+        self.theta_x = theta_x
+        self.kappa = kappa
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fast variable with its excitation by the neighbours, and the slow recovery."""
         super()._prepare(context)
-        s = context.target
-        active = s.m * logistic(s.x - s.theta_x, 0, s.kappa)
+        s, p = context.target, context
+        active = s.m * logistic(s.x - p.theta_x, 0, p.kappa)
         excitation = s.W * s.m * (laplacian(active) + 4 * active)
         self.laws_ = [
             RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + s.I + excitation),
-            RateLaw(s.y, s.epsilon * (s.gamma * (1 + tanh(s.x / s.beta)) - s.y)),
+            RateLaw(s.y, p.epsilon * (p.gamma * (1 + tanh(s.x / p.beta)) - s.y)),
         ]
 
 
@@ -91,7 +96,7 @@ def test_legion_defaults_fire_both_objects_in_a_short_run():
 def _previous_legion():
     """Return `LegionSystem` with its coupling written in the oscillation, as `laplacian(active) + 4 * active`."""
     system = LegionSystem(random_state=0).prepare().system_
-    oscillation = _PreviousOscillationInteraction('oscillation', target='oscillators')
+    oscillation = _PreviousOscillationInteraction('oscillation', target='oscillators', epsilon=LegionSystem().epsilon)
     interactions = [oscillation, system.interactions[1], *system.interactions[3:]]
     return System(elements=system.elements, interactions=interactions)
 
@@ -123,11 +128,10 @@ def test_inhibitor_drive_interaction_follows_most_active_oscillator():
         'oscillators',
         x=np.array([[2.0, -2.0]]),
         m=np.array([[1.0, 1.0]]),
-        epsilon=1e-9,
         space=LatticeSpace((1, 2)),
     )
     interactions = [
-        TermanWangInteraction('oscillation', target='oscillators'),
+        TermanWangInteraction('oscillation', target='oscillators', epsilon=1e-9),
         InhibitorDecayInteraction('decay', target='inhibitor'),
         InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators'),
     ]
