@@ -32,9 +32,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = TragedyOfTheCommonsSystem(random_state=0)
+system = TragedyOfTheCommonsSystem(random_state=0, until=STEPS)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # A regulator saves the meadow
@@ -45,8 +45,8 @@ trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 # herder whenever the grass falls below half of its capacity, and raises it by one cow above 80%, should keep the
 # grass above a quarter of its capacity and a steady herd.
 
-regulated_system = TragedyOfTheCommonsSystem(quota=2.0, random_state=0)
-regulated = regulated_system.prepare().simulate(until=STEPS)
+regulated_system = TragedyOfTheCommonsSystem(quota=2.0, random_state=0, until=STEPS)
+regulated = regulated_system.prepare().simulate()
 fig, (grass, herd) = plt.subplots(1, 2, figsize=(11, 4))
 for label, run in (('open access', trajectory), ('regulated quota', regulated)):
     grass.plot(run.times, run.get_values('grass') / run.get_values('grass')[0], label=label)

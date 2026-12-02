@@ -38,8 +38,8 @@ class FisheryElement(Element):
 
     Its price rises as the yield falls. The resource regenerates at a rate per unit of stock that is a hump-shaped table
     of the stock, zero when it is empty or full. The harvest is the capital times the yield per unit of capital, a table
-    of the stock. The fishery holds the stocks, the parameters, and the tables, and transfers within it of the system
-    move the resource and the capital.
+    of the stock. The fishery holds the stocks and the tables, and transfers within it of the system move the resource
+    and the capital and hold the cost, the growth goal, and the lifetime of the capital.
 
     Args:
         label:
@@ -50,15 +50,6 @@ class FisheryElement(Element):
 
         capital:
             The initial capital.
-
-        cost:
-            The operating cost per unit of capital.
-
-        growth_goal:
-            The largest investment per unit of capital.
-
-        lifetime:
-            The average lifetime of the capital.
 
         yield_table:
             The yield per unit of capital at the resource levels 0, 100, ..., 1000.
@@ -71,8 +62,8 @@ class FisheryElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryElement
-        >>> FisheryElement('fishery', lifetime=15.0).lifetime
-        15.0
+        >>> FisheryElement('fishery', capital=10.0).capital
+        10.0
     """
 
     def __init__(
@@ -81,9 +72,6 @@ class FisheryElement(Element):
         *,
         resource: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 1000.0,
         capital: Annotated[float, RealSet.closed_open(0, oo), Quantity('capital')] = 5.0,
-        cost: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        growth_goal: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        lifetime: Annotated[float, RealSet.open(0, oo)] = 20.0,
         yield_table: Sequence[float] = FISH_YIELD,
         regeneration_table: Sequence[float] = REGENERATION,
         price_table: Sequence[float] = PRICE_BY_YIELD,
@@ -91,9 +79,6 @@ class FisheryElement(Element):
         super().__init__(label)
         self.resource = resource
         self.capital = capital
-        self.cost = cost
-        self.growth_goal = growth_goal
-        self.lifetime = lifetime
         self.yield_table = yield_table
         self.regeneration_table = regeneration_table
         self.price_table = price_table
@@ -169,12 +154,13 @@ class OilEconomySystem(StockFlowSystem):
         return series(holder.resource, RESOURCE_LEVELS, yields)
 
     @staticmethod
-    def _get_investment(holder: SimpleNamespace, revenue: Expression) -> Expression:
+    def _get_investment(holder: SimpleNamespace, revenue: Expression, rates: SimpleNamespace) -> Expression:
         """Return the investment.
 
-        It is the profit of a revenue clipped to the growth goal per unit of capital.
+        It is the profit of a revenue clipped to the growth goal per unit of capital, at the cost and the growth goal of
+        `rates`.
         """
-        return clip(revenue - holder.cost * holder.capital, 0, holder.growth_goal * holder.capital)
+        return clip(revenue - rates.cost * holder.capital, 0, rates.growth_goal * holder.capital)
 
     @staticmethod
     def _harvest(holder: SimpleNamespace, yields: Sequence[float]) -> Expression:
@@ -276,6 +262,7 @@ class OilEconomySystem(StockFlowSystem):
                 lambda s: OilEconomySystem._get_investment(
                     s.target,
                     self._get_oil_price(s.target, OIL_YIELD, prices) * OilEconomySystem._harvest(s.target, OIL_YIELD),
+                    s.target,
                 ),
             ),
             'depreciation': ('capital', None, lambda s: s.target.capital / s.target.lifetime),
@@ -338,7 +325,7 @@ class FisheryCapitalSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryCapitalSystem
-        >>> FisheryCapitalSystem(lifetime=10.0).prepare().system_.elements[0].lifetime
+        >>> FisheryCapitalSystem(lifetime=10.0).prepare().system_.get_params()['depreciation__lifetime']
         10.0
     """
 
@@ -395,9 +382,6 @@ class FisheryCapitalSystem(BaseSystem):
             'fishery',
             resource=self.resource,
             capital=self.capital,
-            cost=self.cost,
-            growth_goal=self.growth_goal,
-            lifetime=self.lifetime,
             yield_table=tuple(float(value) for value in self.yield_table),
         )
         yields, regenerations, prices = fishery.yield_table, fishery.regeneration_table, fishery.price_table
@@ -416,10 +400,11 @@ class FisheryCapitalSystem(BaseSystem):
         investment = Interaction(
             'investment',
             roles={'target': 'fishery'},
+            params={'cost': self.cost, 'growth_goal': self.growth_goal},
             laws=lambda s: [
                 RateLaw(
                     {s.target.capital: +1},
-                    OilEconomySystem._get_investment(s.target, self._get_fish_revenue(s.target, yields, prices)),
+                    OilEconomySystem._get_investment(s.target, self._get_fish_revenue(s.target, yields, prices), s),
                     label='investment',
                 ),
             ],
@@ -427,9 +412,8 @@ class FisheryCapitalSystem(BaseSystem):
         depreciation = Interaction(
             'depreciation',
             roles={'target': 'fishery'},
-            laws=lambda s: [
-                RateLaw({s.target.capital: -1}, s.target.capital / s.target.lifetime, label='depreciation'),
-            ],
+            params={'lifetime': self.lifetime},
+            laws=lambda s: [RateLaw({s.target.capital: -1}, s.target.capital / s.lifetime, label='depreciation')],
         )
         self.system_ = System(
             self.label,

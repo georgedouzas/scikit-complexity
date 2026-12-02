@@ -19,9 +19,9 @@ from skcomplex.systems.economics.resources import VonThunenSystem
 
 SYSTEM = 'von_thunen'
 
-system = VonThunenSystem()
+system = VonThunenSystem(until=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Rings against the transport rate of the inner crop

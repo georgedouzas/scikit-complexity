@@ -47,7 +47,8 @@ class RiceSectorElement(Element):
     sector of the system. Research raises the potential yield towards a limit, chemical fertiliser degrades the soil and
     fallow regenerates it, and training improves the farming practice through a learning table. The training, the share
     of bio-fertiliser, and the cropping intensity relax towards their targets through relaxation interactions of the
-    system, which read the targets and times of the sector.
+    system, which hold the targets and read the times of the sector. The interaction of the sector holds the funding
+    of research.
 
     Args:
         label:
@@ -101,9 +102,6 @@ class RiceSectorElement(Element):
         farmer_inputs:
             The share of the unsubsidised fertiliser that the farmers buy.
 
-        research:
-            The funding of research for high-yielding varieties, relative to its normal level.
-
         potential_limit:
             The potential yield that research approaches.
 
@@ -119,20 +117,11 @@ class RiceSectorElement(Element):
         learning_time:
             The time training takes to improve the practice.
 
-        training_target:
-            The target coverage of training and extension.
-
         extension_time:
             The time the training takes to reach its target.
 
-        bio_target:
-            The target share of bio-fertiliser.
-
         transition_time:
             The time the share of bio-fertiliser takes to reach its target.
-
-        intensity_target:
-            The target cropping intensity.
 
         implementation_time:
             The time the cropping intensity takes to reach its target.
@@ -163,17 +152,13 @@ class RiceSectorElement(Element):
         milling_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.65,
         subsidy: Annotated[object, RealSet.closed_open(0, oo)] = 0.67,
         farmer_inputs: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        research: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         potential_limit: Annotated[object, RealSet.open(0, oo)] = 10.0,
         research_time: Annotated[object, RealSet.open(0, oo)] = 20.0,
         regeneration_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
         degradation: Annotated[object, RealSet.closed_open(0, oo)] = 0.002,
         learning_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        training_target: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         extension_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        bio_target: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         transition_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        intensity_target: Annotated[object, RealSet.open(0, oo)] = 1.0,
         implementation_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
@@ -193,17 +178,13 @@ class RiceSectorElement(Element):
         self.milling_rate = milling_rate
         self.subsidy = subsidy
         self.farmer_inputs = farmer_inputs
-        self.research = research
         self.potential_limit = potential_limit
         self.research_time = research_time
         self.regeneration_time = regeneration_time
         self.degradation = degradation
         self.learning_time = learning_time
-        self.training_target = training_target
         self.extension_time = extension_time
-        self.bio_target = bio_target
         self.transition_time = transition_time
-        self.intensity_target = intensity_target
         self.implementation_time = implementation_time
 
 
@@ -504,7 +485,7 @@ class FoodSecuritySystem(BaseSystem):
         s = namespace.target
         chemical = 1 - s.bio_fraction
         return [
-            RateLaw(s.potential, s.research * (s.potential_limit - s.potential) / s.research_time),
+            RateLaw(s.potential, namespace.research * (s.potential_limit - s.potential) / s.research_time),
             RateLaw(
                 s.soil_quality,
                 (1 - s.soil_quality) / s.regeneration_time
@@ -516,16 +497,14 @@ class FoodSecuritySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        sector = RiceSectorElement(
-            'rice',
-            subsidy=self.subsidy,
-            bio_target=self.bio_target,
-            research=self.research,
-            training_target=self.training_target,
-            intensity_target=self.intensity_target,
-        )
+        sector = RiceSectorElement('rice', subsidy=self.subsidy)
         transfers = [
-            Interaction('sector', roles={'target': 'rice'}, laws=self._get_rice_laws),
+            Interaction(
+                'sector',
+                roles={'target': 'rice'},
+                params={'research': self.research},
+                laws=self._get_rice_laws,
+            ),
             Interaction(
                 'land_use',
                 roles={'target': 'rice'},
@@ -555,21 +534,21 @@ class FoodSecuritySystem(BaseSystem):
                 'training',
                 target='rice',
                 state='training',
-                goal=lambda s: s.target.training_target,
+                goal=self.training_target,
                 time=lambda s: s.target.extension_time,
             ),
             PartialAdjustmentInteraction(
                 'bio_fraction',
                 target='rice',
                 state='bio_fraction',
-                goal=lambda s: s.target.bio_target,
+                goal=self.bio_target,
                 time=lambda s: s.target.transition_time,
             ),
             PartialAdjustmentInteraction(
                 'cropping_intensity',
                 target='rice',
                 state='cropping_intensity',
-                goal=lambda s: s.target.intensity_target,
+                goal=self.intensity_target,
                 time=lambda s: s.target.implementation_time,
             ),
         ]

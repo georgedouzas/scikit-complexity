@@ -27,9 +27,9 @@ from ....core.types import Observable, Quantity
 class RiceBalanceElement(Element):
     """Rice land and population of a region.
 
-    It holds the land available for rice and the rice each person needs. The area cultivated grows towards the land
-    available over a planning time and loses a fraction to housing, roads, and industry, and the population grows by
-    births and falls by deaths, through labelled flows of the system.
+    It holds the yield of rice and the rice each person needs, which the observables read. The area cultivated grows
+    towards the land available over a planning time and loses a fraction to housing, roads, and industry, and the
+    population grows by births and falls by deaths, through labelled flows of the system, which hold the rates.
 
     Args:
         label:
@@ -41,23 +41,8 @@ class RiceBalanceElement(Element):
         population:
             The population.
 
-        total_land_available:
-            The land suitable for rice, in hectares.
-
-        planning_time:
-            The years over which the land suitable for rice is to be covered.
-
-        land_fraction_lost:
-            The fraction of the area cultivated lost every year.
-
         crop_yield:
             The yield of rice, in tonnes per hectare.
-
-        birth_fraction:
-            The births per person and year.
-
-        life_expectancy:
-            The life expectancy, in years.
 
         food_per_capita:
             The rice each person needs, in tonnes per year.
@@ -74,23 +59,13 @@ class RiceBalanceElement(Element):
         *,
         area_cultivated: Annotated[float, RealSet.closed_open(0, oo), Quantity('land')] = 68000.0,
         population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 2800000.0,
-        total_land_available: Annotated[float, RealSet.open(0, oo)] = 120000.0,
-        planning_time: Annotated[float, RealSet.open(0, oo)] = 15.0,
-        land_fraction_lost: Annotated[float, RealSet.closed_open(0, oo)] = 0.00085,
         crop_yield: Annotated[float, RealSet.closed_open(0, oo)] = 3.2,
-        birth_fraction: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
-        life_expectancy: Annotated[float, RealSet.open(0, oo)] = 65.0,
         food_per_capita: Annotated[float, RealSet.open(0, oo)] = 0.18,
     ) -> None:
         super().__init__(label)
         self.area_cultivated = area_cultivated
         self.population = population
-        self.total_land_available = total_land_available
-        self.planning_time = planning_time
-        self.land_fraction_lost = land_fraction_lost
         self.crop_yield = crop_yield
-        self.birth_fraction = birth_fraction
-        self.life_expectancy = life_expectancy
         self.food_per_capita = food_per_capita
 
 
@@ -194,7 +169,7 @@ class RiceFoodBalanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceFoodBalanceSystem
-        >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.elements[0].planning_time
+        >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.get_params()['land__planning_time']
         10.0
     """
 
@@ -247,7 +222,7 @@ class RiceFoodBalanceSystem(BaseSystem):
 
         It is `MAX((total_land_available - area_cultivated) / planning_time, 0)`.
         """
-        gap = (s.target.total_land_available - s.target.area_cultivated) / s.target.planning_time
+        gap = (s.total_land_available - s.target.area_cultivated) / s.planning_time
         return where(gap > 0, gap, 0)
 
     @staticmethod
@@ -256,7 +231,7 @@ class RiceFoodBalanceSystem(BaseSystem):
         area = s.target.area_cultivated
         return [
             RateLaw({area: +1}, RiceFoodBalanceSystem._get_area_increase(s), label='area_increase_rate'),
-            RateLaw({area: -1}, area * s.target.land_fraction_lost, label='land_lost'),
+            RateLaw({area: -1}, area * s.land_fraction_lost, label='land_lost'),
         ]
 
     @staticmethod
@@ -264,8 +239,8 @@ class RiceFoodBalanceSystem(BaseSystem):
         """Return the births and the deaths of the population."""
         population = s.target.population
         return [
-            RateLaw({population: +1}, population * s.target.birth_fraction, label='birth_rate'),
-            RateLaw({population: -1}, population / s.target.life_expectancy, label='death_rate'),
+            RateLaw({population: +1}, population * s.birth_fraction, label='birth_rate'),
+            RateLaw({population: -1}, population / s.life_expectancy, label='death_rate'),
         ]
 
     def _prepare(self, context: None = None) -> None:
@@ -275,14 +250,23 @@ class RiceFoodBalanceSystem(BaseSystem):
             'region',
             area_cultivated=self.area_cultivated,
             population=self.population,
-            total_land_available=self.total_land_available,
-            planning_time=self.planning_time,
-            land_fraction_lost=self.land_fraction_lost,
             crop_yield=self.crop_yield,
-            birth_fraction=self.birth_fraction,
-            life_expectancy=self.life_expectancy,
             food_per_capita=self.food_per_capita,
         )
-        land = Interaction('land', roles={'target': 'region'}, laws=self._get_land_flows)
-        people = Interaction('people', roles={'target': 'region'}, laws=self._get_people_flows)
+        land = Interaction(
+            'land',
+            roles={'target': 'region'},
+            params={
+                'total_land_available': self.total_land_available,
+                'planning_time': self.planning_time,
+                'land_fraction_lost': self.land_fraction_lost,
+            },
+            laws=self._get_land_flows,
+        )
+        people = Interaction(
+            'people',
+            roles={'target': 'region'},
+            params={'birth_fraction': self.birth_fraction, 'life_expectancy': self.life_expectancy},
+            laws=self._get_people_flows,
+        )
         self.system_ = System(self.label, elements=[region], interactions=[land, people])

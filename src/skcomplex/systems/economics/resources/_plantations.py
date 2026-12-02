@@ -53,7 +53,7 @@ class PlantationElement(Element):
     profitability of cocoa, abandon plantations whose yield and profit fall, and leave abandoned land to the forest or
     convert it to oil palm when cocoa pays less than palm. Removing shade raises the yield and lets the insects grow
     logistically, and the subsidy keeps the shade and controls the insects. The land flows are transfers within the
-    plantation of the system.
+    plantation of the system, and the farming holds the growth of the insects and the subsidy.
 
     Args:
         label:
@@ -101,19 +101,13 @@ class PlantationElement(Element):
         thinning_time:
             The time to remove the shade.
 
-        insect_growth:
-            The largest relative growth rate of the insects, reached with all shade removed.
-
         insect_control:
             The rate at which the subsidy controls the insects.
 
-        subsidy:
-            The coverage of the subsidy and extension programme, from 0 to 1.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import PlantationElement
-        >>> PlantationElement('cocoa', subsidy=0.5).subsidy
-        0.5
+        >>> PlantationElement('cocoa', price=50.0).price
+        50.0
     """
 
     def __init__(
@@ -134,9 +128,7 @@ class PlantationElement(Element):
         conversion_time: Annotated[object, RealSet.open(0, oo)] = 3.0,
         palm_margin: Annotated[object, RealSet.open(0, oo)] = 0.4,
         thinning_time: Annotated[object, RealSet.open(0, oo)] = 8.0,
-        insect_growth: Annotated[object, RealSet.closed_open(0, oo)] = 0.6,
         insect_control: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        subsidy: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.forest = forest
@@ -153,9 +145,7 @@ class PlantationElement(Element):
         self.conversion_time = conversion_time
         self.palm_margin = palm_margin
         self.thinning_time = thinning_time
-        self.insect_growth = insect_growth
         self.insect_control = insect_control
-        self.subsidy = subsidy
 
 
 def _get_cocoa_yield(s: SimpleNamespace) -> Expression:
@@ -247,7 +237,7 @@ class CocoaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CocoaSystem
-        >>> CocoaSystem(subsidy=1.0).prepare().system_.elements[0].subsidy
+        >>> CocoaSystem(subsidy=1.0).prepare().system_.get_params()['farming__subsidy']
         1.0
     """
 
@@ -257,18 +247,18 @@ class CocoaSystem(BaseSystem):
     def _get_cocoa_laws(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the thinning of shade and the growth and control of the insects."""
         land = s.target
-        unprotected = 1 - land.subsidy
+        unprotected = 1 - s.subsidy
         return [
             RateLaw(land.shade_removal, unprotected * (FULL_INDEX - land.shade_removal) / land.thinning_time),
             RateLaw(
                 land.insects,
-                land.insect_growth
+                s.insect_growth
                 * unprotected
                 * land.shade_removal
                 / FULL_INDEX
                 * land.insects
                 * (1 - land.insects / FULL_INDEX)
-                - land.insect_control * land.subsidy * land.insects,
+                - land.insect_control * s.subsidy * land.insects,
             ),
         ]
 
@@ -354,14 +344,17 @@ class CocoaSystem(BaseSystem):
             area=self.area,
             price=self.price,
             cost=self.cost,
-            insect_growth=self.insect_growth,
-            subsidy=self.subsidy,
         )
         self.system_ = System(
             self.label,
             elements=[plantation],
             interactions=[
-                Interaction('farming', roles={'target': 'cocoa'}, laws=self._get_cocoa_laws),
+                Interaction(
+                    'farming',
+                    roles={'target': 'cocoa'},
+                    params={'insect_growth': self.insect_growth, 'subsidy': self.subsidy},
+                    laws=self._get_cocoa_laws,
+                ),
                 Interaction('land_use', roles={'target': 'cocoa'}, laws=self._get_land_use),
             ],
         )

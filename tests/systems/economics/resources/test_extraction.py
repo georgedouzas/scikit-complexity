@@ -36,3 +36,17 @@ def test_resource_capital_conserves_its_flows(factory, label):
     trajectory = _run_monitored(factory().prepare().system_, 1.0, 100)
     assert trajectory.get_values(f'{label}.investment').min() >= 0
     assert trajectory.get_values(f'{label}.depreciation')[0] == pytest.approx(5.0 / 20.0)
+
+
+def test_fishery_capital_holds_its_cost_and_lifetime_on_the_capital_flows():
+    """Test that the cost, the growth goal, and the lifetime are parameters of the flows of capital."""
+    built = FisheryCapitalSystem(cost=2.0, lifetime=10.0).prepare().system_
+    params = built.get_params()
+    assert (params['investment__cost'], params['investment__growth_goal'], params['depreciation__lifetime']) == (
+        2.0,
+        0.1,
+        10.0,
+    )
+    assert 'fishery__lifetime' not in params
+    idle = built.set_params(investment__growth_goal=0.0).prepare().simulate(until=10.0, dt=10.0)
+    assert np.isclose(idle.get_values('fishery.capital')[-1], 5.0 * np.exp(-1.0), rtol=1e-3)
