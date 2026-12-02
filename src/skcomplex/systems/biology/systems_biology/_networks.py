@@ -91,9 +91,9 @@ class GlycolysisInteraction(Interaction):
     hexokinase, phosphofructokinase with its inhibition by the ratio of `ATP` to `AMP`, aldolase, glyceraldehyde
     phosphate dehydrogenase, phosphoglycerate kinase, pyruvate kinase, pyruvate decarboxylase, alcohol dehydrogenase,
     adenylate kinase, and a glycerol branch to `P`. The reactor is fed with `ATP`, `ADP`, `NADH`, `NAD`, and glucose
-    at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, and the rate constants, in mM
-    and per minute, are values of the target named as in the source, such as
-    `Element('extract', values={**CONCENTRATIONS, **CONSTANTS})`.
+    at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, are values of the target,
+    such as `Element('extract', values=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are parameters
+    of the interaction, such as `params=CONSTANTS`, both named as in the source.
 
     Args:
         label:
@@ -102,21 +102,25 @@ class GlycolysisInteraction(Interaction):
         target:
             The path of the cell extract.
 
+        params:
+            The rate constants and the flow by name, or `None` for none.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.systems_biology import GlycolysisInteraction
         >>> from skcomplex.systems.biology.systems_biology._networks import CONCENTRATIONS, CONSTANTS
-        >>> extract = Element('extract', values={**CONCENTRATIONS, **CONSTANTS})
-        >>> system = System(elements=[extract], interactions=[GlycolysisInteraction('glycolysis', target='extract')])
+        >>> extract = Element('extract', values=CONCENTRATIONS)
+        >>> glycolysis = GlycolysisInteraction('glycolysis', target='extract', params=CONSTANTS)
+        >>> system = System(elements=[extract], interactions=[glycolysis])
         >>> len(system.prepare().states_)
         15
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
+    def __init__(self, label: str, *, target: Role, params: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, params=params)
         self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -124,10 +128,11 @@ class GlycolysisInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the cell extract.
+                The namespace of the interaction, with its rate constants and the cell extract.
         """
         super()._prepare(context)
-        s = context.target
+        constants = {name: vars(context)[name] for name in self.params or {}}
+        s = SimpleNamespace(**vars(context.target), **constants)
         v1 = s.V1 * s.ATP * s.GLC / ((s.K1GLC + s.GLC) * (s.K1ATP + s.ATP))
         inhibition = s.K2 * (1 + s.k2 * (s.ATP / s.AMP) ** 2)
         v2 = s.V2 * s.ATP * s.F6P**2 / ((inhibition + s.F6P**2) * (s.K2ATP + s.ATP))
@@ -1044,7 +1049,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GlycolysisOscillationsSystem
-        >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.elements[0].values['flow']
+        >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.get_params()['glycolysis__flow']
         0.02
     """
 
@@ -1089,6 +1094,10 @@ class GlycolysisOscillationsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        extract = Element('extract', values={**CONCENTRATIONS, **CONSTANTS, 'flow': self.flow, 'V4': self.V4})
-        glycolysis = GlycolysisInteraction('glycolysis', target='extract')
+        extract = Element('extract', values=CONCENTRATIONS)
+        glycolysis = GlycolysisInteraction(
+            'glycolysis',
+            target='extract',
+            params={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
+        )
         self.system_ = System(self.label, elements=[extract], interactions=[glycolysis])

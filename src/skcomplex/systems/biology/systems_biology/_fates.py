@@ -22,7 +22,7 @@ from ....core.types import Array, Observable, Role, check_random_state
 
 
 class FateLandscapeElement(Element):
-    """Cells with a state `(x, y)` on a landscape of three fates, and the signals that tilt it.
+    """Cells with a state `(x, y)` on a landscape of three fates.
 
     Args:
         label:
@@ -33,6 +33,43 @@ class FateLandscapeElement(Element):
 
         y:
             The initial second coordinate.
+
+        n_members:
+            The number of members, or `None` for one.
+
+    Examples:
+        >>> from skcomplex.systems.biology.systems_biology import FateLandscapeElement
+        >>> FateLandscapeElement('cell', x=0.1).x
+        0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: float | Array = 0.0,
+        y: float | Array = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+        self.y = y
+
+
+class EllipticUmbilicInteraction(Interaction):
+    """Gradient descent of cells on the compactified elliptic umbilic, a landscape of three fates.
+
+    It is the minimal landscape of a decision among three fates.
+    The state `(x, y)` descends the potential `f = x^4 + y^4 + x^3 - 2 x y^2 + a (x^2 + y^2) + theta1 x + theta2 y` of
+    Rand et al. (2021, figure 5D), `dx/dt = -df/dx` and `dy/dt = -df/dy`. The signals `theta1` and `theta2` change
+    in time at the rates `v1` and `v2`, and the sign of `a` makes the central rest point an attractor or a repellor.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the cells, whose values are `x` and `y`.
 
         a:
             The curvature of the potential at the centre.
@@ -49,64 +86,32 @@ class FateLandscapeElement(Element):
         v2:
             The rate of change of the second signal.
 
-        n_members:
-            The number of members, or `None` for one.
-
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import FateLandscapeElement
-        >>> FateLandscapeElement('cell', a=-0.2).a
+        >>> from skcomplex.systems.biology.systems_biology import EllipticUmbilicInteraction
+        >>> EllipticUmbilicInteraction('descent', target='cells', a=-0.2).a
         -0.2
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        x: float | Array = 0.0,
-        y: float | Array = 0.0,
-        a: float | Array = -0.2,
-        theta1: float | Array = 0.0,
-        theta2: float | Array = 0.0,
-        v1: float | Array = 0.0,
-        v2: float | Array = 0.0,
-        n_members: int | None = None,
+        target: Role,
+        a: float = -0.2,
+        theta1: float = 0.0,
+        theta2: float = 0.0,
+        v1: float = 0.0,
+        v2: float = 0.0,
     ) -> None:
-        super().__init__(label, n_members=n_members)
-        self.x = x
-        self.y = y
+        super().__init__(label)
+        self.target = target
         self.a = a
         self.theta1 = theta1
         self.theta2 = theta2
         self.v1 = v1
         self.v2 = v2
-
-
-class EllipticUmbilicInteraction(Interaction):
-    """Gradient descent of cells on the compactified elliptic umbilic, a landscape of three fates.
-
-    It is the minimal landscape of a decision among three fates.
-    The state `(x, y)` descends the potential `f = x^4 + y^4 + x^3 - 2 x y^2 + a (x^2 + y^2) + theta1 x + theta2 y` of
-    Rand et al. (2021, figure 5D), `dx/dt = -df/dx` and `dy/dt = -df/dy`. The signals `theta1` and `theta2` change
-    in time at the rates `v1` and `v2`, and the sign of `a` makes the central rest point an attractor or a repellor.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the cells, whose values are `x`, `y`, `a`, `theta1`, `theta2`, `v1`, and `v2`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import EllipticUmbilicInteraction
-        >>> EllipticUmbilicInteraction('descent', target='cells').target
-        'cells'
-    """
-
-    _law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the gradient descent of the potential under the drifting signals.
@@ -116,11 +121,11 @@ class EllipticUmbilicInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        theta1, theta2 = s.theta1 + s.v1 * context.t, s.theta2 + s.v2 * context.t
+        s, p = context.target, context
+        theta1, theta2 = p.theta1 + p.v1 * context.t, p.theta2 + p.v2 * context.t
         self.laws_ = [
-            RateLaw(s.x, -(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * s.a * s.x + theta1)),
-            RateLaw(s.y, -(4 * s.y**3 - 4 * s.x * s.y + 2 * s.a * s.y + theta2)),
+            RateLaw(s.x, -(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.a * s.x + theta1)),
+            RateLaw(s.y, -(4 * s.y**3 - 4 * s.x * s.y + 2 * p.a * s.y + theta2)),
         ]
 
 
@@ -130,7 +135,7 @@ class ProneuralCellElement(Element):
     It adopts the neural fate when the inhibition from its neighbours is weak.
 
     The state `a` runs from 0, the epidermal fate, to 1, the neural fate of a sensory bristle. The sigmoids of the
-    lateral inhibition share the width `width`.
+    lateral inhibition share the width `width` of the inhibition.
 
     Args:
         label:
@@ -138,9 +143,6 @@ class ProneuralCellElement(Element):
 
         a:
             The initial neural state.
-
-        width:
-            The width of the sigmoids.
 
         n_members:
             The number of members, or `None` for one.
@@ -156,12 +158,10 @@ class ProneuralCellElement(Element):
         label: str,
         *,
         a: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
-        width: Annotated[float | Array, RealSet.open(0, oo)] = 0.127,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.a = a
-        self.width = width
 
 
 class LateralInhibitionInteraction(Interaction):
@@ -183,6 +183,9 @@ class LateralInhibitionInteraction(Interaction):
         kernel:
             The inhibition `K_ij` of every cell by every other, with a zero diagonal.
 
+        width:
+            The width of the sigmoids.
+
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import LateralInhibitionInteraction
         >>> LateralInhibitionInteraction('inhibition', cells='cells', kernel=((0.0, 1.0), (1.0, 0.0))).kernel
@@ -197,10 +200,12 @@ class LateralInhibitionInteraction(Interaction):
         *,
         cells: Role,
         kernel: Sequence[Sequence[float]] = ((0.0,),),
+        width: Annotated[float, RealSet.open(0, oo)] = 0.127,
     ) -> None:
         super().__init__(label)
         self.cells = cells
         self.kernel = kernel
+        self.width = width
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the relaxation of every cell towards the fate its inhibition allows.
@@ -213,10 +218,10 @@ class LateralInhibitionInteraction(Interaction):
         s = context
         cell = s.cells
         inhibition = reduction(
-            self._get_sigmoid(cell.a - 1 / 2, cell.width),
+            self._get_sigmoid(cell.a - 1 / 2, context.width),
             weights=np.asarray(self.kernel, dtype=float),
         )
-        self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, cell.width) - cell.a)]
+        self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, context.width) - cell.a)]
 
     def _get_sigmoid(self, u: Expression, width: Expression) -> Expression:
         """Return the logistic sigmoid `1 / (1 + exp(-u / width))`."""
@@ -357,15 +362,20 @@ class ThreeWayFateDecisionSystem(BaseSystem):
                     'cells',
                     x=start[0],
                     y=start[1],
+                    n_members=self.cells,
+                ),
+            ],
+            interactions=[
+                EllipticUmbilicInteraction(
+                    'descent',
+                    target='cells',
                     a=self.a,
                     theta1=self.theta1,
                     theta2=self.theta2,
                     v1=self.v1,
                     v2=self.v2,
-                    n_members=self.cells,
                 ),
             ],
-            interactions=[EllipticUmbilicInteraction('descent', target='cells')],
         )
 
 
@@ -491,10 +501,11 @@ class BristleLateralInhibitionSystem(BaseSystem):
         kernel = self.strength * np.exp(-(distance**2) / (2 * self.length**2))
         np.fill_diagonal(kernel, 0.0)
         states = check_random_state(self.random_state).uniform(0, self.noise, self.cells)
-        group = ProneuralCellElement('cells', a=states, width=self.width, n_members=self.cells)
+        group = ProneuralCellElement('cells', a=states, n_members=self.cells)
         inhibition = LateralInhibitionInteraction(
             'inhibition',
             cells='cells',
             kernel=tuple(map(tuple, kernel.tolist())),
+            width=self.width,
         )
         self.system_ = System(self.label, elements=[group], interactions=[inhibition])
