@@ -42,11 +42,9 @@ class SemiLagrangianSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SemiLagrangianSolver
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> system = VlasovEquationSystem(
-        ...     positions=16, velocities=8, solver=SemiLagrangianSolver(dt=0.5), until=1, dt=1
-        ... ).prepare()
-        >>> f = system.simulate().get_values('gas.x')
-        >>> round(float(f[-1].sum() / f[0].sum()), 4)
+        >>> solver = SemiLagrangianSolver(dt=0.5)
+        >>> run = VlasovEquationSystem(positions=16, velocities=8, solver=solver, until=1, dt=1).prepare().simulate()
+        >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
         1.0
     """
 

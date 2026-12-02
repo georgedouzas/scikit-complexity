@@ -506,7 +506,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _check_declared(spec: _Declaration) -> None:
-        """Raise an error for the declaration of a state, a parameter, or a role that is invalid.
+        """Raise an error for an invalid declaration of a state, a parameter, or a role.
 
         A role is invalid when it is both variadic and a noise role.
         """
