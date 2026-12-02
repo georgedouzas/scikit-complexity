@@ -124,8 +124,8 @@ def test_disordered_lattice_tiles_the_box_with_weighted_contacts():
 @pytest.mark.parametrize(
     ('parameters', 'match'),
     [
-        ({'lattice': 'hexagonal'}, 'lattice'),
-        ({'shape': (31, 32)}, 'multiple of the cell shape'),
+        ({'geometry': 'hexagonal'}, 'lattice'),
+        ({'shape': (31, 32)}, 'multiple of the cell_shape'),
     ],
 )
 def test_cellular_potts_rejects_lattices_and_shapes_it_cannot_tile(parameters, match):
