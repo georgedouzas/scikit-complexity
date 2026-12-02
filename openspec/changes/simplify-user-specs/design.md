@@ -1683,6 +1683,51 @@ future cases.
   `backend_params` exist, so the analogy with `LogisticRegression(solver=...)` is not yet true. It needs the names and
   the parameters in the core, which this part did not add.
 
+### Wave 4 phase 2: computer science, engineering, mathematics, physics and social (7.3.4)
+
+- **Parameters of one-off interactions (7.3.4.1).** The pattern of phase 1 moved the model parameters that the laws of
+  one-off interactions read from elements, or captured as constants, into `params`:
+  - computer science: `leak`, `amplitude` and `frequency` of `EchoStateNetworkSystem` on the reservoir map, off
+    `ReservoirUnitElement`.
+  - engineering: the speeds, jam densities, relaxation times, sound speed and viscosity of the four continuum traffic
+    systems, off their road elements. The relaxation time is the number `time` of the speed adaptation, and
+    `SpeedAdaptationInteraction` of `engineering/common/traffic` takes `params` for its goal, time and noise, as
+    `ReactionInteraction` does, since the goals of Payne and Kerner-Konhäuser read the speed and the jam density. The
+    variance prefactor of the GKT road, which the system does not take, stays on `GasKineticTrafficElement`.
+  - mathematics: the linking `rate` of the Erdős-Rényi ensemble, off `EnsembleNodeElement`, `kill` of the
+    duplication-deletion network and `turnover` of the Davidsen-Ebel-Bornholdt network. A rate of a request of an
+    `UpdateLaw` reads a parameter as any law does. The `toward` functions of the growth requests close over model
+    parameters, such as `alpha` of the graphlet arrival, and stay, since a request function reads a node, not the
+    namespace.
+  - physics: `epsilon` and `exponent` of the repulsion of `ActivePassiveFlockingSystem`, `reinvestment` and
+    `birth_rate` of `EnergyReturnSystem`, `g` of the shallow water and the wave action, `c` and `kappa` of the
+    Carleman gas on both movers, `Ra` and `Pr` of the buoyancy of Rayleigh-Bénard, and `temperature` of the noise of
+    phase ordering. The constants of the active gels stay on the element, which their observable reads.
+  - social: `group_strength` of the three multilevel selection systems, `activity` and `rewiring` of the coevolving
+    voters and `beta` and `appeal` of the club, `internal` and `meeting` of the urban interactions, and the rates and
+    times of the five traps of Meadows that their observables do not read. `SeparationInteraction` takes `activity` and
+    `rewiring`, which every separation holds. The agent rule of `ThreeStateOpinionSystem` reads `sensitivity` with
+    `system.get_parameter`, and `DietInteraction` takes `activity`, which its rule reads from the interaction.
+- **Diffusivity by name.** `DiffusivityInteraction` reads a number `coefficient` as its parameter in place of a
+  constant, so the compiled equations name it, such as `coefficient_conduction*laplacian(u_plate)` of
+  `HeatDiffusionSystem`, where the doctests of the core showed `1.0`.
+- **Left on elements.** Values that an agent rule reads by the name of the element, such as `reach` of the eaters, which
+  `pairs(candidates='reach')` reads, values a general interaction reads from the agent, such as `turnover` of the
+  insider sabotage, which `BirthDeathInteraction` drives, and per-member or observed values, as in phase 1.
+- **Checks (R1).** The victory probability of the three multilevel selection systems, the groups of
+  `GalamMajoritySystem`, the thresholds of `ThresholdAdoptionSystem`, the exponent and temperature of
+  `UrbanScalingInteractionsSystem`, the populations of `KauaiPopulationSystem` and the flux of
+  `GaugeNetworkAgentsSystem` are checked in `_check`, with messages that name the system. A check that needs the
+  prepared complex or the default layers builds them in a private method shared with `_prepare`.
+- **Names (N1).** The one-dimensional automata take `n_cells` in place of `size`, `AddingMachineSystem` and
+  `CarryInteraction` `n_digits` in place of `digits`, the continuum traffic systems and `TrafficDensityEquationSystem`
+  `n_cells` in place of `n`, the multilevel selection systems `n_cells` in place of `cells`,
+  `StandardizedAgentsSystem` `n_agents` in place of `agents`, `SupplyChainDiffusionSystem` `n_buyers`, `n_factories`
+  and `n_seeds`, and `EmploymentTakeoverSystem` and `InsiderSabotageSystem` `shape` in place of the side `size`.
+  `ElementaryAutomatonSystem` keeps `size`, since the doctests of the core analysis and solvers call it.
+- **Run settings in examples.** No doctest of these fields passes `until` to `simulate`. The gallery keeps its per-run
+  end times, as the docs part of wave 4 decided.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
