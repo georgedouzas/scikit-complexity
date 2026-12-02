@@ -204,7 +204,8 @@ class AdaptiveResponseCostsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponseCostsSystem
-        >>> AdaptiveResponseCostsSystem(strategy='stimulus-response').prepare().system_.get_params()['capacity_growth__eta']
+        >>> built = AdaptiveResponseCostsSystem(strategy='stimulus-response').prepare().system_
+        >>> built.get_params()['capacity_growth__eta']
         0.0
     """
 
