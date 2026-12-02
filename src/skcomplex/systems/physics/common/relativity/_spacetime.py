@@ -26,12 +26,12 @@ from .....core.errors import SpaceError, ValidationError
 from .....core.types import Role
 from ...._extras import import_extra
 
+DERIVED: dict['Derivation', 'Tensors'] = {}
+
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
 type Derivation = tuple[tuple[str, ...], tuple[str, ...], bool]
 type Tensors = tuple[Christoffel, Riemann | None, Matrix | None, Expression | None, Matrix | None]
-
-DERIVED: dict[Derivation, Tensors] = {}
 
 
 class SpacetimeSpace(ContinuousSpace):
