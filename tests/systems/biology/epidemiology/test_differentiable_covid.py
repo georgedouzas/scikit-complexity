@@ -34,7 +34,7 @@ def _total_infections(system):
 def test_gradient_of_the_infections_agrees_with_finite_differences():
     """Test that the gradient of the total infections in the betas agrees with central finite differences."""
     with jax.enable_x64(True):
-        infections = _total_infections(DifferentiableCovidAbmSystem(n_households=40))
+        infections = _total_infections(DifferentiableCovidAbmSystem(n_households=40, random_state=0))
         betas = jnp.array([0.9, 0.6, 0.3])
         gradient = np.asarray(jax.grad(infections)(betas))
         step = 1e-6
@@ -57,7 +57,7 @@ def test_no_transmission_gives_no_infections():
 
 def test_system_holds_the_tag_differentiable():
     """Test that the relaxed draws make the system differentiable."""
-    assert DifferentiableCovidAbmSystem(n_households=5).get_tags().system_tags.differentiable
+    assert DifferentiableCovidAbmSystem(n_households=5, random_state=0).get_tags().system_tags.differentiable
 
 
 def test_variational_calibration_recovers_the_three_betas():
@@ -67,7 +67,7 @@ def test_variational_calibration_recovers_the_three_betas():
     paths = ('cases.children', 'cases.adults')
     data = {path: (times, np.mean([run.get_values(path) for run in runs], axis=0)) for path in paths}
     result = calibrate(
-        DifferentiableCovidAbmSystem(),
+        DifferentiableCovidAbmSystem(random_state=0),
         data,
         dict.fromkeys(BETAS, (0.0, 2.0)),
         method='variational',

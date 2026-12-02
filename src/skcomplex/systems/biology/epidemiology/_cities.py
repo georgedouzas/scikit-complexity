@@ -6,6 +6,7 @@ The epidemics spread on the contacts of people who visit the same locations of a
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -21,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role, check_random_state
+from ....core.types import Array, IntArray, Observable, Role, check_random_state
 
 SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 1.0, 2.0
 
@@ -151,9 +152,9 @@ class ColocationInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.visit)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._visit)]
 
-    def visit(self, system: SystemView) -> None:
+    def _visit(self, system: SystemView) -> None:
         """Move every person to the location of the half day, then infect and recover.
 
         Args:
@@ -210,11 +211,23 @@ class EpisimsCitySystem(BaseSystem):
         closed:
             Whether the workplaces are closed.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the households, the workplaces, and the initial infections.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -228,29 +241,41 @@ class EpisimsCitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
-        >>> EpisimsCitySystem(100).prepare().system_.elements[0].n_members
+        >>> EpisimsCitySystem(people=100, random_state=0).prepare().system_.elements[0].n_members
         100
     """
 
     _topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
-    until = 200
 
     def __init__(
         self,
-        people: int = 1000,
         *,
+        people: int = 1000,
         household: float = 3.0,
         workplace: float = 20.0,
         p: float = 0.05,
         gamma: float = 0.1,
         infected: int = 5,
         closed: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.people = people
         self.household = household
         self.workplace = workplace
@@ -258,7 +283,6 @@ class EpisimsCitySystem(BaseSystem):
         self.gamma = gamma
         self.infected = infected
         self.closed = closed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a synthetic city in the spirit of EpiSims.

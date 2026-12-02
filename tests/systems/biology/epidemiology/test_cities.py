@@ -8,7 +8,7 @@ from skcomplex.systems.biology.epidemiology import EpisimsCitySystem
 def _final_size(closed: bool, seed: int) -> float:
     """Return the share of recovered people after 200 half days."""
     trajectory = (
-        EpisimsCitySystem(500, closed=closed, random_state=seed)
+        EpisimsCitySystem(people=500, closed=closed, random_state=seed)
         .prepare()
         .system_.set_params(random_state=seed)
         .prepare()
@@ -27,7 +27,7 @@ def test_workplaces_spread_the_disease_between_households():
 
 def test_people_alternate_between_home_and_work():
     """Test that people are at home in even half days and at the workplace in odd ones."""
-    trajectory = EpisimsCitySystem(50, random_state=0).prepare().simulate(until=4)
+    trajectory = EpisimsCitySystem(people=50, random_state=0).prepare().simulate(until=4)
     agents = trajectory.get_agents('people', 3)
     np.testing.assert_array_equal(np.asarray(agents.locations).ravel(), agents.values['work'])
     agents = trajectory.get_agents('people', 4)

@@ -6,7 +6,7 @@ connections, are reached first, and the less connected cities peak later, one wa
 """
 
 # %%
-# The example builds `MetapopulationSystem` on its default Barabási-Albert network of 30 cities, with the infection
+# The example builds `MetapopulationSystem` on a Barabási-Albert network of 30 cities, with the infection
 # starting in the first. The observer saves every day with the default blueprint, whose primary view is the time series
 # of the subpopulations.
 

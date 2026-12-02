@@ -24,7 +24,7 @@ club = nx.karate_club_graph()
 start = np.zeros(club.number_of_nodes())
 start[0] = 1.0
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = ContactNetworkEpidemicSystem(club, beta=0.5, gamma=0.5, random_state=0).prepare()
+system = ContactNetworkEpidemicSystem(graph=club, beta=0.5, gamma=0.5, random_state=0).prepare()
 trajectory = system.simulate(initial_state={'hosts.state': start}, observers=[observer])
 
 # %%
@@ -35,7 +35,7 @@ trajectory = system.simulate(initial_state={'hosts.state': start}, observers=[ob
 # small outbreaks die out near the first host.
 
 graph = nx.gnp_random_graph(1000, 5 / 999, seed=0)
-outbreaks = ContactNetworkEpidemicSystem(graph, beta=0.5, gamma=1.0).prepare()
+outbreaks = ContactNetworkEpidemicSystem(graph=graph, beta=0.5, gamma=1.0, random_state=0).prepare()
 seed = np.zeros(1000)
 seed[0] = 1.0
 shares = []
@@ -63,7 +63,7 @@ sizes.set_title('SIR outbreaks on an Erdős-Rényi graph')
 sizes.legend()
 for beta in (0.1, 0.5):
     endemic = ContactNetworkEpidemicSystem(
-        regular,
+        graph=regular,
         compartments='sis',
         beta=beta,
         infected=0.1,

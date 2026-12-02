@@ -6,8 +6,10 @@ The vaccination rate balances the burden of an epidemic against the cost of vacc
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -20,6 +22,7 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 MAX_RATE = 0.9
+SIR_VACCINATION_SOLVER = OptimalControlSolver(method='pontryagin')
 
 
 def _get_cost(s: SimpleNamespace) -> Expression:
@@ -72,8 +75,24 @@ class SIRVaccinationSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -88,37 +107,37 @@ class SIRVaccinationSystem(DynamicalSystem):
     """
 
     _topics = ('optimal control', 'vaccination', 'sir', 'pontryagin', 'ode')
-    until = 30.0
-    dt = 0.2
-    observables = (
-        Observable('vaccinated', _get_vaccinated),
-        Observable('cost', _get_cost),
-    )
 
     def __init__(
         self,
+        *,
         S: float = 0.99,
         I: float = 0.01,
-        *,
         beta: float = 0.5,
         gamma: float = 0.1,
         a: float = 1.0,
         b: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (Observable('vaccinated', _get_vaccinated), Observable('cost', _get_cost)),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SIR_VACCINATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.S = S
         self.I = I
         self.beta = beta
         self.gamma = gamma
         self.a = a
         self.b = b
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return OptimalControlSolver(method='pontryagin')
 
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the flows between the fractions, and the burden that the vaccination rate minimises."""
