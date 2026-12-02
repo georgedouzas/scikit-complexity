@@ -32,7 +32,7 @@ births = FlowInteraction('births', target='crowd', enters='n', amount=lambda s: 
 deaths = FlowInteraction('deaths', target='crowd', leaves='n', amount=lambda s: s.target.d * s.target.n)
 crowd = System(elements=[people], interactions=[births, deaths]).prepare()
 observed = [Observable('birth_rate', birth_rate, element='crowd')]
-trajectory = crowd.set_params(observables=observed).prepare().simulate(until=10, dt=1.0)
+trajectory = crowd.set_params(observables=observed, until=10, dt=1.0).prepare().simulate()
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
@@ -289,7 +289,11 @@ The default solver finds the exact solution. Vensim and Stella integrate with Eu
 differs from it by the Euler error of the time step of the file.
 
 ```python continuation
-stepped = system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT)).prepare().simulate(until=module.UNTIL, dt=module.DT)
+stepped = (
+    system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT), until=module.UNTIL, dt=module.DT)
+    .prepare()
+    .simulate()
+)
 final = stepped.get_values('people.population')[-1]
 round(float(final), 3)
 ```

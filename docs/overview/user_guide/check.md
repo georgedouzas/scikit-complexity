@@ -13,7 +13,7 @@ from the records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 ```python
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20).prepare()
 [(component.label, type(component).__name__) for component in (*system.system_.elements, *system.system_.interactions)]
 ```
 
@@ -92,7 +92,9 @@ from skcomplex.core.systems import System
 hares = Element('hares', values={'x': 30.0})
 flow = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, 0.55 * s.target.x)])
 step = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [UpdateLaw(s.target.x, 1.55 * s.target.x)])
-System(elements=[hares], interactions=[flow]).prepare().form_, System(elements=[hares], interactions=[step]).prepare().form_
+System(elements=[hares], interactions=[flow]).prepare().form_, System(
+    elements=[hares], interactions=[step]
+).prepare().form_
 ```
 
 The rate makes an ordinary differential equation, and the update makes a discrete map.
@@ -115,8 +117,8 @@ def hunting_laws(s):
 births = Interaction('births', roles={'target': 'hares'}, laws=births_laws)
 hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunting_laws)
 lynx = Element('lynx', values={'x': 4.0})
-pair = System(elements=[hares, lynx], interactions=[births, hunting]).prepare()
-round(float(pair.simulate(until=1).get_values('hares.x')[-1]), 1)
+pair = System(elements=[hares, lynx], interactions=[births, hunting], until=1).prepare()
+round(float(pair.simulate().get_values('hares.x')[-1]), 1)
 ```
 
 The two populations with births and hunting run without an error. The lynx keep 4.0 thousand without terms of their
@@ -193,11 +195,11 @@ try:
 except ValueError as error:
     messages.append(str(error).split('. ')[-1])
 try:
-    system.prepare().simulate(until=20, initial_state={'hares.x': 10.0})
+    system.prepare().simulate(initial_state={'hares.x': 10.0})
 except ValidationError as error:
     messages.append(str(error))
 try:
-    system.prepare().simulate(until=20, schedule={'predation.alpha': lambda t: 0.0})
+    system.prepare().simulate(schedule={'predation.alpha': lambda t: 0.0})
 except ParameterError as error:
     messages.append(str(error))
 messages
@@ -222,10 +224,12 @@ from skcomplex.core.errors import TagError
 
 fits = tags.law_forms <= RungeKuttaSolver().get_tags().solver_tags.law_forms
 try:
-    system.set_params(solver=IterationSolver()).prepare().simulate(until=20)
+    system.set_params(solver=IterationSolver(), until=20).prepare().simulate()
 except TagError as error:
     message = str(error)
-fits, message, system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=20, dt=1.0).get_values('prey.x').round(1)[:6].tolist()
+fits, message, system.set_params(solver=RungeKuttaSolver(), until=20, dt=1.0).prepare().simulate().get_values(
+    'prey.x'
+).round(1)[:6].tolist()
 ```
 
 `RungeKuttaSolver`, the classical Runge-Kutta method of order four, integrates the rates of the model, and its run matches the

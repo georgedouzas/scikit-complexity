@@ -28,9 +28,11 @@ def drop(values, *, random, **kwargs):
 
 
 pile = Element('pile', values={'height': 0.0}, space=LatticeSpace((5, 5)))
-rain = Interaction('rain', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.height, drop, arrays=True, stochastic=True)])
-system = System(elements=[pile], interactions=[rain], random_state=0).prepare()
-heights = system.simulate(until=10).get_lattice('pile.height')
+rain = Interaction(
+    'rain', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.height, drop, arrays=True, stochastic=True)]
+)
+system = System(elements=[pile], interactions=[rain], random_state=0, until=10).prepare()
+heights = system.simulate().get_lattice('pile.height')
 int(heights[-1].sum()), int(heights[-1].max())
 ```
 
@@ -52,8 +54,8 @@ mutation = Interaction(
     roles={'target': 'genome'},
     laws=lambda s: [UpdateLaw(s.target.base, mutate, arrays=True, stochastic=True)],
 )
-system = System(elements=[genome], interactions=[mutation], random_state=1).prepare()
-bases = system.simulate(until=20).get_values('genome.base')
+system = System(elements=[genome], interactions=[mutation], random_state=1, until=20).prepare()
+bases = system.simulate().get_values('genome.base')
 int((bases[-1] != 0).sum())
 ```
 
@@ -92,8 +94,10 @@ class GrainDropInteraction(Interaction):
 
 
 table = Element('table', values={'height': 0.0}, space=LatticeSpace((3, 3)))
-dropping = System(elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
-int(dropping.simulate(until=4).get_lattice('table.height')[-1].sum())
+dropping = System(
+    elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0, until=4
+).prepare()
+int(dropping.simulate().get_lattice('table.height')[-1].sum())
 ```
 
 Four steps drop 4 grains on the table.
@@ -142,7 +146,9 @@ def run(label, space, laws, until, dt, values):
     """Return the trajectory of one element on a space under the laws of one interaction."""
     element = Element(label, values=values, space=space)
     interaction = Interaction('cascade', roles={'target': label}, laws=laws)
-    return System(elements=[element], interactions=[interaction], random_state=0).prepare().simulate(until=until, dt=dt)
+    return (
+        System(elements=[element], interactions=[interaction], random_state=0, until=until, dt=dt).prepare().simulate()
+    )
 
 
 trajectory = run('pile', LatticeSpace((6, 6), boundary='fixed'), sandpile, 300, 100, {'height': 0.0})
@@ -318,8 +324,10 @@ class AnomalousRelaxation(Interaction):
 system = System(
     elements=[Element('charge', values={'x': 1.0})],
     interactions=[AnomalousRelaxation('relax')],
+    until=5.0,
+    dt=0.5,
 ).prepare()
-trajectory = system.simulate(5.0, dt=0.5)
+trajectory = system.simulate()
 error = np.abs(trajectory.get_values('charge.x') - erfcx(0.8 * np.sqrt(trajectory.times))).max()
 system.form_, type(system.solver_).__name__, bool(error < 1e-4)
 ```
@@ -376,8 +384,10 @@ def bounce(s):
 
 
 ball = Element('ball', values={'h': 1.0, 'e': 0.8})
-system = System(elements=[ball], interactions=[Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
-trajectory = system.prepare().simulate(until=2, dt=0.01)
+system = System(
+    elements=[ball], interactions=[Interaction('bounce', roles={'target': 'ball'}, laws=bounce)], until=2, dt=0.01
+)
+trajectory = system.prepare().simulate()
 [round(event.time, 3) for event in trajectory.events]
 ```
 
@@ -394,8 +404,10 @@ def fire(s):
 
 
 neuron = Element('neuron', values={'v': 0.0, 'current': 1.5, 'tau': 10.0})
-system = System(elements=[neuron], interactions=[Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
-spikes = system.prepare().simulate(until=50, dt=0.1).events
+system = System(
+    elements=[neuron], interactions=[Interaction('fire', roles={'target': 'neuron'}, laws=fire)], until=50, dt=0.1
+)
+spikes = system.prepare().simulate().events
 [round(event.time, 2) for event in spikes]
 ```
 
@@ -456,8 +468,10 @@ def swing(s):
 
 
 bob = Element('bob', values={'theta': 0.1, 'm': 1.0, 'l': 1.0})
-system = System(elements=[bob], interactions=[Interaction('swing', roles={'target': 'bob'}, laws=swing)])
-system.prepare().simulate(until=2, dt=1.0).get_values('bob.theta').round(3).tolist()
+system = System(
+    elements=[bob], interactions=[Interaction('swing', roles={'target': 'bob'}, laws=swing)], until=2, dt=1.0
+)
+system.prepare().simulate().get_values('bob.theta').round(3).tolist()
 ```
 
 The angle swings from 0.1 to -0.1 after one second and back to 0.1 after two, close to the small period
@@ -473,8 +487,10 @@ def discharge(s):
 
 
 rlc = Element('rlc', values={'q': 1.0, 'L': 1.0, 'R': 0.5, 'C': 0.25})
-system = System(elements=[rlc], interactions=[Interaction('discharge', roles={'target': 'rlc'}, laws=discharge)])
-system.prepare().simulate(until=3, dt=1.0).get_values('rlc.q').round(3).tolist()
+system = System(
+    elements=[rlc], interactions=[Interaction('discharge', roles={'target': 'rlc'}, laws=discharge)], until=3, dt=1.0
+)
+system.prepare().simulate().get_values('rlc.q').round(3).tolist()
 ```
 
 The charge oscillates and decays: 1, -0.223, -0.467, and 0.428.
@@ -547,8 +563,8 @@ class HangingInteraction(Interaction):
 
 
 mass = Element('mass', values={'x': 0.0})
-hanging = System(elements=[mass], interactions=[HangingInteraction('spring')]).prepare()
-round(float(hanging.simulate(until=1.0).get_values('mass.x')[0]), 4)
+hanging = System(elements=[mass], interactions=[HangingInteraction('spring')], until=1.0).prepare()
+round(float(hanging.simulate().get_values('mass.x')[0]), 4)
 ```
 
 The mass rests 0.3924 below the hook, which is `2 * 9.81 / 50`.
@@ -567,7 +583,7 @@ def spend(s):
 
 goods = [Element('a', values={'x': 0.5}), Element('b', values={'x': 0.5})]
 spending = Interaction('spending', roles={'a': 'a', 'b': 'b'}, laws=spend)
-budget = System(elements=goods, interactions=[spending]).prepare().simulate(until=1.0)
+budget = System(elements=goods, interactions=[spending], until=1.0).prepare().simulate()
 round(float(budget.get_values('a.x')[0]), 4), round(float(budget.get_values('b.x')[0]), 4)
 ```
 
@@ -626,7 +642,7 @@ def divide_and_die(s):
 
 colony = Element('colony', values={'n': 10.0, 'b': 0.5, 'd': 0.4})
 life = Interaction('life', roles={'target': 'colony'}, laws=divide_and_die)
-System(elements=[colony], interactions=[life], random_state=0).prepare().simulate(until=10, dt=5.0).get_values(
+System(elements=[colony], interactions=[life], random_state=0, until=10, dt=5.0).prepare().simulate().get_values(
     'colony.n'
 ).tolist()
 ```
@@ -647,7 +663,7 @@ def arrive_and_leave(s):
 
 desk = Element('desk', values={'q': 0.0, 'arrival': 2.0, 'service': 3.0})
 queue = Interaction('queue', roles={'target': 'desk'}, laws=arrive_and_leave)
-lengths = System(elements=[desk], interactions=[queue], random_state=0).prepare().simulate(until=1000, dt=1.0)
+lengths = System(elements=[desk], interactions=[queue], random_state=0, until=1000, dt=1.0).prepare().simulate()
 round(float(lengths.get_values('desk.q').mean()), 1)
 ```
 
@@ -714,8 +730,8 @@ def brownian_motion(s):
 
 stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, n_members=2000)
 market = Interaction('market', roles={'target': 'stocks'}, laws=brownian_motion)
-system = System(elements=[stocks], interactions=[market], random_state=0).prepare()
-prices = system.simulate(until=1, dt=0.01).get_values('stocks.price')
+system = System(elements=[stocks], interactions=[market], random_state=0, until=1, dt=0.01).prepare()
+prices = system.simulate().get_values('stocks.price')
 round(float(prices[-1].mean()), 1), round(float(np.log(prices[-1] / 100).std()), 2)
 ```
 
@@ -732,8 +748,8 @@ diffusion = Interaction(
     roles={'target': 'particles'},
     laws=lambda s: [NoiseLaw(s.target.x, (2 * s.target.D) ** 0.5)],
 )
-system = System(elements=[particles], interactions=[diffusion], random_state=0).prepare()
-positions = system.simulate(until=2, dt=0.1).get_values('particles.x')
+system = System(elements=[particles], interactions=[diffusion], random_state=0, until=2, dt=0.1).prepare()
+positions = system.simulate().get_values('particles.x')
 round(float(positions[-1].var()), 1)
 ```
 
@@ -791,8 +807,8 @@ reaction = Interaction(
     roles={'target': 'reactant'},
     laws=lambda s: [RateLaw(s.target.c.diff(s.t), -s.target.k * s.target.c**2)],
 )
-system = System(elements=[reactant], interactions=[reaction]).prepare()
-system.simulate(until=4, dt=2.0).get_values('reactant.c').round(3).tolist()
+system = System(elements=[reactant], interactions=[reaction], until=4, dt=2.0).prepare()
+system.simulate().get_values('reactant.c').round(3).tolist()
 ```
 
 The concentration falls to 0.5 and 0.333, which is `1 / (1 + 0.5 t)`.
@@ -807,8 +823,8 @@ hooke = Interaction(
     roles={'target': 'spring'},
     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)],
 )
-system = System(elements=[spring], interactions=[hooke]).prepare()
-(system.simulate(until=np.pi, dt=np.pi / 4).get_values('spring.x').round(3) + 0.0).tolist()
+system = System(elements=[spring], interactions=[hooke], until=np.pi, dt=np.pi / 4).prepare()
+(system.simulate().get_values('spring.x').round(3) + 0.0).tolist()
 ```
 
 The position reads 1, 0, -1, 0, and 1 over one period, which is `cos(2 t)`.
@@ -866,8 +882,10 @@ class RecoveryInteraction(Interaction):
 
 
 infected = Element('infected', values={'x': 100.0})
-epidemic = System(elements=[infected], interactions=[RecoveryInteraction('recovery', infected='infected')])
-epidemic.prepare().simulate(until=10, dt=10.0).get_values('infected.x').round(1).tolist()
+epidemic = System(
+    elements=[infected], interactions=[RecoveryInteraction('recovery', infected='infected')], until=10, dt=10.0
+)
+epidemic.prepare().simulate().get_values('infected.x').round(1).tolist()
 ```
 
 The infected fall from 100 to 36.8 in ten days.
@@ -892,8 +910,8 @@ breeding = Interaction(
     roles={'target': 'insects'},
     laws=lambda s: [UpdateLaw(s.target.x, s.target.r * s.target.x * (1 - s.target.x))],
 )
-system = System(elements=[insects], interactions=[breeding]).prepare()
-system.simulate(until=30).get_values('insects.x')[-3:].round(3).tolist()
+system = System(elements=[insects], interactions=[breeding], until=30).prepare()
+system.simulate().get_values('insects.x')[-3:].round(3).tolist()
 ```
 
 At `r = 2.5` the population settles at the fixed point `1 - 1 / r = 0.6`.
@@ -908,8 +926,8 @@ interest = Interaction(
     roles={'target': 'account'},
     laws=lambda s: [UpdateLaw(s.target.balance, s.target.balance * (1 + s.target.rate / 12))],
 )
-system = System(elements=[account], interactions=[interest]).prepare()
-round(float(system.simulate(until=12).get_values('account.balance')[-1]), 2)
+system = System(elements=[account], interactions=[interest], until=12).prepare()
+round(float(system.simulate().get_values('account.balance')[-1]), 2)
 ```
 
 After twelve months the balance is 1061.68, which is `1000 * 1.005^12`.

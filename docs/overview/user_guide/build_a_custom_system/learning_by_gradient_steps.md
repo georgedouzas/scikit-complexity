@@ -155,11 +155,16 @@ class Drive(Interaction):
 
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
 system = System(
-    elements=[Element('cells', values={'x': 0.0}, n_members=3), Element('inputs', values={'x': [1.0, 2.0]}, n_members=2)],
+    elements=[
+        Element('cells', values={'x': 0.0}, n_members=3),
+        Element('inputs', values={'x': [1.0, 2.0]}, n_members=2),
+    ],
     interactions=[Drive('drive', target='cells', source='inputs', W=W)],
+    until=40,
+    dt=0.1,
 ).prepare()
 schedule = {'drive.W': lambda t: W if t < 20 else 2 * W}
-trajectory = system.simulate(until=40, dt=0.1, schedule=schedule)
+trajectory = system.simulate(schedule=schedule)
 trajectory.get_values('cells.x')[200].round(3).tolist(), trajectory.get_values('cells.x')[-1].round(3).tolist()
 ```
 
@@ -195,8 +200,8 @@ class Triplets(Interaction):
 
 species = Element('species', values={'x': 0.1}, n_members=4)
 triplets = Triplets('triplets', target='species', T=-np.ones((4, 4, 4)))
-community = System(elements=[species], interactions=[triplets]).prepare()
-trajectory = community.simulate(until=50, dt=0.1)
+community = System(elements=[species], interactions=[triplets], until=50, dt=0.1).prepare()
+trajectory = community.simulate()
 trajectory.get_values('species.x')[-1].round(3).tolist()
 ```
 

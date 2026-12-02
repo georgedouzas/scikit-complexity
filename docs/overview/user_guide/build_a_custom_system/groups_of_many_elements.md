@@ -109,12 +109,14 @@ class Replication(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.population.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
+        self.laws_ = [
+            RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))
+        ]
 
 
 population = Element('population', values={'x': [0.1, 0.9]}, n_members=2)
-game = System(elements=[population], interactions=[Replication('replication')]).prepare()
-game.simulate(until=40, dt=1.0).get_values('population.x')[-1].round(3).tolist()
+game = System(elements=[population], interactions=[Replication('replication')], until=40, dt=1.0).prepare()
+game.simulate().get_values('population.x')[-1].round(3).tolist()
 ```
 
 The shares settle at 0.667 and 0.333, where the two payoffs `-0.5 x_1 + 2 x_2` and `x_2` are equal. A reduction takes
@@ -169,8 +171,10 @@ class Inhibition(Interaction):
 network = System(
     elements=[Element(f'unit_{index}', values={'x': 0.1 * (index + 1)}) for index in range(3)],
     interactions=[Inhibition('inhibition', units=['unit_0', 'unit_1', 'unit_2'])],
+    until=30,
+    dt=1.0,
 ).prepare()
-(network.simulate(until=30, dt=1.0).states[-1].round(3) + 0.0).tolist()
+(network.simulate().states[-1].round(3) + 0.0).tolist()
 ```
 
 The unit that starts highest, `unit_2`, ends at 1.0 and the other two at 0.0. Strong mutual inhibition lets one winner
@@ -212,8 +216,10 @@ summed = System(
         Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5),
     ],
     interactions=[WeightedSum('sum', target='out', inputs=('a', 'b', 'nodes[3]'), weights=[1.0, 1.0, 10.0])],
+    until=2,
+    dt=1,
 ).prepare()
-trajectory = summed.simulate(until=2, dt=1, schedule={'sum.weights[2]': lambda t: 10.0 if t < 1 else 0.0})
+trajectory = summed.simulate(schedule={'sum.weights[2]': lambda t: 10.0 if t < 1 else 0.0})
 trajectory.get_values('out.x').tolist(), trajectory.get_values('sum.weights')[-1].tolist()
 ```
 
@@ -267,8 +273,8 @@ class Following(Interaction):
 
 positions = np.arange(20) * 2.0 + np.eye(20)[0] * 0.1
 cars = Element('cars', values={'x': positions, 'v': 1.0}, n_members=20)
-ring = System(elements=[cars], interactions=[Following('following', length=40.0)]).prepare()
-bool(ring.simulate(until=50, dt=1.0).get_values('cars.v')[-1].std() > 0.1)
+ring = System(elements=[cars], interactions=[Following('following', length=40.0)], until=50, dt=1.0).prepare()
+bool(ring.simulate().get_values('cars.v')[-1].std() > 0.1)
 ```
 
 At time 50 the velocities of the cars differ with a standard deviation above 0.1, so the small push has grown into a

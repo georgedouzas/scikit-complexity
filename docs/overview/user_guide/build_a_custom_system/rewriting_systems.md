@@ -17,8 +17,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
-trajectory = algae.simulate(until=5)
+algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5).prepare()
+trajectory = algae.simulate()
 trajectory.get_values('algae.size').tolist(), trajectory.get_structure('algae', 5).text
 ```
 
@@ -70,8 +70,8 @@ class Shrinking(Interaction):
 
 
 word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')]).prepare()
-plant.simulate(until=5).get_structure('plant', 5).text
+plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')], until=5).prepare()
+plant.simulate().get_structure('plant', 5).text
 ```
 
 After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`. The apex stops at 0.0625, since the
@@ -112,7 +112,7 @@ from skcomplex.systems.general.rewriting import (
 
 word = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-curve = System(elements=[word], interactions=[bend]).prepare().simulate(until=4).get_structure('koch', 4)
+curve = System(elements=[word], interactions=[bend], until=4).prepare().simulate().get_structure('koch', 4)
 len(curve.get_segments()), round(curve.get_length(), 6)
 ```
 
@@ -136,8 +136,8 @@ pieces, each placed relative to it by an affine map, the dict of the keywords `s
 interval = {'interval': [(0, 0), (1, 0)]}
 thirds = [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})]
 removal = RewritingInteraction('removal', target='cantor', laws=[SubstitutionLaw('interval', thirds)])
-cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal]).prepare()
-trajectory = cantor.simulate(until=5)
+cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal], until=5).prepare()
+trajectory = cantor.simulate()
 trajectory.get_values('cantor.size')[-1], round(trajectory.get_values('cantor.length')[-1], 6)
 ```
 

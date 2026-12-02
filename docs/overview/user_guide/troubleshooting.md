@@ -24,7 +24,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=IterationSolver()).prepare().simulate(until=20)
+    system.set_params(solver=IterationSolver(), until=20).prepare().simulate()
 except SkcomplexError as error:
     name, message = type(error).__name__, str(error)
 name, message
@@ -51,12 +51,12 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-system = System(elements=[hares], interactions=[births])
+system = System(elements=[hares], interactions=[births], until=2, dt=1.0)
 try:
-    system.simulate(until=2, dt=1.0)
+    system.simulate()
 except NotPreparedError as error:
     message = str(error)
-message, system.prepare().simulate(until=2, dt=1.0).get_values('hares.x').round(1).tolist()
+message, system.prepare().simulate().get_values('hares.x').round(1).tolist()
 ```
 
 The message reads "The system 'system' must be prepared before it simulates. Call `prepare()` first." The fix calls
@@ -100,7 +100,7 @@ try:
     RungeKuttaSolver().prepare()
 except ContextError as error:
     message = str(error)
-message, system.set_params(solver=RungeKuttaSolver()).prepare().simulate(until=2, dt=1.0).get_values('prey.x').round(
+message, system.set_params(solver=RungeKuttaSolver(), until=2, dt=1.0).prepare().simulate().get_values('prey.x').round(
     1
 ).tolist()
 ```
@@ -126,8 +126,8 @@ hold = Interaction(
     roles={'target': 'level'},
     laws=lambda s: [ConstraintLaw(s.target.x, 2.0, target=s.target.x)],
 )
-level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold]).prepare()
-level.simulate(until=1, dt=1.0).get_values('level.x').tolist()
+level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold], until=1, dt=1.0).prepare()
+level.simulate().get_values('level.x').tolist()
 ```
 
 The level holds 2.0, the value its equation gives.
@@ -156,9 +156,9 @@ def get_constant(t, values):
 
 constant = Observable('constant', function=get_constant)
 try:
-    system.set_params(solver=RungeKuttaSolver(method='euler', dt=0.1)).set_params(observables=[constant], invariants={'constant': 1e-3}).prepare().simulate(
-        until=20, dt=1.0
-    )
+    system.set_params(solver=RungeKuttaSolver(method='euler', dt=0.1)).set_params(
+        observables=[constant], invariants={'constant': 1e-3}
+    ).prepare().simulate(until=20, dt=1.0)
 except ConservationError as error:
     message = str(error)
 message
@@ -239,8 +239,8 @@ def relax(s):
     return [RateLaw(S, symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
-system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
-system.prepare().simulate(until=0.1).get_values('sheet.S').shape
+system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)], until=0.1)
+system.prepare().simulate().get_values('sheet.S').shape
 ```
 
 The run records 11 frames of 16 sites with 3 independent entries each.
@@ -257,11 +257,11 @@ from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteract
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
 try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(until=5)
+    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth], until=5).prepare().simulate()
 except RewritingError as error:
     message = str(error)
-longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth]).prepare()
-message, longer.simulate(until=5).get_values('algae.size').tolist()
+longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth], until=5).prepare()
+message, longer.simulate().get_values('algae.size').tolist()
 ```
 
 The message says that the word would reach 5 symbols at generation 3, above its maximum size 4. With `max_size=16`
@@ -276,9 +276,9 @@ the parameters of the built components by their path.
 from skcomplex.core.errors import ParameterError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20)
 try:
-    system.prepare().simulate(until=20, schedule={'predation.alpha': lambda t: 0.0})
+    system.prepare().simulate(schedule={'predation.alpha': lambda t: 0.0})
 except ParameterError as error:
     message = str(error)
 message
@@ -468,7 +468,7 @@ def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
-    return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(until=1)
+    return System(elements=[agents], interactions=[aging], random_state=0, until=1).prepare().simulate()
 
 
 try:
@@ -612,7 +612,7 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
 try:
-    system.set_params(solver=LammpsSolver()).prepare().simulate(until=1, dt=1.0)
+    system.set_params(solver=LammpsSolver(), until=1, dt=1.0).prepare().simulate()
 except BackendError as error:
     message = str(error)
 message
@@ -643,9 +643,9 @@ from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 
 spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
-system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
+system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread], until=2)
 try:
-    system.prepare().simulate(until=2)
+    system.prepare().simulate()
 except SolverError as error:
     message = str(error)
 message
@@ -685,7 +685,7 @@ def dispatch(s):
 def run(demand):
     grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
     interaction = Interaction('dispatch', roles={'target': 'grid'}, laws=dispatch)
-    return System(elements=[grid], interactions=[interaction]).prepare().simulate(until=0.0)
+    return System(elements=[grid], interactions=[interaction], until=0.0).prepare().simulate()
 
 
 try:
@@ -710,9 +710,11 @@ from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.core.errors import HorizonError
 from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
 
-walkers = FractionalBrownianMotionSystem(n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0))
+walkers = FractionalBrownianMotionSystem(
+    n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0), until=2.0
+)
 try:
-    walkers.prepare().simulate(until=2.0)
+    walkers.prepare().simulate()
 except HorizonError as error:
     message = str(error)
 message
@@ -739,13 +741,13 @@ hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
 )
-growth = System(elements=[hares], interactions=[births]).prepare()
+growth = System(elements=[hares], interactions=[births], until=2, dt=1.0).prepare()
 recorder = RecorderObserver()
 try:
     recorder.trajectory_
 except SimulationError as error:
     message = str(error)
-growth.simulate(until=2, dt=1.0, observers=[recorder])
+growth.simulate(observers=[recorder])
 message, recorder.trajectory_.get_values('hares.x').round(1).tolist()
 ```
 
@@ -770,8 +772,8 @@ from skcomplex.core.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
-network = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
-network.simulate(until=3).get_network(-1).nodes.size
+network = System(elements=[nodes], interactions=[growth], random_state=0, until=3).prepare()
+network.simulate().get_network(-1).nodes.size
 ```
 
 The network ends with 6 nodes after three steps.

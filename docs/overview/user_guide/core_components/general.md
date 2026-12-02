@@ -32,8 +32,10 @@ from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.reactions import ReactionInteraction
 
 recovery = ReactionInteraction('recovery', reactants={('infected', 'x'): 1}, k=0.1)
-epidemic = System(elements=[NonnegativeElement('infected', x=100.0)], interactions=[recovery]).prepare()
-epidemic.simulate(until=10, dt=5.0).get_values('infected.x').round(1).tolist()
+epidemic = System(
+    elements=[NonnegativeElement('infected', x=100.0)], interactions=[recovery], until=10, dt=5.0
+).prepare()
+epidemic.simulate().get_values('infected.x').round(1).tolist()
 ```
 
 The infected fall from 100 to 60.7 after five days and to 36.8 after ten.
@@ -43,8 +45,8 @@ two thirds of its amount in two seconds.
 
 ```python continuation
 decay = ReactionInteraction('decay', reactants={('A', 'x'): 1}, k=0.5)
-reactor = System(elements=[NonnegativeElement('A', x=2.0)], interactions=[decay]).prepare()
-reactor.simulate(until=2, dt=1.0).get_values('A.x').round(3).tolist()
+reactor = System(elements=[NonnegativeElement('A', x=2.0)], interactions=[decay], until=2, dt=1.0).prepare()
+reactor.simulate().get_values('A.x').round(3).tolist()
 ```
 
 The amount falls from 2.0 to 1.213 and then to 0.736, which is `2 exp(-1)`.
@@ -113,8 +115,8 @@ from skcomplex.core.components.laws import RateLaw
 ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
 fall = lambda s: [RateLaw(s.target.x.diff(s.t, 2), vector([0, -1]))]
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=fall)
-flight = System(elements=[ball], interactions=[gravity], space=ContinuousSpace(n_dim=2)).prepare()
-flight.simulate(until=2.0, dt=1.0).get_values('ball.x').round(3).tolist()
+flight = System(elements=[ball], interactions=[gravity], space=ContinuousSpace(n_dim=2), until=2.0, dt=1.0).prepare()
+flight.simulate().get_values('ball.x').round(3).tolist()
 ```
 
 The ball reaches `(1, 1.5)` after one second and `(2, 2)` after two, the parabola `(t, 2t - t^2 / 2)`.
@@ -148,8 +150,8 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 infection = ReactionInteraction('infection', reactants={('S', 'x'): 1, ('I', 'x'): 1}, products={('I', 'x'): 2}, k=5e-4)
 recovery = ReactionInteraction('recovery', reactants={('I', 'x'): 1}, products={('R', 'x'): 1}, k=0.1)
 people = [NonnegativeElement('S', x=990), NonnegativeElement('I', x=10), NonnegativeElement('R')]
-sir = System(elements=people, interactions=[infection, recovery]).prepare()
-trajectory = sir.simulate(until=50, dt=10.0)
+sir = System(elements=people, interactions=[infection, recovery], until=50, dt=10.0).prepare()
+trajectory = sir.simulate()
 infected = trajectory.get_values('I.x').round(1).tolist()
 infected, float(trajectory.states[-1].sum()), issubclass(ReactionInteraction, Interaction)
 ```
@@ -162,8 +164,8 @@ In chemistry the same class is the law of mass action. Two species bind into a c
 ```python continuation
 binding = ReactionInteraction('binding', reactants={('A', 'x'): 1, ('B', 'x'): 1}, products={('C', 'x'): 1}, k=0.01)
 species = [NonnegativeElement('A', x=100.0), NonnegativeElement('B', x=50.0), NonnegativeElement('C')]
-reactor = System(elements=species, interactions=[binding]).prepare()
-reactor.simulate(until=10, dt=5.0).get_values('C.x').round(2).tolist()
+reactor = System(elements=species, interactions=[binding], until=10, dt=5.0).prepare()
+reactor.simulate().get_values('C.x').round(2).tolist()
 ```
 
 The complex reaches 47.86 after five seconds and 49.83 after ten, close to the 50 units of `B`, the reactant that
@@ -225,8 +227,8 @@ class InfectionInteraction(ReactionInteraction):
 
 spread = InfectionInteraction('infection', susceptible='S', infected='I')
 compartments = [NonnegativeElement('S', x=990), NonnegativeElement('I', x=10)]
-outbreak = System(elements=compartments, interactions=[spread]).prepare()
-outbreak.simulate(until=10, dt=10.0).get_values('I.x').round(1).tolist()
+outbreak = System(elements=compartments, interactions=[spread], until=10, dt=10.0).prepare()
+outbreak.simulate().get_values('I.x').round(1).tolist()
 ```
 
 Without recovery the infected reach 599.9 after ten days.
@@ -245,8 +247,10 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 isomerization = ReactionNetworkSystem(
     species={'A': 10.0, 'B': 0.0},
     reactions={'forth': ({'A': 1}, {'B': 1}, 0.3), 'back': ({'B': 1}, {'A': 1}, 0.1)},
+    until=50.0,
+    dt=1.0,
 )
-round(float(isomerization.prepare().simulate(until=50.0, dt=1.0).get_values('A.x')[-1]), 3)
+round(float(isomerization.prepare().simulate().get_values('A.x')[-1]), 3)
 ```
 
 The amount of `A` relaxes to 2.5, which is `0.1 / (0.3 + 0.1)` of the total.
@@ -259,8 +263,10 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 sir = ReactionNetworkSystem(
     species={'S': 990.0, 'I': 10.0, 'R': 0.0},
     reactions={'infection': ({'S': 1, 'I': 1}, {'I': 2}, 5e-4), 'recovery': ({'I': 1}, {'R': 1}, 0.1)},
+    until=50,
+    dt=10.0,
 )
-sir.prepare().simulate(until=50, dt=10.0).get_values('I.x').round(1).tolist()
+sir.prepare().simulate().get_values('I.x').round(1).tolist()
 ```
 
 The infected follow the curve of the epidemic of the previous section, 10, 294.4, 400.3, 175.0, 68.6, and 26.4 every
@@ -308,8 +314,30 @@ general system and differ in their realizations.
 
 ```python continuation
 class OutbreakSystem(ReactionNetworkSystem):
-    def __init__(self, *, beta=5e-4, gamma=0.1, label='system'):
-        super().__init__(label=label)
+    def __init__(
+        self,
+        *,
+        beta=5e-4,
+        gamma=0.1,
+        label='system',
+        random_state=None,
+        until=None,
+        dt=None,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.beta = beta
         self.gamma = gamma
 
@@ -320,7 +348,7 @@ class OutbreakSystem(ReactionNetworkSystem):
         return {'infection': ({'S': 1, 'I': 1}, {'I': 2}, self.beta), 'recovery': ({'I': 1}, {'R': 1}, self.gamma)}
 
 
-OutbreakSystem(gamma=0.2).prepare().simulate(until=50, dt=25.0).get_values('I.x').round(1).tolist()
+OutbreakSystem(gamma=0.2, until=50, dt=25.0).prepare().simulate().get_values('I.x').round(1).tolist()
 ```
 
 With a faster recovery of 0.2 a day the infected number 132.1 at day 25 and 4.1 at day 50, so the outbreak stays
@@ -356,8 +384,10 @@ system = System(
         NonnegativeElement('field', x=[1.0], n_members=1),
     ],
     interactions=[gather],
+    until=4.0,
+    dt=0.5,
 ).prepare()
-np.round(system.simulate(until=4.0, dt=0.5).get_values('candidates.x')[-1], 2).tolist()
+np.round(system.simulate().get_values('candidates.x')[-1], 2).tolist()
 ```
 
 After four units of time 0.99 of the candidates hold the first level.
@@ -373,8 +403,10 @@ cells = System(
         NonnegativeElement('immune', x=[0.4], n_members=1),
     ],
     interactions=[killing],
+    until=10.0,
+    dt=5.0,
 ).prepare()
-cells.simulate(until=10.0, dt=5.0).get_values('tumour.x').round(3).tolist()
+cells.simulate().get_values('tumour.x').round(3).tolist()
 ```
 
 The tumour falls to 0.368 at time 5 and to 0.135 at time 10, which is `exp(-2)`.
@@ -418,8 +450,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='particle', potential=lambda s: (s.target.x**2 - 1) ** 2 / 4)
-landscape = System(elements=[Element('particle', values={'x': 0.5})], interactions=[well]).prepare()
-landscape.simulate(until=10, dt=5.0).get_values('particle.x').round(3).tolist()
+landscape = System(elements=[Element('particle', values={'x': 0.5})], interactions=[well], until=10, dt=5.0).prepare()
+landscape.simulate().get_values('particle.x').round(3).tolist()
 ```
 
 The particle reaches 1.0 by the fifth unit of time and stays there.
@@ -430,7 +462,7 @@ The same class fits the two weights of a model by descending its loss, the squar
 loss = lambda s: (s.target.a - 1) ** 2 + (s.target.b + 2) ** 2
 descent = GradientInteraction('descent', target='model', states=('a', 'b'), potential=loss)
 model = Element('model', values={'a': 0.0, 'b': 0.0})
-trajectory = System(elements=[model], interactions=[descent]).prepare().simulate(until=5, dt=5.0)
+trajectory = System(elements=[model], interactions=[descent], until=5, dt=5.0).prepare().simulate()
 round(float(trajectory.get_values('model.a')[-1]), 3), round(float(trajectory.get_values('model.b')[-1]), 3)
 ```
 
@@ -478,8 +510,8 @@ class SpringInteraction(GradientInteraction):
 
 
 spring = SpringInteraction('spring', target='particle', k=2.0)
-relaxation = System(elements=[Element('particle', values={'x': 1.0})], interactions=[spring]).prepare()
-round(float(relaxation.simulate(until=1, dt=1.0).get_values('particle.x')[-1]), 3)
+relaxation = System(elements=[Element('particle', values={'x': 1.0})], interactions=[spring], until=1, dt=1.0).prepare()
+round(float(relaxation.simulate().get_values('particle.x')[-1]), 3)
 ```
 
 The particle relaxes from 1 to 0.135 in one unit of time, which is `exp(-2)`.
@@ -501,8 +533,8 @@ from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
 swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing]).prepare()
-pendulum.simulate(until=3.2, dt=1.6).get_values('bob.q').round(3).tolist()
+pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=1.6).prepare()
+pendulum.simulate().get_values('bob.q').round(3).tolist()
 ```
 
 The angle passes through -0.003 at 1.6 seconds and reaches -0.1 at 3.2, half of the period `2 pi` of small swings.
@@ -514,8 +546,10 @@ coordinate, the coil of inductance 2 stores `L q'^2 / 2`, and the capacitor of c
 ```python continuation
 energy = lambda s: 2.0 * s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / (2 * 0.5)
 oscillation = EulerLagrangeInteraction('oscillation', target='circuit', states='q', lagrangian=energy)
-circuit = System(elements=[Element('circuit', values={'q': 1.0})], interactions=[oscillation]).prepare()
-circuit.simulate(until=3.14159, dt=3.14159 / 2).get_values('circuit.q').round(3).tolist()
+circuit = System(
+    elements=[Element('circuit', values={'q': 1.0})], interactions=[oscillation], until=3.14159, dt=3.14159 / 2
+).prepare()
+circuit.simulate().get_values('circuit.q').round(3).tolist()
 ```
 
 The charge goes from 1 to 0 and to -1 in half a period, since the frequency `1 / sqrt(L C)` is 1.
@@ -586,8 +620,8 @@ from skcomplex.systems.general.dynamics import EquationInteraction
 
 tank = Element('tank', values={'x': 1.0, 'k': 0.5})
 decay = EquationInteraction('decay', target='tank', state='x', equation=lambda s: -s.target.k * s.target.x)
-system = System(elements=[tank], interactions=[decay]).prepare()
-system.simulate(until=2.0, dt=1.0).get_values('tank.x').round(3).tolist()
+system = System(elements=[tank], interactions=[decay], until=2.0, dt=1.0).prepare()
+system.simulate().get_values('tank.x').round(3).tolist()
 ```
 
 The level falls from 1.0 to 0.607 and 0.368, the curve `exp(-t / 2)`. The same interaction with `time='discrete'` is
@@ -602,8 +636,8 @@ growth = EquationInteraction(
     equation=lambda s: s.target.r * s.target.n * (1 - s.target.n),
     time='discrete',
 )
-logistic = System(elements=[population], interactions=[growth]).prepare()
-logistic.simulate(until=3).get_values('population.n').round(3).tolist()
+logistic = System(elements=[population], interactions=[growth], until=3).prepare()
+logistic.simulate().get_values('population.n').round(3).tolist()
 ```
 
 The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude, such
@@ -632,7 +666,7 @@ deaths = FlowInteraction(
     enters='dead',
     amount=lambda s: s.target.d * s.target.alive,
 )
-trajectory = System(elements=[population], interactions=[deaths]).prepare().simulate(until=10.0, dt=10.0)
+trajectory = System(elements=[population], interactions=[deaths], until=10.0, dt=10.0).prepare().simulate()
 trajectory.get_values('population.alive').round(2).tolist(), trajectory.get_values('population.deaths').round(
     2
 ).tolist()
@@ -692,8 +726,10 @@ populations = DynamicalSystem(
         'i': lambda s: -s.target.i + 1 / (1 + exp(-(2 * s.target.e - s.target.i))),
     },
     element='populations',
+    until=20.0,
+    dt=1.0,
 )
-round(float(populations.prepare().simulate(until=20.0, dt=1.0).get_values('populations.e')[-1]), 3)
+round(float(populations.prepare().simulate().get_values('populations.e')[-1]), 3)
 ```
 
 The excitatory activity `e` is 0.272 at time 20.
@@ -713,8 +749,9 @@ economy = DynamicalSystem(
     parameters={'g': 1.0, 'c': 0.5, 'v': 0.5},
     time='discrete',
     element='economy',
+    until=3,
 )
-economy.prepare().simulate(until=3).get_values('economy.y').round(3).tolist()
+economy.prepare().simulate().get_values('economy.y').round(3).tolist()
 ```
 
 The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around the level `g / (1 - c)`, which is 2.
@@ -754,8 +791,30 @@ fix is `time='continuous'`, or no noise.
 
 ```python continuation
 class LogisticSystem(DynamicalSystem):
-    def __init__(self, *, r=1.0, K=100.0, label='system'):
-        super().__init__(label=label)
+    def __init__(
+        self,
+        *,
+        r=1.0,
+        K=100.0,
+        label='system',
+        random_state=None,
+        until=None,
+        dt=None,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.r = r
         self.K = K
 
@@ -769,7 +828,7 @@ class LogisticSystem(DynamicalSystem):
         return {'r': self.r, 'K': self.K}
 
 
-round(float(LogisticSystem().prepare().simulate(until=10.0, dt=10.0).get_values('state.n')[-1]), 2)
+round(float(LogisticSystem(until=10.0, dt=10.0).prepare().simulate().get_values('state.n')[-1]), 2)
 ```
 
 The population approaches its capacity of 100 and reaches 99.96 at time 10.
@@ -793,8 +852,10 @@ cells = NetworkDynamicalSystem(
     coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
     parameters={'tau': 10.0, 'g': 0.5},
     element='cells',
+    until=5.0,
+    dt=1.0,
 )
-cells.prepare().simulate(until=5.0, dt=1.0).get_values('cells.v')[-1].round(3).tolist()
+cells.prepare().simulate().get_values('cells.v')[-1].round(3).tolist()
 ```
 
 After five units of time the voltages are 0.154, 0.152, 0.15, and 0.152. The charge of the first cell has spread over
@@ -809,8 +870,10 @@ rooms = NetworkDynamicalSystem(
     equations={'u': lambda s: 0 * s.target.u},
     coupling={'u': lambda s: s.other.u - s.member.u},
     element='rooms',
+    until=10.0,
+    dt=10.0,
 )
-rooms.prepare().simulate(until=10.0, dt=10.0).get_values('rooms.u')[-1].round(3).tolist()
+rooms.prepare().simulate().get_values('rooms.u')[-1].round(3).tolist()
 ```
 
 The rooms reach the same temperature, 1.0 each, and the total stays 3.
@@ -861,8 +924,10 @@ front = ReactionDiffusionSystem(
     shape=50,
     boundary='reflecting',
     parameters={'r': 1.0},
+    until=10.0,
+    dt=5.0,
 )
-density = front.prepare().simulate(until=10.0, dt=5.0).get_values('medium.u')[-1]
+density = front.prepare().simulate().get_values('medium.u')[-1]
 int((density > 0.5).sum())
 ```
 
@@ -880,8 +945,10 @@ channel = ReactionDiffusionSystem(
     shape=20,
     boundary='reflecting',
     parameters={'k': 0.1},
+    until=5.0,
+    dt=5.0,
 )
-round(float(channel.prepare().simulate(until=5.0, dt=5.0).get_values('medium.u')[-1].sum()), 3)
+round(float(channel.prepare().simulate().get_values('medium.u')[-1].sum()), 3)
 ```
 
 The total falls to 0.607, which is `exp(-0.5)`, since diffusion keeps the total and only the decay removes it.
@@ -933,8 +1000,10 @@ race = StockFlowSystem(
     },
     parameters={'k': 0.1},
     element='nations',
+    until=10.0,
+    dt=5.0,
 )
-trajectory = race.prepare().simulate(until=10.0, dt=5.0)
+trajectory = race.prepare().simulate()
 trajectory.get_values('nations.a').round(3).tolist(), trajectory.get_values('nations.arming_a').round(3).tolist()
 ```
 
@@ -949,8 +1018,10 @@ tub = StockFlowSystem(
     stocks={'water': 0.0},
     flows={'tap': (None, 'water', 1.0), 'drain': ('water', None, lambda s: 0.5 * s.target.water)},
     element='tub',
+    until=10.0,
+    dt=5.0,
 )
-tub.prepare().simulate(until=10.0, dt=5.0).get_values('tub.water').round(3).tolist()
+tub.prepare().simulate().get_values('tub.water').round(3).tolist()
 ```
 
 The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 where the drain matches the tap.
@@ -1018,7 +1089,7 @@ from skcomplex.systems.general.agents import MovementInteraction
 pasture = LatticeSpace((5, 5), metric='manhattan')
 sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=pasture)
 walk = MovementInteraction('walk', target='sheep', step='neighbor')
-trajectory = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0).prepare().simulate(until=1)
+trajectory = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0, until=1).prepare().simulate()
 [int(abs(cell - 2).sum()) for cell in trajectory.get_agents('sheep', 1).locations]
 ```
 
@@ -1035,7 +1106,7 @@ from skcomplex.systems.general.agents import MovementInteraction
 divers = Element('divers', values={}, n_members=4)
 swim = MovementInteraction('swim', target='divers', step='gaussian', scale=0.1)
 space = ContinuousSpace(extent=(10.0, 5.0, 2.0), boundary='periodic')
-trajectory = System(elements=[divers], interactions=[swim], space=space, random_state=0).prepare().simulate(until=5)
+trajectory = System(elements=[divers], interactions=[swim], space=space, random_state=0, until=5).prepare().simulate()
 trajectory.get_agents('divers', 5).locations.shape
 ```
 
@@ -1110,7 +1181,7 @@ places = [box(1.0, 6.0, 3.0, 8.0)]
 people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, n_members=3)
 outing = MovementInteraction('outing', target='people', step=lambda agent, system: system.get_region('places', 0))
 space = ContinuousSpace(extent=(10.0, 10.0), regions={**homes, 'places': places})
-trajectory = System(elements=[people], interactions=[outing], space=space, random_state=0).prepare().simulate(until=1)
+trajectory = System(elements=[people], interactions=[outing], space=space, random_state=0, until=1).prepare().simulate()
 all(places[0].contains(Point(point)) for point in trajectory.get_agents('people', 1).locations)
 ```
 
@@ -1169,7 +1240,9 @@ from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.social.organizations import KauaiPopulationSystem
 
 system = KauaiPopulationSystem(populations=(10, 5, 0), random_state=0).prepare().system_
-system.elements[0].n_members, list(system.space.regions), BoidsSystem(n_dim=3, n_boids=10).prepare().system_.space.extent
+system.elements[0].n_members, list(system.space.regions), BoidsSystem(
+    n_dim=3, n_boids=10
+).prepare().system_.space.extent
 ```
 
 The island holds 15 agents, its space has the layers `boundary`, `places`, and `facilities` and one region per census
@@ -1194,8 +1267,8 @@ utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
 members = Element('members', values={'option': initial}, n_members=500)
-system = System(elements=[members], interactions=[choice], random_state=0).prepare()
-values = system.simulate(until=10).get_values('members.option')
+system = System(elements=[members], interactions=[choice], random_state=0, until=10).prepare()
+values = system.simulate().get_values('members.option')
 round(float(initial.mean()), 2), round(float(values[-1].mean()), 2)
 ```
 
@@ -1209,8 +1282,8 @@ higher. The logit rule gives the car the share `e / (1 + e)`, about 0.73.
 modes = (0, 1)
 commute = ChoiceInteraction('commute', target='commuters', state='mode', options=modes, utility=lambda s, k: k)
 commuters = Element('commuters', values={'mode': 0.0}, n_members=1000)
-city = System(elements=[commuters], interactions=[commute], random_state=0).prepare()
-float(city.simulate(until=1).get_values('commuters.mode')[-1].mean())
+city = System(elements=[commuters], interactions=[commute], random_state=0, until=1).prepare()
+float(city.simulate().get_values('commuters.mode')[-1].mean())
 ```
 
 In one draw 0.75 of the commuters take the car, close to the share of the logit rule.
@@ -1280,8 +1353,8 @@ from skcomplex.systems.general.agents import ImitationInteraction
 initial = np.array([1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0], dtype=float)
 majority = ImitationInteraction('majority', target='voters', rule='majority', probability=1.0)
 voters = Element('voters', values={'state': initial}, space=LatticeSpace(12))
-system = System(elements=[voters], interactions=[majority], random_state=0).prepare()
-system.simulate(until=1).get_values('voters.state')[-1].tolist()
+system = System(elements=[voters], interactions=[majority], random_state=0, until=1).prepare()
+system.simulate().get_values('voters.state')[-1].tolist()
 ```
 
 After one step the lone 0 at the fourth site has joined its neighbours, and the votes read
@@ -1297,8 +1370,8 @@ from skcomplex.core.components.spaces import NetworkSpace
 
 farms = Element('farms', values={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
 adoption = ImitationInteraction('adoption', target='farms', rule='random', probability=1.0)
-village = System(elements=[farms], interactions=[adoption], random_state=0).prepare()
-village.simulate(until=1).get_values('farms.state')[-1].tolist()
+village = System(elements=[farms], interactions=[adoption], random_state=0, until=1).prepare()
+village.simulate().get_values('farms.state')[-1].tolist()
 ```
 
 The four farms take the crop of the hub, and the hub takes the old crop of a farm, so the states read
@@ -1370,8 +1443,8 @@ scoring = Interaction(
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
 solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
-system = System(elements=[agents], interactions=[scoring, evolution], solver=solver, random_state=0).prepare()
-trajectory = system.simulate(until=30)
+system = System(elements=[agents], interactions=[scoring, evolution], solver=solver, random_state=0, until=30).prepare()
+trajectory = system.simulate()
 final = np.array(trajectory.get_agents('agents', 30).values['strategy'].tolist())
 float(initial.sum(axis=1).mean()), float(final.sum(axis=1).mean())
 ```
@@ -1394,8 +1467,8 @@ learning = EvolutionInteraction(
     mutation=0.5,
     evaluate=lambda strategies, system: -((strategies[:, 0] - 3.0) ** 2),
 )
-market = System(elements=[firms], interactions=[learning], random_state=0).prepare()
-learned = np.array(market.simulate(until=20).get_agents('firms', 20).values['strategy'].tolist())
+market = System(elements=[firms], interactions=[learning], random_state=0, until=20).prepare()
+learned = np.array(market.simulate().get_agents('firms', 20).values['strategy'].tolist())
 round(float(prices.std()), 2), round(float(learned.mean()), 2), round(float(learned.std()), 2)
 ```
 
@@ -1454,15 +1527,17 @@ from skcomplex.systems.general.agents import BirthDeathInteraction
 
 cells = Element('cells', values={'mass': 8.0}, n_members=1)
 division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
-system = System(elements=[cells], interactions=[division], space=LatticeSpace((3, 3)), random_state=0).prepare()
-system.simulate(until=2).get_agents('cells', 2).values['mass'].tolist()
+system = System(
+    elements=[cells], interactions=[division], space=LatticeSpace((3, 3)), random_state=0, until=2
+).prepare()
+system.simulate().get_agents('cells', 2).values['mass'].tolist()
 ```
 
 After two steps four cells of mass 2.0 share the mass 8 of the first. The group grows, so `get_values` gives the masses
 as one array per frame, one value per cell alive at that frame.
 
 ```python continuation
-[mass.tolist() for mass in system.simulate(until=2).get_values('cells.mass')]
+[mass.tolist() for mass in system.simulate().get_values('cells.mass')]
 ```
 
 The masses are `[8.0]`, then `[4.0, 4.0]`, then four times 2.0.
@@ -1473,8 +1548,10 @@ the births and deaths of every step.
 ```python continuation
 rabbits = Element('rabbits', values={'mass': 0.0}, n_members=10)
 breeding = BirthDeathInteraction('breeding', target='rabbits', birth=0.3, death=0.1)
-field = System(elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10)), random_state=0).prepare()
-warren = field.simulate(until=5)
+field = System(
+    elements=[rabbits], interactions=[breeding], space=LatticeSpace((10, 10)), random_state=0, until=5
+).prepare()
+warren = field.simulate()
 warren.get_values('breeding.births')[1:].tolist(), warren.get_values('breeding.deaths')[1:].tolist()
 ```
 
@@ -1546,7 +1623,7 @@ def trade(rule, rule_params=None, on_match=None):
         transfers=transfers,
         on_match=on_match,
     )
-    trajectory = System(elements=[buyers, sellers], interactions=[market], random_state=0).prepare().simulate(until=1)
+    trajectory = System(elements=[buyers, sellers], interactions=[market], random_state=0, until=1).prepare().simulate()
     value, volume = trajectory.get_values('market.value')[-1], trajectory.get_values('market.volume')[-1]
     return round(float(value), 2), float(volume)
 
@@ -1798,8 +1875,9 @@ auction = System(
     ],
     solver=MesaSolver(phases={'quote': {}, 'trade': {}}),
     random_state=0,
+    until=5,
 ).prepare()
-trajectory = auction.simulate(until=5)
+trajectory = auction.simulate()
 prices = [round(float(price), 3) for price in trajectory.get_values('auction.value')[1:]]
 prices, trajectory.get_values('auction.volume')[1:].tolist(), round(float(trajectory.get_values('clerk.fee')[-1]), 3)
 ```
@@ -1823,8 +1901,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
-algae.simulate(until=5).get_values('algae.size').tolist()
+algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], until=5).prepare()
+algae.simulate().get_values('algae.size').tolist()
 ```
 
 The Thue and Morse sequence of symbolic dynamics comes from the same classes, with `0` becoming `01` and `1`
@@ -1832,8 +1910,8 @@ becoming `10`.
 
 ```python continuation
 doubling = RewritingInteraction('doubling', target='morse', laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')])
-morse = System(elements=[WordElement('morse', axiom='0')], interactions=[doubling]).prepare()
-morse.simulate(until=3).get_values('morse.size').tolist()
+morse = System(elements=[WordElement('morse', axiom='0')], interactions=[doubling], until=3).prepare()
+morse.simulate().get_values('morse.size').tolist()
 ```
 
 **How the engine runs it.** Each generation applies every production to every matching symbol at once. The
@@ -1854,7 +1932,7 @@ word that would grow past `max_size`, raises a `RewritingError` during the run.
 from skcomplex.core.errors import RewritingError
 
 try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(until=5)
+    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth], until=5).prepare().simulate()
 except RewritingError as error:
     message = str(error)
 message
@@ -1878,8 +1956,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 doubling = RewritingInteraction('doubling', target='word', laws=[ProductionLaw('A', 'AA')])
-word = System(elements=[WordElement('word', axiom='A')], interactions=[doubling]).prepare()
-word.simulate(until=3).get_values('word.size').tolist()
+word = System(elements=[WordElement('word', axiom='A')], interactions=[doubling], until=3).prepare()
+word.simulate().get_values('word.size').tolist()
 ```
 
 The word holds 1, 2, 4, and 8 symbols.
@@ -1906,8 +1984,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-koch = System(elements=[WordElement('koch', axiom='F')], interactions=[bend]).prepare()
-koch.simulate(until=3).get_values('koch.size').tolist()
+koch = System(elements=[WordElement('koch', axiom='F')], interactions=[bend], until=3).prepare()
+koch.simulate().get_values('koch.size').tolist()
 ```
 
 The word holds 1, 8, 36, and 148 symbols, since every segment becomes four segments and four turns.
@@ -1918,8 +1996,8 @@ phrase becomes a determiner `D` and a word `W`, and a verb phrase takes a noun p
 ```python continuation
 grammar = [ProductionLaw('S', 'NV'), ProductionLaw('N', 'DW'), ProductionLaw('V', 'VN')]
 parsing = RewritingInteraction('grammar', target='sentence', laws=grammar)
-sentence = System(elements=[WordElement('sentence', axiom='S')], interactions=[parsing]).prepare()
-sentence.simulate(until=3).get_values('sentence.size').tolist()
+sentence = System(elements=[WordElement('sentence', axiom='S')], interactions=[parsing], until=3).prepare()
+sentence.simulate().get_values('sentence.size').tolist()
 ```
 
 The structure holds 1, 2, 4, and 6 symbols.
@@ -1968,7 +2046,7 @@ removal = RewritingInteraction(
     'removal', target='cantor', laws=[SubstitutionLaw('interval', [('interval', third) for third in thirds])]
 )
 cantor = PatchElement('cantor', prototiles={'interval': [(0, 0), (1, 0)]})
-System(elements=[cantor], interactions=[removal]).prepare().simulate(until=3).get_values('cantor.size').tolist()
+System(elements=[cantor], interactions=[removal], until=3).prepare().simulate().get_values('cantor.size').tolist()
 ```
 
 Replacing every triangle by its three corner triangles builds the Sierpinski triangle of geometry.
@@ -1978,7 +2056,7 @@ corners = [(0, 0), (1 / 2, 0), (1 / 4, 1 / 2)]
 pieces = [('triangle', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 copies = RewritingInteraction('copies', target='sierpinski', laws=[SubstitutionLaw('triangle', pieces)])
 triangle = PatchElement('sierpinski', prototiles={'triangle': [(0, 0), (1, 0), (1 / 2, 1)]})
-System(elements=[triangle], interactions=[copies]).prepare().simulate(until=3).get_values('sierpinski.size').tolist()
+System(elements=[triangle], interactions=[copies], until=3).prepare().simulate().get_values('sierpinski.size').tolist()
 ```
 
 **How the engine runs it.** Each generation applies every substitution to every tile of its prototile at once, and
@@ -2025,8 +2103,8 @@ corners = [(i / 3, j / 3) for i in range(3) for j in range(3) if (i, j) != (1, 1
 pieces = [('square', {'scale': 1 / 3, 'translation': corner}) for corner in corners]
 square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
 holes = RewritingInteraction('holes', target='carpet', laws=[SubstitutionLaw('square', pieces)])
-carpet = System(elements=[PatchElement('carpet', prototiles=square)], interactions=[holes]).prepare()
-carpet.simulate(until=3).get_values('carpet.size').tolist()
+carpet = System(elements=[PatchElement('carpet', prototiles=square)], interactions=[holes], until=3).prepare()
+carpet.simulate().get_values('carpet.size').tolist()
 ```
 
 The carpet holds 1, 8, 64, and 512 squares.
@@ -2038,8 +2116,8 @@ squares of half the size.
 corners = [(0, 0), (1 / 2, 0), (0, 1 / 2), (1 / 2, 1 / 2)]
 pieces = [('square', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
 refinement = RewritingInteraction('refinement', target='grid', laws=[SubstitutionLaw('square', pieces)])
-grid = System(elements=[PatchElement('grid', prototiles=square)], interactions=[refinement]).prepare()
-grid.simulate(until=3).get_values('grid.size').tolist()
+grid = System(elements=[PatchElement('grid', prototiles=square)], interactions=[refinement], until=3).prepare()
+grid.simulate().get_values('grid.size').tolist()
 ```
 
 The tiling holds 1, 4, 16, and 64 squares.

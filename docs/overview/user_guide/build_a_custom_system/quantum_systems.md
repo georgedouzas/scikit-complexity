@@ -60,8 +60,8 @@ import numpy as np
 
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
 
-chain = QuantumHeisenbergSystem(n_sites=6, initial='neel').prepare()
-trajectory = chain.simulate(until=2.0, dt=0.5)
+chain = QuantumHeisenbergSystem(n_sites=6, initial='neel', until=2.0, dt=0.5).prepare()
+trajectory = chain.simulate()
 trajectory.get_values('sz').shape, round(float(np.ptp(trajectory.get_values('energy'))), 8)
 ```
 

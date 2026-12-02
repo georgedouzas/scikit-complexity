@@ -64,7 +64,7 @@ its entropy this way, from the energies of all the configurations of its spins.
 ```python
 from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
 
-trajectory = RandomEnergySystem(n_spins=12, temperature=2.0).prepare().simulate(until=1.0)
+trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, random_state=0, until=1.0).prepare().simulate()
 round(float(trajectory.get_values('ensemble.entropy')[0]), 4)
 ```
 

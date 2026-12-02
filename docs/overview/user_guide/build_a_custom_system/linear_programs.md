@@ -41,8 +41,8 @@ class Routing(Interaction):
 
 
 routes = Element('flows', values={'direct': 0.0, 'detour': 0.0})
-system = System(elements=[routes], interactions=[Routing('routing')]).prepare()
-trajectory = system.simulate(until=0.0)
+system = System(elements=[routes], interactions=[Routing('routing')], until=0.0).prepare()
+trajectory = system.simulate()
 trajectory.get_values('flows.objective_0')[0], trajectory.get_values('flows.direct')[0]
 ```
 
@@ -77,7 +77,7 @@ class PricedRouting(Routing):
         self.laws_[0] = ObjectiveLaw(-(direct + detour), [direct, detour], duals=True)
 
 
-priced = System(elements=[routes], interactions=[PricedRouting('routing')]).prepare().simulate(until=0.0)
+priced = System(elements=[routes], interactions=[PricedRouting('routing')], until=0.0).prepare().simulate()
 [float(priced.get_values(f'flows.dual_{k}')[0]) for k in range(4)]
 ```
 
@@ -104,8 +104,8 @@ class Closure(Interaction):
         self.laws_ = [ConstraintLaw(detour <= s.limit, target=detour)]
 
 
-closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')]).prepare()
-closed.simulate(until=0.0).get_values('flows.objective_0')[0]
+closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')], until=0.0).prepare()
+closed.simulate().get_values('flows.objective_0')[0]
 ```
 
 The objective rises to -4.0, a total flow of 4, three on the direct road and one on the detour. The bound 1 of the
@@ -118,7 +118,7 @@ parameter that a bound reads, such as `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`. 
 such a switch, and setting it to 0 between runs closes the road.
 
 ```python continuation
-system.set_params(routing__capacity=0.0).prepare().simulate(until=0.0).get_values('flows.objective_0')[0]
+system.set_params(routing__capacity=0.0, until=0.0).prepare().simulate().get_values('flows.objective_0')[0]
 ```
 
 The objective rises to -4.0, the flow of the detour alone. A knock-out sets the parameter to 0 in one of three ways.

@@ -36,8 +36,13 @@ class MackeyGlass(Interaction):
         self.laws_ = [RateLaw(x, s.beta * past / (1 + past**s.n) - s.gamma * x)]
 
 
-cells = System(elements=[Element('cells', values={'x': 0.5})], interactions=[MackeyGlass('feedback', target='cells')])
-round(float(cells.prepare().simulate(until=300, dt=0.5).get_values('cells.x')[-1]), 3)
+cells = System(
+    elements=[Element('cells', values={'x': 0.5})],
+    interactions=[MackeyGlass('feedback', target='cells')],
+    until=300,
+    dt=0.5,
+)
+round(float(cells.prepare().simulate().get_values('cells.x')[-1]), 3)
 ```
 
 The count is 1.004 at the day 300. With this delay the model is chaotic, so the value depends on the history before the
@@ -184,8 +189,10 @@ market = System(
     interactions=[CorrelatedNoise('drive', first='a', second='b', noise=processes)],
     solver=SDESolver(dt=1.0),
     random_state=0,
+    until=2000,
+    dt=1.0,
 )
-trajectory = market.prepare().simulate(until=2000, dt=1.0)
+trajectory = market.prepare().simulate()
 round(float(np.corrcoef(np.diff(trajectory.get_values('a.n')), np.diff(trajectory.get_values('b.n')))[0, 1]), 1)
 ```
 

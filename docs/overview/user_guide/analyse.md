@@ -382,7 +382,7 @@ import numpy as np
 from skcomplex.core.analysis import applicable_analyses, spectrum
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-spins = IsingSystem(shape=32).prepare().simulate(until=20)
+spins = IsingSystem(shape=32, until=20).prepare().simulate()
 wavenumbers = spectrum(spins, kind='structure-factor').wavenumbers[:3].round(3).tolist()
 discovery = applicable_analyses(np.zeros((16, 16)))
 applicable_analyses(spins).kinds, wavenumbers, discovery.kinds
@@ -842,7 +842,7 @@ import numpy as np
 from skcomplex.core.analysis import alignment, coarse_grain, neighbors
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
-flock = BoidsSystem().prepare().simulate(until=5)
+flock = BoidsSystem(until=5).prepare().simulate()
 positions = np.random.default_rng(4).random((1000, 2))
 ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field

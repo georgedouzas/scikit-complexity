@@ -72,7 +72,7 @@ The tuned run ends at time 50 with a frame every 0.1. The call below ends it at 
 starts from 20 prey.
 
 ```python continuation
-trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0, dt=0.5, initial_state={'prey.x': 20.0})
+trajectory = LotkaVolterraSystem(until=20.0, dt=0.5).prepare().simulate(initial_state={'prey.x': 20.0})
 trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
@@ -88,7 +88,7 @@ This section picks every setting of a run yourself, such as a fixed-step [solver
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-trajectory = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(until=30.0, dt=0.5)
+trajectory = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01), until=30.0, dt=0.5).prepare().simulate()
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 
@@ -139,8 +139,10 @@ landscape = System(
         System('meadow', elements=[Population('rabbits', n=50)]),
     ],
     interactions=[Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01)],
+    until=10,
+    dt=0.1,
 )
-trajectory = landscape.prepare().simulate(until=10, dt=0.1)
+trajectory = landscape.prepare().simulate()
 trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['hunt__a']
 ```
 
@@ -157,8 +159,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-islands = System(systems=[LotkaVolterraSystem(label='island'), SIRSystem(label='town')])
-trajectory = islands.prepare().simulate(until=5, dt=0.1)
+islands = System(systems=[LotkaVolterraSystem(label='island'), SIRSystem(label='town')], until=5, dt=0.1)
+trajectory = islands.prepare().simulate()
 trajectory.get_values('town/I.x')[-1].round(1)
 ```
 

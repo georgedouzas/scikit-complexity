@@ -83,8 +83,8 @@ class Exchange(Interaction):
         self.laws_ = [RateLaw(f, bilinear(s.eta, exchange_table(0.2, 0.3), f, f, conserved=True))]
 
 
-economy = System(elements=[wealth], interactions=[Exchange('exchange')]).prepare()
-densities = economy.simulate(until=100, dt=10.0).get_values('wealth.f')
+economy = System(elements=[wealth], interactions=[Exchange('exchange')], until=100, dt=10.0).prepare()
+densities = economy.simulate().get_values('wealth.f')
 densities.sum(axis=1)[[0, -1]].round(12).tolist(), densities[-1].round(3).tolist()
 ```
 
@@ -137,8 +137,8 @@ class Killing(Interaction):
 
 tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))
 immune = Element('immune', values={'f': 0.4}, space=LatticeSpace(1))
-body = System(elements=[tumour, immune], interactions=[Killing('killing')])
-body.prepare().simulate(until=5, dt=5.0).get_values('tumour.f').round(3).tolist()
+body = System(elements=[tumour, immune], interactions=[Killing('killing')], until=5, dt=5.0)
+body.prepare().simulate().get_values('tumour.f').round(3).tolist()
 ```
 
 No law changes the immune cells, so they act as a fixed input, and the tumour falls from 1 to 0.368 after five units of
@@ -166,8 +166,8 @@ class Persuasion(Interaction):
 
 
 opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
-debate = System(elements=[opinions], interactions=[Persuasion('persuasion')])
-shares = debate.prepare().simulate(until=10, dt=10.0).get_values('opinions.f')
+debate = System(elements=[opinions], interactions=[Persuasion('persuasion')], until=10, dt=10.0)
+shares = debate.prepare().simulate().get_values('opinions.f')
 shares.round(3).tolist(), shares.sum(axis=1).round(12).tolist()
 ```
 
@@ -199,8 +199,8 @@ class Coagulation(Interaction):
 
 
 clusters = Element('clusters', values={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
-smoke = System(elements=[clusters], interactions=[Coagulation('coagulation')])
-sizes = smoke.prepare().simulate(until=1, dt=1.0).get_values('clusters.f')
+smoke = System(elements=[clusters], interactions=[Coagulation('coagulation')], until=1, dt=1.0)
+sizes = smoke.prepare().simulate().get_values('clusters.f')
 sizes[-1].round(3).tolist(), round(float(sizes[-1] @ np.arange(1, 7)), 3)
 ```
 
@@ -255,8 +255,10 @@ class Policy(Interaction):
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
-welfare = System(elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')])
-welfare.prepare().simulate(until=100, dt=10.0).get_values('wealth.f')[-1].round(3).tolist()
+welfare = System(
+    elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')], until=100, dt=10.0
+)
+welfare.prepare().simulate().get_values('wealth.f')[-1].round(3).tolist()
 ```
 
 With the policy, the poorest and the richest classes fall from 0.173 to 0.049, and the wealth peaks at 0.19 in the
@@ -286,7 +288,7 @@ observables = [
     Observable('mean_wealth', mean_wealth, group='wealth'),
     Observable('wealth_variance', wealth_variance, group='wealth'),
 ]
-trajectory = economy.set_params(observables=observables).prepare().simulate(until=100, dt=10.0)
+trajectory = economy.set_params(observables=observables, until=100, dt=10.0).prepare().simulate()
 variance = trajectory.get_values('wealth_variance')
 round(float(trajectory.get_values('mean_wealth')[-1]), 3), variance[[0, -1]].round(3).tolist()
 ```
@@ -311,7 +313,9 @@ mass, with `n` particles for the largest initial density. It is the `solver` set
 ```python continuation
 from skcomplex.core.engine.solvers import KineticSolver
 
-particles = System(elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000), random_state=0)
+particles = System(
+    elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000), random_state=0
+)
 sampled = particles.prepare().simulate(until=100, dt=10.0)
 round(float(np.abs(sampled.get_values('wealth.f')[-1] - densities[-1]).sum()), 2)
 ```
@@ -328,7 +332,7 @@ one over the square root of `n`. The welfare system, whose policy is an encounte
 
 ```python continuation
 policed = welfare.set_params(solver=KineticSolver(n=20_000)).prepare()
-policed.set_params(random_state=0).prepare().simulate(until=100, dt=10.0).get_values('wealth.f')[-1].round(2).tolist()
+policed.set_params(random_state=0, until=100, dt=10.0).prepare().simulate().get_values('wealth.f')[-1].round(2).tolist()
 ```
 
 The particles give 0.05, 0.07, 0.11, 0.19, 0.17, 0.19, 0.11, 0.07, and 0.05, the densities of the equations to two
@@ -382,9 +386,9 @@ over these five cells on the ball of radius 4.
 ```python
 from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
 
-majority = FreeGroupAutomatonSystem(radius=4, random_state=0).prepare()
+majority = FreeGroupAutomatonSystem(radius=4, random_state=0, until=3, dt=1).prepare()
 tree = majority.system_.elements[0].space.prepare()
-tree.ball_sizes_, majority.simulate(until=3, dt=1).get_values('cells.alive').shape
+tree.ball_sizes_, majority.simulate().get_values('cells.alive').shape
 ```
 
 The balls of radius 0 to 4 hold 1, 5, 17, 53, and 161 elements, so the number of words triples at every length. The

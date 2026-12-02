@@ -12,8 +12,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -0.5 * s.target.x)
-system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay]).prepare()
-round(float(system.simulate(until=2.0, dt=0.01).get_values('stock.x')[-1]), 3)
+system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay], until=2.0, dt=0.01).prepare()
+round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
 
 The stock holds 2.943 after two time units, which is `8 exp(-1)`.
@@ -118,8 +118,8 @@ from skcomplex.systems.general.dynamics import EquationInteraction
 
 stock = Element('stock', values={'x': 5.0})
 decay = EquationInteraction('decay', target='stock', state='x', equation=lambda s: -s.target.x)
-system = System(elements=[stock], interactions=[decay]).prepare()
-round(float(system.simulate(until=1.0, dt=1.0).get_values('stock.x')[-1]), 3)
+system = System(elements=[stock], interactions=[decay], until=1.0, dt=1.0).prepare()
+round(float(system.simulate().get_values('stock.x')[-1]), 3)
 ```
 
 The stock falls from 5 to 1.839, which is `5 exp(-1)`.
@@ -151,8 +151,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 smoothing = EquationInteraction('smoothing', target='belief', state='x', equation=lambda s: (10.0 - s.target.x) / 0.5)
-system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing]).prepare()
-round(float(system.simulate(until=5.0, dt=0.01).get_values('belief.x')[-1]), 3)
+system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing], until=5.0, dt=0.01).prepare()
+round(float(system.simulate().get_values('belief.x')[-1]), 3)
 ```
 
 The belief reaches the goal 10.0 within five time units, ten times its relaxation time of 0.5. The rate
@@ -170,8 +170,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
-flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well]).prepare()
-round(float(flow.simulate(until=1.0, dt=0.01).get_values('walker.x')[-1]), 4)
+flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well], until=1.0, dt=0.01).prepare()
+round(float(flow.simulate().get_values('walker.x')[-1]), 4)
 ```
 
 The walker slides from 1.0 to 0.3679 in the well `x^2 / 2`, the decay `exp(-t)` of the flow `x' = -x`.
@@ -182,8 +182,10 @@ position, divided by the mass `m` of an element that has one. The trajectory rep
 
 ```python continuation
 spring = GradientInteraction('spring', target='point', potential=lambda s: s.target.x * s.target.x / 2, inertia=True)
-newton = System(elements=[Element('point', values={'x': [1.0]})], interactions=[spring]).prepare()
-round(float(newton.simulate(until=3.1416, dt=0.01).get_values('point.x')[-1][0]), 3)
+newton = System(
+    elements=[Element('point', values={'x': [1.0]})], interactions=[spring], until=3.1416, dt=0.01
+).prepare()
+round(float(newton.simulate().get_values('point.x')[-1][0]), 3)
 ```
 
 The point starts at 1.0 and reaches -1.0 after half a period `pi` of the harmonic spring.
@@ -216,8 +218,10 @@ class Swing(Interaction):
         self.laws_ = [RateLaw(q.diff(s.t, 2), -sin(q))]
 
 
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')]).prepare()
-round(float(pendulum.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
+pendulum = System(
+    elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')], until=3.2, dt=0.01
+).prepare()
+round(float(pendulum.simulate().get_values('bob.q')[-1]), 2)
 ```
 
 The angle is -0.1 at the time 3.2, close to half the small-swing period `2 pi`.
@@ -254,7 +258,9 @@ class Gravity(Interaction):
 
 
 planet = Element('planet', values={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
-system = System(elements=[planet], interactions=[Gravity('gravity')], solver=SymplecticSolver(order=4, dt=0.01)).prepare()
+system = System(
+    elements=[planet], interactions=[Gravity('gravity')], solver=SymplecticSolver(order=4, dt=0.01)
+).prepare()
 round(float(system.simulate(until=6.2832, dt=1.0).get_values('planet.x')[-1]), 6)
 ```
 
@@ -275,8 +281,8 @@ from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
 swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing]).prepare()
-round(float(pendulum.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
+pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=0.01).prepare()
+round(float(pendulum.simulate().get_values('bob.q')[-1]), 2)
 ```
 
 The angle is -0.1 at the time 3.2, as with the rate law written by hand.
@@ -383,8 +389,8 @@ from skcomplex.systems.general.dynamics import EquationInteraction
 logistic = EquationInteraction(
     'map', target='value', state='x', equation=lambda s: 3 * s.target.x * (1 - s.target.x), time='discrete'
 )
-system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic]).prepare()
-system.simulate(until=2).get_values('value.x').tolist()
+system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic], until=2).prepare()
+system.simulate().get_values('value.x').tolist()
 ```
 
 The values are `[0.5, 0.75, 0.5625]`. Every next value reads the values at the start of the step, so all members and
@@ -401,8 +407,8 @@ from skcomplex.systems.general.dynamics import EquationInteraction
 
 step = lambda s: clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0)
 search = EquationInteraction('search', target='quote', state='x', equation=step, time='discrete')
-system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search]).prepare()
-system.simulate(until=3).get_values('quote.x').tolist()
+system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search], until=3).prepare()
+system.simulate().get_values('quote.x').tolist()
 ```
 
 The quote rises from 1.0 to 1.5 and to 2.0, where the signal `2 - x` vanishes, and it stays there. The next value is
@@ -605,7 +611,9 @@ def leave(s):
 
 
 holders = Element('holders', values={'state': 1}, n_members=1000)
-system = System(elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)], random_state=0)
+system = System(
+    elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)], random_state=0
+)
 values = system.prepare().simulate(until=3).get_values('holders.state')
 round(float((values[-1] == 1).mean()), 1)
 ```
@@ -623,7 +631,9 @@ def spread(s):
 
 
 sites = Element('sites', values={'state': 1}, space=LatticeSpace((20, 20)))
-system = System(elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)], random_state=0)
+system = System(
+    elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)], random_state=0
+)
 values = system.prepare().simulate(until=10, dt=1.0).get_values('sites.state')
 values[-1].mean() > 0.3
 ```
@@ -691,7 +701,9 @@ def ising(s):
 
 spins = Element('spins', values={'s': np.ones(64), 'T': 1.0}, space=LatticeSpace((8, 8)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
-system = System(elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}), random_state=0)
+system = System(
+    elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}), random_state=0
+)
 abs(system.prepare().simulate(until=20).states[-1].mean()) > 0.9
 ```
 
@@ -765,16 +777,16 @@ class Step(Interaction):
 
 symbolic = EquationInteraction('step', target='walkers', state='x', equation=lambda s: s.target.x + 1, time='discrete')
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
-mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
-ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0).prepare()
-mapped.simulate(until=4).get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
+mapped = System(elements=[walkers], interactions=[symbolic], until=4).prepare()
+ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0, until=4).prepare()
+mapped.simulate().get_values('walkers.x')[-1].tolist(), mapped.form_, ruled.form_
 ```
 
 The map takes each walker to 4.0 after four steps, as a `'discrete map'`. The rule makes an `'agent-based system'`,
 which `MesaSolver` runs and whose trajectory holds the values of its agents.
 
 ```python continuation
-ruled.simulate(until=4).get_agents('walkers', 4).values['steps'].tolist()
+ruled.simulate().get_agents('walkers', 4).values['steps'].tolist()
 ```
 
 Each of the three walkers records 4.0 steps after four steps.
@@ -801,7 +813,7 @@ learning = [
     EquationInteraction('second', target='learners', state='second', equation=second, time='discrete'),
 ]
 learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
-trajectory = System(elements=[learners], interactions=learning).prepare().simulate(until=10)
+trajectory = System(elements=[learners], interactions=learning, until=10).prepare().simulate()
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
 round(float(first), 2), round(float(second), 2)
 ```
@@ -844,8 +856,10 @@ class Pipe(Interaction):
 
 
 tanks = [Element('upper', values={'level': 4.0}), Element('lower', values={'level': 0.0})]
-trajectory = System(elements=tanks, interactions=[Pipe('pipe')]).prepare().simulate(until=1.0, dt=1.0)
-(trajectory.get_values('upper.level') + trajectory.get_values('lower.level')).tolist(), trajectory.get_values('pipe.flow').round(3).tolist()
+trajectory = System(elements=tanks, interactions=[Pipe('pipe')], until=1.0, dt=1.0).prepare().simulate()
+(trajectory.get_values('upper.level') + trajectory.get_values('lower.level')).tolist(), trajectory.get_values(
+    'pipe.flow'
+).round(3).tolist()
 ```
 
 The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upper tank empties.
@@ -890,7 +904,7 @@ class Hops(Interaction):
 
 
 lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, n_members=20)
-trajectory = System(elements=[lane], interactions=[Hops('hops')], random_state=0).prepare().simulate(until=10, dt=1)
+trajectory = System(elements=[lane], interactions=[Hops('hops')], random_state=0, until=10, dt=1).prepare().simulate()
 set(trajectory.get_values('lane.occupied').sum(axis=1).tolist())
 ```
 
@@ -920,7 +934,7 @@ def majority(s):
 
 voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
 galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
-trajectory = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=1)
+trajectory = System(elements=[voters], interactions=[galam], random_state=0, until=1).prepare().simulate()
 trajectory.get_values('voters.s')[-1].tolist()
 ```
 
@@ -948,9 +962,11 @@ from skcomplex.core.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-expiry = Interaction('expiry', among='nodes', along='edges', laws=lambda s: [UpdateLaw(None, 1.0, request='remove-edge')])
-system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0).prepare()
-trajectory = system.simulate(until=1)
+expiry = Interaction(
+    'expiry', among='nodes', along='edges', laws=lambda s: [UpdateLaw(None, 1.0, request='remove-edge')]
+)
+system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0, until=1).prepare()
+trajectory = system.simulate()
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 ```
 
