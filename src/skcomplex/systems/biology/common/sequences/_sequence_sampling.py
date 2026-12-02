@@ -101,8 +101,8 @@ class SequenceSamplingInteraction(Interaction):
         ...     'walk', target='spins', state='s', objective=np.sum, move=flip_one, intensity=float('inf')
         ... )
         >>> spins = Element('spins', values={'s': 1.0}, space=LatticeSpace((2, 8)))
-        >>> system = System(elements=[spins], interactions=[walk], random_state=0).prepare()
-        >>> system.simulate(3).get_values('walk.score').shape
+        >>> system = System(elements=[spins], interactions=[walk], random_state=0, until=3).prepare()
+        >>> system.simulate().get_values('walk.score').shape
         (4, 2)
     """
 

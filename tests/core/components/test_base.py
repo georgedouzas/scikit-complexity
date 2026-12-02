@@ -45,7 +45,7 @@ class DoublingComponent(BaseComponent):
         self.doubled_ = 2 * self.factor
 
 
-class SpecifiedComponent(BaseComponent):
+class AnnotatedComponent(BaseComponent):
     """Component that declares two roles, a value, and one plain argument."""
 
     def __init__(self, label, x: float = 0.0, target: Role = 'a', source: Role | None = None, plain=None):
@@ -56,11 +56,11 @@ class SpecifiedComponent(BaseComponent):
         self.plain = plain
 
     def _prepare(self, context=None):
-        """Check the label and the declared specs, and prepare nothing else."""
+        """Check the label and the declarations, and prepare nothing else."""
         super()._prepare(context)
 
 
-class ExtendedComponent(SpecifiedComponent):
+class ExtendedComponent(AnnotatedComponent):
     """Component that takes the role of its base again without annotating it, and adds a role first."""
 
     def __init__(self, label, other: Role = 'b', target='a'):
@@ -85,23 +85,23 @@ def test_prepare_checks_the_label_and_the_arguments():
 
 
 def test_get_declarations_returns_the_annotated_arguments_in_constructor_order():
-    """Test that the specs of a component are the annotated arguments of its constructor, in order, and no others."""
-    specs = SpecifiedComponent('c').get_declarations()
-    assert list(specs) == ['target', 'source']
-    assert specs['target'] == _role()
-    assert specs['source'] == _role(optional=True)
+    """Test that the declarations of a component are the annotated arguments of its constructor, in order."""
+    declarations = AnnotatedComponent('c').get_declarations()
+    assert list(declarations) == ['target', 'source']
+    assert declarations['target'] == _role()
+    assert declarations['source'] == _role(optional=True)
 
 
-def test_get_declarations_keeps_the_specs_of_the_bases():
-    """Test that a subclass keeps the spec of an argument of its base that it takes again without annotating it."""
-    specs = ExtendedComponent('c').get_declarations()
-    assert list(specs) == ['other', 'target']
-    assert specs['target'] == _role()
+def test_get_declarations_keeps_the_declarations_of_the_bases():
+    """Test that a subclass keeps the declaration of an argument of its base that it takes again unannotated."""
+    declarations = ExtendedComponent('c').get_declarations()
+    assert list(declarations) == ['other', 'target']
+    assert declarations['target'] == _role()
 
 
 def test_constructor_only_stores_its_arguments():
     """Test that a component stores its arguments as given, so scikit-learn lists and clones them."""
-    component = SpecifiedComponent('a', x=[1.0], plain='plain')
+    component = AnnotatedComponent('a', x=[1.0], plain='plain')
     assert component.get_params() == {'label': 'a', 'plain': 'plain', 'source': None, 'target': 'a', 'x': [1.0]}
     cloned = clone(component)
     assert cloned.get_params() == component.get_params()
@@ -165,9 +165,9 @@ class VoteInteraction(Interaction):
 
 def test_get_declarations_reads_the_domains_written_after_a_role():
     """Test that `Annotated[Role, 'boolean']` is a role that accepts Boolean values, and a plain `Role` any value."""
-    specs = VoteInteraction('vote', voters='a').get_declarations()
-    assert specs['voters'] == _role(domains=('boolean',))
-    assert specs['other'] == _role()
+    declarations = VoteInteraction('vote', voters='a').get_declarations()
+    assert declarations['voters'] == _role(domains=('boolean',))
+    assert declarations['other'] == _role()
 
 
 class ReactionInteraction(Interaction):
@@ -193,12 +193,12 @@ class ReactionInteraction(Interaction):
 
 def test_get_declarations_reads_roles_from_type_hints():
     """Test that `tuple[Role, ...]` and a mapping keyed by roles bind several elements and `Role | None` is optional."""
-    specs = ReactionInteraction('reaction').get_declarations()
-    assert specs['reactants'] == _role(variadic=True)
-    assert specs['amounts'] == _role(variadic=True, optional=True)
-    assert specs['catalyst'] == _role(optional=True)
-    assert 'states' not in specs
-    assert specs['k']['kind'] == 'parameter'
+    declarations = ReactionInteraction('reaction').get_declarations()
+    assert declarations['reactants'] == _role(variadic=True)
+    assert declarations['amounts'] == _role(variadic=True, optional=True)
+    assert declarations['catalyst'] == _role(optional=True)
+    assert 'states' not in declarations
+    assert declarations['k']['kind'] == 'parameter'
 
 
 class FeedInteraction(Interaction):
@@ -227,27 +227,27 @@ def test_a_role_typed_role_or_none_is_optional(source, expected):
 
 
 class DeclaringComponent(BaseComponent):
-    """Component that declares one variable from data with a given spec."""
+    """Component that declares one variable from data with a given declaration."""
 
-    def __init__(self, label, spec=None):
+    def __init__(self, label, declaration=None):
         super().__init__(label)
-        self.spec = spec
+        self.declaration = declaration
 
     def _get_declared(self):
-        """Return the variable `x` with the spec of the component."""
-        return {'x': (0.0, self.spec)}
+        """Return the variable `x` with the declaration of the component."""
+        return {'x': (0.0, self.declaration)}
 
 
 def test_prepare_rejects_a_declared_variable_of_no_kind():
     """Test that a variable declared from data is a state, a parameter, or a role."""
     with pytest.raises(ValidationError, match='Use one of state, parameter, role'):
-        DeclaringComponent('c', spec={'kind': 'spin'}).prepare()
+        DeclaringComponent('c', declaration={'kind': 'spin'}).prepare()
     with pytest.raises(ValidationError, match="unknown field 'speed'"):
-        DeclaringComponent('c', spec={'kind': 'state', 'speed': 1.0}).prepare()
+        DeclaringComponent('c', declaration={'kind': 'state', 'speed': 1.0}).prepare()
 
 
 @pytest.mark.parametrize(
-    ('spec', 'message'),
+    ('declaration', 'message'),
     [
         ({'kind': 'state', 'vector': True, 'tensor': 'symmetric'}, r'vector=True or tensor=.symmetric'),
         ({'kind': 'state', 'tensor': 'skew'}, 'tensor symmetry'),
@@ -270,14 +270,14 @@ def test_prepare_rejects_a_declared_variable_of_no_kind():
         ({'kind': 'state', 'role': 'spin'}, 'The role of a state'),
     ],
 )
-def test_prepare_rejects_an_invalid_state(spec, message):
+def test_prepare_rejects_an_invalid_state(declaration, message):
     """Test that preparing rejects a state of a bad order, lags, tensor, matrix group, reference, or role."""
     with pytest.raises(ValidationError, match=message):
-        DeclaringComponent('c', spec=spec).prepare()
+        DeclaringComponent('c', declaration=declaration).prepare()
 
 
 @pytest.mark.parametrize(
-    'spec',
+    'declaration',
     [
         {'kind': 'state', 'order': 0.6},
         {'kind': 'state', 'order': 2.0},
@@ -285,13 +285,13 @@ def test_prepare_rejects_an_invalid_state(spec, message):
         {'kind': 'state', 'algebraic': True},
     ],
 )
-def test_prepare_accepts_fractional_orders_and_lags(spec):
+def test_prepare_accepts_fractional_orders_and_lags(declaration):
     """Test that a fractional order, an integral order given as a float, lags, and an algebraic state pass."""
-    assert DeclaringComponent('c', spec=spec).prepare().spec is spec
+    assert DeclaringComponent('c', declaration=declaration).prepare().declaration is declaration
 
 
 @pytest.mark.parametrize(
-    ('spec', 'message'),
+    ('declaration', 'message'),
     [
         ({'kind': 'parameter', 'per': 'inputs', 'vector': True}, 'per entry'),
         ({'kind': 'parameter', 'per': 'inputs', 'adaptive': True}, 'per entry'),
@@ -302,22 +302,22 @@ def test_prepare_accepts_fractional_orders_and_lags(spec):
         ({'kind': 'parameter', 'shape': ('target',), 'per': 'inputs'}, 'per entry'),
     ],
 )
-def test_prepare_rejects_an_invalid_parameter(spec, message):
+def test_prepare_rejects_an_invalid_parameter(declaration, message):
     """Test that a parameter per role that is a vector or adaptive, invalid bounds, and bad shapes are rejected."""
     with pytest.raises(ValidationError, match=message):
-        DeclaringComponent('c', spec=spec).prepare()
+        DeclaringComponent('c', declaration=declaration).prepare()
 
 
 @pytest.mark.parametrize(
-    'spec',
+    'declaration',
     [
         {'kind': 'parameter', 'adaptive': True, 'bounds': (0, 1)},
         {'kind': 'parameter', 'shape': ('target',) * 3, 'adaptive': True},
     ],
 )
-def test_prepare_accepts_bounds_and_shapes_of_parameters(spec):
+def test_prepare_accepts_bounds_and_shapes_of_parameters(declaration):
     """Test that an adaptive parameter takes bounds and a parameter takes the roles of its shape."""
-    assert DeclaringComponent('c', spec=spec).prepare().spec is spec
+    assert DeclaringComponent('c', declaration=declaration).prepare().declaration is declaration
 
 
 @pytest.mark.parametrize(
@@ -335,13 +335,13 @@ def test_prepare_accepts_bounds_and_shapes_of_parameters(spec):
 )
 def test_get_declarations_gives_the_domain_tag_of_a_state(fields, tag):
     """Test that the declaration of a state gives the domain tag of its values."""
-    declaration = DeclaringComponent('c', spec={'kind': 'state', **fields}).get_declarations()['x']
+    declaration = DeclaringComponent('c', declaration={'kind': 'state', **fields}).get_declarations()['x']
     assert declaration['domain_tag'] == tag
 
 
 def test_prepare_rejects_a_role_that_is_variadic_and_a_noise_role():
     """Test that a role is either variadic or a noise role, not both, and is required by default."""
     with pytest.raises(ValidationError, match='not both'):
-        DeclaringComponent('c', spec={'kind': 'role', 'variadic': True, 'noise': True}).prepare()
-    declaration = DeclaringComponent('c', spec={'kind': 'role'}).get_declarations()['x']
+        DeclaringComponent('c', declaration={'kind': 'role', 'variadic': True, 'noise': True}).prepare()
+    declaration = DeclaringComponent('c', declaration={'kind': 'role'}).get_declarations()['x']
     assert declaration == _role()

@@ -341,8 +341,8 @@ class FreeGroupAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
         >>> FreeGroupAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 53)
     """
 
@@ -439,8 +439,8 @@ class LamplighterAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem
         >>> LamplighterAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 39)
     """
 
@@ -531,8 +531,8 @@ class HeisenbergAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HeisenbergAutomatonSystem
         >>> HeisenbergAutomatonSystem(
-        ...     radius=2, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
@@ -633,8 +633,8 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import BaumslagSolitarAutomatonSystem
         >>> BaumslagSolitarAutomatonSystem(
-        ...     radius=2, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
+        ...     radius=2, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 17)
     """
 
@@ -734,7 +734,7 @@ class LinearRingAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
-        >>> LinearRingAutomatonSystem(size=11).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> LinearRingAutomatonSystem(size=11, until=1).prepare().simulate().get_values('cells.value').shape
         (2, 11)
     """
 
@@ -823,7 +823,7 @@ class SubshiftsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubshiftsSystem
-        >>> SubshiftsSystem(size=10).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> SubshiftsSystem(size=10, until=1).prepare().simulate().get_values('cells.alive').shape
         (2, 10)
     """
 
@@ -909,8 +909,8 @@ class GrigorchukAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem
         >>> GrigorchukAutomatonSystem(
-        ...     radius=3, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
+        ...     radius=3, random_state=0, until=1
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (2, 23)
     """
 

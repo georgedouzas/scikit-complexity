@@ -220,16 +220,16 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     @classmethod
     @functools.cache
     def _get_specs(cls) -> dict[str, _Declaration]:
-        """Return the spec of every argument of the constructor annotated with one.
+        """Return the declaration of every argument of the constructor annotated with one.
 
-        The specs come in the order of the constructor. The annotations of the constructors of the bases count too, and
-        a subclass wins, so a subclass that takes an argument of its base again without annotating it keeps the spec of
-        the base. The specs of a class are read once, since compiling a system reads them for every component. The
-        words after a role, such as `Annotated[Role, 'boolean']`, are the domains the role accepts.
+        The declarations come in the order of the constructor. The annotations of the constructors of the bases count
+        too, and a subclass wins, so a subclass that takes an argument of its base again without annotating it keeps the
+        declaration of the base. The declarations of a class are read once, since compiling a system reads them for
+        every component. The words after a role, such as `Annotated[Role, 'boolean']`, are the domains the role accepts.
 
         Returns:
             specs:
-                A mapping from argument name to its spec.
+                A mapping from argument name to its declaration.
         """
         specs: dict[str, _Declaration] = {}
         for klass in reversed(cls.__mro__):
@@ -376,7 +376,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return {name: self._get_spec_of(fields) for name, (_, fields) in self._get_declared().items()}
 
     def _get_component_specs(self) -> dict[str, _Declaration]:
-        """Return the specs of this component.
+        """Return the declarations of this component.
 
         They are those of its class, then those it declares from data.
         """
@@ -459,14 +459,14 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return {name: fields.copy() for name, fields in declarations.items()}
 
     def _check(self) -> None:
-        """Raise an error for a label or a declared spec that is invalid.
+        """Raise an error for a label or a declaration that is invalid.
 
         A child starts its own `_check` with `super()._check()`, so these checks come first, and then checks its own
         arguments, naming itself and the parameter.
 
         Raises:
             ValidationError:
-                The label or a declared spec is invalid, named in the message.
+                The label or a declaration is invalid, named in the message.
         """
         self._check_specs()
 
@@ -481,12 +481,12 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
 
     def _check_specs(self) -> None:
-        """Raise an error for a label or a declared spec that is invalid.
+        """Raise an error for a label or a declaration that is invalid.
 
         Raises:
             ValidationError:
-                The label is invalid, a variable declared from data is no state, parameter, or role, or the spec of a
-                state, a parameter, or a role is invalid.
+                The label is invalid, a variable declared from data is no state, parameter, or role, or the declaration
+                of a state, a parameter, or a role is invalid.
         """
         self._check_label()
         declared = {}
@@ -506,7 +506,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _check_declared(spec: _Declaration) -> None:
-        """Raise an error for the spec of a state, a parameter, or a role that is invalid.
+        """Raise an error for an invalid declaration of a state, a parameter, or a role.
 
         A role is invalid when it is both variadic and a noise role.
         """

@@ -39,8 +39,8 @@ dispersal = Interaction(
     roles={'target': 'habitats'},
     laws=lambda s: [RateLaw(s.target.prey.diff(s.t), neighbors(s.target.other.prey - s.target.prey))],
 )
-ecosystem = System('ecosystem', elements=[habitats], interactions=[births, hunting, dispersal]).prepare()
-ecosystem.simulate(until=4, dt=2.0).get_values('habitats.prey').mean(axis=1).round(2).tolist()
+ecosystem = System('ecosystem', elements=[habitats], interactions=[births, hunting, dispersal], until=4, dt=2.0)
+ecosystem.prepare().simulate().get_values('habitats.prey').mean(axis=1).round(2).tolist()
 ```
 
 The mean prey over the lattice rises to 1.65 and falls to 0.52, a cycle of Lotka and Volterra. The element on the
@@ -61,8 +61,8 @@ withdrawals = Interaction(
     roles={'target': 'account'},
     laws=lambda s: [RateLaw(s.target.x.diff(s.t), -120.0)],
 )
-savings = System('savings', elements=[account], interactions=[interest, withdrawals])
-savings.prepare().simulate(until=10, dt=5.0).get_values('account.x').round(2).tolist()
+savings = System('savings', elements=[account], interactions=[interest, withdrawals], until=10, dt=5.0)
+savings.prepare().simulate().get_values('account.x').round(2).tolist()
 ```
 
 The withdrawals exceed the interest, so the balance falls to 602.36 after five years and to 91.79 after ten.
@@ -88,8 +88,8 @@ deposit = Interaction(
     roles={'target': 'fund', 'source': 'savings/account'},
     laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.1 * s.source.x)],
 )
-family = System('family', elements=[fund], systems=[savings], interactions=[deposit]).prepare()
-trajectory = family.simulate(until=2, dt=1.0)
+family = System('family', elements=[fund], systems=[savings], interactions=[deposit], until=2, dt=1.0).prepare()
+trajectory = family.simulate()
 trajectory.get_values('savings/account.x').round(2).tolist(), trajectory.get_values('fund.x').round(2).tolist()
 ```
 
@@ -137,8 +137,30 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
-    def __init__(self, label='outbreak', beta=0.3, population=1000.0, until=30.0, dt=10.0):
-        super().__init__(label, until=until, dt=dt)
+    def __init__(
+        self,
+        *,
+        beta=0.3,
+        population=1000.0,
+        label='outbreak',
+        random_state=None,
+        until=30.0,
+        dt=10.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.beta = beta
         self.population = population
 
@@ -166,8 +188,30 @@ cooling constant and a room temperature as parameters, and `set_params` changes 
 
 ```python continuation
 class CoolingSystem(BaseSystem):
-    def __init__(self, label='cup', k=0.1, room=20.0, until=20.0, dt=10.0):
-        super().__init__(label, until=until, dt=dt)
+    def __init__(
+        self,
+        *,
+        k=0.1,
+        room=20.0,
+        label='cup',
+        random_state=None,
+        until=20.0,
+        dt=10.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.k = k
         self.room = room
 
@@ -209,8 +253,8 @@ The clone has the cooling constant 0.05 that `set_params` gave the cup, and its 
 such as `outbreak/infected.x`. The parameters are what calibration fits and what experiments sweep.
 
 ```python continuation
-town = System('town', systems=[OutbreakSystem()]).prepare()
-town.simulate(until=10, dt=10.0).get_values('outbreak/infected.x').round(1).tolist()
+town = System('town', systems=[OutbreakSystem()], until=10, dt=10.0).prepare()
+town.simulate().get_values('outbreak/infected.x').round(1).tolist()
 ```
 
 The nested outbreak reaches 168.7 infected after ten days, as it does alone.
@@ -251,8 +295,29 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
-    def __init__(self, label='outbreak', beta=0.3, until=30.0, dt=10.0):
-        super().__init__(label, until=until, dt=dt)
+    def __init__(
+        self,
+        *,
+        beta=0.3,
+        label='outbreak',
+        random_state=None,
+        until=30.0,
+        dt=10.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.beta = beta
 
     def _prepare(self, context=None):
@@ -273,16 +338,39 @@ outbreak.simulate().times.tolist()
 
 The run takes the end time 30 and the step 10 from the parameters, so it has frames at 0, 10, 20, and 30.
 
-A pendulum in mechanics tunes its solver as well, a fixed step of Runge and Kutta of order four, which it passes to
-its system.
+A pendulum in mechanics tunes its solver as well, a fixed step of Runge and Kutta of order four. It is the default of
+the parameter `solver`, which `prepare` hands to the system of the components.
 
 ```python continuation
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 
+PENDULUM_SOLVER = RungeKuttaSolver(dt=0.01)
+
 
 class PendulumSystem(BaseSystem):
-    def __init__(self, label='pendulum', length=1.0, until=6.0, dt=3.0):
-        super().__init__(label, until=until, dt=dt)
+    def __init__(
+        self,
+        *,
+        length=1.0,
+        label='pendulum',
+        random_state=None,
+        until=6.0,
+        dt=3.0,
+        observables=(),
+        invariants=None,
+        solver=PENDULUM_SOLVER,
+        backend='auto',
+    ):
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.length = length
 
     def _prepare(self, context=None):
@@ -293,7 +381,7 @@ class PendulumSystem(BaseSystem):
             roles={'target': 'bob'},
             laws=lambda s: [RateLaw(s.target.theta.diff(s.t, 2), -9.81 / self.length * s.target.theta)],
         )
-        self.system_ = System(self.label, elements=[bob], interactions=[gravity], solver=RungeKuttaSolver(dt=0.01))
+        self.system_ = System(self.label, elements=[bob], interactions=[gravity])
 
 
 pendulum = PendulumSystem().prepare()
@@ -329,21 +417,43 @@ except ValidationError as error:
 message
 ```
 
-The message says that the system has no tuned end time and asks to pass `until`. The fix is `simulate(until=30)`, or
-the parameter `until=30.0`.
+The message says that the system has no tuned end time and asks to pass `until`. The fix is the parameter
+`until=30.0`.
 
-**A field realization.** A field ties a setting to a parameter by passing it to the call, such as a season of an
-epidemic whose length in days is a model parameter.
+**A field realization.** A field gives the run settings the tuned defaults of its model, such as a season of an
+epidemic that lasts sixty days, in frames of twenty days.
 
 ```python continuation
 class SeasonSystem(OutbreakSystem):
-    def __init__(self, label='outbreak', beta=0.3, days=60.0, until=30.0, dt=10.0):
-        super().__init__(label, beta, until=until, dt=dt)
-        self.days = days
+    def __init__(
+        self,
+        *,
+        beta=0.3,
+        label='outbreak',
+        random_state=None,
+        until=60.0,
+        dt=20.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
+    ):
+        super().__init__(
+            beta=beta,
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
 
 
-season = SeasonSystem(days=20.0).prepare()
-season.simulate(until=season.days).times[-1]
+SeasonSystem().prepare().simulate().times.tolist()
 ```
+
+The season has frames at 0, 20, 40, and 60 days.
 
 The run settings are parameters of [`BaseSystem`](#basesystem), not a class of their own.

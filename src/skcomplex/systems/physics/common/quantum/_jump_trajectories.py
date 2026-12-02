@@ -61,7 +61,7 @@ class JumpTrajectoriesSolver(OperatorSolver):
         >>> z = [Observable('z', element='q', variable='z')]
         >>> solver = JumpTrajectoriesSolver()
         >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], observables=z, solver=solver)
-        >>> float(system.set_params(random_state=0).prepare().simulate(until=20.0, dt=1.0).get_values('q.z')[-1])
+        >>> float(system.set_params(random_state=0, until=20.0, dt=1.0).prepare().simulate().get_values('q.z')[-1])
         -1.0
     """
 

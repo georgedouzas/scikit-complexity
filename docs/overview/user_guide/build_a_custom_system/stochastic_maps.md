@@ -41,8 +41,10 @@ class Persistence(Interaction):
 
 
 walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, n_members=500)
-system = System(elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0)
-final = system.prepare().simulate(until=200, dt=1.0).get_values('walkers.x')[-1]
+system = System(
+    elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0, until=200, dt=1.0
+)
+final = system.prepare().simulate().get_values('walkers.x')[-1]
 round(float(final.var() / 200), 1)
 ```
 
@@ -105,8 +107,10 @@ class Weather(Interaction):
 
 
 source = Element('source', values={'hidden': 0, 'symbol': 0})
-system = System(elements=[source], interactions=[Weather('weather', target='source')], random_state=0).prepare()
-trajectory = system.simulate(until=10000, dt=1.0)
+system = System(
+    elements=[source], interactions=[Weather('weather', target='source')], random_state=0, until=10000, dt=1.0
+).prepare()
+trajectory = system.simulate()
 round(float((trajectory.get_values('source.hidden') == 0).mean()), 1)
 ```
 

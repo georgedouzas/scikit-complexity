@@ -231,7 +231,7 @@ class BarabasiAlbertSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=10)
+        >>> trajectory = BarabasiAlbertSystem(random_state=0, until=10).prepare().simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
@@ -638,7 +638,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import PopularitySimilarityNetworkSystem
-        >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0).prepare().simulate(until=10)
+        >>> trajectory = PopularitySimilarityNetworkSystem(random_state=0, until=10).prepare().simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
@@ -790,7 +790,7 @@ class GraphletArrivalSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GraphletArrivalSystem
-        >>> trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(until=10)
+        >>> trajectory = GraphletArrivalSystem(random_state=0, until=10).prepare().simulate()
         >>> int(trajectory.get_network(-1).nodes.size), int(trajectory.get_network(-1).sources.size)
         (22, 21)
     """

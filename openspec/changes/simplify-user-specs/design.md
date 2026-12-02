@@ -1647,6 +1647,42 @@ future cases.
     their action, such as the Mesa model at the first step. They follow the engine meaning above, but their first
     values are not set in `_prepare`.
 
+### Wave 4: docs (D1) and the leftovers of the docs (7.3.4)
+
+- **One shape of a system class.** Every system class of the guide and the share page takes its arguments by keyword
+  only, the model parameters first and then `label`, `random_state`, `until`, `dt`, `observables`, `invariants`,
+  `solver` and `backend`, all passed to `super().__init__`, as the classes of the catalog do. So `get_params`,
+  `set_params(solver=...)` and `clone` see every setting. A tuned solver is the default of `solver` through a module
+  constant, as `PENDULUM_SOLVER`, in place of a solver built in `_prepare`. A setting tied to another parameter, as the
+  season whose end time was its length, became a tuned default of the subclass.
+- **Run settings in the constructor.** The README, the guide, and the doctests give `until` and `dt` to the system,
+  `System(..., until=..., dt=...)` or a ready-made system, and call `simulate()` without them. A script moved them where
+  every call on a system used the same settings, and the outputs of every page and doctest were compared before and
+  after. A system run with several end times, or one that a function returns, such as a fitted system, takes
+  `set_params(until=...)`. The docstring of `simulate` and the run settings section of the systems page keep one
+  per-run `until`, since `simulate` still takes it. The run of `RandomEnergySystem` on the page of static systems had
+  no seed, so its entropy changed from run to run, and it takes `random_state=0`, which gives the 0.6309 of the text.
+- **One-off interaction sections.** The blocks of `build_a_custom_system/` and `extend_the_library.md` that hold a one-off
+  `Interaction` kept their `simulate(until=...)`, since the agent of 7.3.4.1 rewrites them for `params`.
+- **Positional end times.** The gallery passes the end time of `simulate` by keyword. The per-run `until` of the gallery
+  stays, since the scripts run one system with several end times.
+- **Black and the solver examples.** `_runs.py` was already formatted. The examples of the solvers give the solver a line
+  of its own, so a call fits one line and the example keeps six lines.
+- **No prepared parts in the doctests.** The doctests of the systems that read the size of a space by preparing the space
+  of a built system read the number of members of a state from a run, or a parameter of the space. A space or an element
+  that prepares itself in its own example keeps it.
+- **Spec words.** The docstrings and comments of the engine name a kernel scope (`KernelScope`), a declaration
+  (`_Declaration`) of a component, or a record of a kernel where they said spec, and the two error messages that said
+  kernel spec say kernel scope. The tests rename their variables and names the same way. Code names such as `_get_specs`,
+  `compilation.specs` and the arguments `spec` stay for the agent of the code, and the specs of OpenSpec keep their word.
+- **Left open.** Gallery scripts and guide pages that draw the geometry of a system, such as the positions, edges or
+  words of its space, still prepare the space of the built system, since no public result gives that geometry. The page
+  of networks reads rates through `problem.drift`, the compiled problem, since no analysis returns the vector field.
+  `MatrixGroup.get_near_identity_of` and `get_uniform_of` take a public argument named `rng`.
+- **README analogy.** `solver` and `backend` take only `'auto'` or an instance, and no `solver_params` or
+  `backend_params` exist, so the analogy with `LogisticRegression(solver=...)` is not yet true. It needs the names and
+  the parameters in the core, which this part did not add.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

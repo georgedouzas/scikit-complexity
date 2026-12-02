@@ -153,8 +153,8 @@ class ImmunoOncologyQspSystem(BaseSystem):
     Examples:
         Treatment shrinks the tumour of the default patient within six months.
         >>> from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
-        >>> treated = ImmunoOncologyQspSystem().prepare().simulate(until=180.0, dt=1.0)
-        >>> untreated = ImmunoOncologyQspSystem(dose=0.0).prepare().simulate(until=180.0, dt=1.0)
+        >>> treated = ImmunoOncologyQspSystem(until=180.0, dt=1.0).prepare().simulate()
+        >>> untreated = ImmunoOncologyQspSystem(dose=0.0, until=180.0, dt=1.0).prepare().simulate()
         >>> round(float(treated.get_values('diameter')[-1]), 2), round(float(untreated.get_values('diameter')[-1]), 2)
         (1.7, 3.85)
     """

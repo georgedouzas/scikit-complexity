@@ -190,8 +190,8 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import QuenchedMeanFieldSISSystem
-        >>> system = QuenchedMeanFieldSISSystem(graph=nx.cycle_graph(10), random_state=1)
-        >>> system.prepare().simulate(until=0.0).get_values('nodes.p').shape
+        >>> system = QuenchedMeanFieldSISSystem(graph=nx.cycle_graph(10), random_state=1, until=0.0)
+        >>> system.prepare().simulate().get_values('nodes.p').shape
         (1, 10)
     """
 
@@ -628,9 +628,11 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import ContactNetworkEpidemicSystem
-        >>> system = ContactNetworkEpidemicSystem(graph=nx.path_graph(5), gamma=0.0, random_state=0).prepare()
+        >>> system = ContactNetworkEpidemicSystem(
+        ...     graph=nx.path_graph(5), gamma=0.0, random_state=0, until=50.0
+        ... ).prepare()
         >>> start = [1.0, 0.0, 0.0, 0.0, 0.0]
-        >>> trajectory = system.simulate(until=50.0, initial_state={'hosts.state': start})
+        >>> trajectory = system.simulate(initial_state={'hosts.state': start})
         >>> trajectory.get_values('hosts.state')[-1].tolist()
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """

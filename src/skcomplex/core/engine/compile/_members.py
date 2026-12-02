@@ -38,7 +38,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     Args:
         spec:
-            The kernel spec of the component, which `_apply_references` replaces by a copy with the offset reads.
+            The kernel scope of the component, which `_apply_references` replaces by a copy with the offset reads.
 
     Attributes:
         time_:

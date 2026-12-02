@@ -141,12 +141,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments of an interaction as parameters, by name.
 
-        An argument annotated with a spec keeps its spec, and a role or a setting that is no number declares nothing.
-        An `int` is an integer, a `float` a real, and a `complex` a complex parameter, such as the `c` of `z**2 + c`. A
-        list or an array of numbers is a vector parameter of its length, such as the stiffness of a trap along each
-        axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come from
-        `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for a
-        positive rate. The parameters keep the order of the arguments.
+        An argument annotated with a declaration keeps its declaration, and a role or a setting that is no number
+        declares nothing. An `int` is an integer, a `float` a real, and a `complex` a complex parameter, such as the `c`
+        of `z**2 + c`. A list or an array of numbers is a vector parameter of its length, such as the stiffness of a
+        trap along each axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come
+        from `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for
+        a positive rate. The parameters keep the order of the arguments.
         """
         specs = self._get_specs()
         allowed = self._get_allowed()
@@ -799,7 +799,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         raise ValidationError(error_msg)
 
     def _get_variant_error(self, value: object, name: str, method: str) -> ValidationError:
-        """Return the error for a spec of a variant that no subclass runs.
+        """Return the error for a value of a variant that no subclass runs.
 
         Args:
             value:
@@ -809,7 +809,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The name of the variant argument, such as `'rule'`.
 
             method:
-                The private method a subclass overrides to run the spec.
+                The private method a subclass overrides to run the value.
 
         Returns:
             error:
@@ -1119,7 +1119,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _check(self) -> None:
         """Raise an error for a declaration or an argument the interaction cannot take.
 
-        It checks the label, the declared specs, the states and the roles of Wiener processes. A subclass checks its
+        It checks the label, the declarations, the states and the roles of Wiener processes. A subclass checks its
         own arguments after `super()._check()`, which `prepare` calls on every context before a namespace reaches
         `_prepare`.
 

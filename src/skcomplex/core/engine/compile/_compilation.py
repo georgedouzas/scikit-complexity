@@ -275,8 +275,8 @@ class _Block:
 
     While it compiles, the engine gives every value of an element, group, or interaction a symbol for one member, such
     as `x_population` for the size of a population, and the entry where the value sits in the vectors of the run. Laws
-    are written in these symbols and read back through this spec. It holds the symbols of a population, a reactor, and a
-    market.
+    are written in these symbols and read back through this record. It holds the symbols of a population, a reactor, and
+    a market.
 
     Read more in the user guide, under Extend the library.
 
@@ -464,7 +464,7 @@ class _DelayedState:
             The smallest value of the delay.
 
         spec:
-            The kernel spec of the law that reads the delayed state.
+            The kernel scope of the law that reads the delayed state.
 
         symbol:
             The symbol of the hidden parameter in the law.
@@ -695,7 +695,7 @@ class _BoundRenewal:
 
     Args:
         spec:
-            The kernel spec of the component.
+            The kernel scope of the component.
 
         law:
             The renewal law.
@@ -723,7 +723,7 @@ class _BoundRenewal:
 
 @dataclass(frozen=True)
 class _Born:
-    """Transfer of a spec with the amount it moves and its compiled holders."""
+    """Transfer of a scope with the amount it moves and its compiled holders."""
 
     spec: KernelScope
     flow: _CompiledFlow
@@ -733,13 +733,13 @@ class _Born:
 
 @dataclass(frozen=True)
 class _FlowTerm:
-    """Flow or rate of a spec, with its source and sink.
+    """Flow or rate of a scope, with its source and sink.
 
     It becomes a node of the feedback graph.
 
     Args:
         spec:
-            The spec whose references the expression reads.
+            The scope whose references the expression reads.
 
         kind:
             `'flow'`, or `'rate'` for a rate law outside flows.
@@ -767,7 +767,7 @@ class _FlowTerm:
 
 @dataclass(frozen=True)
 class _Record:
-    """Recorded expression of a spec.
+    """Recorded expression of a scope.
 
     It is rewritten as later passes substitute hidden states.
     """
@@ -806,7 +806,7 @@ class _TransferState:
             The delays and smoothings lowered to hidden states.
 
         terms:
-            The flows and rates of every spec, with their sources and sinks, for the loop terms.
+            The flows and rates of every scope, with their sources and sinks, for the loop terms.
 
     See Also:
         TransferNetwork: What the lowering of flows gives.
@@ -820,17 +820,17 @@ class _TransferState:
     terms: tuple[_FlowTerm, ...]
 
     def get_replaced(self, specs: Mapping[int, KernelScope]) -> Self:
-        """Return the state with replaced kernel specs.
+        """Return the state with replaced kernel scopes.
 
-        An example is specs whose rows are settled.
+        An example is scopes whose rows are settled.
 
         Args:
             specs:
-                The new spec of every replaced spec, by the identity of the replaced spec.
+                The new scope of every replaced scope, by the identity of the replaced scope.
 
         Returns:
             state:
-                The state that holds the new specs.
+                The state that holds the new scopes.
         """
         born = {id(item): replace(item, spec=specs.get(id(item.spec), item.spec)) for item in self.flows}
         return replace(
@@ -887,19 +887,19 @@ class Compilation:
             The states and parameters of every component, with the blocks of their symbols.
 
         specs:
-            The kernel spec of every component with its block.
+            The kernel scope of every component with its block.
 
         collected:
-            The laws of every kernel spec as declared, with its block.
+            The laws of every kernel scope as declared, with its block.
 
         apart:
-            The laws set apart from the kernels of their spec, which a pass of their own compiles.
+            The laws set apart from the kernels of their scope, which a pass of their own compiles.
 
         programs:
-            The linear program laws of every kernel spec, which never reach a kernel of their spec.
+            The linear program laws of every kernel scope, which never reach a kernel of their scope.
 
         lowered:
-            The laws of every kernel spec with complex states split.
+            The laws of every kernel scope with complex states split.
 
         ordered:
             The laws with derivatives and lags read through companion states and equations solved.
@@ -956,7 +956,7 @@ class Compilation:
             The placeholder of every delayed state read.
 
         events:
-            The events of every kernel spec.
+            The events of every kernel scope.
 
         renewals:
             The renewal laws with the hidden states that count them.
@@ -996,10 +996,10 @@ class Compilation:
             The flows and stocks of the system.
 
         rules:
-            The rules of every kernel spec, taken out of the reduced laws.
+            The rules of every kernel scope, taken out of the reduced laws.
 
         request_jumps:
-            The jumps that request topology changes, by the identity of the law, with their spec and request.
+            The jumps that request topology changes, by the identity of the law, with their scope and request.
 
         topology:
             The topology changes of the networks, or `None`.
@@ -1082,13 +1082,13 @@ class Compilation:
         self.trained = trained
 
     def _replace_specs(self, replaced: Mapping[int, KernelScope]) -> None:
-        """Replace kernel specs by their copies in every field that holds them.
+        """Replace kernel scopes by their copies in every field that holds them.
 
         The fields keep their lists, so a pass that loops over a field reads the copies.
 
         Args:
             replaced:
-                The copy of every replaced spec, by the identity of the replaced spec.
+                The copy of every replaced scope, by the identity of the replaced scope.
         """
         if not replaced:
             return
@@ -1125,14 +1125,14 @@ class Compilation:
 
     @staticmethod
     def _replace_in[*Rest](items: list[tuple[KernelScope, *Rest]], replaced: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel spec that leads every item of a field by its copy, in place.
+        """Replace the kernel scope that leads every item of a field by its copy, in place.
 
         Args:
             items:
-                The items of the field, each led by a kernel spec.
+                The items of the field, each led by a kernel scope.
 
             replaced:
-                The copy of every replaced spec, by the identity of the replaced spec.
+                The copy of every replaced scope, by the identity of the replaced scope.
         """
         for index, item in enumerate(items):
             spec = item[0]

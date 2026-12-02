@@ -37,7 +37,7 @@ class AgentSnapshotResult:
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> trajectory = BoltzmannWealthSystem(n_agents=5).prepare().simulate(until=1)
+        >>> trajectory = BoltzmannWealthSystem(n_agents=5, until=1).prepare().simulate()
         >>> trajectory.get_agents('traders', 1).ids.tolist()
         [1, 2, 3, 4, 5]
     """

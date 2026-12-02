@@ -340,7 +340,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import GrowingSimplicialComplexSystem
-        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(until=10)
+        >>> trajectory = GrowingSimplicialComplexSystem(random_state=0, until=10).prepare().simulate()
         >>> trajectory.get_network(-1).hyperedges.shape
         (11, 3)
     """

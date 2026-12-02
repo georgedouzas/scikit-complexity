@@ -21,7 +21,7 @@ SYSTEM = 'birth_death_queue'
 
 system = BirthDeathQueueSystem(n_queues=3, arrival_rate=0.5, service_rate=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(59.8, dt=0.2, observers=[observer])
+trajectory = system.prepare().simulate(until=59.8, dt=0.2, observers=[observer])
 
 # %%
 # Stationary distribution
@@ -36,7 +36,7 @@ loads = np.array([0.2, 0.4, 0.5, 0.6, 0.8])
 occupations, means = {}, []
 for rho in loads:
     queues = BirthDeathQueueSystem(n_queues=200, arrival_rate=rho).prepare().system_
-    run = queues.set_params(backend=NumbaBackend()).set_params(random_state=1).prepare().simulate(2000, dt=0.5)
+    run = queues.set_params(backend=NumbaBackend()).set_params(random_state=1).prepare().simulate(until=2000, dt=0.5)
     lengths = run.get_values('queues.n')[200:]
     counts = np.bincount(lengths.astype(int).ravel(), minlength=12)[:12]
     occupations[rho] = np.where(counts >= 100, counts / lengths.size, np.nan)

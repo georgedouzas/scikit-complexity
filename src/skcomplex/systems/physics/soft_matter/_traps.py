@@ -194,7 +194,9 @@ class BiasedTrapWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BiasedTrapWalkSystem
-        >>> BiasedTrapWalkSystem(n_walkers=4, n_sites=10).prepare().system_.elements[0].space.prepare().size_
+        >>> BiasedTrapWalkSystem(n_walkers=4, n_sites=10, until=0).prepare().simulate().get_values(
+        ...     'traps.occupied'
+        ... ).shape[1]
         40
     """
 

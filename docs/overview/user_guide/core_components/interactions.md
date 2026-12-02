@@ -37,8 +37,8 @@ class ConversionInteraction(Interaction):
 
 people = [Element('susceptible', values={'x': 99.0}), Element('infected', values={'x': 1.0})]
 infection = ConversionInteraction('infection', target='susceptible', source='infected', a=0.01)
-epidemic = System(elements=people, interactions=[infection]).prepare()
-epidemic.simulate(until=10, dt=5.0).get_values('infected.x').round(1).tolist()
+epidemic = System(elements=people, interactions=[infection], until=10, dt=5.0).prepare()
+epidemic.simulate().get_values('infected.x').round(1).tolist()
 ```
 
 The infected grow from 1 to 60.0 after five days and to 99.6 after ten. This is the logistic curve of a simple
@@ -50,8 +50,8 @@ The same class describes autocatalysis in chemistry, where a molecule of `B` tur
 ```python continuation
 species = [Element('A', values={'x': 2.0}), Element('B', values={'x': 0.1})]
 autocatalysis = ConversionInteraction('autocatalysis', target='A', source='B', a=1.0)
-reactor = System(elements=species, interactions=[autocatalysis]).prepare()
-reactor.simulate(until=4, dt=2.0).get_values('B.x').round(3).tolist()
+reactor = System(elements=species, interactions=[autocatalysis], until=4, dt=2.0).prepare()
+reactor.simulate().get_values('B.x').round(3).tolist()
 ```
 
 The concentration of `B` rises from 0.1 to 1.615 and then to 2.091, close to the total of 2.1 that the reaction
@@ -130,8 +130,8 @@ gravity = Interaction(
     params={'g': 9.81},
     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.g)],
 )
-fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
-round(float(fall.simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]), 3)
+fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity], until=1.0, dt=1.0).prepare()
+round(float(fall.simulate().get_values('ball.x')[-1]), 3)
 ```
 
 The ball falls from 10 to 5.095 in one second, as `x = 10 - g t^2 / 2` says. The namespace `s` holds every state as
@@ -157,7 +157,8 @@ play = Interaction(
     laws=lambda s: [
         UpdateLaw(
             s.member.payoff,
-            3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members) - s.member.strategy,
+            3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members)
+            - s.member.strategy,
         ),
     ],
 )
@@ -166,8 +167,8 @@ players = Element(
     values={'strategy': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0], 'payoff': 0.0},
     space=LatticeSpace((3, 3), metric='manhattan', boundary='fixed'),
 )
-game = System(elements=[players], interactions=[play]).prepare()
-game.simulate(until=1).get_values('players.payoff')[-1].round(2).tolist()
+game = System(elements=[players], interactions=[play], until=1).prepare()
+game.simulate().get_values('players.payoff')[-1].round(2).tolist()
 ```
 
 The cooperator in the corner belongs to three groups and earns 1, 0.5, and 1.25 from them, 2.75 in all, while the
@@ -193,11 +194,13 @@ talks = Interaction(
     among='citizens',
     along='partition',
     along_params={'size': 3},
-    laws=lambda s: [UpdateLaw(s.member.opinion, where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0))],
+    laws=lambda s: [
+        UpdateLaw(s.member.opinion, where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0))
+    ],
 )
 citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)
-debate = System(elements=[citizens], interactions=[talks], random_state=0).prepare()
-debate.simulate(until=4).get_values('citizens.opinion').sum(axis=1).tolist()
+debate = System(elements=[citizens], interactions=[talks], random_state=0, until=4).prepare()
+debate.simulate().get_values('citizens.opinion').sum(axis=1).tolist()
 ```
 
 The four citizens of opinion 1 lose one of their own in the first round of discussions, and three remain after the next

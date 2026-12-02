@@ -75,8 +75,8 @@ class GradientInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.gradients import GradientInteraction
         >>> well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
-        >>> system = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well])
-        >>> trajectory = system.prepare().simulate(until=1.0, dt=0.01)
+        >>> system = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well], until=1.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('walker.x')[-1]), 4)
         0.3679
     """

@@ -378,7 +378,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_masked(spec: KernelScope, law: BaseLaw) -> BaseLaw:
-        """Return a law of a spec on a growing hypergraph that vanishes on free rows.
+        """Return a law of a scope on a growing hypergraph that vanishes on free rows.
 
         The free rows are those of the group on hyperedges. A rate, a noise, or a jump is multiplied by the activity of
         the hyperedge. An update of the hyperedge member writes only its own row, which a new hyperedge starts afresh,
@@ -386,7 +386,7 @@ class HyperedgeTables:
 
         Args:
             spec:
-                The spec of the hyperedge interaction for one kind of laws.
+                The scope of the hyperedge interaction for one kind of laws.
 
             law:
                 The law, with its reductions over the members written out.
@@ -524,13 +524,13 @@ class HyperedgeTables:
     ) -> tuple[dict[Expression, list[Expression]], dict[Expression, int]]:
         """Return the slots of a hyperedge around a member, by member symbol.
 
-        The namespace of a spec holds the slots. A namespace of a member of a group on a network with hyperedges, the
-        namespace of a spec or one of its entries, holds `members`, every member of a hyperedge around the member, and
+        The namespace of a scope holds the slots. A namespace of a member of a group on a network with hyperedges, the
+        namespace of a scope or one of its entries, holds `members`, every member of a hyperedge around the member, and
         `others`, the other members.
 
         Args:
             spec:
-                The spec.
+                The scope.
 
             kind:
                 How the symbols of the slots are read.
@@ -613,7 +613,7 @@ class HyperedgeTables:
 
         Args:
             spec:
-                The spec of the hyperedge interaction.
+                The scope of the hyperedge interaction.
 
             expressions:
                 The expressions of a law.

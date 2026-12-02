@@ -433,7 +433,7 @@ class ProjectileSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ProjectileSystem
-        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0).prepare().simulate(until=0.1)
+        >>> trajectory = ProjectileSystem(speed=5.0, angle=90.0, until=0.1).prepare().simulate()
         >>> float(trajectory.get_values("ball.x'")[0]), float(trajectory.get_values("ball.y'")[0])
         (0.0, 5.0)
     """
@@ -648,7 +648,7 @@ class PendulumSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import PendulumSystem
-        >>> trajectory = PendulumSystem(theta=0.1).prepare().simulate(until=1.0, dt=1.0)
+        >>> trajectory = PendulumSystem(theta=0.1, until=1.0, dt=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('bob.theta')[0]), 1)
         0.1
     """
@@ -876,7 +876,7 @@ class BouncingBallSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> trajectory = BouncingBallSystem().prepare().simulate(until=1.0, dt=0.01)
+        >>> trajectory = BouncingBallSystem(until=1.0, dt=0.01).prepare().simulate()
         >>> round(trajectory.events[0].time, 6)
         0.451524
     """

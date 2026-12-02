@@ -569,7 +569,7 @@ class RingRoadDriversSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RingRoadDriversSystem
-        >>> RingRoadDriversSystem(n_cars=10).prepare().system_.space.prepare().extent_[0]
+        >>> RingRoadDriversSystem(n_cars=10).prepare().system_.space.extent[0]
         1000.0
     """
 

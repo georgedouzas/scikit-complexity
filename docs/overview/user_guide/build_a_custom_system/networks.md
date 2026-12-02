@@ -91,8 +91,8 @@ class Hebbian(Interaction):
 space = NetworkSpace(nx.cycle_graph(6))
 neurons = Element('neurons', values={'a': [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}, space=space)
 synapses = Element('synapses', values={'w': 0.1}, space=space, on='edges')
-system = System(elements=[neurons, synapses], interactions=[Hebbian('hebb')]).prepare()
-trajectory = system.simulate(until=1.0, dt=0.5)
+system = System(elements=[neurons, synapses], interactions=[Hebbian('hebb')], until=1.0, dt=0.5).prepare()
+trajectory = system.simulate()
 np.round(trajectory.get_values('synapses.w')[-1], 3).tolist()
 ```
 
@@ -150,8 +150,8 @@ class Triads(Interaction):
 triangles = xgi.Hypergraph([list(nodes) for nodes in itertools.combinations(range(5), 3)])
 space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
 phases = Element('phases', values={'theta': np.linspace(0, 1, 5)}, space=space)
-system = System(elements=[phases], interactions=[Triads('triads')]).prepare()
-problem = system.simulate(until=0.0).problem
+system = System(elements=[phases], interactions=[Triads('triads')], until=0.0).prepare()
+problem = system.simulate().problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
 len(space.prepare().hyperedges_), np.round(problem.states.read(drift, 'phases.theta'), 3).tolist()
 ```
@@ -206,7 +206,7 @@ def majority(s):
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
 voters = Element('voters', values={'s': opinions}, n_members=30)
 galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
-run = System(elements=[voters], interactions=[galam], random_state=0).prepare().simulate(until=5)
+run = System(elements=[voters], interactions=[galam], random_state=0, until=5).prepare().simulate()
 run.get_values('voters.s').mean(axis=1).round(2).tolist()
 ```
 
@@ -225,7 +225,7 @@ strategies = (np.random.default_rng(1).random(100) < 0.5).astype(float)
 lattice = LatticeSpace((10, 10), metric='manhattan')
 players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
 game = Interaction('goods', among='players', along='neighborhoods', laws=goods)
-run = System(elements=[players], interactions=[game]).prepare().simulate(until=1)
+run = System(elements=[players], interactions=[game], until=1).prepare().simulate()
 run.get_values('players.payoff')[-1][:5].round(2).tolist()
 ```
 
@@ -393,7 +393,9 @@ from skcomplex.core.systems import System
 
 
 def play(s):
-    return [UpdateLaw(s.member.payoff, 5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s, phase='play')]
+    return [
+        UpdateLaw(s.member.payoff, 5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s, phase='play')
+    ]
 
 
 def imitate(s):
@@ -457,8 +459,8 @@ class BondExchange(Interaction):
 space = NetworkSpace(nx.path_graph(3))
 nodes = Element('nodes', values={'u': [0.0, 1.0, 4.0]}, space=space)
 links = Element('links', values={'w': [1.0, 10.0]}, space=space, on='edges')
-system = System(elements=[nodes, links], interactions=[BondExchange('diffusion')])
-problem = system.prepare().simulate(until=0.0).problem
+system = System(elements=[nodes, links], interactions=[BondExchange('diffusion')], until=0.0)
+problem = system.prepare().simulate().problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
 problem.states.read(drift, 'nodes.u').tolist()
 ```
@@ -615,7 +617,9 @@ space = NetworkSpace(nx.complete_graph(3))
 nodes = Element('nodes', values={'age': 0.0}, space=space)
 links = Element('links', space=space, on='edges')
 ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
-growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})])
+growth = Interaction(
+    'growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})]
+)
 system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1)
 trajectory = system.prepare().simulate(until=200, dt=50.0)
 snapshot = trajectory.get_network(-1)
@@ -671,8 +675,8 @@ request = {
     'toward': lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
 }
 growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
-system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=0)
-trajectory = system.prepare().simulate(until=50)
+system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=0, until=50)
+trajectory = system.prepare().simulate()
 network = trajectory.get_network(-1)
 placed = trajectory.get_values('nodes.angle')[-1]
 network.sources.size, bool((abs(placed[network.sources] - placed[network.targets]) <= 0.1).all())
@@ -715,7 +719,9 @@ elements = [
     Element('triangles', space=space, on='hyperedges'),
 ]
 growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3})])
-trajectory = System(elements=elements, interactions=[growth], space=space, random_state=0).prepare().simulate(until=20)
+trajectory = (
+    System(elements=elements, interactions=[growth], space=space, random_state=0, until=20).prepare().simulate()
+)
 trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.size
 ```
 
@@ -757,9 +763,14 @@ interactions = [
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateLaw(None, 0.1, request='add-hyperedge', request_params=form)],
     ),
-    Interaction('dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw(None, 0.2, request='remove-hyperedge')]),
+    Interaction(
+        'dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw(None, 0.2, request='remove-hyperedge')]
+    ),
     *(
-        Interaction(f'join_{size}', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': size, 'edges': 0})])
+        Interaction(
+            f'join_{size}',
+            laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': size, 'edges': 0})],
+        )
         for size in (2, 3, 4)
     ),
 ]
@@ -812,7 +823,9 @@ links = Element('links', space=space, on='edges')
 size = Interaction(
     'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))]
 )
-linking = Interaction('linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})])
+linking = Interaction(
+    'linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})]
+)
 system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0)
 trajectory = system.prepare().simulate(until=400)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())

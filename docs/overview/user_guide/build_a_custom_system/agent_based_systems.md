@@ -194,7 +194,7 @@ class Drift(Interaction):
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
 walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
-trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0).prepare().simulate(until=3)
+trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0, until=3).prepare().simulate()
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
 
@@ -255,8 +255,8 @@ class Braking(Interaction):
 
 
 cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, n_members=3, space=LatticeSpace(30))
-road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0).prepare()
-trajectory = road.simulate(until=6)
+road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0, until=6).prepare()
+trajectory = road.simulate()
 [trajectory.get_agents('cars', step).values['x'].tolist() for step in range(7)]
 ```
 
@@ -325,8 +325,9 @@ market = System(
     interactions=[Quote('quote'), Settle('settle')],
     solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
     random_state=0,
+    until=3,
 )
-trajectory = market.prepare().simulate(until=3)
+trajectory = market.prepare().simulate()
 [round(float(trajectory.get_agents('clerk', step).values['best'][0]), 3) for step in (1, 2, 3)]
 ```
 
@@ -367,8 +368,13 @@ class Flip(Interaction):
         coin.heads += int(system.random_state.random() < self.bias)
 
 
-coins = System(elements=[Element('coins', values={'heads': 0}, n_members=10)], interactions=[Flip('flip')], random_state=0).prepare()
-int(coins.simulate(until=10).get_agents('coins', 10).values['heads'].sum())
+coins = System(
+    elements=[Element('coins', values={'heads': 0}, n_members=10)],
+    interactions=[Flip('flip')],
+    random_state=0,
+    until=10,
+).prepare()
+int(coins.simulate().get_agents('coins', 10).values['heads'].sum())
 ```
 
 The ten coins show 54 heads in 100 flips. The bias is a parameter of the system, `flip__bias`, so

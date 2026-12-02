@@ -29,7 +29,7 @@ class NotPreparedError(SkcomplexError, NotFittedError):
     """An error for an object that runs before it is prepared.
 
     A system simulates and an engine object runs only after `prepare`, which checks it and compiles its laws, so
-    `system.simulate(until=1.0)` before `system.prepare()` raises it. Call `prepare` first. It stops a predator and prey
+    `system.simulate()` before `system.prepare()` raises it. Call `prepare` first. It stops a predator and prey
     model, a lattice of spins, or a market from running unchecked. It derives from scikit-learn's `NotFittedError`, so
     code that catches an estimator used before `fit` catches it too.
 
@@ -40,7 +40,7 @@ class NotPreparedError(SkcomplexError, NotFittedError):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> LotkaVolterraSystem().simulate(until=1.0)
+        >>> LotkaVolterraSystem(until=1.0).simulate()
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...

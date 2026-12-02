@@ -201,7 +201,7 @@ class LQCellSurvivalSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import LQCellSurvivalSystem
-        >>> trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0).prepare().simulate(until=1.0)
+        >>> trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0, until=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cells.effective_dose')[0]), 1)
         72.0
     """

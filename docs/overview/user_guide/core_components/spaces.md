@@ -32,8 +32,8 @@ def conduct(s):
 
 
 conduction = Interaction('conduction', among='rod', laws=conduct, along='edges')
-system = System(elements=[rod], interactions=[conduction]).prepare()
-system.simulate(until=4, dt=2.0).get_values('rod.u').round(2).tolist()
+system = System(elements=[rod], interactions=[conduction], until=4, dt=2.0).prepare()
+system.simulate().get_values('rod.u').round(2).tolist()
 ```
 
 The heat spreads around the ring. After four time units every cell is within 0.02 of the mean, 2 degrees.
@@ -50,10 +50,12 @@ from skcomplex.core.components.spaces import Neighborhood
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 rule = Interaction(
-    'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=pair, rule='totalistic')]
+    'rule',
+    roles={'target': 'cells'},
+    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=pair, rule='totalistic')],
 )
-automaton = System(elements=[cells], interactions=[rule]).prepare()
-automaton.simulate(until=2).get_values('cells.c').astype(int).tolist()
+automaton = System(elements=[cells], interactions=[rule], until=2).prepare()
+automaton.simulate().get_values('cells.c').astype(int).tolist()
 ```
 
 The live cell at the centre splits into two cells that move one site apart at every step.
@@ -139,8 +141,8 @@ def infect(s):
 contacts = NetworkSpace(nx.star_graph(3))
 people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
 infection = Interaction('infection', among='people', laws=infect, along='edges')
-system = System(elements=[people], interactions=[infection]).prepare()
-system.simulate(until=4, dt=2.0).get_values('people.x').round(2).tolist()
+system = System(elements=[people], interactions=[infection], until=4, dt=2.0).prepare()
+system.simulate().get_values('people.x').round(2).tolist()
 ```
 
 The three leaves catch the infection from the hub, and their share of infection reaches 0.63 after two days and 0.86
@@ -161,8 +163,8 @@ def pull(s):
 grid = NetworkSpace(nx.cycle_graph(4))
 generators = Element('generators', values={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
 sync = Interaction('sync', among='generators', laws=pull, along='edges')
-system = System(elements=[generators], interactions=[sync]).prepare()
-system.simulate(until=6, dt=3.0).get_values('generators.theta').round(2).tolist()
+system = System(elements=[generators], interactions=[sync], until=6, dt=3.0).prepare()
+system.simulate().get_values('generators.theta').round(2).tolist()
 ```
 
 The generators lock to the common phase 0.6, the mean of their initial phases.
@@ -228,8 +230,8 @@ moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
 coast = Interaction('coast', roles={'target': 'atoms'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
 atoms = Element('atoms', values=moving, n_members=2, space=box)
-gas = System(elements=[atoms], interactions=[coast]).prepare()
-gas.simulate(until=0.2, dt=0.2).get_values('atoms.x')[-1].round(2).tolist()
+gas = System(elements=[atoms], interactions=[coast], until=0.2, dt=0.2).prepare()
+gas.simulate().get_values('atoms.x')[-1].round(2).tolist()
 ```
 
 The law `x.diff(t, 2) = 0` makes the position a state of order 2, so it has a velocity `"x'"`, given with the
@@ -266,9 +268,11 @@ def settle(agent, system):
 
 
 town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east': districts[1]})
-residents = Element('residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town)
+residents = Element(
+    'residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town
+)
 living = Interaction('living', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, settle)])
-start = System(elements=[residents], interactions=[living], random_state=0).prepare().simulate(until=1)
+start = System(elements=[residents], interactions=[living], random_state=0, until=1).prepare().simulate()
 x = start.get_agents('residents', 0).locations[:, 0]
 bool((x[:10] <= 2.0).all() and (x[10:] >= 2.0).all())
 ```
@@ -282,7 +286,7 @@ Pair distances in a periodic box use the nearest periodic image.
 ```python continuation
 walls = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 atoms = Element('atoms', values=moving, n_members=2, space=walls)
-trajectory = System(elements=[atoms], interactions=[coast]).prepare().simulate(until=0.2, dt=0.2)
+trajectory = System(elements=[atoms], interactions=[coast], until=0.2, dt=0.2).prepare().simulate()
 trajectory.get_values('atoms.x')[-1].round(2).tolist(), trajectory.get_values("atoms.x'")[-1].round(2).tolist()
 ```
 
@@ -386,8 +390,8 @@ class Conduction(Interaction):
 shape = skfem.MeshTri.init_lshaped().refined(1)
 mesh = CellComplexSpace(points=shape.p, cells=shape.t, boundary={'u': ('fixed', 0.0)})
 bracket = Element('bracket', values={'u': 1.0}, space=mesh)
-system = System(elements=[bracket], interactions=[Conduction('conduction')]).prepare()
-system.simulate(until=1, dt=0.5).get_values('bracket.u').max(axis=1).round(3).tolist()
+system = System(elements=[bracket], interactions=[Conduction('conduction')], until=1, dt=0.5).prepare()
+system.simulate().get_values('bracket.u').max(axis=1).round(3).tolist()
 ```
 
 The hottest node falls from 1 to 0.013 after half a time unit, and after one unit it rounds to 0.
@@ -600,8 +604,8 @@ parity = lambda left, right, **kwargs: (left + right) % 2
 rule = Interaction(
     'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, parity, neighborhood=sides)]
 )
-system = System(elements=[cells], interactions=[rule]).prepare()
-system.simulate(until=2).get_values('cells.c').astype(int).tolist()
+system = System(elements=[cells], interactions=[rule], until=2).prepare()
+system.simulate().get_values('cells.c').astype(int).tolist()
 ```
 
 The rows are those of rule 90 in the `LatticeSpace` section, written here with the two offsets in a chosen order.
@@ -617,8 +621,8 @@ flow = Interaction(
     roles={'target': 'river'},
     laws=lambda s: [UpdateLaw(s.target.c, lambda upstream, **kwargs: upstream, neighborhood=upwind)],
 )
-system = System(elements=[river], interactions=[flow]).prepare()
-system.simulate(until=2).get_values('river.c').astype(int).tolist()
+system = System(elements=[river], interactions=[flow], until=2).prepare()
+system.simulate().get_values('river.c').astype(int).tolist()
 ```
 
 The pulse of two cells moves one cell to the right at each step.
@@ -674,8 +678,8 @@ people = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.
 spread = Interaction(
     'spread', roles={'target': 'people'}, laws=spread_over(Neighborhood('adjacency', {'center': True}))
 )
-system = System(elements=[people], interactions=[spread]).prepare()
-system.simulate(until=2).get_values('people.x').astype(int).tolist()
+system = System(elements=[people], interactions=[spread], until=2).prepare()
+system.simulate().get_values('people.x').astype(int).tolist()
 ```
 
 With `center=True` the rule receives the node itself first. The infection moves one person along the line at every
@@ -691,8 +695,8 @@ town = NetworkSpace(nx.path_graph(5), layers={'work': office})
 colleagues = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=town)
 at_work = Neighborhood('adjacency', {'center': True, 'layer': 'work'})
 spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(at_work))
-system = System(elements=[colleagues], interactions=[spread]).prepare()
-system.simulate(until=2).get_values('people.x').astype(int).tolist()
+system = System(elements=[colleagues], interactions=[spread], until=2).prepare()
+system.simulate().get_values('people.x').astype(int).tolist()
 ```
 
 At work the infection goes from person 0 to person 4 and then to person 3, along the edges of the layer.
@@ -713,7 +717,7 @@ from skcomplex.core.errors import ValidationError
 row = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=LatticeSpace(5))
 spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(Neighborhood('adjacency')))
 try:
-    System(elements=[row], interactions=[spread]).prepare().simulate(until=1)
+    System(elements=[row], interactions=[spread], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message
@@ -745,8 +749,8 @@ flows = Element(
 )
 circulation = lambda s: neighbors(exterior_derivative(s.target.a), kind='sum', neighborhood=Neighborhood('coface'))
 around = Interaction('around', roles={'target': 'flows'}, laws=lambda s: [UpdateLaw(s.target.n, circulation(s))])
-system = System(elements=[flows], interactions=[around]).prepare()
-system.simulate(until=1).get_values('flows.n')[-1].tolist()
+system = System(elements=[flows], interactions=[around], until=1).prepare()
+system.simulate().get_values('flows.n')[-1].tolist()
 ```
 
 A unit of flow runs on the first edge, from node 0 to node 1, so only the triangle `(0, 1, 2)` circulates. Its three
@@ -761,7 +765,7 @@ from skcomplex.core.components.spaces import LatticeSpace
 count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, kind='sum', neighborhood=Neighborhood('coface')))]
 links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))), on='edges')
 count = Interaction('count', roles={'target': 'links'}, laws=count_cofaces)
-counts = System(elements=[links], interactions=[count]).prepare().simulate(until=1)
+counts = System(elements=[links], interactions=[count], until=1).prepare().simulate()
 set(counts.get_values('links.n')[-1].tolist())
 ```
 
@@ -783,7 +787,7 @@ from skcomplex.core.errors import ValidationError
 nodes = Element('nodes', values={'n': 0.0}, space=NetworkSpace(ring))
 count = Interaction('count', roles={'target': 'nodes'}, laws=count_cofaces)
 try:
-    System(elements=[nodes], interactions=[count]).prepare().simulate(until=1)
+    System(elements=[nodes], interactions=[count], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message
@@ -815,8 +819,8 @@ birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen':
 sky = ContinuousSpace(extent=(10.0, 10.0))
 flock = Element('flock', values=birds, n_members=5, space=sky)
 sight = Interaction('sight', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.0})))
-system = System(elements=[flock], interactions=[sight]).prepare()
-system.simulate(until=1).get_values('flock.seen')[-1].tolist()
+system = System(elements=[flock], interactions=[sight], until=1).prepare()
+system.simulate().get_values('flock.seen')[-1].tolist()
 ```
 
 The middle bird of the three on the left sees both others, the outer two see only the middle one, and the last two
@@ -829,8 +833,8 @@ periodic image. With a cutoff of 1.5 the atom at `x = 9.8` reaches the atom at `
 crystal = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
 atoms = Element('flock', values=birds, n_members=5, space=crystal)
 cutoff = Interaction('cutoff', roles={'target': 'flock'}, laws=counting(Neighborhood('radius', {'radius': 1.5})))
-system = System(elements=[atoms], interactions=[cutoff]).prepare()
-system.simulate(until=1).get_values('flock.seen')[-1].tolist()
+system = System(elements=[atoms], interactions=[cutoff], until=1).prepare()
+system.simulate().get_values('flock.seen')[-1].tolist()
 ```
 
 The first atom now reaches three others, the atom at `x = 9.8` among them, and that atom reaches the first.
@@ -858,8 +862,8 @@ cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': Tr
 toppling = Interaction(
     'toppling', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.h, topple, neighborhood=cross)]
 )
-sandpile = System(elements=[pile], interactions=[toppling]).prepare()
-sandpile.simulate(until=1).get_values('pile.h')[-1].reshape(3, 3).tolist()
+sandpile = System(elements=[pile], interactions=[toppling], until=1).prepare()
+sandpile.simulate().get_values('pile.h')[-1].reshape(3, 3).tolist()
 ```
 
 With `center=True` the rule receives the site itself before its four neighbours. The centre topples, and each of
@@ -884,7 +888,7 @@ moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': Tr
 vote = Interaction(
     'vote', roles={'target': 'people'}, laws=lambda s: [UpdateLaw(s.target.o, majority, neighborhood=moore)]
 )
-opinions = System(elements=[people], interactions=[vote]).prepare().simulate(until=1)
+opinions = System(elements=[people], interactions=[vote], until=1).prepare().simulate()
 opinions.get_values('people.o')[-1].reshape(4, 4).astype(int).tolist()
 ```
 
@@ -947,8 +951,8 @@ starlings = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'he
 sky = ContinuousSpace(extent=(10.0, 10.0))
 flock = Element('flock', values=starlings, n_members=5, space=sky)
 follow = Interaction('follow', roles={'target': 'flock'}, laws=following(1))
-system = System(elements=[flock], interactions=[follow]).prepare()
-system.simulate(until=1).get_values('flock.heading')[-1].tolist()
+system = System(elements=[flock], interactions=[follow], until=1).prepare()
+system.simulate().get_values('flock.heading')[-1].tolist()
 ```
 
 Unlike a radius, the nearest bird always exists, so the lone birds on the right also follow one: the bird at
@@ -958,8 +962,8 @@ Robots of a swarm align with their two nearest robots, which here means the mean
 
 ```python continuation
 swarm = Interaction('swarm', roles={'target': 'flock'}, laws=following(2))
-system = System(elements=[flock], interactions=[swarm]).prepare()
-system.simulate(until=1).get_values('flock.heading')[-1].tolist()
+system = System(elements=[flock], interactions=[swarm], until=1).prepare()
+system.simulate().get_values('flock.heading')[-1].tolist()
 ```
 
 The headings become 0.75, 0.5, 0.25, 2.0, and 1.5. Each of the two lone birds takes the mean of the other lone bird
@@ -1011,8 +1015,8 @@ cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touchi
 dish = ContinuousSpace(extent=(2.0, 2.0))
 tissue = Element('tissue', values=cells, n_members=5, space=dish)
 touch = Interaction('touch', roles={'target': 'tissue'}, laws=touching(Neighborhood('delaunay')))
-system = System(elements=[tissue], interactions=[touch]).prepare()
-system.simulate(until=1).get_values('tissue.touching')[-1].tolist()
+system = System(elements=[tissue], interactions=[touch], until=1).prepare()
+system.simulate().get_values('tissue.touching')[-1].tolist()
 ```
 
 Each corner touches its two neighbouring corners and the centre, and the centre touches all four corners.
@@ -1022,8 +1026,8 @@ bubble and its neighbours needs.
 
 ```python continuation
 foam = Interaction('foam', roles={'target': 'tissue'}, laws=touching(Neighborhood('delaunay', {'center': True})))
-system = System(elements=[tissue], interactions=[foam]).prepare()
-system.simulate(until=1).get_values('tissue.touching')[-1].tolist()
+system = System(elements=[tissue], interactions=[foam], until=1).prepare()
+system.simulate().get_values('tissue.touching')[-1].tolist()
 ```
 
 Each count grows by one: 4 for every corner and 5 for the centre.
@@ -1044,7 +1048,7 @@ from skcomplex.core.errors import ValidationError
 row = Element('row', values={'touching': 0.0}, space=LatticeSpace(4))
 touch = Interaction('touch', roles={'target': 'row'}, laws=touching(Neighborhood('delaunay')))
 try:
-    System(elements=[row], interactions=[touch]).prepare().simulate(until=1)
+    System(elements=[row], interactions=[touch], until=1).prepare().simulate()
 except ValidationError as error:
     message = str(error)
 message

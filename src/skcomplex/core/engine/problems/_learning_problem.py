@@ -69,7 +69,7 @@ class LearningProblem(BaseProblem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> problem = ElmanNetworkSystem(random_state=0).prepare().simulate(until=0).problem
+        >>> problem = ElmanNetworkSystem(random_state=0, until=0).prepare().simulate().problem
         >>> problem.form.value
         'learning by gradient steps'
     """

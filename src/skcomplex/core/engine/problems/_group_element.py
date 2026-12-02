@@ -162,7 +162,7 @@ class GroupElement(BaseElement):
         return self._get_member()._get_compiler()
 
     def _get_member_specs(self) -> dict[str, Declaration]:
-        """Return the specs of a member.
+        """Return the declarations of a member.
 
         They are read from a member only when it declares variables from data.
         """
@@ -183,11 +183,11 @@ class GroupElement(BaseElement):
         return self._get_member() if issubclass(self.element, DeclaredElement) else self.element
 
     def get_states(self) -> dict[str, Declaration]:
-        """Return the states of a member of the group with their specs.
+        """Return the states of a member of the group with their declarations.
 
         Returns:
             states:
-                The spec of every state, by name.
+                The declaration of every state, by name.
         """
         return {name: fields for name, fields in self._get_member_specs().items() if fields['kind'] == 'state'}
 

@@ -88,7 +88,7 @@ class TopologyFunctionsPass(BasePass):
     def _request_kernel(spec: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
         """Return the kernel of the probability or the weight of a request.
 
-        It is evaluated for every row of its spec.
+        It is evaluated for every row of its scope.
         """
         states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         expression = SR(value)
@@ -111,7 +111,7 @@ class TopologyFunctionsPass(BasePass):
         weights: dict[tuple[int, bool, int], LawKernel],
         declarations: _Declarations,
     ) -> _CompiledRequest:
-        """Return a request of a spec with its network, rows, and kernels.
+        """Return a request of a scope with its network, rows, and kernels.
 
         The kernels are those of its weights and its score.
         """
@@ -177,7 +177,7 @@ class TopologyFunctionsPass(BasePass):
 
         Args:
             spec:
-                The spec of the requesting laws.
+                The scope of the requesting laws.
 
             request:
                 The request, which forms a hyperedge.
@@ -342,7 +342,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _request_network(spec: KernelScope, declarations: _Declarations) -> tuple[object, str]:
-        """Return the network a request of a spec changes and the rows the spec runs on."""
+        """Return the network a request of a scope changes and the rows the scope runs on."""
         if spec.pairs is not None and spec.pairs.method == 'edges':
             source = spec.roles[declarations.blocks[spec.owner].node.as_interaction._get_role('source')]
             if not isinstance(source, str):

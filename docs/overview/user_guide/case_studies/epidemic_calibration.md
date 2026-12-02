@@ -60,7 +60,7 @@ The default rates of `SIRSystem` describe a slow epidemic, so the first run show
 
 ```python continuation
 
-trajectory = school.prepare().simulate(until=13, dt=1.0)
+trajectory = school.set_params(until=13, dt=1.0).prepare().simulate()
 trajectory.get_values('I.x').round().tolist()[::4]
 ```
 
@@ -98,7 +98,7 @@ Applied to the fitted run and to the data, it compares when the school had more 
 ```python continuation
 from skcomplex.core.analysis import events
 
-fitted_run = fit.system.prepare().simulate(until=13, dt=1.0)
+fitted_run = fit.system.set_params(until=13, dt=1.0).prepare().simulate()
 simulated = events(fitted_run, kind_params={'threshold': 100.0}, variables=['I.x'])
 observed = events(in_bed, kind_params={'threshold': 100.0})
 (simulated.starts.tolist(), simulated.durations.tolist()), (observed.starts.tolist(), observed.durations.tolist())

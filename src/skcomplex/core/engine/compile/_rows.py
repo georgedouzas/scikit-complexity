@@ -56,10 +56,10 @@ class RowsPass(BasePass):
         return ('lowered',)
 
     def _apply(self, inputs: object = None) -> None:
-        """Check the draws and settle the rows of every kernel spec.
+        """Check the draws and settle the rows of every kernel scope.
 
-        A spec whose rows change is replaced by a copy with its rows settled in every field of the compilation, such as
-        the laws, the laws set apart, and the flows, which later passes read. The linear programs of a spec settle its
+        A scope whose rows change is replaced by a copy with its rows settled in every field of the compilation, such as
+        the laws, the laws set apart, and the flows, which later passes read. The linear programs of a scope settle its
         rows with its other laws. A field over position that laws of a phase-space field read is read at every class
         of its position first.
         """
@@ -99,12 +99,12 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_broadcast(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
-        """Return a spec that reads a field over position at every class of a phase space.
+        """Return a scope that reads a field over position at every class of a phase space.
 
         The phase space is that of the field its laws change.
 
         A drift of a phase-space field by a force over its position lattice, such as `s.force.x * s.target.x`, reads
-        the force of the position of every class. A spec without such a field is returned itself.
+        the force of the position of every class. A scope without such a field is returned itself.
         """
         targets = {
             reference.entry.name.rpartition('.')[0]
@@ -182,7 +182,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_read_values(law: BaseLaw) -> list[object]:
-        """Return the values of a law whose symbols settle the rows of its spec.
+        """Return the values of a law whose symbols settle the rows of its scope.
 
         A jump law gives its rate, and a linear program its constraints, its objectives, and the condition under which
         it is solved.
@@ -195,7 +195,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_settled(spec: KernelScope, laws: list[BaseLaw]) -> KernelScope:
-        """Return a spec with the groups it is evaluated over.
+        """Return a scope with the groups it is evaluated over.
 
         They are set from the member symbols its laws read. Only the symbols outside reductions count.
 

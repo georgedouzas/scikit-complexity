@@ -48,8 +48,8 @@ class PointElement(Element):
         >>> ball = PointElement('ball', x=np.array([1.0, 0.0]), values={"x'": np.array([0.0, 1.0])})
         >>> spring = lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
         >>> well = Interaction('well', roles={'target': 'ball'}, laws=spring)
-        >>> system = System(elements=[ball], interactions=[well]).prepare()
-        >>> position = system.simulate(until=np.pi / 2, dt=np.pi / 2).get_values('ball.x')[-1]
+        >>> system = System(elements=[ball], interactions=[well], until=np.pi / 2, dt=np.pi / 2).prepare()
+        >>> position = system.simulate().get_values('ball.x')[-1]
         >>> round(float(position[1]), 3)
         1.0
     """

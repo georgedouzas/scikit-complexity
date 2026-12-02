@@ -70,8 +70,8 @@ class LifeInteraction(Interaction):
 glider = np.zeros((20, 20))
 glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
 cells = Element('cells', values={'alive': glider.ravel()}, space=LatticeSpace((20, 20)))
-system = System(elements=[cells], interactions=[LifeInteraction('life')]).prepare()
-trajectory = system.simulate(until=4, dt=1)
+system = System(elements=[cells], interactions=[LifeInteraction('life')], until=4, dt=1).prepare()
+trajectory = system.simulate()
 np.array_equal(trajectory.get_lattice('cells.alive')[-1], np.roll(glider, (1, 1), axis=(0, 1)))
 ```
 
@@ -123,8 +123,8 @@ catalog class `SandpileSystem` records the size of every avalanche.
 ```python
 from skcomplex.systems.physics.criticality import SandpileSystem
 
-sandpile = SandpileSystem(shape=(20, 20), random_state=0)
-trajectory = sandpile.prepare().simulate(until=2000, dt=100)
+sandpile = SandpileSystem(shape=(20, 20), random_state=0, until=2000, dt=100)
+trajectory = sandpile.prepare().simulate()
 max(event.size for event in trajectory.events)
 ```
 
@@ -145,7 +145,7 @@ one quiet round for the grain that starts it. A grain that starts no avalanche l
 from skcomplex.core.analysis import events, spectrum
 from skcomplex.systems.physics.criticality import SandpileSystem
 
-trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(until=2000, dt=100)
+trajectory = SandpileSystem(shape=(20, 20), random_state=0, until=2000, dt=100).prepare().simulate()
 activity = events(trajectory.events, kind='activity')
 power = spectrum(activity.activity, kind_params={'segment_length': 256})
 len(activity.activity) == sum(event.duration + 1 for event in trajectory.events)
@@ -170,8 +170,8 @@ from skcomplex.systems.physics.criticality import ForestFireSystem
 
 cover = np.ones(100)
 cover[0] = 2
-forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
-(fire,) = forest.simulate(until=30, dt=1, initial_state={'forest.cover': cover}).events
+forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0, until=30, dt=1).prepare()
+(fire,) = forest.simulate(initial_state={'forest.cover': cover}).events
 fire.size, fire.duration, fire.profile[:4]
 ```
 
@@ -270,8 +270,8 @@ class SpreadInteraction(Interaction):
 fire = np.zeros((40, 40))
 fire[20, 20] = 1
 forest = Element('forest', values={'fire': fire.ravel()}, space=LatticeSpace((40, 40), geometry='triangular'))
-system = System(elements=[forest], interactions=[SpreadInteraction('spread')]).prepare()
-burning = system.simulate(until=3, dt=1).get_lattice('forest.fire')
+system = System(elements=[forest], interactions=[SpreadInteraction('spread')], until=3, dt=1).prepare()
+burning = system.simulate().get_lattice('forest.fire')
 [int(item.sum()) for item in burning]
 ```
 
@@ -313,7 +313,9 @@ def energy(s):
 graph = nx.random_regular_graph(4, 200, seed=0)
 spins = Element('spins', values={'spin': 1.0, 'J': 1.0, 'temperature': 1.0}, space=NetworkSpace(graph))
 solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=Neighborhood('adjacency'), schedule='colored')
-magnet = System(elements=[spins], interactions=[Interaction('energy', roles={'target': 'spins'}, laws=energy)], random_state=0)
+magnet = System(
+    elements=[spins], interactions=[Interaction('energy', roles={'target': 'spins'}, laws=energy)], random_state=0
+)
 values = magnet.set_params(solver=solver).prepare().simulate(until=200, dt=50).get_values('spins.spin')
 abs(values[-1].mean()) > 0.9
 ```
@@ -365,8 +367,10 @@ from skcomplex.core.types import PowerSeries
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
-shift = SelfIndexedShiftSystem(group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0)
-shift.prepare().simulate(until=1).get_values('cells.value')[-1].tolist()
+shift = SelfIndexedShiftSystem(
+    group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0, until=1
+)
+shift.prepare().simulate().get_values('cells.value')[-1].tolist()
 ```
 
 The map sends the values `[1, 2, 3, 4, 5, 0]` to `[2.0, 1.0, 0.0, 3.0, 3.0, 0.0]`.
@@ -456,7 +460,9 @@ def extinction(s):
 
 fitness = np.random.default_rng(0).random(100)
 ring = Element('ring', values={'fitness': fitness}, space=LatticeSpace(100))
-system = System(elements=[ring], interactions=[Interaction('evolution', roles={'target': 'ring'}, laws=extinction)], random_state=0)
+system = System(
+    elements=[ring], interactions=[Interaction('evolution', roles={'target': 'ring'}, laws=extinction)], random_state=0
+)
 trajectory = system.prepare().simulate(until=1, dt=1)
 changed = np.flatnonzero(trajectory.states[1] != trajectory.states[0])
 changed.tolist(), int(np.argmin(fitness))

@@ -63,8 +63,10 @@ class HamiltonianInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
         >>> energy = lambda s: (s.target.p**2 + s.target.q**2) / 2
         >>> spring = HamiltonianInteraction('spring', target='mass', hamiltonian=energy)
-        >>> system = System(elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring]).prepare()
-        >>> trajectory = system.simulate(until=3.14159, dt=0.01)
+        >>> system = System(
+        ...     elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring], until=3.14159, dt=0.01
+        ... ).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(trajectory.get_values('mass.q')[-1]), 3)
         -1.0
     """

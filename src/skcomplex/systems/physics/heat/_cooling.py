@@ -144,7 +144,7 @@ class CoolingCoffeeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.heat import CoolingCoffeeSystem
-        >>> trajectory = CoolingCoffeeSystem(T=5.0).prepare().simulate(until=10.0)
+        >>> trajectory = CoolingCoffeeSystem(T=5.0, until=10.0).prepare().simulate()
         >>> round(float(trajectory.get_values('coffee.T')[0]), 1)
         5.0
     """

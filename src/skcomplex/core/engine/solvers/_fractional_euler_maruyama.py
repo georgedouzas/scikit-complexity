@@ -54,8 +54,8 @@ class FractionalEulerMaruyamaSolver(Solver):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> system = FractionalBrownianMotionSystem(n_walkers=10).prepare()
-        >>> type(system.system_.solver_).__name__, system.simulate(until=1, dt=1).get_values('walkers.x').shape
+        >>> system = FractionalBrownianMotionSystem(n_walkers=10, until=1, dt=1).prepare()
+        >>> type(system.system_.solver_).__name__, system.simulate().get_values('walkers.x').shape
         ('FractionalEulerMaruyamaSolver', (2, 10, 2))
     """
 

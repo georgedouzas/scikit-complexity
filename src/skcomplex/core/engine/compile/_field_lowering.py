@@ -81,7 +81,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     Args:
         spec:
-            The kernel spec of the component, which `_apply_references` replaces by a copy with the neighbour reads
+            The kernel scope of the component, which `_apply_references` replaces by a copy with the neighbour reads
             and the derived values.
 
     Attributes:
@@ -218,9 +218,9 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         }
 
     def _get_known_reference(self, item: Expression) -> Reference:
-        """Return the reference of a symbol of the spec.
+        """Return the reference of a symbol of the scope.
 
-        A symbol the spec does not read raises an error.
+        A symbol the scope does not read raises an error.
 
         Args:
             item:
@@ -232,7 +232,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
         Raises:
             ValidationError:
-                The spec does not read the symbol.
+                The scope does not read the symbol.
         """
         reference = self._get_reference_of(item, self.spec)
         if reference is None:
@@ -882,7 +882,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._get_derived(place, read)
 
     def _get_symbols(self, expression: Expression) -> list[Expression]:
-        """Return the symbols of an expression that the spec reads, sorted by name."""
+        """Return the symbols of an expression that the scope reads, sorted by name."""
         return sorted(
             (item for item in SR(expression).variables() if self._get_reference_of(item, self.spec) is not None),
             key=str,
@@ -978,7 +978,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return solution
 
     def _get_parameter_values(self) -> dict[Expression, float]:
-        """Return the initial value of every parameter the spec reads."""
+        """Return the initial value of every parameter the scope reads."""
         return {
             key: item
             for key, item in self.initial_.items()

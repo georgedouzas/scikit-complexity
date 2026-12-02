@@ -35,7 +35,7 @@ trajectory = (
     HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=0)
     .prepare()
     .simulate(
-        299,
+        until=299,
         observers=[observer],
     )
 )
@@ -47,7 +47,9 @@ trajectory = (
 # emission probability `E_ij`, and the share of symbol 0 overall should match `0.8 x 0.7 + 0.2 x 0.2 = 0.6` for the
 # stationary distribution `(0.8, 0.2)` of the hidden chain.
 
-long = HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=1).prepare().simulate(100000)
+long = (
+    HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=1).prepare().simulate(until=100000)
+)
 hidden, symbol = long.get_values('source.hidden')[1:], long.get_values('source.symbol')[1:]
 measured = np.array([[np.mean(symbol[hidden == i] == j) for j in (0, 1)] for i in (0, 1)])
 fig, ax = plt.subplots(figsize=(6, 4))

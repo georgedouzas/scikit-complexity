@@ -181,7 +181,7 @@ class BaseProblem:
     Examples:
         >>> from skcomplex.core.engine.problems import BaseProblem
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
+        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
         >>> isinstance(problem, BaseProblem), problem.states.names
         (True, ['population.x'])
     """

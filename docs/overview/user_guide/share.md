@@ -59,11 +59,26 @@ class HareLynxSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
         until:
             The end time of a run, in years.
 
         dt:
             The time between frames, in years.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        solver:
+            The solver of the problem, or `'auto'` for the one the system chooses.
+
+        backend:
+            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
     References:
         - Hewitt 1921
@@ -78,18 +93,32 @@ class HareLynxSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         hares=30.0,
         lynx=4.0,
-        *,
         alpha=0.55,
         beta=0.028,
         gamma=0.80,
         delta=0.024,
         label='system',
+        random_state=None,
         until=20.0,
         dt=1.0,
+        observables=(),
+        invariants=None,
+        solver='auto',
+        backend='auto',
     ):
-        super().__init__(label, until=until, dt=dt)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -116,7 +145,7 @@ class HareLynxSystem(BaseSystem):
 HareLynxSystem().get_params()
 ```
 
-`get_params` returns the initial populations, the four rates, and the label by name, as for any estimator of
+`get_params` returns the initial populations, the four rates, the label, and the run settings by name, as for any estimator of
 scikit-learn, so `set_params`, `clone`, and the experiments of the library change them. The constructor only stores its arguments, which is what makes this
 work.
 
@@ -135,16 +164,16 @@ from sklearn.base import clone
 
 from skcomplex.core.engine.viz import RerunObserver
 
-system = HareLynxSystem().prepare()
+system = HareLynxSystem(until=10.0).prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
-trajectory = system.simulate(until=10 * system.dt, observers=[observer])
+trajectory = system.simulate(observers=[observer])
 copy = clone(system)
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 ```
 
 The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in
-1903, as in the build tutorial. The tuned `dt` of one year set the length of the run.
+1903, as in the build tutorial. The end time `until=10.0` and the tuned `dt` of one year give the ten steps.
 
 A class of the catalog must also run like the same components put together by hand, and it must say what it is, such as
 the kind of problem it is. The block below compares the states of a run with those of `LotkaVolterraSystem`, which holds
@@ -155,8 +184,8 @@ import numpy as np
 
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-difference = system.simulate(until=20).states - reference.prepare().simulate(until=20, dt=1.0).states
+reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
+difference = HareLynxSystem().prepare().simulate().states - reference.prepare().simulate().states
 bool(np.abs(difference).max() < 1e-9), system.form_
 ```
 

@@ -421,8 +421,8 @@ class GibratProcessSystem(BaseSystem):
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
         >>> GibratProcessSystem(n_firms=10).prepare().system_.elements[0].n_members
         10
-        >>> gamble = GibratProcessSystem(n_firms=3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
-        >>> sorted(set(gamble.simulate(1).get_values('firms.x')[-1].tolist()))
+        >>> gamble = GibratProcessSystem(n_firms=3, x=1.0, factors=(1.5, 0.6), random_state=0, until=1).prepare()
+        >>> sorted(set(gamble.simulate().get_values('firms.x')[-1].tolist()))
         [0.6, 1.5]
     """
 

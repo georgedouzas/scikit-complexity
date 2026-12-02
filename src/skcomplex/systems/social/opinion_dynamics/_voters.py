@@ -660,12 +660,12 @@ class VoterSystem(BaseSystem):
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
         >>> VoterSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
-        >>> system = VoterSystem(graph=nx.star_graph(3), random_state=0).prepare()
-        >>> trajectory = system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
+        >>> system = VoterSystem(graph=nx.star_graph(3), random_state=0, until=1).prepare()
+        >>> trajectory = system.simulate(initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
         >>> trajectory.get_agents('voters', 0).values['opinion'].tolist()
         [1.0, 0.0, 0.0, 1.0]
-        >>> coevolving = VoterSystem(n_voters=30, network='coevolving', random_state=0).prepare()
-        >>> trajectory = coevolving.simulate(until=5)
+        >>> coevolving = VoterSystem(n_voters=30, network='coevolving', random_state=0, until=5).prepare()
+        >>> trajectory = coevolving.simulate()
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """

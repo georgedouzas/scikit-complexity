@@ -502,7 +502,7 @@ class DecayingTurbulenceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import DecayingTurbulenceSystem
-        >>> DecayingTurbulenceSystem(shape=(16, 16)).prepare().system_.elements[0].space.prepare().size_
+        >>> DecayingTurbulenceSystem(shape=(16, 16), until=0).prepare().simulate().get_values('flow.omega').shape[1]
         256
     """
 
@@ -735,7 +735,7 @@ class BurgersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> BurgersSystem(n_cells=16).prepare().system_.elements[0].space.prepare().size_
+        >>> BurgersSystem(n_cells=16, until=0).prepare().simulate().get_values('line.u').shape[1]
         16
     """
 

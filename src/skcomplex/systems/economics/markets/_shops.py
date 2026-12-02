@@ -92,8 +92,8 @@ class PriceAdjustmentInteraction(Interaction):
         >>> search = PriceAdjustmentInteraction(
         ...     'search', target='quote', state='x', signal=lambda s: 2 - s.target.x, step=0.5, upper=2.0
         ... )
-        >>> system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search])
-        >>> system.prepare().simulate(until=3).get_values('quote.x').tolist()
+        >>> system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search], until=3)
+        >>> system.prepare().simulate().get_values('quote.x').tolist()
         [1.0, 1.5, 2.0, 2.0]
     """
 

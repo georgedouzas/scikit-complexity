@@ -253,8 +253,10 @@ class LorenzInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement, LorenzInteraction
         >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0, beta=0.5)
-        >>> system = System(elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')]).prepare()
-        >>> [round(float(value), 4) for value in system.simulate(until=1.0, dt=0.5).get_values('lorenz.z')]
+        >>> system = System(
+        ...     elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')], until=1.0, dt=0.5
+        ... ).prepare()
+        >>> [round(float(value), 4) for value in system.simulate().get_values('lorenz.z')]
         [2.0, 1.5576, 1.2131]
     """
 
@@ -516,8 +518,8 @@ class RosslerSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
         >>> RosslerSystem(c=4.0).prepare().system_.interactions[0].c
         4.0
-        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0).prepare()
-        >>> trajectory = pair.simulate(until=80.0, dt=0.1)
+        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0, until=80.0, dt=0.1).prepare()
+        >>> trajectory = pair.simulate()
         >>> first, second = trajectory.get_values('rossler_0.x'), trajectory.get_values('rossler_1.x')
         >>> bool(abs(first[-1] - second[-1]) < 1e-4)
         True

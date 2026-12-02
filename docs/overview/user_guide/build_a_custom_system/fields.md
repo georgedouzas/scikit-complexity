@@ -41,7 +41,7 @@ initial = np.zeros(400)
 initial[200] = 20.0
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 rod = Element('rod', values={'u': initial}, space=space)
-trajectory = System(elements=[rod], interactions=[Conduction('conduction')]).prepare().simulate(until=0.5, dt=0.1)
+trajectory = System(elements=[rod], interactions=[Conduction('conduction')], until=0.5, dt=0.1).prepare().simulate()
 heat = trajectory.get_values('rod.u')
 round(float(heat[-1].max()), 3), heat.sum(axis=1)[[0, -1]].round(6).tolist()
 ```
@@ -118,8 +118,10 @@ class Front(Interaction):
 positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
 line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
-system = System(elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
-trajectory = system.prepare().simulate(until=100, dt=10)
+system = System(
+    elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25), until=100, dt=10
+)
+trajectory = system.prepare().simulate()
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
 ```
 
@@ -163,7 +165,12 @@ a spreading population on 400 sites.
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.ecology import FisherKPPSystem
 
-stiff = FisherKPPSystem(length=400, D=1.0, spacing=0.05).set_params(solver=ScipyODESolver(method='BDF')).prepare().simulate(until=5, dt=1.0)
+stiff = (
+    FisherKPPSystem(length=400, D=1.0, spacing=0.05)
+    .set_params(solver=ScipyODESolver(method='BDF'), until=5, dt=1.0)
+    .prepare()
+    .simulate()
+)
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
 pattern.nnz, stiff.get_values('line.u')[-1].max().round(3)
 ```

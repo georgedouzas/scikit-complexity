@@ -61,7 +61,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             The delays and smoothings lowered to hidden states.
 
         terms_:
-            The flows and rates of every spec, with their sources and sinks, for the loop terms.
+            The flows and rates of every scope, with their sources and sinks, for the loop terms.
 
         claimed_:
             The path and the set index of every flow expanded by `apply`, which no two flows share.
@@ -107,13 +107,13 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.terms_ = list(state.terms)
 
     def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
-        """Set the laws of every kernel spec with flows expanded into other laws.
+        """Set the laws of every kernel scope with flows expanded into other laws.
 
         The flows are expanded into laws of the other kinds.
 
         Args:
             inputs:
-                The laws of every kernel spec.
+                The laws of every kernel scope.
 
         Raises:
             LabelError:
@@ -159,13 +159,13 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         )
 
     def _replace_specs(self, specs: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel specs the lowering holds by new ones.
+        """Replace the kernel scopes the lowering holds by new ones.
 
-        An example is specs whose rows are settled.
+        An example is scopes whose rows are settled.
 
         Args:
             specs:
-                The new spec of every replaced spec, by the identity of the replaced spec.
+                The new scope of every replaced scope, by the identity of the replaced scope.
         """
         state = self._get_state().get_replaced(specs)
         self.born_, self.flows_, self.records_ = dict(state.born), list(state.flows), list(state.records)
@@ -229,7 +229,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
         Args:
             spec:
-                The kernel spec of the component.
+                The kernel scope of the component.
 
             laws:
                 The laws of the component.
@@ -275,7 +275,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 The term of the flow.
 
             spec:
-                The kernel spec that holds the term.
+                The kernel scope that holds the term.
 
         Raises:
             ValidationError:
@@ -296,7 +296,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             raise ValidationError(error_msg)
 
     def _record_flow(self, spec: KernelScope, label: str, terms: list[_FlowTermLaw]) -> None:
-        """Record the terms of the flows of a spec that share a label as one flow.
+        """Record the terms of the flows of a scope that share a label as one flow.
 
         The term with the sign `-1` is on the stock the flow leaves and the term with the sign `+1` on the stock it
         enters. A flow from outside the system has only the term on the stock it enters, and a flow out of it only the
@@ -305,7 +305,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
         Args:
             spec:
-                The kernel spec that holds the terms.
+                The kernel scope that holds the terms.
 
             label:
                 The label the terms share.
@@ -472,7 +472,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         declarations: _Declarations,
         discrete: bool,
     ) -> _Declarations:
-        """Replace the delays and smoothings in a spec's laws by hidden states.
+        """Replace the delays and smoothings in a scope's laws by hidden states.
 
         The delays and smoothings of its rate laws and records become hidden states with their own laws. Returns the
         declarations with the hidden states.
@@ -522,12 +522,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
     def _lower_flows(self, specs: list[tuple[KernelScope, list[BaseLaw]]]) -> TransferNetwork:
         """Check the conserved quantities and lower flows and delays in place.
 
-        The flows and delays are lowered into the laws of every spec. Every spec that reads a hidden state, or a symbol
-        of a flow it updates, is replaced by a copy with its reference in the compilation.
+        The flows and delays are lowered into the laws of every scope. Every scope that reads a hidden state, or a
+        symbol of a flow it updates, is replaced by a copy with its reference in the compilation.
 
         Args:
             specs:
-                The kernel specs with their expanded laws, which the lowering changes in place, extending the layout of
+                The kernel scopes with their expanded laws, which the lowering changes in place, extending the layout of
                 the compilation with hidden states.
 
         Returns:
@@ -671,9 +671,9 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return None, 0
 
     def _merge_references(self, host: KernelScope, spec: KernelScope, value: Expression) -> None:
-        """Add the references of an expression's symbols from one spec to another.
+        """Add the references of an expression's symbols from one scope to another.
 
-        The other spec lowers the expression.
+        The other scope lowers the expression.
         """
         for item in symbols_of([value]):
             reference = self._get_reference_of(item, spec)
@@ -699,7 +699,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.claimed_.add((f'{owner}.{label}', set_index))
 
     def _get_initial(self, item: Expression, spec: KernelScope, declarations: _Declarations) -> float:
-        """Return the value of an expression of a spec's single symbols initially.
+        """Return the value of an expression of a scope's single symbols initially.
 
         The value is taken at the initial state and time zero.
         """

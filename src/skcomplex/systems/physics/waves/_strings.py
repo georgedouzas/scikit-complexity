@@ -129,8 +129,8 @@ class PotentialEnergyInteraction(GradientInteraction):
         >>> from skcomplex.systems.physics.waves import PotentialEnergyInteraction
         >>> ball = Element('ball', values={'x': np.array([1.0]), 'm': 2.0})
         >>> trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: s.target.x[0] ** 2)
-        >>> system = System(elements=[ball], interactions=[trap]).prepare()
-        >>> round(float(system.simulate(until=np.pi, dt=np.pi).get_values('ball.x')[-1][0]), 3)
+        >>> system = System(elements=[ball], interactions=[trap], until=np.pi, dt=np.pi).prepare()
+        >>> round(float(system.simulate().get_values('ball.x')[-1][0]), 3)
         -1.0
     """
 
@@ -544,7 +544,7 @@ class StandingWavesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
-        >>> trajectory = StandingWavesSystem(n_sites=9).prepare().simulate(until=0.1)
+        >>> trajectory = StandingWavesSystem(n_sites=9, until=0.1).prepare().simulate()
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """

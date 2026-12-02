@@ -197,7 +197,7 @@ class RandomEnergySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
-        >>> trajectory = RandomEnergySystem(n_spins=12, temperature=2.0).prepare().simulate(until=1.0)
+        >>> trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, until=1.0).prepare().simulate()
         >>> bool(abs(trajectory.get_values('ensemble.entropy')[0] - (np.log(2) - 1 / 16)) < 0.05)
         True
     """

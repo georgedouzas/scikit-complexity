@@ -208,7 +208,7 @@ class VonThunenSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import VonThunenSystem
-        >>> trajectory = VonThunenSystem().prepare().simulate(until=1.0)
+        >>> trajectory = VonThunenSystem(until=1.0).prepare().simulate()
         >>> sorted(set(trajectory.get_values('plain.crop')[0].ravel().tolist()))
         [0.0, 1.0, 2.0, 3.0]
     """

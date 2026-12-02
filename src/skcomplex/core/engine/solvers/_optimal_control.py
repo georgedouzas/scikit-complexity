@@ -231,8 +231,8 @@ class OptimalControlSolver(Solver):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
-        >>> system = SIRVaccinationSystem().prepare()
-        >>> trajectory = system.simulate(until=5.0)
+        >>> system = SIRVaccinationSystem(until=5.0).prepare()
+        >>> trajectory = system.simulate()
         >>> system.system_.solver_.method, float(trajectory.get_values('population.u')[0].round(3))
         ('pontryagin', 0.153)
     """

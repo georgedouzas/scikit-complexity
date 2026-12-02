@@ -344,7 +344,7 @@ class NetworkAttackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0).prepare().simulate(until=3)
+        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0, until=3).prepare().simulate()
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
     """
@@ -482,16 +482,16 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
         >>> system = RandomGraphEnsemblesSystem(
-        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0
+        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0, until=5
         ... ).prepare()
-        >>> trajectory = system.simulate(until=5)
+        >>> trajectory = system.simulate()
         >>> int(trajectory.get_network(-1).sources.size)
         80
         >>> system = RandomGraphEnsemblesSystem(
-        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0
+        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0, until=1
         ... )
         >>> system = system.prepare()
-        >>> int(system.simulate(until=1).get_network(-1).sources.size)
+        >>> int(system.simulate().get_network(-1).sources.size)
         160
     """
 
@@ -1086,8 +1086,8 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
-        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0).prepare()
-        >>> int(system.simulate(until=20).get_values('nodes.active')[-1].sum())
+        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0, until=20).prepare()
+        >>> int(system.simulate().get_values('nodes.active')[-1].sum())
         0
     """
 

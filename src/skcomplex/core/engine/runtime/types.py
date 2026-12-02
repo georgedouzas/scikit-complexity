@@ -22,7 +22,7 @@ class ProblemRecordProtocol(Protocol):
     Examples:
         >>> from skcomplex.core.engine.runtime.types import ProblemRecordProtocol
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> record: ProblemRecordProtocol = LogisticGrowthSystem().prepare().simulate(until=0)
+        >>> record: ProblemRecordProtocol = LogisticGrowthSystem(until=0).prepare().simulate()
         >>> record.problem.states.names
         ['population.x']
     """
@@ -47,8 +47,8 @@ class SimulatorProtocol(Protocol):
     Examples:
         >>> from skcomplex.core.engine.runtime.types import SimulatorProtocol
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system: SimulatorProtocol = LogisticGrowthSystem().prepare()
-        >>> system.simulate(until=0).problem.states.names
+        >>> system: SimulatorProtocol = LogisticGrowthSystem(until=0).prepare()
+        >>> system.simulate().problem.states.names
         ['population.x']
     """
 

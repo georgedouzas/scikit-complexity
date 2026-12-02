@@ -193,8 +193,10 @@ class SelectionDriftInteraction(Interaction):
         >>> space = LatticeSpace((50,), spacing=0.1, boundary='periodic', discretization='finite-volume')
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> drift = SelectionDriftInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> system = System(elements=[Element('tracer', values=values, space=space)], interactions=[drift])
-        >>> trajectory = system.prepare().simulate(until=1.0, dt=0.01)
+        >>> system = System(
+        ...     elements=[Element('tracer', values=values, space=space)], interactions=[drift], until=1.0, dt=0.01
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True

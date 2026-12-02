@@ -112,7 +112,7 @@ class DelaysPass(BasePass):
         """Return a law value with every delayed state replaced by a hidden parameter.
 
         Solvers fill the hidden parameter from history. The reference of every hidden parameter is added to
-        `references`, which the spec receives after its laws. A component, or one element of its element sets, that
+        `references`, which the scope receives after its laws. A component, or one element of its element sets, that
         delays one state by one delay twice reads one hidden parameter.
         """
         if isinstance(value, FreeModuleElement):

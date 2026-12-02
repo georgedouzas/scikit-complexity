@@ -146,7 +146,7 @@ class HypergraphKuramotoSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HypergraphKuramotoSystem
         >>> system = HypergraphKuramotoSystem(n_oscillators=6).prepare().system_
-        >>> len(system.elements[0].space.prepare().hyperedges_)
+        >>> system.elements[0].space.hyperedges.num_edges
         35
     """
 

@@ -43,8 +43,10 @@ class DampingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import DampingInteraction
         >>> ball = Element('ball', values={'x': 0.0, "x'": 1.0, 'm': 1.0})
-        >>> system = System(elements=[ball], interactions=[DampingInteraction('air', target='ball', gamma=0.5)])
-        >>> round(float(system.prepare().simulate(until=2.0, dt=1.0).get_values("ball.x'")[-1]), 3)
+        >>> system = System(
+        ...     elements=[ball], interactions=[DampingInteraction('air', target='ball', gamma=0.5)], until=2.0, dt=1.0
+        ... )
+        >>> round(float(system.prepare().simulate().get_values("ball.x'")[-1]), 3)
         0.368
     """
 

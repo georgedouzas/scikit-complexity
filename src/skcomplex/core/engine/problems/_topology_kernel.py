@@ -304,7 +304,7 @@ class _CompiledRequest:
     """A record of a request to change a network, with the kernels that decide it.
 
     A law may ask to add or remove a node or an edge, such as a new node that joins old nodes in proportion to their
-    degree. The spec holds that request, the rows of the network it runs for, and the compiled kernels of its
+    degree. The record holds that request, the rows of the network it runs for, and the compiled kernels of its
     probability, of the weight of every candidate end, and of the score of every candidate edge. It grows the web of
     citations, the friendships of a school, and the trade links of countries.
 
@@ -338,7 +338,7 @@ class _CompiledRequest:
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> request = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem.topology.requests[0]
+        >>> request = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem.topology.requests[0]
         >>> request.owner, request.rows
         ('growth', 'single')
     """
@@ -385,7 +385,7 @@ class TopologyKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> kernel = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem.topology
+        >>> kernel = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem.topology
         >>> type(kernel).__name__, kernel.requests[0].owner
         ('TopologyKernel', 'growth')
     """

@@ -169,7 +169,7 @@ class MotterLaiOverloadSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
-        >>> trajectory = MotterLaiOverloadSystem(tolerance=0.1, random_state=0).prepare().simulate(until=10)
+        >>> trajectory = MotterLaiOverloadSystem(tolerance=0.1, random_state=0, until=10).prepare().simulate()
         >>> int(trajectory.get_network(-1).nodes.size) < 300
         True
     """

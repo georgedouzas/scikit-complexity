@@ -53,7 +53,7 @@ class ElasticLinkInteraction(Interaction):
         >>> from skcomplex.systems.physics.mechanics import ElasticLinkInteraction
         >>> left, right = Element('left', values={'x': 0.0, 'm': 1.0}), Element('right', values={'x': 2.0, 'm': 1.0})
         >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0)
-        >>> trajectory = System(elements=[left, right], interactions=[link]).prepare().simulate(until=1.0, dt=1.0)
+        >>> trajectory = System(elements=[left, right], interactions=[link], until=1.0, dt=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('left.x')[-1] + trajectory.get_values('right.x')[-1]), 6)
         2.0
     """

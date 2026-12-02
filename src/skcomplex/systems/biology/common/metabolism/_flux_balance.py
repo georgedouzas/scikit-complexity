@@ -100,7 +100,7 @@ class FluxBalanceInteraction(Interaction):
         >>> reactions = {'uptake': ({'A': 1.0}, 0.0, 4.0, ''), 'use': ({'A': -1.0}, 0.0, 1000.0, '')}
         >>> fba = FluxBalanceInteraction('fba', cell='cell', reactions=reactions, objective={'use': 1.0})
         >>> cell = Element('cell', values=fba.get_values())
-        >>> trajectory = System(elements=[cell], interactions=[fba]).prepare().simulate(until=0.0)
+        >>> trajectory = System(elements=[cell], interactions=[fba], until=0.0).prepare().simulate()
         >>> float(trajectory.get_values('cell.v_use')[0])
         4.0
     """

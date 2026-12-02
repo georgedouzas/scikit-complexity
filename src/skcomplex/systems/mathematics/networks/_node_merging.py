@@ -110,7 +110,7 @@ class NodeMergingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NodeMergingSystem
-        >>> trajectory = NodeMergingSystem(n_nodes=50, random_state=0).prepare().simulate(until=20)
+        >>> trajectory = NodeMergingSystem(n_nodes=50, random_state=0, until=20).prepare().simulate()
         >>> network = trajectory.get_network(-1)
         >>> len(network.nodes), len(network.sources)
         (50, 49)

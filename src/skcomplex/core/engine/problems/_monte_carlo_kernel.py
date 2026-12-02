@@ -102,7 +102,7 @@ class MonteCarloKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> kernel = IsingSystem().prepare().simulate(until=0).problem.lattice[0]
+        >>> kernel = IsingSystem(until=0).prepare().simulate().problem.lattice[0]
         >>> kernel.sampler.kind, kernel.move.kind
         ('metropolis', 'flip')
     """

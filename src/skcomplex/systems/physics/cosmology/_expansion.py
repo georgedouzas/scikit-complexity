@@ -175,8 +175,8 @@ class FriedmannExpansionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FriedmannExpansionSystem
-        >>> system = FriedmannExpansionSystem(omega_matter=1.0, omega_lambda=0.0).prepare()
-        >>> float(system.simulate(until=1.0).get_values("universe.a'")[0])
+        >>> system = FriedmannExpansionSystem(omega_matter=1.0, omega_lambda=0.0, until=1.0).prepare()
+        >>> float(system.simulate().get_values("universe.a'")[0])
         1.0
     """
 

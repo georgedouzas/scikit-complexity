@@ -40,9 +40,9 @@ type _Key = tuple[str, int]
 
 @dataclass(frozen=True)
 class _BoundLaw:
-    """Linear program law with its owner and the kernel spec that returns it.
+    """Linear program law with its owner and the kernel scope that returns it.
 
-    The kernel spec is that of the component that returns the law.
+    The kernel scope is that of the component that returns the law.
     """
 
     spec: KernelScope

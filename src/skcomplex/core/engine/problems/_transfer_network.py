@@ -46,7 +46,7 @@ class LoopTerm:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> term = LogisticGrowthSystem().prepare().simulate(until=0).problem.transfer_network.terms[0]
+        >>> term = LogisticGrowthSystem(until=0).prepare().simulate().problem.transfer_network.terms[0]
         >>> term.kind, term.path
         ('rate', 'population.x')
     """
@@ -133,7 +133,7 @@ class TransferNetwork:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> network = LogisticGrowthSystem().prepare().simulate(until=0).problem.transfer_network
+        >>> network = LogisticGrowthSystem(until=0).prepare().simulate().problem.transfer_network
         >>> network.discrete, network.terms[0].path
         (False, 'population.x')
     """

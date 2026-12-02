@@ -187,8 +187,8 @@ class ContourUptakeInteraction(Interaction):
         >>> from skcomplex.systems.biology.physiology import ContourCellElement, ContourUptakeInteraction
         >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), c=0.5, n_members=2)
         >>> uptake = ContourUptakeInteraction('uptake', target='cells')
-        >>> system = System(elements=[cells], interactions=[uptake]).prepare()
-        >>> system.simulate(until=1).get_values('cells.x')[-1].round(4).tolist()
+        >>> system = System(elements=[cells], interactions=[uptake], until=1).prepare()
+        >>> system.simulate().get_values('cells.x')[-1].round(4).tolist()
         [0.7344, 0.25]
     """
 

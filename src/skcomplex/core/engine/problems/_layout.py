@@ -38,7 +38,7 @@ class Layout:
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
+        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
         >>> problem.states.names, problem.states.read(problem.initial_state, 'population.x')
         (['population.x'], 10.0)
     """

@@ -198,9 +198,9 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_cell_degrees(spec: KernelScope, declarations: _Declarations) -> dict[str, int]:
-        """Return the cell degree of every symbol of a spec reading a cell complex group.
+        """Return the cell degree of every symbol of a scope reading a cell complex group.
 
-        The spec reads the group by member. A law that runs once per edge reads both ends and the edge, so it holds no
+        The scope reads the group by member. A law that runs once per edge reads both ends and the edge, so it holds no
         degree of its own.
         """
         if spec.pairs is not None:
@@ -471,7 +471,7 @@ class CensusPass(BasePass):
 
         Args:
             spec:
-                The kernel spec of the law's component.
+                The kernel scope of the law's component.
 
             law:
                 The law.
@@ -535,7 +535,7 @@ class CensusPass(BasePass):
 
         Args:
             edges:
-                The spec of the edges.
+                The scope of the edges.
 
             law:
                 The law.
@@ -613,7 +613,7 @@ class CensusPass(BasePass):
 
         Args:
             edges:
-                The spec of the edges.
+                The scope of the edges.
 
             law:
                 The law, which reads one end outside its reductions.
@@ -672,7 +672,7 @@ class CensusPass(BasePass):
 
         Args:
             edges:
-                The spec of the edges.
+                The scope of the edges.
 
             value:
                 The rate of the member, in the symbols of the member and of the other member.
@@ -717,7 +717,7 @@ class CensusPass(BasePass):
 
         Args:
             edges:
-                The spec of the edges.
+                The scope of the edges.
 
             law:
                 The rate in the symbols of the member and of the other member.
@@ -754,7 +754,7 @@ class CensusPass(BasePass):
 
         Args:
             edges:
-                The spec of the edges, whose `place` is the field.
+                The scope of the edges, whose `place` is the field.
 
             laws:
                 The laws per edge.
@@ -822,19 +822,19 @@ class CensusPass(BasePass):
     def _get_hyperedge_laws(spec: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
         """Return the laws of one kind of a hyperedge interaction.
 
-        Their reductions over the members are written out. The spec of the focal member keeps the laws of the nodes, and
-        the spec of the hyperedge the laws that target the member of the group on hyperedges or edges.
+        Their reductions over the members are written out. The scope of the focal member keeps the laws of the nodes,
+        and the scope of the hyperedge the laws that target the member of the group on hyperedges or edges.
 
         Args:
             spec:
-                The spec of the hyperedge interaction for one kind of laws and one size.
+                The scope of the hyperedge interaction for one kind of laws and one size.
 
             laws:
                 The declared laws.
 
         Returns:
             laws:
-                The laws of the spec, checked.
+                The laws of the scope, checked.
 
         Raises:
             TypeError:
@@ -951,7 +951,7 @@ class CensusPass(BasePass):
 
         Args:
             spec:
-                The kernel spec of the component.
+                The kernel scope of the component.
 
             law:
                 The law as the component returns it.
@@ -1020,7 +1020,7 @@ class CensusPass(BasePass):
 
         Args:
             spec:
-                The kernel spec of the component.
+                The kernel scope of the component.
 
             component:
                 The object whose `laws` method describes the component.
@@ -1063,7 +1063,7 @@ class CensusPass(BasePass):
 
         Args:
             spec:
-                The kernel spec of the component.
+                The kernel scope of the component.
 
             component:
                 The object whose `laws` method describes the component.

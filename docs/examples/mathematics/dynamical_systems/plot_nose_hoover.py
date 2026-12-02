@@ -59,7 +59,7 @@ observer.recording_.flush()
 
 fig, axis = plt.subplots(figsize=(6, 5))
 for name, y in STARTS.items():
-    trajectory = NoseHooverSystem(y=y).prepare().simulate(2000, dt=0.02)
+    trajectory = NoseHooverSystem(y=y).prepare().simulate(until=2000, dt=0.02)
     x, y_values, z = (trajectory.get_values(f'oscillator.{state}') for state in 'xyz')
     crossing = np.flatnonzero((x[:-1] < 0) & (x[1:] >= 0))
     mean_square = np.mean(y_values**2)

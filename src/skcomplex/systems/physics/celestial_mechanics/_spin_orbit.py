@@ -480,7 +480,7 @@ class RelativisticOrbitSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RelativisticOrbitSystem
-        >>> trajectory = RelativisticOrbitSystem(u=1.5).prepare().simulate(until=1.0)
+        >>> trajectory = RelativisticOrbitSystem(u=1.5, until=1.0).prepare().simulate()
         >>> float(trajectory.get_values('planet.u')[0])
         1.5
     """

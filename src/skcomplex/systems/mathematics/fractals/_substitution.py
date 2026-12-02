@@ -189,7 +189,7 @@ class KochCurveSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import KochCurveSystem
-        >>> KochCurveSystem().prepare().simulate(until=3).get_values('koch.F').tolist()
+        >>> KochCurveSystem(until=3).prepare().simulate().get_values('koch.F').tolist()
         [1.0, 4.0, 16.0, 64.0]
     """
 
@@ -283,7 +283,7 @@ class CantorSetSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-        >>> CantorSetSystem().prepare().simulate(until=3).get_values('cantor.size').tolist()
+        >>> CantorSetSystem(until=3).prepare().simulate().get_values('cantor.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
 
@@ -389,7 +389,7 @@ class SierpinskiSubstitutionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import SierpinskiSubstitutionSystem
-        >>> SierpinskiSubstitutionSystem().prepare().simulate(until=2).get_values('sierpinski.size').tolist()
+        >>> SierpinskiSubstitutionSystem(until=2).prepare().simulate().get_values('sierpinski.size').tolist()
         [1.0, 3.0, 9.0]
     """
 

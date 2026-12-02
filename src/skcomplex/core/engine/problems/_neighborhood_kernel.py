@@ -152,7 +152,7 @@ class NeighborhoodKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> problem = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem
+        >>> problem = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
         ('sum', 'nodes')
@@ -820,7 +820,7 @@ class NeighborhoodKernel(BaseKernel):
 class _ReductionSchedule:
     """A record of the reductions of a problem, in the order they must run.
 
-    A reduction may read another, such as a variance that reads a mean, so the spec lists every reduction over a group
+    A reduction may read another, such as a variance that reads a mean, so the record lists every reduction over a group
     or over neighbours after those it reads, and says where their values start after the parameters. The engine runs
     them in that order before the laws at every evaluation. It orders the mean field of oscillators, the totals of a
     market, and the counts of an epidemic.
@@ -845,7 +845,7 @@ class _ReductionSchedule:
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> schedule = KuramotoSystem().prepare().simulate(until=0).problem.jacobian.reductions
+        >>> schedule = KuramotoSystem(until=0).prepare().simulate().problem.jacobian.reductions
         >>> [kernel.kind for kernel in schedule.reductions]
         ['count', 'sum', 'sum']
     """

@@ -48,9 +48,9 @@ bounds. A schedule supplies the value of a control input at every time. Here it 
 the heater on at time 1.
 
 ```python continuation
-room = System(elements=[Heater('heater')], interactions=[warming]).prepare()
+room = System(elements=[Heater('heater')], interactions=[warming], until=3, dt=0.5).prepare()
 schedule = {'heater.power': lambda t: 1.0 if t >= 1.0 else 0.0}
-heated = room.simulate(until=3, dt=0.5, schedule=schedule)
+heated = room.simulate(schedule=schedule)
 heated.get_values('heater.power').tolist()
 ```
 
@@ -91,7 +91,9 @@ def regulate(s):
 
 
 regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
-plant = System(elements=[PlantElement('plant')], interactions=[regulator], solver=OptimalControlSolver(method='pontryagin'))
+plant = System(
+    elements=[PlantElement('plant')], interactions=[regulator], solver=OptimalControlSolver(method='pontryagin')
+)
 optimal = plant.prepare().simulate(until=1.0, dt=0.1)
 solution = OptimalControlSolver(method='pontryagin').prepare(optimal.problem).solution_
 round(float(optimal.get_values('plant.u')[0]), 3), round(float(solution.cost), 4)
@@ -102,7 +104,9 @@ The optimal control starts at -0.762, and the cost of the run is 0.3808. Both ma
 default, solves the same problem by direct transcription.
 
 ```python continuation
-transcribed = plant.set_params(solver=OptimalControlSolver(method_params={'nodes': 21})).prepare().simulate(until=1.0, dt=0.1)
+transcribed = (
+    plant.set_params(solver=OptimalControlSolver(method_params={'nodes': 21}), until=1.0, dt=0.1).prepare().simulate()
+)
 round(float(transcribed.get_values('plant.u')[0]), 3)
 ```
 
@@ -148,7 +152,9 @@ from skcomplex.core.errors import SolverError
 
 drift = Interaction('drift', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.u)])
 try:
-    System(elements=[PlantElement('plant')], interactions=[drift], solver=OptimalControlSolver(method='pontryagin')).prepare().simulate(until=1.0)
+    System(
+        elements=[PlantElement('plant')], interactions=[drift], solver=OptimalControlSolver(method='pontryagin')
+    ).prepare().simulate(until=1.0)
 except SolverError as error:
     message = str(error)
 message

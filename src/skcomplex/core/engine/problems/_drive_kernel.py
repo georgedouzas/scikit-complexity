@@ -49,7 +49,7 @@ class DriveKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> kernel = SandpileSystem().prepare().simulate(until=0).problem.lattice[0].drive[0]
+        >>> kernel = SandpileSystem(until=0).prepare().simulate().problem.lattice[0].drive[0]
         >>> type(kernel).__name__, kernel.stochastic
         ('DriveKernel', True)
     """

@@ -36,8 +36,10 @@ class Inflow(Interaction):
         self.laws_ = [RateLaw(s.stock.level, s.q)]
 
 
-inflow = System(elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')])
-round(float(inflow.prepare().simulate(until=1, dt=0.1).get_values('tank.level')[-1]), 3)
+inflow = System(
+    elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')], until=1, dt=0.1
+)
+round(float(inflow.prepare().simulate().get_values('tank.level')[-1]), 3)
 ```
 
 The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the parameter as `s.q`,
@@ -128,7 +130,9 @@ class Meal(Interaction):
 
     def serve(self, system):
         eaters, providers = system.get_agents('eaters'), system.get_agents('providers')
-        for eater, provider in pairs(eaters, providers, system.random_state, 'partners', candidates=1.0, fallback='nearest'):
+        for eater, provider in pairs(
+            eaters, providers, system.random_state, 'partners', candidates=1.0, fallback='nearest'
+        ):
             eater.level += self.amount
             provider.sold += 1.0
 
@@ -275,7 +279,9 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(RungeKuttaSolver, BaseConfig)
+[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(
+    RungeKuttaSolver, BaseConfig
+)
 ```
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from

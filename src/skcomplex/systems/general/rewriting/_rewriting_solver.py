@@ -37,8 +37,10 @@ class RewritingSolver(BaseSolver[RewritingProblem]):
         ... )
         >>> laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
         >>> growth = RewritingInteraction('growth', target='algae', laws=laws)
-        >>> system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth], solver=RewritingSolver())
-        >>> trajectory = system.prepare().simulate(until=5)
+        >>> system = System(
+        ...     elements=[WordElement('algae', axiom='A')], interactions=[growth], solver=RewritingSolver(), until=5
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> trajectory.get_values('algae.size').tolist()
         [1.0, 2.0, 3.0, 5.0, 8.0, 13.0]
     """

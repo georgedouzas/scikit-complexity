@@ -110,8 +110,10 @@ class TrailChoiceInteraction(ReactionInteraction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import BranchElement, TrailChoiceInteraction
         >>> choice = TrailChoiceInteraction('choice', chosen='left', other='right', mode='rate')
-        >>> system = System(elements=[BranchElement('left'), BranchElement('right')], interactions=[choice])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+        >>> system = System(
+        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice], until=2.0, dt=0.1
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('left.x')[-1]), 3)
         1.025
     """
@@ -202,8 +204,8 @@ class AlarmInteraction(ReactionInteraction):
         >>> from skcomplex.systems.biology.collective_behaviour import AlarmInteraction, RatsElement
         >>> alarm = AlarmInteraction('alarm', calm='calm', nervous='nervous', mode='rate')
         >>> rats = [RatsElement('calm', x=90.0), RatsElement('nervous', x=10.0)]
-        >>> system = System(elements=rats, interactions=[alarm])
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.1)
+        >>> system = System(elements=rats, interactions=[alarm], until=5.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('calm.x')[-1] + trajectory.get_values('nervous.x')[-1]), 6)
         100.0
     """

@@ -50,8 +50,10 @@ class ActiveDiffusionInteraction(Interaction):
         >>> swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), n_members=4000, space=plane)
         >>> diffusion = ActiveDiffusionInteraction('diffusion', target='swimmers', D_r=0.5)
         >>> solver = SDESolver(dt=0.1)
-        >>> system = System(elements=[swimmers], interactions=[diffusion], solver=solver, random_state=0)
-        >>> angles = system.prepare().simulate(until=2.0, dt=2.0).get_values('swimmers.theta')[-1]
+        >>> system = System(
+        ...     elements=[swimmers], interactions=[diffusion], solver=solver, random_state=0, until=2.0, dt=2.0
+        ... )
+        >>> angles = system.prepare().simulate().get_values('swimmers.theta')[-1]
         >>> round(float((angles**2).mean()), 1)
         2.0
     """

@@ -208,8 +208,10 @@ class Cull(Interaction):
         self.laws_ = [RateLaw(s.target.n.diff(s.t), lambda t, values: -1.0 if values[name] > 50 else 0.0)]
 
 
-culled = System(elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
-round(float(culled.prepare().simulate(until=20, dt=1.0).get_values('deer.n')[-1]))
+culled = System(
+    elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')], until=20, dt=1.0
+)
+round(float(culled.prepare().simulate().get_values('deer.n')[-1]))
 ```
 
 The herd falls from 60 to 50 and stays there, since the cull stops at 50.
@@ -249,8 +251,14 @@ class Fill(Interaction):
 
 
 plant = System('plant', elements=[Element('b', values={'level': 1.0})], interactions=[Fill('fill', target='b')])
-tanks = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')], systems=[plant])
-trajectory = tanks.prepare().simulate(until=2, dt=0.01)
+tanks = System(
+    elements=[Element('a', values={'level': 1.0})],
+    interactions=[Fill('fill', target='a')],
+    systems=[plant],
+    until=2,
+    dt=0.01,
+)
+trajectory = tanks.prepare().simulate()
 len(trajectory.events), trajectory.get_values('a.level')[-1] == trajectory.get_values('plant/b.level')[-1]
 ```
 
@@ -292,11 +300,15 @@ class Walk(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         level = s.target.level
-        self.laws_ = [UpdateLaw(level, Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True))]
+        self.laws_ = [
+            UpdateLaw(level, Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True))
+        ]
 
 
 def walk(seed):
-    system = System(elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')], random_state=seed)
+    system = System(
+        elements=[Element('a', values={'level': 1.0})], interactions=[Walk('walk', target='a')], random_state=seed
+    )
     return system.prepare().simulate(until=5).get_values('a.level')
 
 
@@ -349,8 +361,13 @@ class Double(Interaction):
         self.laws_ = [JumpLaw(s.rate, {s.target.level: doubled})]
 
 
-doubler = System(elements=[Element('a', values={'level': 1.0})], interactions=[Double('double', target='a')], random_state=0)
-doubling = doubler.prepare().simulate(until=10)
+doubler = System(
+    elements=[Element('a', values={'level': 1.0})],
+    interactions=[Double('double', target='a')],
+    random_state=0,
+    until=10,
+)
+doubling = doubler.prepare().simulate()
 float(np.log2(doubling.get_values('a.level')[-1])).is_integer()
 ```
 
@@ -364,7 +381,7 @@ def total_level(t, values):
 
 observables = [Observable('sum', function=total_level)]
 tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
-observed = tank.set_params(observables=observables).prepare().simulate(until=1, dt=0.5)
+observed = tank.set_params(observables=observables, until=1, dt=0.5).prepare().simulate()
 observed.get_values('sum').shape
 ```
 
@@ -498,8 +515,13 @@ class Rotation(Interaction):
         self.laws_ = [RateLaw(z.diff(s.t), I * s.omega * z)]
 
 
-phase = System(elements=[Element('osc', values={'z': 1.0 + 0j})], interactions=[Rotation('rotation', target='osc')])
-z = phase.prepare().simulate(until=10, dt=0.5).get_values('osc.z')
+phase = System(
+    elements=[Element('osc', values={'z': 1.0 + 0j})],
+    interactions=[Rotation('rotation', target='osc')],
+    until=10,
+    dt=0.5,
+)
+z = phase.prepare().simulate().get_values('osc.z')
 z.dtype == np.complex128, bool(np.allclose(np.abs(z), 1.0, atol=1e-4))
 ```
 

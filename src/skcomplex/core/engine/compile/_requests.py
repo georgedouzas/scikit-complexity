@@ -56,7 +56,7 @@ class SplitRequestsPass(BasePass):
 
     @staticmethod
     def _split_requests(laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
-        """Return the laws of a spec without its topology request updates, and those.
+        """Return the laws of a scope without its topology request updates, and those.
 
         They are the update laws that request topology changes.
         """
@@ -130,11 +130,11 @@ class MaskRequestsPass(BasePass):
     def _get_activity_symbol(spec: KernelScope, group: str | None) -> Expression | None:
         """Return the symbol of the activity of the rows of a capacity group.
 
-        The spec reads it per member, and it is `None` otherwise.
+        The scope reads it per member, and it is `None` otherwise.
 
         Args:
             spec:
-                The kernel spec.
+                The kernel scope.
 
             group:
                 The path of the group, or `None`.
@@ -155,20 +155,20 @@ class MaskRequestsPass(BasePass):
 
     @staticmethod
     def _mask_of(spec: KernelScope, declarations: _Declarations) -> Expression | None:
-        """Return the activity of the rows a spec runs on.
+        """Return the activity of the rows a scope runs on.
 
         The rows are the edges of a changing layer or the members of a capacity group.
 
         Args:
             spec:
-                The kernel spec.
+                The kernel scope.
 
             declarations:
                 The declarations of the components.
 
         Returns:
             mask:
-                The symbol of the activity, or `None` for a spec that runs on no capacity rows.
+                The symbol of the activity, or `None` for a scope that runs on no capacity rows.
         """
         if spec.pairs is not None and spec.pairs.method == 'edges' and spec.pairs.source is not None:
             name = spec.pairs.source.name.rpartition('.')[0]

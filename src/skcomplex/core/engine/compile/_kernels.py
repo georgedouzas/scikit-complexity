@@ -214,7 +214,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_single_references(spec: KernelScope) -> dict[Expression, Reference]:
-        """Return the references of a spec without its group members.
+        """Return the references of a scope without its group members.
 
         They serve laws that run once.
         """

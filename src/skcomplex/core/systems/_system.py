@@ -71,8 +71,8 @@ class System(BaseSystem):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).set_params(meadow__r=1.5)
-        >>> system.get_params()['meadow__r'], float(system.prepare().simulate(until=5.0).times[-1])
+        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')], until=5.0).set_params(meadow__r=1.5)
+        >>> system.get_params()['meadow__r'], float(system.prepare().simulate().times[-1])
         (1.5, 5.0)
     """
 

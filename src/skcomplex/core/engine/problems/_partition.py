@@ -53,7 +53,7 @@ class Partition:
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import DynamicFBASystem
-        >>> partition = DynamicFBASystem().prepare().simulate(until=0).problem.partitions[0]
+        >>> partition = DynamicFBASystem(until=0).prepare().simulate().problem.partitions[0]
         >>> partition.name, sorted(partition.owners)
         ('fba', ['fba/cell'])
     """

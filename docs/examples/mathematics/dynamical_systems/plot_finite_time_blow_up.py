@@ -17,7 +17,7 @@ from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSyst
 SYSTEM = 'finite_time_blow_up'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = FiniteTimeBlowUpSystem().prepare().simulate(0.99, dt=0.001, observers=[observer])
+trajectory = FiniteTimeBlowUpSystem().prepare().simulate(until=0.99, dt=0.001, observers=[observer])
 
 # %%
 # Approach to the singularity
@@ -29,7 +29,7 @@ trajectory = FiniteTimeBlowUpSystem().prepare().simulate(0.99, dt=0.001, observe
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for p in (1.5, 2.0, 3.0):
     singular = 1 / (p - 1)
-    trajectory = FiniteTimeBlowUpSystem(p=p).prepare().simulate(0.999 * singular, dt=singular / 2000)
+    trajectory = FiniteTimeBlowUpSystem(p=p).prepare().simulate(until=0.999 * singular, dt=singular / 2000)
     remaining = singular - trajectory.times
     (line,) = ax.loglog(remaining, trajectory.get_values('growth.x'), label=f'p = {p}')
     ax.loglog(remaining, ((p - 1) * remaining) ** (-1 / (p - 1)), ':', color='black')

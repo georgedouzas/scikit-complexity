@@ -206,8 +206,8 @@ class BakSneppenSystem(BaseSystem):
         >>> from skcomplex.systems.biology.evolution import BakSneppenSystem
         >>> BakSneppenSystem(n_species=50, random_state=0).prepare().system_.interactions[0].neighbors
         'ring'
-        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0)
-        >>> fitness = system.prepare().simulate(until=2000)
+        >>> system = BakSneppenSystem(n_species=50, neighbors='random', k=2, random_state=0, until=2000)
+        >>> fitness = system.prepare().simulate()
         >>> bool(fitness.get_values('species.fitness')[-1].min() > 0.3)
         True
     """

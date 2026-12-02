@@ -64,7 +64,7 @@ class PatchElement(Element):
         >>> substitution = SubstitutionLaw('interval', [('interval', third) for third in thirds])
         >>> cantor = PatchElement('cantor', prototiles={'interval': [(0, 0), (1, 0)]})
         >>> removal = RewritingInteraction('removal', target='cantor', laws=[substitution])
-        >>> trajectory = System(elements=[cantor], interactions=[removal]).prepare().simulate(until=3)
+        >>> trajectory = System(elements=[cantor], interactions=[removal], until=3).prepare().simulate()
         >>> trajectory.get_values('cantor.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """

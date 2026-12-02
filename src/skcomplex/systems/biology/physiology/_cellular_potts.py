@@ -237,8 +237,8 @@ class RegionSamplingInteraction(Interaction):
         ... )
         >>> regions = np.kron(np.arange(4).reshape(2, 2), np.ones((4, 4)))
         >>> sites = Element('sites', values={'region': regions}, space=LatticeSpace((8, 8)))
-        >>> system = System(elements=[sites], interactions=[copies], random_state=0).prepare()
-        >>> final = system.simulate(20).states[-1]
+        >>> system = System(elements=[sites], interactions=[copies], random_state=0, until=20).prepare()
+        >>> final = system.simulate().states[-1]
         >>> sorted(np.unique(final).tolist())
         [0.0, 1.0, 2.0, 3.0]
     """

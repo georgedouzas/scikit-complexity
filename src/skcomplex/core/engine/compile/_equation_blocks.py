@@ -516,9 +516,9 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         references: Mapping[Expression, Reference],
         time: Expression,
     ) -> tuple[KernelScope, list[BaseLaw]]:
-        """Return a spec and its laws read through the solutions.
+        """Return a scope and its laws read through the solutions.
 
-        The spec has the references of the symbols they now read.
+        The scope has the references of the symbols they now read.
         """
         kept = [self._copy_with_solutions(law, spec.owner, time) for law in laws]
         if all(new is old for new, old in zip(kept, laws, strict=True)):
@@ -563,13 +563,13 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return groups[0], tuple(dict.fromkeys([*groups[1:], *aligned]))
 
     def _apply(self, inputs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]] | None) -> None:
-        """Set `lowered_`, the specs without their relations and a spec of unknowns.
+        """Set `lowered_`, the scopes without their relations and a scope of unknowns.
 
-        The last spec holds the laws of the unknowns.
+        The last scope holds the laws of the unknowns.
 
         Args:
             inputs:
-                The laws and relations of every spec.
+                The laws and relations of every scope.
         """
         specs = list(inputs or [])
         time = Compilation._get_required(self.compilation_.layout, 'layout').time

@@ -54,8 +54,10 @@ class NetworkDynamicalSystem(DynamicalSystem):
         ...     states={'u': [1.0, 0.0, 0.0]},
         ...     coupling={'u': lambda s: s.member.D * (s.other.u - s.member.u)},
         ...     parameters={'D': 1.0},
+        ...     until=20.0,
+        ...     dt=1.0,
         ... )
-        >>> trajectory = diffusion.prepare().simulate(until=20.0, dt=1.0)
+        >>> trajectory = diffusion.prepare().simulate()
         >>> [round(float(value), 3) for value in trajectory.get_values('nodes.u')[-1]]
         [0.333, 0.333, 0.333]
 
@@ -68,8 +70,10 @@ class NetworkDynamicalSystem(DynamicalSystem):
         ...     coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
         ...     parameters={'tau': 10.0, 'g': 0.5},
         ...     element='cells',
+        ...     until=5.0,
+        ...     dt=1.0,
         ... )
-        >>> trajectory = cells.prepare().simulate(until=5.0, dt=1.0)
+        >>> trajectory = cells.prepare().simulate()
         >>> bool(trajectory.get_values('cells.v')[-1][1] > 0)
         True
     """

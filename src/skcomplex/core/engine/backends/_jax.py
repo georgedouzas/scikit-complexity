@@ -64,8 +64,8 @@ class JaxBackend(BaseBackend):
     Examples:
         >>> from skcomplex.core.engine.backends import JaxBackend
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem(backend=JaxBackend()).prepare()
-        >>> system.simulate(until=1.0).problem.backend
+        >>> system = LotkaVolterraSystem(backend=JaxBackend(), until=1.0).prepare()
+        >>> system.simulate().problem.backend
         'jax'
     """
 

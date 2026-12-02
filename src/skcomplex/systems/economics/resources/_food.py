@@ -245,8 +245,8 @@ class PartialAdjustmentInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.economics.resources import PartialAdjustmentInteraction
         >>> relaxation = PartialAdjustmentInteraction('relaxation', target='stock', goal=10.0, time=0.5)
-        >>> system = System(elements=[NonnegativeElement('stock')], interactions=[relaxation])
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.01)
+        >>> system = System(elements=[NonnegativeElement('stock')], interactions=[relaxation], until=5.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('stock.x')[-1]), 3)
         10.0
     """

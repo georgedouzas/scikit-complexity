@@ -70,11 +70,11 @@ class ReductionsPass(BasePass):
 
     @staticmethod
     def _get_pruned(spec: KernelScope, declarations: _Declarations) -> KernelScope:
-        """Return a spec without the references of the groups read only in reductions.
+        """Return a scope without the references of the groups read only in reductions.
 
         Operands are kept. Kernels then loop over its own group.
 
-        A spec without such references is returned itself.
+        A scope without such references is returned itself.
         """
         if spec.pairs is not None:
             return spec

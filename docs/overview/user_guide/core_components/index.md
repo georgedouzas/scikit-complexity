@@ -177,7 +177,7 @@ problem. The laws are rates, so the system flows in continuous time without nami
 from skcomplex.core.systems import System
 
 habitats = HabitatElement('habitats', prey=start, space=grid)
-ecosystem = System(elements=[habitats], interactions=[predation, dispersal]).prepare()
+ecosystem = System(elements=[habitats], interactions=[predation, dispersal], until=10, dt=1.0).prepare()
 ecosystem.states_, ecosystem.form_
 ```
 
@@ -190,7 +190,7 @@ is ordinary differential equations.
 cycles of Lotka and Volterra.
 
 ```python continuation
-trajectory = ecosystem.simulate(until=10, dt=1.0)
+trajectory = ecosystem.simulate()
 trajectory.get_values('habitats.prey').mean(axis=1).round(2).tolist()
 ```
 

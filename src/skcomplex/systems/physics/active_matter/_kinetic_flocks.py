@@ -247,7 +247,7 @@ class BertinDrozGregoireSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
-        >>> BertinDrozGregoireSystem(positions=2, angles=8).prepare().system_.elements[0].space.prepare().size_
+        >>> BertinDrozGregoireSystem(positions=2, angles=8, until=0).prepare().simulate().get_values('flock.x').shape[1]
         32
     """
 

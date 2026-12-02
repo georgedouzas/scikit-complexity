@@ -94,7 +94,7 @@ class OrdersPass(BasePass):
         compilation: Compilation,
         orders: _Orders,
     ) -> list[tuple[KernelScope, list[BaseLaw | _Relation]]]:
-        """Return the laws of every spec with orders and lags read.
+        """Return the laws of every scope with orders and lags read.
 
         Equations become relations.
         """
@@ -293,7 +293,7 @@ class OrdersPass(BasePass):
                 The rate or noise law.
 
             spec:
-                The kernel spec of the owner of the law.
+                The kernel scope of the owner of the law.
 
             orders:
                 The declared orders and lags of the states.
@@ -522,7 +522,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _get_checked_relations(specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]]) -> list[_Relation]:
-        """Return the relations of specs with those of one target added.
+        """Return the relations of scopes with those of one target added.
 
         Each is checked for a highest derivative.
         """
@@ -537,7 +537,7 @@ class OrdersPass(BasePass):
     def _solve_equations(
         specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
-        """Return specs whose equations are replaced by rate laws on highest derivatives.
+        """Return scopes whose equations are replaced by rate laws on highest derivatives.
 
         They are the highest derivatives the equations solve for jointly.
         """
@@ -623,7 +623,7 @@ class OrdersPass(BasePass):
     def _solve_static(
         specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
-        """Return specs whose equations are replaced by updates or residual rates.
+        """Return scopes whose equations are replaced by updates or residual rates.
 
         The updates are those of an exact solution, and else the rates are those of their residuals. An equation without
         a state as its target is left out, since the compiler reports it.

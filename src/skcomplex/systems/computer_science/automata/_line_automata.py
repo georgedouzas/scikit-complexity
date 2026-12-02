@@ -187,7 +187,9 @@ class NilpotentAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
-        >>> trajectory = NilpotentAutomatonSystem(n=3, size=12, density=1.0, random_state=0).prepare().simulate(until=3)
+        >>> trajectory = (
+        ...     NilpotentAutomatonSystem(n=3, size=12, density=1.0, random_state=0, until=3).prepare().simulate()
+        ... )
         >>> trajectory.get_values('cells.alive').sum(axis=1).tolist()
         [12, 0, 0, 0]
     """
@@ -301,8 +303,8 @@ class InvolutiveAutomatonSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import InvolutiveAutomatonSystem
         >>> values = InvolutiveAutomatonSystem(
-        ...     n=3, size=20, random_state=0
-        ... ).prepare().simulate(until=2).get_values('cells.alive')
+        ...     n=3, size=20, random_state=0, until=2
+        ... ).prepare().simulate().get_values('cells.alive')
         >>> bool((values[2] == values[0]).all())
         True
     """

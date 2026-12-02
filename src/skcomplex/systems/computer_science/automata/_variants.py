@@ -383,8 +383,8 @@ class NoisyAutomataSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NoisyAutomataSystem
         >>> NoisyAutomataSystem(
-        ...     rule=184, size=11, random_state=0
-        ... ).prepare().simulate(until=3).get_values('cells.alive').shape
+        ...     rule=184, size=11, random_state=0, until=3
+        ... ).prepare().simulate().get_values('cells.alive').shape
         (4, 11)
     """
 

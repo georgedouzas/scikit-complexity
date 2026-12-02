@@ -46,7 +46,7 @@ class RestoringForceInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.particles import RestoringForceInteraction
         >>> ball = Element('ball', values={'x': 1.0, 'm': 1.0})
         >>> spring = RestoringForceInteraction('spring', target='ball', k=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[spring]).prepare().simulate(until=3.0, dt=3.0)
+        >>> trajectory = System(elements=[ball], interactions=[spring], until=3.0, dt=3.0).prepare().simulate()
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         -0.99
     """

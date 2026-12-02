@@ -148,7 +148,7 @@ class CalibrationResult:
     Examples:
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(until=20, dt=1.0)
+        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).scores['r2'], 3)
         1.0
@@ -1009,7 +1009,7 @@ def calibrate(
     Examples:
         >>> from skcomplex.core.experiments import calibrate
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(until=20, dt=1.0)
+        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'], 2)
         0.5

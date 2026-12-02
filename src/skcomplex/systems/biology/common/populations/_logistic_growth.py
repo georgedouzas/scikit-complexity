@@ -47,8 +47,10 @@ class LogisticGrowthInteraction(GrowthInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('rabbits', x=1.0)],
         ...     interactions=[LogisticGrowthInteraction('growth', target='rabbits', r=1.0, K=50.0)],
+        ...     until=30.0,
+        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate(until=30.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('rabbits.x')[-1]), 3)
         50.0
     """

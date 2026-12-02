@@ -595,10 +595,10 @@ class ProblemPass(BasePass):
 
         Args:
             specs:
-                The laws of every kernel spec.
+                The laws of every kernel scope.
 
             events:
-                The events with the kernel specs of their components.
+                The events with the kernel scopes of their components.
 
             time:
                 The time symbol.
@@ -773,7 +773,7 @@ class ProblemPass(BasePass):
 
         Args:
             events:
-                The events with the kernel specs of their components.
+                The events with the kernel scopes of their components.
 
             time:
                 The time symbol.
@@ -835,7 +835,7 @@ class ProblemPass(BasePass):
 
         Args:
             specs:
-                The laws of every kernel spec.
+                The laws of every kernel scope.
 
             time:
                 The time symbol.

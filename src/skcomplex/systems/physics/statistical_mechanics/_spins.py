@@ -347,7 +347,7 @@ class IsingSystem(systems.BaseSystem):
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> IsingSystem(shape=8, temperature=1.5).prepare().system_.interactions[0].temperature
         1.5
-        >>> IsingSystem(graph=nx.cycle_graph(10)).prepare().system_.elements[0].space.prepare().size_
+        >>> IsingSystem(graph=nx.cycle_graph(10), until=0).prepare().simulate().get_values('spins.spin').shape[1]
         10
     """
 

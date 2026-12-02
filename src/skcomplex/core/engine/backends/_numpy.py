@@ -35,8 +35,8 @@ class NumpyBackend(BaseBackend):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.backends import NumpyBackend
         >>> from skcomplex.core.systems import System
-        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumpyBackend())
-        >>> system.prepare().simulate(until=0).problem.backend
+        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumpyBackend(), until=0)
+        >>> system.prepare().simulate().problem.backend
         'numpy'
     """
 

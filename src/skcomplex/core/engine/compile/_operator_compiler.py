@@ -82,7 +82,7 @@ class OperatorCompiler(BaseCompiler):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a'), QubitElement('b')]).prepare().simulate(until=0).problem
+        >>> problem = System(elements=[QubitElement('a'), QubitElement('b')], until=0).prepare().simulate().problem
         >>> problem.dimensions
         (2, 2)
     """

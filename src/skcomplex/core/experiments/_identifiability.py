@@ -287,7 +287,7 @@ def identifiability(
     Examples:
         >>> from skcomplex.core.experiments import identifiability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(until=20, dt=1.0)
+        >>> trajectory = LogisticGrowthSystem(r=0.5, until=20, dt=1.0).prepare().simulate()
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> identifiability(LogisticGrowthSystem(), data, {'r': (0.1, 2.0), 'K': (50.0, 500.0)}).verdicts
         {'r': 'identifiable', 'K': 'identifiable'}

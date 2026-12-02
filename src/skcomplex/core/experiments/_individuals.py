@@ -139,7 +139,7 @@ def calibrate_individuals(
     Examples:
         >>> from skcomplex.core.experiments import calibrate_individuals
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> runs = {k: LogisticGrowthSystem(r=r).prepare().simulate(until=20) for k, r in [('a', 0.4), ('b', 0.7)]}
+        >>> runs = {k: LogisticGrowthSystem(r=r, until=20).prepare().simulate() for k, r in [('a', 0.4), ('b', 0.7)]}
         >>> data = {k: {'population.x': (run.times, run.get_values('population.x'))} for k, run in runs.items()}
         >>> calibrate_individuals(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'].round(2).to_dict()
         {'a': 0.4, 'b': 0.7}

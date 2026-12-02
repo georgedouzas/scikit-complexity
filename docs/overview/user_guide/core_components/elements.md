@@ -38,16 +38,23 @@ class Growth(Interaction):
         self.laws_ = [RateLaw(x.diff(s.t), s.r * x)]
 
 
-rabbits = System(elements=[Population('rabbits', x=40.0)], interactions=[Growth('growth', target='rabbits')])
-rabbits.prepare().simulate(until=1, dt=1.0).get_values('rabbits.x').round(1).tolist()
+rabbits = System(
+    elements=[Population('rabbits', x=40.0)], interactions=[Growth('growth', target='rabbits')], until=1, dt=1.0
+)
+rabbits.prepare().simulate().get_values('rabbits.x').round(1).tolist()
 ```
 
 The rabbits grow from 40 to 65.9 in one unit of time, which is `40 exp(0.5)`. The same classes are a bank deposit that
 earns interest at 5 percent.
 
 ```python continuation
-deposit = System(elements=[Population('deposit', x=250.0)], interactions=[Growth('interest', target='deposit', r=0.05)])
-deposit.prepare().simulate(until=1, dt=1.0).get_values('deposit.x').round(2).tolist()
+deposit = System(
+    elements=[Population('deposit', x=250.0)],
+    interactions=[Growth('interest', target='deposit', r=0.05)],
+    until=1,
+    dt=1.0,
+)
+deposit.prepare().simulate().get_values('deposit.x').round(2).tolist()
 ```
 
 **How the engine runs it.** `prepare` collects the laws of the interactions and reads which values they change. Those
@@ -133,8 +140,8 @@ class Exchange(Interaction):
 roads = NetworkSpace(nx.path_graph(3))
 cities = Element('cities', values={'x': [90.0, 0.0, 0.0]}, space=roads)
 links = Element('links', values={'w': [2.0, 0.5]}, space=roads, on='edges')
-system = System(elements=[cities, links], interactions=[Exchange('exchange')]).prepare()
-system.simulate(until=1.0, dt=0.5).get_values('cities.x')[-1].round(1).tolist()
+system = System(elements=[cities, links], interactions=[Exchange('exchange')], until=1.0, dt=0.5).prepare()
+system.simulate().get_values('cities.x')[-1].round(1).tolist()
 ```
 
 After one unit of time the three cities hold 41.3, 36.4, and 12.3, since the wide first road carries four times the
@@ -161,12 +168,14 @@ class Attach(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True, 'toward': degree})]
+        self.laws_ = [
+            UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True, 'toward': degree})
+        ]
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-web = System(elements=[nodes], interactions=[Attach('attach')], random_state=0).prepare()
-grown = web.simulate(until=499).get_network(-1).get_graph()
+web = System(elements=[nodes], interactions=[Attach('attach')], random_state=0, until=499).prepare()
+grown = web.simulate().get_network(-1).get_graph()
 grown.number_of_nodes(), max(degree for _, degree in grown.degree())
 ```
 
@@ -218,8 +227,8 @@ class Drain(Interaction):
 
 
 monitor = ConservationObserver()
-tank = System(elements=[Tank('tank')], interactions=[Drain('drain')]).prepare()
-tank.simulate(until=2.0, dt=1.0, observers=[monitor])
+tank = System(elements=[Tank('tank')], interactions=[Drain('drain')], until=2.0, dt=1.0).prepare()
+tank.simulate(observers=[monitor])
 round(monitor.totals_['water'], 3)
 ```
 
@@ -264,8 +273,8 @@ class Turn(Interaction):
         self.laws_ = [RateLaw(s.target.theta.diff(s.t), s.target.omega)]
 
 
-clock = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
-clock.simulate(until=5.0, dt=1.0).get_values('clock.theta').round(3).tolist()
+clock = System(elements=[Clock('clock')], interactions=[Turn('turn')], until=5.0, dt=1.0).prepare()
+clock.simulate().get_values('clock.theta').round(3).tolist()
 ```
 
 The angle grows to 3.0, then goes on at -2.283 instead of 4.0, the same point of the circle. Two values of an angle
@@ -274,8 +283,8 @@ that differ by a whole turn are one value, so the alignment of a group of such c
 ```python continuation
 from skcomplex.core.analysis import alignment
 
-clocks = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
-alignment(clocks.simulate(until=5.0, dt=1.0), kind='mean-phase').phase.round(3).tolist()
+clocks = System(elements=[Clock('clock')], interactions=[Turn('turn')], until=5.0, dt=1.0).prepare()
+alignment(clocks.simulate(), kind='mean-phase').phase.round(3).tolist()
 ```
 
 The mean phase follows the hand around the circle. A period must be a positive number, so `Period(0)` is rejected
@@ -325,7 +334,7 @@ class Closing(Interaction):
 
 workers = Worker('workers', employer=[0, 1, 0, -1], n_members=4)
 firms = Element('firms', values={'wage': [1.0, 1.2]}, n_members=2)
-trajectory = System(elements=[workers, firms], interactions=[Closing('closing')]).prepare().simulate(until=1)
+trajectory = System(elements=[workers, firms], interactions=[Closing('closing')], until=1).prepare().simulate()
 [trajectory.get_agents('workers', step).values['employer'].tolist() for step in (0, 1)]
 ```
 
@@ -374,7 +383,7 @@ class Ordering(Interaction):
 
 
 crystal = Crystal('crystal', Q=np.tile([0.2, 0.1], (4, 1)), space=LatticeSpace((2, 2)))
-trajectory = System(elements=[crystal], interactions=[Ordering('ordering')]).prepare().simulate(until=20.0, dt=10.0)
+trajectory = System(elements=[crystal], interactions=[Ordering('ordering')], until=20.0, dt=10.0).prepare().simulate()
 trajectory.get_values('crystal.Q')[-1].round(3).tolist()
 ```
 

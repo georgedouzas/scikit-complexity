@@ -134,13 +134,13 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         self.cells_ = {}
 
     def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
-        """Set the laws of every kernel spec with reductions replaced by placeholders.
+        """Set the laws of every kernel scope with reductions replaced by placeholders.
 
         Every reduction is replaced by its placeholder.
 
         Args:
             inputs:
-                The laws of every kernel spec, crossing laws included.
+                The laws of every kernel scope, crossing laws included.
 
         Raises:
             PipelineError:
@@ -503,7 +503,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         return str(next(iter(groups)))
 
     def _get_owner_of(self, item: Expression, spec: KernelScope) -> str | None:
-        """Return the path of the element or group a symbol of a spec reads.
+        """Return the path of the element or group a symbol of a scope reads.
 
         It is `None` for an unknown symbol.
         """
@@ -1095,7 +1095,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 The key of the kernel, unique among the neighbourhood reductions.
 
             spec:
-                The kernel spec that reads it.
+                The kernel scope that reads it.
 
             terms:
                 The kind, the argument, and the weight of the reduction, and the path of the group of its rows.

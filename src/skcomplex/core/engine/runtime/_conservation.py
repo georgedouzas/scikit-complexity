@@ -53,7 +53,7 @@ class ConservationObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import ConservationObserver
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
         >>> observer = ConservationObserver()
-        >>> _ = BathtubSystem().prepare().simulate(until=10, dt=1, observers=[observer])
+        >>> _ = BathtubSystem(until=10, dt=1).prepare().simulate(observers=[observer])
         >>> round(observer.totals_['water'], 6)
         25.0
     """

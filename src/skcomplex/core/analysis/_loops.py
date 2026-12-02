@@ -315,7 +315,7 @@ def loops(
     Examples:
         >>> from skcomplex.core.analysis import loops
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> trajectory = BassDiffusionSystem().prepare().simulate(until=2, dt=1)
+        >>> trajectory = BassDiffusionSystem(until=2, dt=1).prepare().simulate()
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """

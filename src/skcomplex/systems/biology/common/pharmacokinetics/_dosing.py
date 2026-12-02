@@ -61,8 +61,8 @@ class DosingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
         >>> dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, n_pulses=3)
-        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing])
-        >>> trajectory = system.prepare().simulate(until=40.0, dt=0.5)
+        >>> system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[dosing], until=40.0, dt=0.5)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('patient.x')[-1]), 3)
         6.0
     """

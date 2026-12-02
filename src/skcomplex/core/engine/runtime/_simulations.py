@@ -175,7 +175,7 @@ class Simulation(BaseConfig[None, float]):
     Examples:
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
+        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
         >>> simulation = Simulation(problem, dt=1.0).prepare().apply(2.0)
         >>> simulation.trajectory_.times.tolist()
         [0.0, 1.0, 2.0]

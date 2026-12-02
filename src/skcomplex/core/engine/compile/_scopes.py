@@ -79,7 +79,7 @@ class ScopesPass(BasePass):
         return ('specs',)
 
     def _apply(self, inputs: object = None) -> None:
-        """Build the kernel specs of the declared components."""
+        """Build the kernel scopes of the declared components."""
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         blocks = list(declarations.blocks.values())
@@ -791,22 +791,22 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_end_spec(edge: KernelScope, nodes: _Block) -> KernelScope:
-        """Return the spec of the laws of a neighbour interaction that read one edge end.
+        """Return the scope of the laws of a neighbour interaction that read one edge end.
 
-        The interaction is an interaction over neighbours. The spec reads the laws in the namespace of an edge, and
+        The interaction is an interaction over neighbours. The scope reads the laws in the namespace of an edge, and
         evaluates them once per member of the group on the nodes. Every symbol of an end of an edge has a symbol of the
         member, and one of the other member, which the reductions of the laws read.
 
         Args:
             edge:
-                The spec of the edges.
+                The scope of the edges.
 
             nodes:
                 The block of the group on the nodes.
 
         Returns:
             spec:
-                The spec of the laws of the members.
+                The scope of the laws of the members.
         """
         references = {
             item: reference
@@ -857,7 +857,7 @@ class ScopesPass(BasePass):
         others: _Block | None = None,
         place: FieldElement | None = None,
     ) -> KernelScope:
-        """Return the spec of the laws of the members of a neighbour interaction.
+        """Return the scope of the laws of the members of a neighbour interaction.
 
         The interaction is over neighbours, and its members have no edges. The laws read one end as the member and,
         inside their reductions, the other end as the other members, as on a lattice or a network, and the interaction
@@ -888,7 +888,7 @@ class ScopesPass(BasePass):
 
         Returns:
             spec:
-                The spec of the laws of one end.
+                The scope of the laws of one end.
         """
         namespaces = {}
         ends = (nodes if others is None else others, nodes)
@@ -917,10 +917,10 @@ class ScopesPass(BasePass):
         elements: dict[str, _Block],
         declarations: _Declarations,
     ) -> tuple[list[KernelScope], _Declarations]:
-        """Return the specs of an interaction over neighbours.
+        """Return the scopes of an interaction over neighbours.
 
         There is one per edge of its layer and one per node member. Members of a space without edges, such as a
-        continuous space, get the spec of the laws of one end alone.
+        continuous space, get the scope of the laws of one end alone.
 
         Args:
             block:
@@ -934,7 +934,7 @@ class ScopesPass(BasePass):
 
         Returns:
             specs:
-                The spec of the edges, if any, and the spec of the laws of one end, with the extended declarations.
+                The scope of the edges, if any, and the scope of the laws of one end, with the extended declarations.
 
         Raises:
             LabelError:
@@ -1073,11 +1073,11 @@ class ScopesPass(BasePass):
         growing: _Block | None = None,
         order: Indices | None = None,
     ) -> KernelScope:
-        """Return the spec of the laws of one kind and one size of hyperedge.
+        """Return the scope of the laws of one kind and one size of hyperedge.
 
         It reads them through the tables of its rows. On a network whose hyperedges are the rows of a variable group,
-        the members read their nodes from the entry of the members of the group, and the spec reads the activity of the
-        hyperedge of every row. The tables of a grouping drawn at every step hold positions in an order, which the spec
+        the members read their nodes from the entry of the members of the group, and the scope reads the activity of the
+        hyperedge of every row. The tables of a grouping drawn at every step hold positions in an order, which the scope
         reads through.
         """
         nodes, second = roles
@@ -1117,9 +1117,9 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_hyperedge_specs(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
-        """Return the specs of a hyperedge interaction.
+        """Return the scopes of a hyperedge interaction.
 
-        They are the specs of the laws of the focal member and of the hyperedge per size.
+        They are the scopes of the laws of the focal member and of the hyperedge per size.
 
         Args:
             block:
@@ -1133,7 +1133,7 @@ class ScopesPass(BasePass):
 
         Returns:
             specs:
-                Two specs per size of hyperedge, the laws of the focal member first.
+                Two scopes per size of hyperedge, the laws of the focal member first.
 
         Raises:
             LabelError:
@@ -1185,7 +1185,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_grouping_specs(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
-        """Return the specs of an interaction along groups, one per size of its groups.
+        """Return the scopes of an interaction along groups, one per size of its groups.
 
         Their rows are the members of a group. Random groups read the members at positions of an order drawn at every
         step, and neighbourhoods read the members of the groups of the space.
@@ -1202,7 +1202,7 @@ class ScopesPass(BasePass):
 
         Returns:
             specs:
-                One spec per size of group, whose update laws reduce over the groups that hold a member.
+                One scope per size of group, whose update laws reduce over the groups that hold a member.
 
         Raises:
             RoleError:
@@ -1232,7 +1232,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_member_spec(block: _Block, time: Expression) -> KernelScope:
-        """Return the kernel spec of the intrinsic laws of an element or group."""
+        """Return the kernel scope of the intrinsic laws of an element or group."""
         namespace, references = ScopesPass._get_namespace(block, ReadKind.MEMBER)
         namespace = ScopesPass._copy_with_other(block, namespace, references)
         group = block.node.path if block.node.members is not None else None
@@ -1246,7 +1246,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_pair_spec(block: _Block, elements: dict[str, _Block], time: Expression) -> KernelScope:
-        """Return the kernel spec of a pair interaction.
+        """Return the kernel scope of a pair interaction.
 
         It is evaluated once per pair within its cutoff.
         """
@@ -1291,7 +1291,7 @@ class ScopesPass(BasePass):
         time: Expression,
         observer: Observer,
     ) -> list[KernelScope]:
-        """Return the kernel specs of an interaction.
+        """Return the kernel scopes of an interaction.
 
         There is one per element of its element sets, or else one.
         """
@@ -1415,9 +1415,9 @@ class ScopesPass(BasePass):
         time: Expression,
         observer: Observer,
     ) -> list[KernelScope]:
-        """Return the specs of a neighbour interaction that binds separate elements.
+        """Return the scopes of a neighbour interaction that binds separate elements.
 
-        There is one spec per element of a set. The first role binds `namespace.target`. When the second role binds a
+        There is one scope per element of a set. The first role binds `namespace.target`. When the second role binds a
         group, `namespace.source` reads its members, and otherwise it is the tuple of the namespaces of the elements the
         second role binds, or of the other elements of the set the first role binds. The ends take the names the
         interaction's `_get_role` returns.
@@ -1471,7 +1471,7 @@ class ScopesPass(BasePass):
         declarations: _Declarations,
         observer: Observer,
     ) -> tuple[list[KernelScope], _Declarations]:
-        """Return the kernel specs of a component.
+        """Return the kernel scopes of a component.
 
         They come from its intrinsic laws, its edges, its pairs, or its roles.
 
@@ -1483,14 +1483,14 @@ class ScopesPass(BasePass):
                 The blocks of the elements and groups by path.
 
             declarations:
-                The declarations, with the time symbol, which the hidden parameters of the specs extend.
+                The declarations, with the time symbol, which the hidden parameters of the scopes extend.
 
             observer:
                 The prepared observer of the observables that roles may bind to.
 
         Returns:
             specs:
-                The kernel specs, with the extended declarations.
+                The kernel scopes, with the extended declarations.
         """
         time = declarations.time
         if not block.node.interaction:

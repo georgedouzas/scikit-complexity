@@ -126,7 +126,7 @@ class DuplicationDeletionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import DuplicationDeletionSystem
-        >>> trajectory = DuplicationDeletionSystem(n_nodes=30, random_state=0).prepare().simulate(until=20)
+        >>> trajectory = DuplicationDeletionSystem(n_nodes=30, random_state=0, until=20).prepare().simulate()
         >>> len(trajectory.get_network(-1).nodes)
         30
     """
