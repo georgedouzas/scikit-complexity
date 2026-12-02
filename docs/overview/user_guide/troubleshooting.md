@@ -72,14 +72,12 @@ Here the initial state names the hares by the label of the build tutorial, while
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=1, dt=1.0).prepare()
 try:
-    system.prepare().simulate(until=20, initial_state={'hares.x': 10.0})
+    system.simulate(initial_state={'hares.x': 10.0})
 except ValidationError as error:
     message = str(error)
-message, system.prepare().simulate(until=1, dt=1.0, initial_state={'prey.x': 10.0}).get_values('prey.x').round(
-    1
-).tolist()
+message, system.simulate(initial_state={'prey.x': 10.0}).get_values('prey.x').round(1).tolist()
 ```
 
 The message says that `hares.x` is not a state of the system and suggests `prey.x` and `predators.x`. With `prey.x`
@@ -156,9 +154,13 @@ def get_constant(t, values):
 
 constant = Observable('constant', function=get_constant)
 try:
-    system.set_params(solver=RungeKuttaSolver(method='euler', dt=0.1)).set_params(
-        observables=[constant], invariants={'constant': 1e-3}
-    ).prepare().simulate(until=20, dt=1.0)
+    system.set_params(
+        solver=RungeKuttaSolver(method='euler', dt=0.1),
+        observables=[constant],
+        invariants={'constant': 1e-3},
+        until=20,
+        dt=1.0,
+    ).prepare().simulate()
 except ConservationError as error:
     message = str(error)
 message

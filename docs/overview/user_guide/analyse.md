@@ -20,8 +20,8 @@ pelt records of the Hudson's Bay Company, run for a hundred years from the recor
 from skcomplex.core.analysis import applicable_analyses
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-trajectory = system.prepare().simulate(until=100, dt=0.1)
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=100, dt=0.1)
+trajectory = system.prepare().simulate()
 found = applicable_analyses(trajectory)
 found.kinds, found.readings['series'], len(found.analyses['series']) > 10
 ```
@@ -231,7 +231,7 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 records = np.column_stack([hares, lynx])
-model = spectrum(system.prepare().simulate(until=200, dt=0.1), kind_params={'dt': 0.1})
+model = spectrum(system.set_params(until=200, dt=0.1).prepare().simulate(), kind_params={'dt': 0.1})
 data = spectrum(records, kind_params={'dt': 1.0})
 [round(float(1 / result.frequencies[result.power[0].argmax()]), 2) for result in (model, data)]
 ```
@@ -252,7 +252,7 @@ Two more series analyses describe the shape of the cycle.
 ```python continuation
 from skcomplex.core.analysis import embedding, entropy, recurrence
 
-prey = system.prepare().simulate(until=100, dt=0.1).get_values('prey.x')
+prey = system.set_params(until=100, dt=0.1).prepare().simulate().get_values('prey.x')
 delayed = embedding(prey)
 order = entropy(prey, kind='permutation', kind_params={'dimension': 4}).entropy
 delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 2), order.round(2).tolist()
@@ -325,10 +325,10 @@ from skcomplex.core.experiments import identify
 times = np.arange(0.0, 10.0, 0.01)
 spiral = np.exp(-0.1 * times)[:, None] * np.column_stack([np.cos(times), np.sin(times)])
 decomposition = identify(spiral, method='dmd', variables=['x', 'y'], dt=0.01)
-surrogate_run = decomposition['system'].prepare().simulate(until=1.0, dt=0.1)
+surrogate_run = decomposition['system'].set_params(until=1.0, dt=0.1).prepare().simulate()
 sparse = identify(spiral, method_params={'degree': 1, 'threshold': 0.05}, variables=['x', 'y'], dt=0.01)
 echo = identify(spiral, method='reservoir', variables=['x', 'y'])
-forecast = echo['system'].prepare().simulate(until=50)
+forecast = echo['system'].set_params(until=50).prepare().simulate()
 (
     np.sort(decomposition['eigenvalues'].imag).round(3).tolist(),
     len(surrogate_run.times),
