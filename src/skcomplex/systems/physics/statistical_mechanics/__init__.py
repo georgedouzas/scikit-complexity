@@ -71,7 +71,15 @@ from ._spin_glasses import (
     MattisSpinElement,
     MattisSpinGlassSystem,
 )
-from ._spins import IsingSystem, PottsSpinElement, PottsSystem, XYSpinElement, XYSystem
+from ._spins import (
+    IsingSamplingInteraction,
+    IsingSpinElement,
+    IsingSystem,
+    PottsSpinElement,
+    PottsSystem,
+    XYSpinElement,
+    XYSystem,
+)
 from ._susceptibility import SusceptibilityResult, susceptibility
 from ._traps import TrapEscapeInteraction, TrapSystem, TrapWalkerElement
 from ._urns import EhrenfestMoveInteraction, EhrenfestUrnSystem
@@ -106,6 +114,8 @@ __all__: list[str] = [
     'GlauberFlipInteraction',
     'GlauberMasterInteraction',
     'IdealGasSystem',
+    'IsingSamplingInteraction',
+    'IsingSpinElement',
     'IsingSystem',
     'KineticTemperatureResult',
     'LandauRelaxationInteraction',

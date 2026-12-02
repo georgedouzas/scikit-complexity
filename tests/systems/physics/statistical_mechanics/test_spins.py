@@ -10,7 +10,7 @@ from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.engine.viz import ImageVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem, PottsSystem, XYSystem
+from skcomplex.systems.physics.statistical_mechanics import IsingSamplingInteraction, IsingSystem, PottsSystem, XYSystem
 from skcomplex.systems.physics.statistical_mechanics._spins import PottsSamplingInteraction, XYSamplingInteraction
 
 from ..common.spins.conftest import _run
@@ -18,6 +18,22 @@ from ..conftest import _run_default
 from .conftest import magnetization
 
 CRITICAL_TEMPERATURE = 2 / np.log(1 + np.sqrt(2))
+
+
+def test_ising_sampling_orders_cold_and_disorders_hot():
+    """Test that Ising spins stay magnetized far below the critical temperature and lose order far above it."""
+    up = np.ones((12, 12))
+    cold = _run(IsingSamplingInteraction('ising', target='sites', temperature=1.0), 'spin', {'spin': up})
+    hot = _run(IsingSamplingInteraction('ising', target='sites', temperature=10.0), 'spin', {'spin': up})
+    assert cold[-1].mean() > 0.9
+    assert abs(hot[-20:].mean()) < 0.3
+
+
+def test_ising_sampling_field_aligns_the_spins():
+    """Test that a strong field turns spins that start down at a high temperature."""
+    down = -np.ones((12, 12))
+    spins = _run(IsingSamplingInteraction('ising', target='sites', h=5.0, temperature=2.0), 'spin', {'spin': down})
+    assert spins[-1].mean() > 0.9
 
 
 def test_potts_spins_take_only_their_states_and_order_cold():
@@ -76,7 +92,7 @@ def test_ising_transition():
 @pytest.mark.parametrize('factory', [PottsSystem, XYSystem])
 def test_cold_spin_systems_order(factory):
     """Test that the Potts and XY systems order at low temperature."""
-    system = factory(shape=16, temperature=0.2)
+    system = factory(shape=16, temperature=0.2, random_state=0)
     trajectory = _run_default(system, until=300, dt=100, solver=system.prepare().system_.solver)
     values = trajectory.states[-1]
     if factory is PottsSystem:

@@ -1,6 +1,6 @@
 """Statistical mechanics systems.
 
-The module covers the Ising, Potts, and XY spin systems.
+The module covers the Ising, Potts, and XY spin systems, with their spins and their Monte Carlo sampling.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -25,11 +25,38 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
 from ....core.types import Indices, Observable, Period, Role, check_random_state
-from ..common.spins import IsingSamplingInteraction, IsingSpinElement, ThermalSamplingInteraction
+from ..common.spins import ThermalSamplingInteraction
 
 INITIALS = ('random', 'up')
 SAMPLERS = ('metropolis', 'glauber', 'heat-bath')
 MIN_STATES = 2
+
+
+class IsingSpinElement(Element):
+    """Ising spins, up at 1 or down at -1.
+
+    An `IsingSamplingInteraction` flips the spins by Monte Carlo sweeps, with the coupling, the field, and the
+    temperature of the interaction.
+
+    Args:
+        label:
+            The label of the spin or the lattice of spins.
+
+        spin:
+            The initial spin, 1 or -1, or one spin per site.
+
+        space:
+            The lattice or network of the spins, or `None` for one spin.
+
+    Examples:
+        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSpinElement
+        >>> IsingSpinElement('spin').spin
+        1.0
+    """
+
+    def __init__(self, label: str, *, spin: object = 1.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.spin = spin
 
 
 class PottsSpinElement(Element):
@@ -90,6 +117,61 @@ class XYSpinElement(Element):
     ) -> None:
         super().__init__(label, space=space)
         self.theta = theta
+
+
+class IsingSamplingInteraction(ThermalSamplingInteraction):
+    """Boltzmann weight of Ising spins `s = ±1`, whose local energy is `-J s sum_j s_j - h s`.
+
+    The coupling `J`, the field `h`, and the temperature are parameters of the interaction, and the `MetropolisSolver`
+    of the system flips the spins, `MetropolisSolver(moves={'spins.spin': 'flip'})`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the group of spins.
+
+        J:
+            The coupling between neighbouring spins.
+
+        h:
+            The external field.
+
+        temperature:
+            The temperature in units of the coupling, which a schedule can change during a run.
+
+        state:
+            The name of the state that holds the spin.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from sage.all__sagemath_symbolics import var
+        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSamplingInteraction
+        >>> ising = IsingSamplingInteraction('ising', target='spins')
+        >>> other = SimpleNamespace(spin=var('t'))
+        >>> ising.energy(SimpleNamespace(target=SimpleNamespace(spin=var('s'), other=other), J=1, h=var('h')))
+        -h*s - s*neighbors(t, kind='sum')
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        J: float = 1.0,
+        h: float = 0.0,
+        temperature: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        state: str = 'spin',
+    ) -> None:
+        super().__init__(label, target=target, state=state, energy=self._get_energy, temperature=temperature)
+        self.J = J
+        self.h = h
+
+    def _get_energy(self, namespace: SimpleNamespace) -> Expression:
+        """Return the local energy `-J s sum_j s_j - h s` of a spin."""
+        spin, other = getattr(namespace.target, self.state), getattr(namespace.target.other, self.state)
+        return -namespace.J * spin * neighbors(other) - namespace.h * spin
 
 
 class PottsSamplingInteraction(ThermalSamplingInteraction):
