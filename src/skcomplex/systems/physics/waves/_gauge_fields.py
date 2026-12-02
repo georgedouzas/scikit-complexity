@@ -30,8 +30,6 @@ from ..common.fields import WilsonSamplingInteraction
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
 MAXWELL_SOLVER = SymplecticSolver(dt=0.02)
-MAXWELL_UNTIL = 50.0
-MAXWELL_DT = 0.5
 SOLVER_TOLERANCE = 1e-15
 NEUTRAL_TOTAL = 1e-12
 
@@ -225,10 +223,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             The seed or the generator of the initial link angles.
 
         until:
-            The end time of a run.
+            The end time of a run, tuned for Monte Carlo dynamics. Hamiltonian dynamics run well to 50.
 
         dt:
-            The time between frames.
+            The time between frames, tuned for Monte Carlo dynamics. Hamiltonian dynamics run well at 0.5.
 
         observables:
             The observables compiled with the problem and recorded at every frame.
@@ -451,15 +449,3 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             self.system_ = self._get_maxwell_system(space)
         else:
             self.system_ = self._get_monte_carlo_system(space)
-
-    def _get_end(self) -> float | None:
-        """Return the end time of a run, 50 with Hamiltonian dynamics and the tuned one otherwise."""
-        if self.until is None and self.dynamics == 'hamiltonian':
-            return MAXWELL_UNTIL
-        return super()._get_end()
-
-    def _get_dt(self) -> float | None:
-        """Return the time between frames, 0.5 with Hamiltonian dynamics and the tuned one otherwise."""
-        if self.dt is None and self.dynamics == 'hamiltonian':
-            return MAXWELL_DT
-        return super()._get_dt()

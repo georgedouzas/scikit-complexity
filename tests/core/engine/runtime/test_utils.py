@@ -32,15 +32,21 @@ def _double(namespace):
     return 2 * namespace.x
 
 
+DECAY_OBSERVABLES = (Observable('double', _double, element='tank'),)
+
+
 class DecaySystem(BaseSystem):
     """System of exponential decay, with tuned run settings."""
 
-    until = 2.0
-    dt = 0.5
-    observables = (Observable('double', _double, element='tank'),)
-
-    def __init__(self, label: str = 'decay', k: float = 1.0) -> None:
-        super().__init__(label)
+    def __init__(
+        self,
+        label: str = 'decay',
+        k: float = 1.0,
+        until: float | None = 2.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = DECAY_OBSERVABLES,
+    ) -> None:
+        super().__init__(label, until=until, dt=dt, observables=observables)
         self.k = k
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
@@ -56,14 +62,24 @@ def _level(namespace):
     return namespace.x
 
 
+LEAKY_OBSERVABLES = (Observable('level', _level, element='tank'),)
+LEAKY_INVARIANTS = {'tank.level': 1e-9}
+
+
 class LeakySystem(BaseSystem):
     """System of one leaky tank, with tuned invariants and schedule."""
 
-    until = 2.0
-    dt = 0.5
-    observables = (Observable('level', _level, element='tank'),)
-    invariants: Mapping[str, float] | None = {'tank.level': 1e-9}
     schedule: ClassVar[Mapping[str, object]] = {'tank.k': lambda t: 0.0}
+
+    def __init__(
+        self,
+        label: str = 'system',
+        until: float | None = 2.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = LEAKY_OBSERVABLES,
+        invariants: Mapping[str, float] | None = LEAKY_INVARIANTS,
+    ) -> None:
+        super().__init__(label, until=until, dt=dt, observables=observables, invariants=invariants)
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
         """Set the system of one tank that leaks at the rate of its value `k`."""
@@ -91,8 +107,8 @@ def test_simulate_returns_the_trajectory_until_a_time():
     assert trajectory.get_values('tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)
 
 
-def test_simulate_reads_the_tuned_settings_of_the_class():
-    """Test that the end time, the time between frames, the initial state, and the observables come from the class."""
+def test_simulate_reads_the_tuned_settings_of_the_system():
+    """Test that the end time, the time between frames, the initial state, and the observables come from the system."""
     trajectory = DecaySystem(k=0.5).prepare().simulate()
     assert trajectory.times.tolist() == [0.0, 0.5, 1.0, 1.5, 2.0]
     assert trajectory.get_values('tank.x')[0] == 4.0

@@ -251,13 +251,13 @@ This section writes the example of a new system, from the scaffold to the captur
 1. Add the class and its inventory entry, then run `PYTHONPATH=docs python -m gallery_tools scaffold` to write the
    scaffold. It imports the class from its subfield, sets `SYSTEM` to the inventory name, and runs the class with
    `simulate` and a `RerunObserver`.
-2. Read the docstring of the class, its parameters from `get_params()`, and its tuned run settings from
-   `get_run_settings()`.
+2. Read the docstring of the class and its parameters from `get_params()`, whose `until` and `dt` are its tuned run
+   settings.
 3. Write the docstring of the example: a title, and a caption of the behaviour the system is known for, which the
    thumbnail must show. Delete the sentence that marks the example as a scaffold.
 4. Choose the parameters, `until`, `dt`, the `interval` of the observer, and a `random_state` for a stochastic system,
-   so that the run stays within the budget. `simulate` uses the tuned solver of the class unless the call names
-   another.
+   so that the run stays within the budget. `simulate` uses the tuned solver of the system unless its `solver`
+   names another.
 5. Choose the primary view. Use `blueprint='default'`, with `primary='<origin>'` to put the most telling view first. A
    custom `rrb.Blueprint` is fine when no default view shows the behaviour, with a comment on why. A custom time series
    view must show the whole run, or the view follows the latest frames and cuts the curve off.

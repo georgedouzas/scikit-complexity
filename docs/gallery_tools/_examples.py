@@ -135,7 +135,7 @@ def library_systems() -> dict[str, type[BaseSystem]]:
     """Return the class of every ready-made system of the library by its gallery name.
 
     The gallery name of a class is its name without `System` in snake case, with an acronym kept as one word, so
-    `GrayScottSystem` is `gray_scott` and `BrusselatorODESystem` is `brusselator_ode`.
+    `GrayScottSystem` is `gray_scott` and `FisherKPPSystem` is `fisher_kpp`.
 
     Returns:
         systems:
@@ -286,12 +286,11 @@ def gallery_interval(until: float, dt: float, max_frames: int) -> int:
 def _settings_of(system: type[BaseSystem]) -> tuple[float, float]:
     """Return the simulated time and the time between frames of a system class.
 
-    They are those of the tuned run of the class.
+    They are the defaults of its parameters `until` and `dt`, the tuned run of the system.
     """
     built = system()
-    until = system.until if built.until is None else built.until
-    until = DEFAULT_UNTIL if until is None else until
-    dt = system.dt if built.dt is None else built.dt
+    until = DEFAULT_UNTIL if built.until is None else built.until
+    dt = built.dt
     if dt is None:
         dt = STEPWISE_DT if 'discrete' in built.get_tags().system_tags.time else CONTINUOUS_DT
     if not isinstance(until, int | float) or not isinstance(dt, int | float):

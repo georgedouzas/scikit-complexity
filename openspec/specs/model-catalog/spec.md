@@ -20,9 +20,9 @@ uses.
 
 ### Requirement: Ready-made systems are imported from their subfield
 Every ready-made system SHALL be a public class of its subfield package, imported as
-`from skcomplex.systems.<field>.<subfield> import <Name>System`, and SHALL carry its field, topics, references, and
-tuned run settings as class attributes. `simulate` SHALL use the tuned run settings for every argument the call leaves
-out.
+`from skcomplex.systems.<field>.<subfield> import <Name>System`, SHALL carry its field, topics, and references, and
+SHALL take its tuned run settings as the defaults of its parameters `until`, `dt`, `observables`, and `invariants`.
+`simulate` SHALL use the tuned run settings for every argument the call leaves out.
 
 #### Scenario: Direct use
 - **WHEN** a user runs `SIRSystem().prepare().simulate()` after
@@ -61,7 +61,7 @@ The coevolving voter and join-a-club systems SHALL start the degree of every age
 network, so the first frame records it.
 
 #### Scenario: Initial degrees
-- **WHEN** a `CoevolvingVoterSystem(200, mean_degree=4)` simulates
+- **WHEN** a `VoterSystem(network='coevolving', n_voters=200, mean_degree=4)` simulates
 - **THEN** the degrees of frame 0 sum to twice the number of initial edges
 
 ### Requirement: Lattice samplers choose a schedule that fits the lattice
@@ -336,18 +336,18 @@ recovering at the rate `gamma`, with the state `hosts.state` holding 0, 1 or 2 f
 - **THEN** no host is ever removed and the share of infected hosts settles above zero
 
 ### Requirement: Network walkers start at chosen nodes
-`NetworkRandomWalkSystem(start=...)` SHALL place every walker at the node `start`, at the node of its own entry when
+`RandomWalkSystem(walk='network', start=...)` SHALL place every walker at the node `start`, at the node of its own entry when
 `start` is a sequence of nodes, and at a node drawn uniformly when `start` is `None`, and the node of every walker
 SHALL be the state `walkers.node`.
 
 #### Scenario: Walkers start together
-- **WHEN** `NetworkRandomWalkSystem(nx.cycle_graph(10), n_walkers=5, start=3)` runs one step
+- **WHEN** `RandomWalkSystem(walk='network', graph=nx.cycle_graph(10), n_walkers=5, start=3)` runs one step
 - **THEN** every walker is at node 3 in the first frame and at node 2 or 4 in the second
 
 ### Requirement: Master equation of a network walk
-`NetworkRandomWalkSystem(mode='master')` SHALL evolve the probability `nodes.rank` of a walker at every node by
-`p(t + 1) = p(t) P` with `P = D^-1 A`, starting from `start` or from the uniform law, while `mode='walkers'` SHALL stay
-the default. A directed graph or one with an isolated node SHALL raise a `ValidationError` in this mode.
+`RandomWalkSystem(walk='master')` SHALL evolve the probability `nodes.rank` of a walker at every node by
+`p(t + 1) = p(t) P` with `P = D^-1 A`, starting from `start` or from the uniform law, while `walk='network'` SHALL run the walkers. A directed graph or one
+with an isolated node SHALL raise a `ValidationError` in this mode.
 
 #### Scenario: Stationary law of a connected graph
 - **WHEN** the master equation runs 500 steps on Zachary's karate club from node 0

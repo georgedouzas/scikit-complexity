@@ -315,8 +315,8 @@ kinds of element and the states it reads. See [Check a system](check.md#what-an-
 
 ## Run settings
 
-The run settings are the arguments of `simulate`, such as `until`, `dt`, and `random_state`. A system class tunes
-defaults for those a call leaves out. See [Simulate](simulate.md#run-settings).
+The run settings are the parameters of a system that set its runs, such as `random_state`, `until`, and `dt`, which
+`simulate` reads for those a call leaves out. See [Simulate](simulate.md#run-settings).
 
 ## Scenario
 

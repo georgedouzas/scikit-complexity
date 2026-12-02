@@ -40,14 +40,14 @@ The components are a `LogisticGrowthInteraction` with `K=200.0`, a `PredationInt
 interactions of the system.
 
 A parameter can change more than a number. With a finite capacity `K`, `LotkaVolterraSystem` replaces the exponential
-growth of the prey by logistic growth, as above. With `stochastic=True`, `SIRSystem` writes the epidemic as random
+growth of the prey by logistic growth, as above. With `mode='jump'`, `SIRSystem` writes the epidemic as random
 jumps of whole individuals. Its tags then change from rates to jumps, and `prepare` picks a solver of jump processes
 instead of one of differential equations.
 
 ```python
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-epidemic = SIRSystem(stochastic=True, random_state=0)
+epidemic = SIRSystem(mode='jump', random_state=0)
 tags = epidemic.prepare().get_tags().system_tags
 tags.laws, tags.randomness, epidemic.prepare().simulate().get_values('I.x').max()
 ```
@@ -57,15 +57,15 @@ people, against 304 for the deterministic model.
 
 ### Run settings of a ready-made system
 
-This section overrides the tuned run settings for one run. A system class keeps tuned run settings, which `simulate`
-uses for every argument a call leaves out. An argument of the call overrides one of them, such as `until`, `dt`,
+This section overrides the tuned run settings for one run. A system takes tuned run settings as parameters, which
+`simulate` uses for every argument a call leaves out. An argument of the call overrides one of them, such as `until`, `dt`,
 `initial_state`, or `random_state`. The solver and the backend are settings of the system itself, as the next section
 shows.
 
 ```python
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-LotkaVolterraSystem.until, LotkaVolterraSystem.dt
+LotkaVolterraSystem().until, LotkaVolterraSystem().dt
 ```
 
 The tuned run ends at time 50 with a frame every 0.1. The call below ends it at 20, records a frame every 0.5, and
@@ -76,7 +76,7 @@ trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0, dt=0.5, initia
 trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
-The run ends at 20.0 and starts from 20.0 prey. A new `initial_state` replaces the whole mapping that a class tuned, so
+The run ends at 20.0 and starts from 20.0 prey. A new `initial_state` replaces the whole mapping that a system tuned, so
 repeat any tuned value you want to keep.
 
 ### Simulating the system your own way

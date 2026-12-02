@@ -72,11 +72,11 @@ agents at that frame, the values that `get_agents(group, frame)` gives.
 
 ## Run settings
 
-The arguments of `simulate` set how a run starts and evolves. Each one left out comes from the tuned run settings of
-the class of the system, its class attributes such as `until` and `dt`.
+The arguments of `simulate` set how a run starts and evolves. Each one left out comes from the run settings of the
+system, its parameters such as `until` and `dt`, which default to tuned values.
 
 ```python continuation
-LotkaVolterraSystem.until, LotkaVolterraSystem.dt, len(system.prepare().simulate().times)
+system.until, system.dt, len(system.prepare().simulate().times)
 ```
 
 `LotkaVolterraSystem` tunes `until=50.0` and `dt=0.1`, so a call without them runs fifty years in 501 frames. The
@@ -123,7 +123,7 @@ import networkx as nx
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 
 opinions = [1.0] * 6 + [0.0] * 5
-voters = VoterSystem(nx.star_graph(10)).prepare().simulate(until=1, initial_state={'voters.opinion': opinions})
+voters = VoterSystem(graph=nx.star_graph(10), random_state=0).prepare().simulate(until=1, initial_state={'voters.opinion': opinions})
 voters.get_agents('voters', 0).values['opinion'].tolist()
 ```
 
@@ -504,7 +504,7 @@ systems](glossary.md#nested-system), and each partition runs with its own solver
 ```python
 from skcomplex.systems.economics.resources import HarvestingSystem
 
-trajectory = HarvestingSystem(farmers=10, effort=0.05).prepare().simulate(until=50)
+trajectory = HarvestingSystem(n_farmers=10, effort=0.05).prepare().simulate(until=50)
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```

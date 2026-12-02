@@ -72,17 +72,22 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 {arguments}
     """
 
-    until = UNTIL
-    dt = SAVE_EVERY
-    observables = ({observables})
-
     def __init__(
         self,
         *,
 {declarations}
     ) -> None:
         """Store the constants, the label, and the settings."""
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
 {assignments}
 
     def _prepare(self, context: None = None) -> None:
@@ -109,22 +114,24 @@ STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
 {arguments}
     """
 
-    until = UNTIL
-    dt = SAVE_EVERY
-    observables = ({observables})
-
     def __init__(
         self,
         *,
 {declarations}
     ) -> None:
         """Store the constants, the label, and the settings."""
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element={label!r},
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
 {assignments}
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element of the stocks and the constants."""
-        return {label!r}
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock."""
@@ -418,7 +425,7 @@ class _ModuleWriter:
         return f'{INDENT * 2}Observable({name!r}, _observed__{name}, group={self.label!r}, kind={reduction}),'
 
     def _write_observables(self, flows: Mapping[str, object], relaxations: Sequence[str]) -> tuple[list[str], str]:
-        """Return the functions of the observables, and the source of their tuple items."""
+        """Return the functions of the observables and the constant `OBSERVABLES`."""
         variables = self.variables
         names = [name for name in sorted(variables.auxiliaries) if name not in flows and variables.is_observable(name)]
         functions = [
@@ -438,7 +445,7 @@ class _ModuleWriter:
                 ),
             )
         specs = '\n'.join(self._write_observable(name) for name in [*names, *relaxations])
-        return functions, f'\n{specs}\n{INDENT}' if specs else ''
+        return functions, f'OBSERVABLES = (\n{specs}\n)' if specs else 'OBSERVABLES = ()'
 
     def _get_system_name(self) -> str:
         """Return the name of the system class, after the label of the element."""
@@ -463,7 +470,42 @@ class _ModuleWriter:
         arguments = '\n'.join(f'{INDENT * 5}{key}=self.{key},' for key in sorted(variables.constants))
         return f'{INDENT * 4}{name}(\n{INDENT * 5}{self.label!r},\n{arguments}\n{INDENT * 4}),'
 
-    def _write_system(self, interactions: Sequence[str], observables: str) -> str:
+    def _write_settings_declarations(self) -> list[str]:
+        """Return the declarations of the label and the settings of the system."""
+        self.expressions.imports.update(
+            {
+                (SOLVERS_MODULE, 'BaseSolver'),
+                (BACKENDS_MODULE, 'BaseBackend'),
+                ('numpy.random', 'Generator'),
+            },
+        )
+        return [
+            f"{INDENT * 2}label: str = 'system',",
+            f'{INDENT * 2}random_state: int | Generator | None = None,',
+            f'{INDENT * 2}until: float | None = UNTIL,',
+            f'{INDENT * 2}dt: float | None = SAVE_EVERY,',
+            f'{INDENT * 2}observables: Sequence[Observable] = OBSERVABLES,',
+            f'{INDENT * 2}invariants: Mapping[str, float] | None = None,',
+            f"{INDENT * 2}solver: BaseSolver | str = 'auto',",
+            f"{INDENT * 2}backend: BaseBackend | str = 'auto',",
+        ]
+
+    @staticmethod
+    def _write_settings_documentation() -> list[str]:
+        """Return the entries of the label and the settings of the system in its docstring."""
+        entries = {
+            'label': 'The label of the system, which names it when it is nested in another one.',
+            'random_state': 'The seed or the generator of the random numbers, or `None` for fresh entropy.',
+            'until': 'The end time of a run, `UNTIL` of the file.',
+            'dt': 'The time between frames, `SAVE_EVERY` of the file.',
+            'observables': 'The observables recorded at every frame, the auxiliaries of the file.',
+            'invariants': 'The tolerance of each observable that must stay constant, or `None` for none.',
+            'solver': "The solver of the problem, or `'auto'` for the one the system chooses.",
+            'backend': "The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.",
+        }
+        return [f'{INDENT * 2}{name}:\n{INDENT * 3}{text}' for name, text in entries.items()]
+
+    def _write_system(self, interactions: Sequence[str]) -> str:
         """Return the source of the system class.
 
         Its parameters are the constants of the file.
@@ -475,29 +517,20 @@ class _ModuleWriter:
         documented = [
             f'{INDENT * 2}{key}:\n{INDENT * 3}The constant `{self._get_original(key)}`.' for key, _ in declared
         ]
-        label = 'The label of the system, which names it when it is nested in another one.'
-        documented.append(f'{INDENT * 2}label:\n{INDENT * 3}{label}')
         declarations = [f'{INDENT * 2}{key}: {annotation},' for key, annotation in declared]
-        declarations.append(f"{INDENT * 2}label: str = 'system',")
-        declarations.append(f"{INDENT * 2}solver: BaseSolver | str = 'auto',")
-        declarations.append(f"{INDENT * 2}backend: BaseBackend | str = 'auto',")
-        self.expressions.imports.update({SOLVERS_MODULE: 'BaseSolver', BACKENDS_MODULE: 'BaseBackend'}.items())
-        settings = "The solver of the problem, or `'auto'` for the one the system chooses."
-        documented.append(f'{INDENT * 2}solver:\n{INDENT * 3}{settings}')
-        backend = "The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses."
-        documented.append(f'{INDENT * 2}backend:\n{INDENT * 3}{backend}')
+        declarations += self._write_settings_declarations()
+        documented += self._write_settings_documentation()
         return SYSTEM_CLASS.format(
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),
-            observables=observables,
             declarations='\n'.join(declarations),
             assignments='\n'.join(f'{INDENT * 2}self.{key} = {key}' for key, _ in declared),
             element=self._write_element_call(),
             interactions='\n'.join(interactions),
         )
 
-    def _write_stock_flow_system(self, flows: dict[str, tuple[str | None, str | None]], observables: str) -> str:
+    def _write_stock_flow_system(self, flows: dict[str, tuple[str | None, str | None]]) -> str:
         """Return the source of a subclass of `StockFlowSystem`.
 
         Its parameters are the constants of the file, and its flows read the functions of their amounts.
@@ -507,18 +540,10 @@ class _ModuleWriter:
             f'{INDENT * 2}{key}:\n{INDENT * 3}The constant `{self._get_original(key)}`.'
             for key in sorted(variables.constants)
         ]
-        label = 'The label of the system, which names it when it is nested in another one.'
-        documented.append(f'{INDENT * 2}label:\n{INDENT * 3}{label}')
         constants = sorted(variables.constants.items())
         declarations = [f'{INDENT * 2}{key}: float = {value[0]!r},' for key, value in constants]
-        declarations.append(f"{INDENT * 2}label: str = 'system',")
-        declarations.append(f"{INDENT * 2}solver: BaseSolver | str = 'auto',")
-        declarations.append(f"{INDENT * 2}backend: BaseBackend | str = 'auto',")
-        self.expressions.imports.update({SOLVERS_MODULE: 'BaseSolver', BACKENDS_MODULE: 'BaseBackend'}.items())
-        settings = "The solver of the problem, or `'auto'` for the one the system chooses."
-        documented.append(f'{INDENT * 2}solver:\n{INDENT * 3}{settings}')
-        backend = "The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses."
-        documented.append(f'{INDENT * 2}backend:\n{INDENT * 3}{backend}')
+        declarations += self._write_settings_declarations()
+        documented += self._write_settings_documentation()
         stocks = '\n'.join(
             f'{INDENT * 3}{name!r}: {self._get_stock_values(name)[0]!r},' for name in sorted(variables.stocks)
         )
@@ -530,7 +555,6 @@ class _ModuleWriter:
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),
-            observables=observables,
             declarations='\n'.join(declarations),
             assignments='\n'.join(f'{INDENT * 2}self.{key} = {key}' for key in sorted(variables.constants)),
             label=self.label,
@@ -561,7 +585,8 @@ class _ModuleWriter:
             modules.setdefault(module, []).append(name)
         sage = ', '.join(sorted(modules.pop(SAGE_MODULE)))
         library = '\n'.join(self._write_import(module, sorted(names)) for module, names in sorted(modules.items()))
-        return f'from types import SimpleNamespace\n\nfrom sage.all__sagemath_symbolics import {sage}\n\n{library}'
+        standard = 'from collections.abc import Mapping, Sequence\nfrom types import SimpleNamespace'
+        return f'{standard}\n\nfrom sage.all__sagemath_symbolics import {sage}\n\n{library}'
 
     def write(self) -> str:
         """Return the source of the module of the system."""
@@ -589,7 +614,7 @@ class _ModuleWriter:
             imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (TYPES_MODULE, 'Observable')}
             imports -= {(STOCK_FLOW_MODULE, 'FlowInteraction')}
             imports |= {(STOCK_FLOW_MODULE, 'StockFlowSystem'), (f'{STOCK_FLOW_MODULE}.types', 'FlowTable')}
-            blocks = [*helpers, *amounts, *observed, self._write_stock_flow_system(flows, observables)]
+            blocks = [*helpers, *amounts, *observed, observables, self._write_stock_flow_system(flows)]
         else:
             blocks = [
                 *helpers,
@@ -597,7 +622,8 @@ class _ModuleWriter:
                 *amounts,
                 *rates,
                 *observed,
-                self._write_system(interactions, observables),
+                observables,
+                self._write_system(interactions),
             ]
         constants = (
             f'START = {settings.start!r}\nUNTIL = {settings.until!r}\n'

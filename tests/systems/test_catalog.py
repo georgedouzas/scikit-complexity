@@ -67,7 +67,7 @@ def test_simulate_reads_the_run_settings_of_an_instance():
     trajectory = system.simulate(until=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
-    assert OrderBookSystem.invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
+    assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
 
 
 def test_importing_the_systems_imports_no_system_module():
@@ -151,8 +151,7 @@ def test_all_systems_filters_by_field():
     names = [name for name, _ in ecology]
     assert {'ExponentialGrowthSystem', 'LogisticGrowthSystem', 'LotkaVolterraSystem', 'WolfSheepSystem'} <= set(names)
     assert all(
-        system.get_field() == 'biology/ecology' and '\nReferences:\n' in str(system.__doc__)
-        for _, system in ecology
+        system.get_field() == 'biology/ecology' and '\nReferences:\n' in str(system.__doc__) for _, system in ecology
     )
     biology = all_systems(field='biology')
     assert set(names) < {name for name, _ in biology}
@@ -188,10 +187,10 @@ def test_system_class_matches_components():
 
 
 def test_simulate_uses_the_tuned_settings():
-    """Test that simulating a system class uses its tuned time between frames."""
+    """Test that simulating a system uses its tuned time between frames."""
     trajectory = SIRSystem().prepare().simulate(until=20.0)
     assert trajectory.times[-1] == 20.0
-    assert trajectory.times[1] - trajectory.times[0] == SIRSystem.dt
+    assert trajectory.times[1] - trajectory.times[0] == SIRSystem().dt
 
 
 @pytest.mark.parametrize(

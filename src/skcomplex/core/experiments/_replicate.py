@@ -195,7 +195,7 @@ def _run_replicated(
     """
     system = build_system(_check_source(source), {})
     size = len(np.asarray(next(iter(values.values()))))
-    end, step = (system._get_end() if until is None else until), (system._get_dt() if dt is None else dt)
+    end, step = (system.until if until is None else until), (system.dt if dt is None else dt)
     if end is None:
         error_msg = f'{type(system).__name__} has no tuned end time. Pass `until`.'
         raise ValidationError(error_msg)

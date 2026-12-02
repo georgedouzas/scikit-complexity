@@ -67,10 +67,6 @@ class BaseSystem(BaseComponent[None]):
         (True, 5.0)
     """
 
-    until: float | None = None
-    dt: float | None = None
-    observables: Sequence[Observable] = ()
-    invariants: Mapping[str, float] | None = None
     schedule: ClassVar[Mapping[str, Callable[[float], float | npt.ArrayLike]] | None] = None
 
     system_: BaseSystem
@@ -212,18 +208,6 @@ class BaseSystem(BaseComponent[None]):
             )
             raise NotPreparedError(error_msg)
 
-    def _get_end(self) -> float | None:
-        """Return the end time of a run, or the end time of the class."""
-        return type(self).until if self.until is None else self.until
-
-    def _get_dt(self) -> float | None:
-        """Return the time between frames, or the one of the class."""
-        return type(self).dt if self.dt is None else self.dt
-
-    def _get_invariants(self) -> Mapping[str, float] | None:
-        """Return the invariants, or the invariants of the class."""
-        return type(self).invariants if self.invariants is None else self.invariants
-
     @abstractmethod
     def _prepare(self, context: None = None) -> None:
         """Set `system_`, the `System` of the components.
@@ -236,7 +220,7 @@ class BaseSystem(BaseComponent[None]):
             context:
                 Nothing: a system prepares on its own components.
         """
-        self.observables_ = tuple(self.observables or type(self).observables)
+        self.observables_ = tuple(self.observables)
         self.initial_state_ = None
 
     @classmethod
@@ -305,18 +289,18 @@ class BaseSystem(BaseComponent[None]):
         starting = self.initial_state_ if initial_state is None else initial_state
         named = any(isinstance(value, str) for value in (starting or {}).values())
         compiled = None if named else (prepared._problem, prepared.solver_)
-        end = self._get_end() if until is None else until
+        end = self.until if until is None else until
         return run_problem(
             prepared._composite,
             compiled,
             until=0.0 if end is None and prepared.form_ == FormKind.STATIC else end,
-            dt=self._get_dt() if dt is None else dt,
+            dt=self.dt if dt is None else dt,
             initial_state=starting,
             solver=prepared.solver_ if compiled is None else None,
             backend=prepared._backend,
             observables=self.observables_ if compiled is None else (),
             observers=observers,
-            invariants=self._get_invariants(),
+            invariants=self.invariants,
             schedule=self.schedule if schedule is None else schedule,
             random_state=random_state,
             checked=checked,

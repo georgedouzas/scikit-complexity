@@ -98,13 +98,21 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 
 
 class HareLynxSystem(ReactionNetworkSystem):
-    until = 20.0
-    dt = 1.0
-
     def __init__(
-        self, hares=30.0, lynx=4.0, *, alpha=0.55, beta=0.028, gamma=0.80, delta=0.024, mode='rate', label='system'
+        self,
+        hares=30.0,
+        lynx=4.0,
+        *,
+        alpha=0.55,
+        beta=0.028,
+        gamma=0.80,
+        delta=0.024,
+        mode='rate',
+        label='system',
+        until=20.0,
+        dt=1.0,
     ):
-        super().__init__(mode=mode, label=label)
+        super().__init__(mode=mode, label=label, until=until, dt=dt)
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -127,7 +135,7 @@ class HareLynxSystem(ReactionNetworkSystem):
 HareLynxSystem().prepare().simulate().get_values('hares.x').round(1)[:6].tolist()
 ```
 
-The values match the system above. The class variables `until` and `dt` are tuned run settings, which `simulate`
+The values match the system above. The parameters `until` and `dt` default to tuned run settings, which `simulate`
 reads when a call leaves them out. The recipe also runs the same reactions as random events, which suits a
 small population.
 
@@ -146,11 +154,20 @@ from skcomplex.core.systems import BaseSystem
 
 
 class PeltSystem(BaseSystem):
-    until = 20.0
-    dt = 1.0
-
-    def __init__(self, hares=30.0, lynx=4.0, *, alpha=0.55, beta=0.028, gamma=0.80, delta=0.024, label='system'):
-        super().__init__(label)
+    def __init__(
+        self,
+        hares=30.0,
+        lynx=4.0,
+        *,
+        alpha=0.55,
+        beta=0.028,
+        gamma=0.80,
+        delta=0.024,
+        label='system',
+        until=20.0,
+        dt=1.0,
+    ):
+        super().__init__(label, until=until, dt=dt)
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha

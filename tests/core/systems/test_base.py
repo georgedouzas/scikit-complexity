@@ -22,16 +22,15 @@ from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSyste
 class MeadowSystem(BaseSystem):
     """System of one Lotka-Volterra meadow whose prey grow at the rate `r`."""
 
-    until = 4.0
-
     def __init__(
         self,
         label: str = 'system',
         r: float = 1.1,
+        until: float | None = 4.0,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(label, until=until, solver=solver, backend=backend)
         self.r = r
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
@@ -83,7 +82,13 @@ def test_prepare_reaches_run() -> None:
 
 def test_clone_keeps_model_parameters() -> None:
     """Cloning a system keeps its model parameters."""
-    assert clone(MeadowSystem(r=0.7)).get_params() == {'backend': 'auto', 'label': 'system', 'r': 0.7, 'solver': 'auto'}
+    assert clone(MeadowSystem(r=0.7)).get_params() == {
+        'backend': 'auto',
+        'label': 'system',
+        'r': 0.7,
+        'solver': 'auto',
+        'until': 4.0,
+    }
 
 
 def test_get_params_lists_the_solver_and_the_backend() -> None:
@@ -184,7 +189,7 @@ def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
 
 def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
-    assert ElmanNetworkSystem().prepare().get_tags().system_tags.form == 'learning by gradient steps'
+    assert ElmanNetworkSystem(random_state=0).prepare().get_tags().system_tags.form == 'learning by gradient steps'
 
 
 def test_simulate_a_static_system_needs_no_end_time():

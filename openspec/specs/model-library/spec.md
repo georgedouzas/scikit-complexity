@@ -120,8 +120,8 @@ logistic ODE, and the harvest depends on the number of farmers through an aggreg
 ### Requirement: Ready-made systems are classes
 Every ready-made system SHALL be a class on `BaseSystem`, or on a general system of `skcomplex.systems.general` such as
 `ReactionNetworkSystem`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or `StockFlowSystem`,
-in the module of its subfield. It SHALL take its model parameters as arguments of its constructor and SHALL give its
-field path, topics, references, and tuned run settings as class attributes. `all_systems()` SHALL find every such
+in the module of its subfield. It SHALL take its model parameters and its tuned run settings as arguments of its
+constructor and SHALL give its field path, topics, and references. `all_systems()` SHALL find every such
 class, and SHALL list no general system of `skcomplex.systems.general`, which has no field.
 
 #### Scenario: Browse the catalog
@@ -1183,7 +1183,7 @@ twice.
 - **THEN** these entries are registered under their field paths and marked implemented:
   - `FractionalRelaxationSystem` in `mathematics/fractional_dynamics`
   - `FractionalOscillatorSystem` in `mathematics/fractional_dynamics`
-  - `FractionalVanDerPolSystem` in `mathematics/fractional_dynamics`
+  - `VanDerPolSystem` with an `order` below 1 in `physics/nonlinear_oscillators`
   - `FractionalLorenzSystem` in `mathematics/fractional_dynamics`
 
 #### Scenario: New system recorded
@@ -1406,7 +1406,7 @@ twice.
 #### Scenario: Inventory systems registered
 - **WHEN** the change is applied and the inventory check runs
 - **THEN** these entries are registered under their field paths and marked implemented:
-  - `KuramotoOnNetworksSystem` in `physics/synchronization`
+  - `KuramotoSystem` with `graph` in `physics/synchronization`
   - `CoupledMapLatticesOnNetworksSystem` in `physics/synchronization`
   - `vicsek` in `physics/active_matter`
   - `GregoireChateSystem` in `physics/active_matter`
@@ -1418,7 +1418,7 @@ twice.
   - `JainKrishnaSystem` in `biology/evolution`
   - `SoleManrubiaSystem` in `biology/evolution`
   - `HegselmannKrauseSystem` in `social/opinion_dynamics`
-  - `CoevolvingVoterSystem` in `social/opinion_dynamics`
+  - `VoterSystem` with `network='coevolving'` in `social/opinion_dynamics`
   - `JoinAClubSystem` in `social/opinion_dynamics`
   - `barabasi_albert` in `mathematics/networks`
   - `HolmeKimSystem` in `mathematics/networks`

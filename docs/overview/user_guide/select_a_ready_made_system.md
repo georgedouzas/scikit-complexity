@@ -43,11 +43,11 @@ McKendrick (1927).
 
 ```python continuation
 system = SIRSystem()
-system.get_params(), system.get_tags().system_tags.laws, SIRSystem.until
+system.get_params(), system.get_tags().system_tags.laws, system.until
 ```
 
 The parameters are 990 susceptible, 10 infected, and 0 recovered people, the infection rate `beta = 0.0003`, the
-recovery rate `gamma = 0.1`, `stochastic=False`, and the label. The system holds rate laws, so it runs as differential
+recovery rate `gamma = 0.1`, `mode='rate'`, the label, and the run settings. The system holds rate laws, so it runs as differential
 equations, and its tuned run ends at time 160.
 
 ## Finding a system
@@ -75,8 +75,8 @@ across every field.
 [name for name, _ in all_systems(topics='oscillation')][:5]
 ```
 
-The first five oscillators are `AdlerEquationSystem`, `AgentBasedLotkaVolterraSystem`, `BrusselatorODESystem`,
-`BrusselatorSystem`, and `CoupledPendulumsSystem`. Tags select systems by what they do, here the systems of chemistry
+The first five oscillators are `AdlerEquationSystem`, `AgentBasedLotkaVolterraSystem`, `BrusselatorSystem`,
+`CoupledPendulumsSystem`, and `DrivenDampedOscillatorSystem`. Tags select systems by what they do, here the systems of chemistry
 that draw random numbers.
 
 ```python continuation
@@ -86,7 +86,7 @@ that draw random numbers.
 They are `ChemicalLangevinEquationSystem` and `ChemicalLangevinNetworkSystem`. A listing by field and topics reads the
 sources of the catalog, so it imports only the modules of the systems it returns. A filter by tags builds every
 selected class with its default parameters, and the tags describe that default. `SIRSystem` is deterministic by
-default, and `SIRSystem(stochastic=True)` is stochastic.
+default, and `SIRSystem(mode='jump')` is stochastic.
 
 `simulate`, the analyses, and the experiments take a system instance, never a name. A function that builds several
 systems, such as a sweep, takes a class or a factory.

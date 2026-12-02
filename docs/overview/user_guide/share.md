@@ -12,10 +12,9 @@ in `System`. It takes its model parameters as arguments, stores each under its o
 `_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Its field path,
 a field and a subfield of the catalog such as `'biology/ecology'`, is the package of its module, which `get_field()`
 returns. Its docstring ends with a References section, which lists the works the model comes from, each an
-author and a year, and two class variables describe it:
-
-- `_topics` are the words that `all_systems` filters by, such as `'predator-prey'`.
-- `until` and `dt` are the tuned run settings, which `simulate` reads when a call leaves them out.
+author and a year. The private class variable `_topics` holds the words that `all_systems` filters by, such as
+`'predator-prey'`, and the parameters `until` and `dt` default to the tuned run settings, which `simulate` reads when a
+call leaves them out.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same core components. A class of the catalog would build it from the
@@ -60,6 +59,12 @@ class HareLynxSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        until:
+            The end time of a run, in years.
+
+        dt:
+            The time between frames, in years.
+
     References:
         - Hewitt 1921
         - Carpenter 2018
@@ -70,8 +75,6 @@ class HareLynxSystem(BaseSystem):
     """
 
     _topics = ('predator-prey', 'ode', 'oscillation', 'data')
-    until = 20.0
-    dt = 1.0
 
     def __init__(
         self,
@@ -83,8 +86,10 @@ class HareLynxSystem(BaseSystem):
         gamma=0.80,
         delta=0.024,
         label='system',
+        until=20.0,
+        dt=1.0,
     ):
-        super().__init__(label)
+        super().__init__(label, until=until, dt=dt)
         self.hares = hares
         self.lynx = lynx
         self.alpha = alpha
@@ -132,7 +137,7 @@ from skcomplex.core.engine.viz import RerunObserver
 
 system = HareLynxSystem().prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
-trajectory = system.simulate(until=10 * HareLynxSystem.dt, observers=[observer])
+trajectory = system.simulate(until=10 * system.dt, observers=[observer])
 copy = clone(system)
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares

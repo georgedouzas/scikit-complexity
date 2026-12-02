@@ -62,7 +62,9 @@ def test_z_n_links_stay_on_the_angles_of_the_group():
 def test_maxwell_dynamics_conserve_the_gauss_law_and_the_energy():
     """Test the Gauss residual below 1e-10 at every frame and the energy within 1e-3 from a static charge pair."""
     trajectory = (
-        LatticeGaugeFieldsSystem(dynamics='hamiltonian', charges=_charge_pair(), random_state=0).prepare().simulate()
+        LatticeGaugeFieldsSystem(dynamics='hamiltonian', charges=_charge_pair(), random_state=0, until=50, dt=0.5)
+        .prepare()
+        .simulate()
     )
     assert trajectory.get_values('gauss_residual').max() < 1e-10
     energy = trajectory.get_values('field_energy')
