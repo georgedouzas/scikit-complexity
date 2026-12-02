@@ -34,8 +34,8 @@ class GProteinElement(Element):
     The active fraction follows `dg/dt = k_on H(t) (1 - g) - k_gtp g`, where the hormone `H(t)` is a rectangular pulse
     of height `hormone` from `start` for `width`. Once the hormone is gone, the signal ends after the time `1 / k_gtp`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `HormoneCascadeAmplifierSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `HormoneCascadeAmplifierSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -43,12 +43,6 @@ class GProteinElement(Element):
 
         g:
             The initial active fraction.
-
-        k_on:
-            The activation rate per unit of hormone.
-
-        k_gtp:
-            The rate of GTP hydrolysis, which inactivates the protein.
 
         hormone:
             The height of the hormone pulse.
@@ -61,8 +55,8 @@ class GProteinElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GProteinElement
-        >>> GProteinElement('g_protein').k_gtp
-        0.5
+        >>> GProteinElement('g_protein').g
+        0.0
     """
 
     def __init__(
@@ -70,16 +64,12 @@ class GProteinElement(Element):
         label: str,
         *,
         g: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        k_on: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        k_gtp: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         hormone: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         start: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         width: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.g = g
-        self.k_on = k_on
-        self.k_gtp = k_gtp
         self.hormone = hormone
         self.start = start
         self.width = width
@@ -225,8 +215,6 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         super()._prepare(context)
         g_protein = GProteinElement(
             'g_protein',
-            k_on=self.k_on,
-            k_gtp=self.k_gtp,
             hormone=self.hormone,
             start=self.start,
             width=self.width,
@@ -246,7 +234,8 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 'g_protein_activation',
                 target='g_protein',
                 products={'g': 1},
-                propensity=lambda s: s.target.k_on
+                params={'k_on': self.k_on},
+                propensity=lambda s: s.k_on
                 * pulse(s.t, s.target.start, s.target.width, s.target.hormone)
                 * (1 - s.target.g),
             ),
@@ -254,7 +243,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 'gtp_hydrolysis',
                 target='g_protein',
                 reactants={'g': 1},
-                propensity=lambda s: s.target.k_gtp * s.target.g,
+                k=self.k_gtp,
             ),
         ]
         self.system_ = System(

@@ -175,8 +175,8 @@ class PhosphorylationLoopElement(Element):
     - `dB/dt = kp2 A (B_T - B) / (K2 + B_T - B) - kd2 B / (K2 + B)`,
     - `dC/dt = kp3 B (C_T - C) / (K3 + C_T - C) - kd3 C / (K3 + C)`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `PhosphorylationOscillatorSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `PhosphorylationOscillatorSystem` hold
+    the parameters.
 
     Args:
         label:
@@ -191,42 +191,6 @@ class PhosphorylationLoopElement(Element):
         C:
             The initial amount of unphosphorylated C.
 
-        kp1:
-            The maximal rate that restores A.
-
-        kd1:
-            The catalytic rate of the conversion of A by C.
-
-        kp2:
-            The catalytic rate of the conversion of B by A.
-
-        kd2:
-            The maximal rate that removes B.
-
-        kp3:
-            The catalytic rate of the conversion of C by B.
-
-        kd3:
-            The maximal rate that removes C.
-
-        K1:
-            The Michaelis constant of both reactions of A.
-
-        K2:
-            The Michaelis constant of both reactions of B.
-
-        K3:
-            The Michaelis constant of both reactions of C.
-
-        A_T:
-            The total amount of A.
-
-        B_T:
-            The total amount of B.
-
-        C_T:
-            The total amount of C.
-
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationLoopElement
         >>> PhosphorylationLoopElement('loop', A=0.5).A
@@ -240,35 +204,11 @@ class PhosphorylationLoopElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         B: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         C: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        kp1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        kd1: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kp2: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kd2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        kp3: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        kd3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        K1: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        K2: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        K3: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        A_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        B_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        C_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.A = A
         self.B = B
         self.C = C
-        self.kp1 = kp1
-        self.kd1 = kd1
-        self.kp2 = kp2
-        self.kd2 = kd2
-        self.kp3 = kp3
-        self.kd3 = kd3
-        self.K1 = K1
-        self.K2 = K2
-        self.K3 = K3
-        self.A_T = A_T
-        self.B_T = B_T
-        self.C_T = C_T
 
 
 class GeneralizedMassActionInteraction(Interaction):
@@ -515,6 +455,15 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         K:
             The Michaelis constant of every reaction.
 
+        A_T:
+            The total amount of A.
+
+        B_T:
+            The total amount of B.
+
+        C_T:
+            The total amount of C.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -545,7 +494,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationOscillatorSystem
-        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.elements[0].K2
+        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.get_params()['b_conversion__km']
         0.1
     """
 
@@ -564,6 +513,9 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         kp3: float = 2.0,
         kd3: float = 1.0,
         K: float = 0.01,
+        A_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        B_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        C_T: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 40.0,
@@ -593,6 +545,9 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         self.kp3 = kp3
         self.kd3 = kd3
         self.K = K
+        self.A_T = A_T
+        self.B_T = B_T
+        self.C_T = C_T
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of three proteins.
@@ -607,41 +562,34 @@ class PhosphorylationOscillatorSystem(BaseSystem):
             A=self.A,
             B=self.B,
             C=self.C,
-            kp1=self.kp1,
-            kd1=self.kd1,
-            kp2=self.kp2,
-            kd2=self.kd2,
-            kp3=self.kp3,
-            kd3=self.kd3,
-            K1=self.K,
-            K2=self.K,
-            K3=self.K,
         )
         reactions = [
             MichaelisMentenInteraction(
                 'a_restoration',
                 target='loop',
                 products={'A': 1},
-                substrate=lambda s: s.target.A_T - s.target.A,
-                vmax=lambda s: s.target.kp1,
-                km=lambda s: s.target.K1,
+                substrate=lambda s: s.A_T - s.target.A,
+                params={'A_T': self.A_T},
+                vmax=self.kp1,
+                km=self.K,
             ),
             MichaelisMentenInteraction(
                 'a_conversion',
                 target='loop',
                 reactants={'A': 1},
                 substrate='A',
-                vmax=lambda s: s.target.kd1,
-                km=lambda s: s.target.K1,
+                vmax=self.kd1,
+                km=self.K,
                 modifiers={'C': 1},
             ),
             MichaelisMentenInteraction(
                 'b_conversion',
                 target='loop',
                 products={'B': 1},
-                substrate=lambda s: s.target.B_T - s.target.B,
-                vmax=lambda s: s.target.kp2,
-                km=lambda s: s.target.K2,
+                substrate=lambda s: s.B_T - s.target.B,
+                params={'B_T': self.B_T},
+                vmax=self.kp2,
+                km=self.K,
                 modifiers={'A': 1},
             ),
             MichaelisMentenInteraction(
@@ -649,16 +597,17 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 reactants={'B': 1},
                 substrate='B',
-                vmax=lambda s: s.target.kd2,
-                km=lambda s: s.target.K2,
+                vmax=self.kd2,
+                km=self.K,
             ),
             MichaelisMentenInteraction(
                 'c_conversion',
                 target='loop',
                 products={'C': 1},
-                substrate=lambda s: s.target.C_T - s.target.C,
-                vmax=lambda s: s.target.kp3,
-                km=lambda s: s.target.K3,
+                substrate=lambda s: s.C_T - s.target.C,
+                params={'C_T': self.C_T},
+                vmax=self.kp3,
+                km=self.K,
                 modifiers={'B': 1},
             ),
             MichaelisMentenInteraction(
@@ -666,8 +615,8 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 reactants={'C': 1},
                 substrate='C',
-                vmax=lambda s: s.target.kd3,
-                km=lambda s: s.target.K3,
+                vmax=self.kd3,
+                km=self.K,
             ),
         ]
         self.system_ = System(self.label, elements=[loop], interactions=reactions)

@@ -6,7 +6,7 @@ Their propensity saturates in the amount of their substrate.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression
@@ -53,6 +53,9 @@ class MichaelisMentenInteraction(ReactionInteraction):
         modifiers:
             The coefficients of the modifiers, the enzymes that scale the propensity, or `None`.
 
+        params:
+            The model parameters by name that the functions of the namespace read as `s.<name>`, or `None`.
+
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
 
@@ -85,9 +88,18 @@ class MichaelisMentenInteraction(ReactionInteraction):
         vmax: Callable[[SimpleNamespace], object] | float = 1.0,
         km: Callable[[SimpleNamespace], object] | float = 1.0,
         modifiers: Stoichiometry | None = None,
+        params: Mapping[str, object] | None = None,
         mode: str = 'rate',
     ) -> None:
-        super().__init__(label, target=target, reactants=reactants, products=products, modifiers=modifiers, mode=mode)
+        super().__init__(
+            label,
+            target=target,
+            reactants=reactants,
+            products=products,
+            modifiers=modifiers,
+            params=params,
+            mode=mode,
+        )
         self.substrate = substrate
         self.vmax = vmax
         self.km = km
