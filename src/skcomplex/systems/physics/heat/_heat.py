@@ -6,25 +6,26 @@ The module covers diffusion of heat on lattices and meshes.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
-from typing import Annotated
+from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
 import skfem
-from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array
+from ....core.types import Array, Observable
 from ..common.fields import DiffusivityInteraction
+
+HEAT_L_SHAPE_SOLVER = SplitSolver(dt=0.05)
 
 
 class HeatElement(Element):
-    """Sites of a plate with the temperature `u` and the heat diffusion coefficient `D`.
+    """Sites of a plate with the temperature `u`.
+
+    The conduction of the system holds the heat diffusion coefficient.
 
     Args:
         label:
@@ -33,29 +34,18 @@ class HeatElement(Element):
         u:
             The initial temperature, one value per site or one for all.
 
-        D:
-            The diffusion coefficient.
-
         space:
             The lattice or the mesh of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatElement
-        >>> HeatElement('site', D=0.5).D
+        >>> HeatElement('site', u=0.5).u
         0.5
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        u: object = 0.0,
-        D: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, u: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.u = u
-        self.D = D
 
 
 class HeatDiffusionSystem(BaseSystem):
@@ -81,6 +71,21 @@ class HeatDiffusionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -93,26 +98,38 @@ class HeatDiffusionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> HeatDiffusionSystem((10, 10), boundary='fixed').prepare().system_.elements[0].space.boundary
+        >>> HeatDiffusionSystem(shape=(10, 10), boundary='fixed').prepare().system_.elements[0].space.boundary
         {'u': ('fixed', 0.0)}
     """
 
     _topics = ('field', 'diffusion', 'pde')
-    until = 50.0
-    dt = 1.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         D: float = 1.0,
         spacing: float = 1.0,
         boundary: str = 'zero-flux',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.D = D
         self.spacing = spacing
@@ -132,8 +149,8 @@ class HeatDiffusionSystem(BaseSystem):
         u[middle] = 1.0
         condition = ('fixed', 0.0) if self.boundary == 'fixed' else self.boundary
         space = LatticeSpace(shape, spacing=self.spacing, boundary={'u': condition})
-        plate = HeatElement('plate', u=u.ravel(), D=self.D, space=space)
-        conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=lambda s: s.target.D)
+        plate = HeatElement('plate', u=u.ravel(), space=space)
+        conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)
         self.system_ = System(self.label, elements=[plate], interactions=[conduction])
 
 
@@ -183,6 +200,21 @@ class HeatLShapeSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for implicit Euler steps of 0.05.
 
@@ -195,25 +227,37 @@ class HeatLShapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
-        >>> HeatLShapeSystem(1).prepare().system_.elements[0].space.prepare().size_
+        >>> HeatLShapeSystem(refine=1).prepare().system_.elements[0].space.prepare().size_
         21
     """
 
     _topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
-    until = 2.0
-    dt = 0.1
 
     def __init__(
         self,
-        refine: int = 3,
         *,
+        refine: int = 3,
         D: float = 1.0,
         temperature: Callable[[Array, Array], Array] | float = harmonic,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = HEAT_L_SHAPE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.refine = refine
         self.D = D
         self.temperature = temperature
@@ -228,6 +272,6 @@ class HeatLShapeSystem(BaseSystem):
         super()._prepare(context)
         grid = skfem.MeshTri.init_lshaped().refined(self.refine)
         mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', self.temperature)})
-        plate = HeatElement('plate', D=self.D, space=mesh)
-        conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=lambda s: s.target.D)
-        self.system_ = System(self.label, elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))
+        plate = HeatElement('plate', space=mesh)
+        conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)
+        self.system_ = System(self.label, elements=[plate], interactions=[conduction])
