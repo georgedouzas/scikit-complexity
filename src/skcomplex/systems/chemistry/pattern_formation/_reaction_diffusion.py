@@ -145,7 +145,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-        >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.elements[0].values['F']
+        >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.get_params()['feed__k']
         0.04
     """
 
@@ -200,15 +200,14 @@ class GrayScottSystem(ReactionDiffusionSystem):
         self.F = F
         self.k = k
 
-    @staticmethod
-    def _get_reactions() -> list[ReactionInteraction]:
-        """Return the reactions of the Gray-Scott system at every site of `cells`."""
+    def _get_reactions(self) -> list[ReactionInteraction]:
+        """Return the reactions of the Gray-Scott system at every site of `cells`, at the rates `F` and `k`."""
         return [
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='u', autocatalyst='v'),
-            ReactionInteraction('feed', target='cells', products={'u': 1}, modifiers={'F': 1}),
-            ReactionInteraction('washout', target='cells', reactants={'u': 1}, modifiers={'F': 1}),
-            ReactionInteraction('outflow', target='cells', reactants={'v': 1}, modifiers={'F': 1}),
-            ReactionInteraction('decay', target='cells', reactants={'v': 1}, modifiers={'k': 1}),
+            ReactionInteraction('feed', target='cells', products={'u': 1}, k=self.F),
+            ReactionInteraction('washout', target='cells', reactants={'u': 1}, k=self.F),
+            ReactionInteraction('outflow', target='cells', reactants={'v': 1}, k=self.F),
+            ReactionInteraction('decay', target='cells', reactants={'v': 1}, k=self.k),
         ]
 
     def _get_space(self) -> LatticeSpace:
@@ -225,8 +224,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
         return {'u': u + noise, 'v': v + np.abs(noise)}
 
     def _get_parameters(self) -> dict[str, object]:
-        """Return the diffusivities and the rates."""
-        return {'Du': self.Du, 'Dv': self.Dv, 'F': self.F, 'k': self.k}
+        """Return the diffusivities."""
+        return {'Du': self.Du, 'Dv': self.Dv}
 
     def _get_diffusivities(self) -> dict[str, Callable[[SimpleNamespace], object]]:
         """Return the diffusivities `Du` and `Dv` of the sites."""

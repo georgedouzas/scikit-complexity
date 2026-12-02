@@ -1513,6 +1513,79 @@ future cases.
   wave 4, as `FunctionTransformer` takes `kw_args`, read by its laws and by `get_params`, so the model parameters of
   the systems that use one-off interactions can move from their elements onto them. Task 7.3.4.1 holds it.
 
+### Wave 4: parameters of one-off interactions (7.3.4.1)
+
+- **`Interaction(params=...)`.** The one-off `Interaction` takes `params`, a dict of model parameters by name, after
+  `laws`. Its laws read an entry as `s.<name>`, a symbol like the argument of a subclass, so the compiled equation of
+  `params={'r': 0.5}` reads `fish.n*growth.r`. `get_params(deep=True)` lists every entry under its own name, as
+  `Element` lists the entries of `values`, so a system lists it as `<interaction label>__<name>`, the nested name of the
+  argument of a subclass, and `set_params(growth__r=1.0)` writes it into a new dict, so the dict the user gave never
+  changes. `get_params(deep=False)` keeps only the constructor arguments, so `clone` works as for any estimator.
+- **Checks.** `_check` refuses `params` that is no mapping, a name that is no Python identifier, a name that is an
+  argument of the class, a role, or the time `t`, and a value that is no number, vector, matrix, or array with one axis
+  per role. Each message names the interaction and the parameter. A role named `params` is refused like the other
+  argument names.
+- **One path for the engine.** The engine read the parameters of an interaction from `get_params(deep=False)`. It reads
+  them now from the private `BaseInteraction._get_law_params()`, the constructor arguments in their order, to which
+  `Interaction` adds the entries of `params`. `_get_declared`, `declared_value` of `engine/_utils.py`, and the
+  member-shaped matrices and plain values of `engine/compile/_layout.py` read this method, three small edits in the
+  engine. Nothing else changed in the engine: once an entry is declared, the functions of whole arrays of an
+  `UpdateLaw` receive it by keyword like any parameter the component reads, and a rule of agents reads it with
+  `system.get_parameter(name)`.
+- **General reactions.** `ReactionInteraction` takes `params` after `modifiers` and passes it to `Interaction`, so its
+  coefficient functions and its `propensity` read `s.<name>`, and a propensity of agents reads
+  `system.get_parameter(name)`. A modifier that only multiplied the propensity by a parameter of the element is a rate
+  constant: the reaction takes it as `k`, which is already its parameter, such as `k=self.F` in place of
+  `modifiers={'F': 1}`. A propensity that reads several parameters takes them in `params`.
+- **Demonstrations.** `HahnfeldtSystem` of `biology/oncology` moved `lambda1`, `lambda2`, `xi_s`, `xi_i`, `a` and `du`
+  from `AngiogenicTumourElement` onto its interactions: `params` of the one-off growth and stimulation, `params` of the
+  inhibition reaction, and `k` of the vessel loss, pruning (with `modifiers={'U': 1}`), and clearance. The element keeps
+  the states and the infusion schedule `dose`, `period`, `width` and `start`, which the dosing reads.
+  `GrayScottSystem` of `chemistry/pattern_formation` gives `F` and `k` to its reactions as `k`, and its element keeps
+  the diffusivities `Du` and `Dv`. Both trajectories are bit for bit the same as before.
+- **The pattern for phase 2.** For a system that builds a one-off `Interaction` whose laws read `s.target.<p>` (or
+  another role) where `p` is a model parameter of the system: drop `p` from the element, give the interaction
+  `params={'p': self.p}`, and read `s.p` in the law. For a `ReactionInteraction` whose `modifiers` name an element
+  parameter, or whose `propensity` multiplies one, use `k=self.p` when it is the one rate, else `params` and `s.p`. Per
+  member values, values that a control or a schedule changes, and values that observables, invariants or visuals read
+  from the element stay on it, as in wave 3. A parameter several interactions read is given to each of them, as `F` of
+  Gray-Scott, and the system keeps one constructor parameter for it.
+- **Still to convert.** Modules whose one-off interactions or reactions read model parameters from elements, found by
+  `grep -l 'laws='` and `grep -l 'modifiers=\|propensity='` outside `systems/general`, minus the two above:
+  - biology: `collective_behaviour/_foraging`, `_leadership`, `_trails`, `common/kinetics/_michaelis_menten`,
+    `_repression`, `common/metabolism/_community`, `ecology/_agent_predation`, `_comets`, `_forest_size_structure`,
+    `_sequential`, `_stigmergy`, `_wolf_sheep`, `epidemiology/_adaptive`, `_agents`, `_concurrency`, `_factories`,
+    `_networks`, `_outbreaks`, `_recurrent`, `_vaccination`, `evolution/_networks`, `_prebiotic`,
+    `neuroscience/_conductances`, `_excitable`, `_networks`, `_neural_fields`, `_populations`, `oncology/_angiogenesis`,
+    `_cell_kinetics`, `_chemotherapy`, `_combination_therapy`, `_gene_viral_therapy`, `_hormone_therapy`,
+    `_immuno_oncology_qsp`, `_immunotherapy`, `_optimal_therapy`, `_radiotherapy`, `_stem_cells`,
+    `physiology/_adaptivity`, `_cardiac`, `_exchange`, `_regulation`, `_toxicity`, `systems_biology/_cascades`,
+    `_clocks`, `_genes`, `_min_proteins`, `_networks`.
+  - chemistry: `kinetics/_oscillators` (modifiers `x` and `k` of the decay), `_reactions`, `_reactors`, and the
+    `BrusselatorSystem` and `SchnakenbergSystem` of `pattern_formation/_reaction_diffusion` (modifiers `a` and `b`).
+  - economics: `econophysics/_exchange`, `finance/_gauge_arbitrage`, `_wealth`, `innovation/_catalysis`,
+    `macroeconomics/_metaphoria`, `_monetary`, `_optimal_growth`, `_stochastic_growth`, `_trade`,
+    `markets/_barter_networks`, `_commodities`, `_inventory`, `_perishables`, `_shops`, `_sugarscape`,
+    `_supply_chains`, `resources/_commons`, `_extraction`, `_fisheries`, `_food`, `_food_balance`,
+    `_optimal_harvesting`, `_plantations`.
+  - other fields: `computer_science/automata/_shift_spaces`, `neural_networks/_echo_state`, `_next_generation`,
+    `engineering/traffic/_continuum`, `_ridesharing`, `mathematics/fractals/_substitution`,
+    `networks/_davidsen_ebel_bornholdt`, `_duplication_deletion`, `_ensembles`, `_explosive`, `_growth`, `_hypergraphs`, `_node_merging`,
+    `physics/active_matter/_active_passive`, `_gels`, `climate/_net_energy`, `fluids/_flows`, `_kinetics`,
+    `pattern_formation/_ordering`, `social/cooperation/_multilevel_selection`, `opinion_dynamics/_diffusion`,
+    `_standardization`, `_undecided`, `_voters`, `organizations/_obesity`, `_sabotage`, `_supply_chains`,
+    `_trafficking`, `_traps`, `_urban_interactions`, `segregation/_schelling`.
+  Many of them, physics above all, already captured the number in the law in wave 3, which compiles a constant. They
+  move to `params` only where the number is a model parameter a sweep should reach. Agent rules that read element
+  values through the agent view are a separate case and stay unless the value is a model parameter.
+- **Left for the user.** The general recipes `DynamicalSystem`, `ReactionDiffusionSystem` and the other subclasses that
+  return `_get_parameters()` put those parameters on the element by design, so the many systems built on them, such as
+  `VascularCorePeripherySystem`, keep their parameters on elements. Moving them means the recipes give them to the
+  interaction they build, `EquationInteraction(params=...)`, which changes the nested names of every such system, so
+  it is a decision for the user. The other general interactions that take functions of the namespace,
+  `EquationInteraction`, `FlowInteraction`, `EncounterInteraction`, `EulerLagrangeInteraction` and
+  `GradientInteraction`, could take `params` the same way as `ReactionInteraction` when a field needs it.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

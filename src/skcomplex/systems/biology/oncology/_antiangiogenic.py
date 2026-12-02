@@ -39,8 +39,8 @@ class AngiogenicTumourElement(Element):
     infusion `u` is `dose` for `width` time units every `period`, from `start` on. A `width` equal to the `period`
     is a continuous infusion.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `HahnfeldtSystem` read its parameters.
+    The element holds the states and the infusion schedule and has no laws of its own. The interactions of
+    `HahnfeldtSystem` hold the rates and read the schedule.
 
     Args:
         label:
@@ -54,24 +54,6 @@ class AngiogenicTumourElement(Element):
 
         U:
             The initial concentration of the inhibitor.
-
-        lambda1:
-            The rate at which the tumour approaches its capacity.
-
-        lambda2:
-            The spontaneous loss rate of the vasculature.
-
-        xi_s:
-            The angiogenic stimulation by the tumour.
-
-        xi_i:
-            The angiogenic inhibition by the tumour.
-
-        a:
-            The vascular loss per unit of inhibitor.
-
-        du:
-            The clearance rate of the inhibitor.
 
         dose:
             The infusion rate during a dose.
@@ -87,8 +69,8 @@ class AngiogenicTumourElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import AngiogenicTumourElement
-        >>> AngiogenicTumourElement('tumour').xi_s
-        5.85
+        >>> AngiogenicTumourElement('tumour').dose
+        20.0
     """
 
     def __init__(
@@ -98,12 +80,6 @@ class AngiogenicTumourElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 17347.0,
         Vb: Annotated[float, RealSet.open(0, oo)] = 17347.0,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        lambda1: Annotated[float, RealSet.open(0, oo)] = 0.192,
-        lambda2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        xi_s: Annotated[float, RealSet.open(0, oo)] = 5.85,
-        xi_i: Annotated[float, RealSet.open(0, oo)] = 0.00873,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 0.66,
-        du: Annotated[float, RealSet.open(0, oo)] = 1.3,
         dose: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
         period: float = 1.0,
         width: float = 1.0,
@@ -113,12 +89,6 @@ class AngiogenicTumourElement(Element):
         self.A = A
         self.Vb = Vb
         self.U = U
-        self.lambda1 = lambda1
-        self.lambda2 = lambda2
-        self.xi_s = xi_s
-        self.xi_i = xi_i
-        self.a = a
-        self.du = du
         self.dose = dose
         self.period = period
         self.width = width
@@ -270,12 +240,6 @@ class HahnfeldtSystem(BaseSystem):
             'tumour',
             A=self.A,
             Vb=self.Vb,
-            lambda1=self.lambda1,
-            lambda2=self.lambda2,
-            xi_s=self.xi_s,
-            xi_i=self.xi_i,
-            a=self.a,
-            du=self.du,
             dose=self.dose,
             period=self.period,
             width=self.width,
@@ -285,31 +249,24 @@ class HahnfeldtSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A, -s.target.lambda1 * s.target.A * log(s.target.A / s.target.Vb))],
+                params={'lambda1': self.lambda1},
+                laws=lambda s: [RateLaw(s.target.A, -s.lambda1 * s.target.A * log(s.target.A / s.target.Vb))],
             ),
-            ReactionInteraction(
-                'vessel_loss',
-                target='tumour',
-                reactants={'Vb': 1},
-                propensity=lambda s: s.target.lambda2 * s.target.Vb,
-            ),
+            ReactionInteraction('vessel_loss', target='tumour', reactants={'Vb': 1}, k=self.lambda2),
             Interaction(
                 'stimulation',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.Vb, s.target.xi_s * s.target.A)],
+                params={'xi_s': self.xi_s},
+                laws=lambda s: [RateLaw(s.target.Vb, s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
                 'inhibition',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.target.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                params={'xi_i': self.xi_i},
             ),
-            ReactionInteraction(
-                'pruning',
-                target='tumour',
-                reactants={'Vb': 1},
-                propensity=lambda s: s.target.a * s.target.Vb * s.target.U,
-            ),
+            ReactionInteraction('pruning', target='tumour', reactants={'Vb': 1}, modifiers={'U': 1}, k=self.a),
             DosingInteraction(
                 'dosing',
                 target='tumour',
@@ -319,12 +276,7 @@ class HahnfeldtSystem(BaseSystem):
                 width=tumour.width,
                 start=tumour.start,
             ),
-            ReactionInteraction(
-                'clearance',
-                target='tumour',
-                reactants={'U': 1},
-                propensity=lambda s: s.target.du * s.target.U,
-            ),
+            ReactionInteraction('clearance', target='tumour', reactants={'U': 1}, k=self.du),
         ]
         self.system_ = System(self.label, elements=[tumour], interactions=interactions)
 
