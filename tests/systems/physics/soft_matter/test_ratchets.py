@@ -27,7 +27,7 @@ def _washboard_velocity(f, *, U0, L, kT, gamma, n_points=400):
 def test_tilted_periodic_potential_current(f):
     """Test that the mean velocity matches the exact steady current of the tilted periodic potential."""
     system = TiltedPeriodicPotentialSystem(
-        500,
+        n_particles=500,
         f=f,
         U0=0.5,
         L=1.0,
@@ -47,7 +47,7 @@ def test_flashing_ratchet_current():
     """Test that an asymmetric sawtooth drives a current of the sign of its asymmetry and a symmetric one none."""
     currents = []
     for asymmetry in (0.1, 0.5):
-        system = FlashingRatchetSystem(300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
+        system = FlashingRatchetSystem(n_particles=300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
         system.set_params(solver=SDESolver(dt=0.004))
         trajectory = system.set_params(random_state=0).prepare().simulate(until=40, dt=1.0)
         velocities = trajectory.get_values('particles.x')[-1, :, 0] / 40

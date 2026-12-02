@@ -13,7 +13,7 @@ from skcomplex.systems.physics.soft_matter import ColoredNoiseLangevinSystem
 def test_colored_noise_langevin_velocity_variance(tau):
     """Test that the stationary velocity variance is D / (gamma (1 + gamma tau)) and the noise decays in tau."""
     solver = SDESolver(dt=min(0.01, tau / 50))
-    system = ColoredNoiseLangevinSystem(500, gamma=1.0, D=1.0, tau=tau, solver=solver, random_state=0)
+    system = ColoredNoiseLangevinSystem(n_particles=500, gamma=1.0, D=1.0, tau=tau, solver=solver, random_state=0)
     trajectory = system.prepare().simulate(until=40, dt=0.5)
     velocities, noise = trajectory.get_values('particles.v')[20:], trajectory.get_values('particles.xi')[20:]
     assert np.mean(velocities**2) == pytest.approx(1 / (1 + tau), rel=0.05)
@@ -26,7 +26,7 @@ def test_colored_noise_langevin_velocity_variance(tau):
 def test_colored_noise_langevin_white_noise_limit():
     """Test that a short correlation time gives the white noise variance D / gamma."""
     system = ColoredNoiseLangevinSystem(
-        1000,
+        n_particles=1000,
         gamma=1.0,
         D=1.0,
         tau=0.02,

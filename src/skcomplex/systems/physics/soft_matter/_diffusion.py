@@ -7,7 +7,7 @@ The module covers free, trapped, escaping, scaled, and speckle-driven Brownian p
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.particles import (
     POINTS,
     DoubleWellElement,
@@ -32,6 +32,9 @@ from ..common.particles import (
     LangevinThermostatInteraction,
     MassPointElement,
 )
+
+BROWNIAN_MOTION_SOLVER = SDESolver(dt=0.005)
+SDE_SOLVER = SDESolver(dt=0.01)
 
 
 class ModulatedParticleElement(Element):
@@ -366,9 +369,10 @@ class BeadElement(MassPointElement):
 
 
 class BrownianParticleElement(Element):
-    """Overdamped Brownian particle at the position `x`, with the friction `gamma` and the thermal energy `temperature`.
+    """Overdamped Brownian particle at the position `x`, with the friction `gamma`.
 
-    A `ThermalNoiseInteraction` makes it diffuse, `dx = sqrt(2 temperature / gamma) dW`.
+    A `ThermalNoiseInteraction` at the thermal energy `temperature` makes it diffuse as
+    `dx = sqrt(2 temperature / gamma) dW`.
 
     Args:
         label:
@@ -380,9 +384,6 @@ class BrownianParticleElement(Element):
         gamma:
             The friction coefficient.
 
-        temperature:
-            The thermal energy.
-
         n_members:
             The number of particles, or `None` for one.
 
@@ -391,7 +392,7 @@ class BrownianParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BrownianParticleElement
-        >>> BrownianParticleElement('bead', temperature=2.0).temperature
+        >>> BrownianParticleElement('bead', gamma=2.0).gamma
         2.0
     """
 
@@ -403,22 +404,20 @@ class BrownianParticleElement(Element):
         *,
         x: object = 0.0,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.gamma = gamma
-        self.temperature = temperature
 
 
 class ThermalNoiseInteraction(Interaction):
     """Thermal noise of overdamped particles, the random force `sqrt(2 gamma temperature) dW` over `gamma`.
 
-    The friction `gamma` and the thermal energy `temperature` are values of the target, so every component of the
-    position diffuses with the coefficient `temperature / gamma`. It is a bead in water, a protein in a cell, or a
-    pollen grain under a microscope.
+    The friction `gamma` is a value of the target and the thermal energy `temperature` belongs to the bath, so every
+    component of the position diffuses with the coefficient `temperature / gamma`. It is a bead in water, a protein in a
+    cell, or a pollen grain under a microscope.
 
     Args:
         label:
@@ -430,18 +429,29 @@ class ThermalNoiseInteraction(Interaction):
         state:
             The name of the position of the target.
 
+        temperature:
+            The thermal energy of the bath.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ThermalNoiseInteraction
-        >>> ThermalNoiseInteraction('bath', target='beads').state
-        'x'
+        >>> ThermalNoiseInteraction('bath', target='beads', temperature=2.0).temperature
+        2.0
     """
 
     _law_classes = (NoiseLaw,)
 
-    def __init__(self, label: str, *, target: Role, state: str = 'x') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        state: str = 'x',
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.temperature = temperature
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of the position of the target.
@@ -452,7 +462,7 @@ class ThermalNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         target = context.target
-        amplitude = sqrt(2 * target.gamma * target.temperature) / target.gamma
+        amplitude = sqrt(2 * target.gamma * context.temperature) / target.gamma
         self.laws_ = [NoiseLaw(getattr(target, self.state), amplitude)]
 
 
@@ -484,11 +494,23 @@ class BrownianMotionSystem(BaseSystem):
         n_dim:
             The number of dimensions.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the thermal initial velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for Euler-Maruyama with the step 0.005.
@@ -503,36 +525,46 @@ class BrownianMotionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BrownianMotionSystem
-        >>> type(BrownianMotionSystem(10, inertial=False).prepare().system_.elements[0]).__name__
+        >>> type(BrownianMotionSystem(n_particles=10, inertial=False).prepare().system_.elements[0]).__name__
         'BrownianParticleElement'
     """
 
     _topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
-    until = 10.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         inertial: bool = True,
         m: float = 1.0,
         gamma: float = 1.0,
         kT: float = 1.0,
         n_dim: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BROWNIAN_MOTION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.inertial = inertial
         self.m = m
         self.gamma = gamma
         self.kT = kT
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to free Brownian particles with or without inertia.
@@ -543,19 +575,17 @@ class BrownianMotionSystem(BaseSystem):
         """
         super()._prepare(context)
         space = ContinuousSpace(n_dim=self.n_dim)
-        solver = SDESolver(dt=0.005)
         start = np.zeros((self.n_particles, self.n_dim))
         if not self.inertial:
             beads = BrownianParticleElement(
                 'beads',
                 x=start,
                 gamma=self.gamma,
-                temperature=self.kT,
                 n_members=self.n_particles,
                 space=space,
             )
-            bath = ThermalNoiseInteraction('bath', target='beads')
-            self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space, solver=solver)
+            bath = ThermalNoiseInteraction('bath', target='beads', temperature=self.kT)
+            self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space)
             return
         velocities = check_random_state(self.random_state).normal(
             0.0,
@@ -571,7 +601,7 @@ class BrownianMotionSystem(BaseSystem):
             space=space,
         )
         bath = LangevinThermostatInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
-        self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space, solver=solver)
+        self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space)
 
 
 class OpticalTrapSystem(BaseSystem):
@@ -613,6 +643,18 @@ class OpticalTrapSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -626,18 +668,16 @@ class OpticalTrapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import OpticalTrapSystem
-        >>> OpticalTrapSystem(10, blink_period=2.0).prepare().system_.interactions[0].blink_period
+        >>> OpticalTrapSystem(n_particles=10, blink_period=2.0).prepare().system_.interactions[0].blink_period
         2.0
     """
 
     _topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         k: Sequence[float] = (1.0, 0.25),
         gamma: float = 1.0,
         kT: float = 1.0,
@@ -647,10 +687,23 @@ class OpticalTrapSystem(BaseSystem):
         duty: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.k = k
         self.gamma = gamma
@@ -659,7 +712,6 @@ class OpticalTrapSystem(BaseSystem):
         self.frequency = frequency
         self.blink_period = blink_period
         self.duty = duty
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of overdamped particles in a harmonic optical trap.
@@ -690,7 +742,6 @@ class OpticalTrapSystem(BaseSystem):
             elements=[beads],
             interactions=[trap, bath],
             space=ContinuousSpace(n_dim=n_dim),
-            solver=SDESolver(dt=0.01),
         )
 
 
@@ -709,11 +760,23 @@ class KramersEscapeSystem(BaseSystem):
         D:
             The noise intensity.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the small initial spread in the left well.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -728,28 +791,38 @@ class KramersEscapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import KramersEscapeSystem
-        >>> KramersEscapeSystem(10, D=0.2).prepare().system_.interactions[0].D
+        >>> KramersEscapeSystem(n_particles=10, D=0.2).prepare().system_.interactions[0].D
         0.2
     """
 
     _topics = ('noise', 'sde', 'escape', 'double well', 'rates')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         D: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.D = D
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of particles in a double well that start in the left well.
@@ -764,7 +837,6 @@ class KramersEscapeSystem(BaseSystem):
             self.label,
             elements=[DoubleWellElement('particles', x=positions, n_members=self.n_particles)],
             interactions=[DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D)],
-            solver=SDESolver(dt=0.01),
         )
 
 
@@ -798,6 +870,18 @@ class MultiplicativeNoiseSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -810,34 +894,44 @@ class MultiplicativeNoiseSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import MultiplicativeNoiseSystem
-        >>> MultiplicativeNoiseSystem(10, convention='ito').prepare().system_.interactions[0].convention
+        >>> MultiplicativeNoiseSystem(n_particles=10, convention='ito').prepare().system_.interactions[0].convention
         'ito'
     """
 
     _topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
-    until = 100.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         s0: float = 1.0,
         ds: float = 1.8,
         L: float = 100.0,
         convention: str = 'anti-ito',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 100.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.s0 = s0
         self.ds = ds
         self.L = L
         self.convention = convention
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of free particles in a box with position-dependent noise.
@@ -859,7 +953,6 @@ class MultiplicativeNoiseSystem(BaseSystem):
             self.label,
             elements=[ModulatedParticleElement('particles', x=self.L / 2, n_members=self.n_particles)],
             interactions=[noise],
-            solver=SDESolver(dt=0.01),
         )
 
 
@@ -891,6 +984,18 @@ class ScaledBrownianMotionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -904,32 +1009,42 @@ class ScaledBrownianMotionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ScaledBrownianMotionSystem
-        >>> ScaledBrownianMotionSystem(10, alpha=1.5).prepare().system_.interactions[0].alpha
+        >>> ScaledBrownianMotionSystem(n_particles=10, alpha=1.5).prepare().system_.interactions[0].alpha
         1.5
     """
 
     _topics = ('anomalous diffusion', 'sde', 'non-ergodic')
-    until = 10.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         alpha: float = 0.5,
         K: float = 1.0,
         t0: float = 0.01,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.alpha = alpha
         self.K = K
         self.t0 = t0
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes in time.
@@ -943,7 +1058,6 @@ class ScaledBrownianMotionSystem(BaseSystem):
             self.label,
             elements=[ScaledWalkerElement('walkers', n_members=self.n_particles)],
             interactions=[ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0)],
-            solver=SDESolver(dt=0.01),
         )
 
 
@@ -979,11 +1093,23 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         D:
             The diffusion coefficient.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the hotspots and the initial positions.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -997,36 +1123,46 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import DiffusionInASpeckleFieldSystem
-        >>> len(DiffusionInASpeckleFieldSystem(5, n_hotspots=3).prepare().system_.interactions[0].centers)
+        >>> len(DiffusionInASpeckleFieldSystem(n_particles=5, n_hotspots=3).prepare().system_.interactions[0].centers)
         3
     """
 
     _topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
-    until = 60.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_particles: int = 100,
         *,
+        n_particles: int = 100,
         n_hotspots: int = 50,
         size: float = 100.0,
         strength: float = 30.0,
         length: float = 10.0,
         D: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SDE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.n_hotspots = n_hotspots
         self.size = size
         self.strength = strength
         self.length = length
         self.D = D
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Brownian particles in a random speckle field.
@@ -1055,5 +1191,4 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
             elements=[beads],
             interactions=[speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],
             space=ContinuousSpace(n_dim=2),
-            solver=SDESolver(dt=0.01),
         )

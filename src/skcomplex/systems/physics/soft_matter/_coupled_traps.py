@@ -6,6 +6,7 @@ Two Brownian spheres in blinking optical traps share one fluid.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -21,7 +22,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.particles import StokesianMobilityInteraction
 
 SPHERES = ('points', {'position': 'x', 'radius': 1.0})
@@ -214,6 +215,18 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -228,33 +241,44 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import HydrodynamicallyCoupledTrapsSystem
-        >>> HydrodynamicallyCoupledTrapsSystem(4.0).prepare().system_.elements[0].center
+        >>> HydrodynamicallyCoupledTrapsSystem(separation=4.0).prepare().system_.elements[0].center
         [[-2.0, 0.0], [2.0, 0.0]]
     """
 
     _topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
-    until = 20000
-    dt = 1
 
     def __init__(
         self,
-        separation: float = 3.0,
         *,
+        separation: float = 3.0,
         tensor: str = 'rotne-prager-yamakawa',
         root: str = 'cholesky',
         radius: float = 1.0,
-        viscosity: float = 1e-3,
-        kT: float = 4.1e-3,
+        viscosity: float = 0.001,
+        kT: float = 0.0041,
         k: float = 0.2,
         on_time: float = 0.3,
         off_time: float = 0.1,
-        step: float = 5e-3,
+        step: float = 0.005,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.separation = separation
         self.tensor = tensor
         self.root = root
@@ -265,7 +289,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         self.on_time = on_time
         self.off_time = off_time
         self.step = step
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to two spheres in blinking traps that share one fluid.

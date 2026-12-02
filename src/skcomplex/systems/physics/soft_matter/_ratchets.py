@@ -7,6 +7,7 @@ The module covers tilted washboards and flashing ratchets.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,8 +23,11 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.particles import FrictionNoiseInteraction
+
+TILTED_PERIODIC_POTENTIAL_SOLVER = SDESolver(dt=0.005)
+FLASHING_RATCHET_SOLVER = SDESolver(dt=0.002)
 
 
 class FlashingSawtoothInteraction(Interaction):
@@ -191,6 +195,18 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -204,18 +220,16 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TiltedPeriodicPotentialSystem
-        >>> TiltedPeriodicPotentialSystem(10, f=2.0).prepare().system_.interactions[0].f
+        >>> TiltedPeriodicPotentialSystem(n_particles=10, f=2.0).prepare().system_.interactions[0].f
         2.0
     """
 
     _topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
-    until = 50.0
-    dt = 0.25
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         f: float = 1.0,
         U0: float = 0.5,
         L: float = 1.0,
@@ -223,17 +237,29 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         kT: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 50.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = TILTED_PERIODIC_POTENTIAL_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.f = f
         self.U0 = U0
         self.L = L
         self.gamma = gamma
         self.kT = kT
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of overdamped particles in a tilted periodic potential.
@@ -255,7 +281,6 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
             elements=[particles],
             interactions=[washboard, bath],
             space=ContinuousSpace(n_dim=1),
-            solver=SDESolver(dt=0.005),
         )
 
 
@@ -296,11 +321,23 @@ class FlashingRatchetSystem(BaseSystem):
         kT:
             The thermal energy.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the switching times.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -315,18 +352,17 @@ class FlashingRatchetSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FlashingRatchetSystem
-        >>> len(FlashingRatchetSystem(10, rate=2.0, duration=5.0).prepare().system_.interactions[0].switches) > 0
+        >>> system = FlashingRatchetSystem(n_particles=10, rate=2.0, duration=5.0).prepare().system_
+        >>> len(system.interactions[0].switches) > 0
         True
     """
 
     _topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
-    until = 100.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_particles: int = 500,
         *,
+        n_particles: int = 500,
         barrier: float = 1.0,
         asymmetry: float = 0.1,
         L: float = 1.0,
@@ -334,12 +370,25 @@ class FlashingRatchetSystem(BaseSystem):
         duration: float = 100.0,
         gamma: float = 1.0,
         kT: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FLASHING_RATCHET_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.barrier = barrier
         self.asymmetry = asymmetry
@@ -348,7 +397,6 @@ class FlashingRatchetSystem(BaseSystem):
         self.duration = duration
         self.gamma = gamma
         self.kT = kT
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Brownian particles in a sawtooth potential switched at random times.
@@ -379,5 +427,4 @@ class FlashingRatchetSystem(BaseSystem):
             elements=[particles],
             interactions=[sawtooth, bath],
             space=ContinuousSpace(n_dim=1),
-            solver=SDESolver(dt=0.002),
         )

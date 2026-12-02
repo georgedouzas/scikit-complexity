@@ -6,6 +6,7 @@ The module covers random walks with power-law waiting times and flights, heterog
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -21,7 +22,11 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
+
+LEVY_WALK_SOLVER = RungeKuttaSolver(dt=0.5)
+ANNEALED_TRANSIENT_TIME_MOTION_SOLVER = SDESolver(dt=0.5)
+FRACTIONAL_BROWNIAN_MOTION_SOLVER = FractionalEulerMaruyamaSolver(dt=0.01)
 
 
 class ContinuousTimeWalkerElement(Element):
@@ -489,6 +494,18 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -503,34 +520,44 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> ContinuousTimeRandomWalkSystem(10, alpha=0.7).prepare().system_.interactions[0].alpha
+        >>> ContinuousTimeRandomWalkSystem(n_walkers=10, alpha=0.7).prepare().system_.interactions[0].alpha
         0.7
     """
 
     _topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
-    until = 1000.0
-    dt = 5.0
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         alpha: float = 0.5,
         tau0: float = 1.0,
         sigma: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.alpha = alpha
         self.tau0 = tau0
         self.sigma = sigma
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers that wait power-law times and jump by Gaussian steps.
@@ -579,11 +606,23 @@ class LevyWalkSystem(BaseSystem):
         n_dim:
             The number of dimensions.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the directions of the first flights.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -598,34 +637,44 @@ class LevyWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyWalkSystem
-        >>> LevyWalkSystem(10, sigma=1.2).prepare().system_.interactions[0].sigma
+        >>> LevyWalkSystem(n_walkers=10, sigma=1.2).prepare().system_.interactions[0].sigma
         1.2
     """
 
     _topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
-    until = 500.0
-    dt = 2.5
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         sigma: float = 1.5,
         tau0: float = 1.0,
         speed: float = 1.0,
         n_dim: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 2.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LEVY_WALK_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.sigma = sigma
         self.tau0 = tau0
         self.speed = speed
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers that fly at constant speed for power-law flight times.
@@ -655,7 +704,6 @@ class LevyWalkSystem(BaseSystem):
             elements=[walkers],
             interactions=[turns],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=RungeKuttaSolver(dt=0.5),
         )
 
 
@@ -682,11 +730,23 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         n_dim:
             The number of dimensions.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the first diffusion coefficients.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -700,32 +760,42 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnnealedTransientTimeMotionSystem
-        >>> AnnealedTransientTimeMotionSystem(10, gamma=2.0).prepare().system_.interactions[0].gamma
+        >>> AnnealedTransientTimeMotionSystem(n_walkers=10, gamma=2.0).prepare().system_.interactions[0].gamma
         2.0
     """
 
     _topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
-    until = 500.0
-    dt = 2.5
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         sigma: float = 0.5,
         gamma: float = 1.0,
         n_dim: int = 2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 2.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ANNEALED_TRANSIENT_TIME_MOTION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.sigma = sigma
         self.gamma = gamma
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers whose diffusion coefficient changes at random times.
@@ -748,7 +818,6 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
             elements=[walkers],
             interactions=[changes],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=SDESolver(dt=0.5),
         )
 
 
@@ -780,6 +849,18 @@ class FractionalBrownianMotionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -792,32 +873,42 @@ class FractionalBrownianMotionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> FractionalBrownianMotionSystem(10, H=0.7).prepare().system_.interactions[0].H
+        >>> FractionalBrownianMotionSystem(n_walkers=10, H=0.7).prepare().system_.interactions[0].H
         0.7
     """
 
     _topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
-    until = 10.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         H: float = 0.3,
         D: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FRACTIONAL_BROWNIAN_MOTION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.H = H
         self.D = D
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers driven by fractional Brownian motion.
@@ -833,7 +924,6 @@ class FractionalBrownianMotionSystem(BaseSystem):
             elements=[walkers],
             interactions=[FractionalNoiseInteraction('noise', target='walkers', D=self.D, H=self.H)],
             space=ContinuousSpace(n_dim=self.n_dim),
-            solver=FractionalEulerMaruyamaSolver(dt=0.01),
         )
 
 
@@ -865,6 +955,18 @@ class LevyFlightSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -877,34 +979,44 @@ class LevyFlightSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import LevyFlightSystem
-        >>> LevyFlightSystem(10, mu=1.5).prepare().system_.interactions[0].mu
+        >>> LevyFlightSystem(n_walkers=10, mu=1.5).prepare().system_.interactions[0].mu
         1.5
     """
 
     _draws = True
 
     _topics = ('anomalous diffusion', 'superdiffusion', 'random walk', 'stochastic map')
-    until = 200.0
-    dt = 1.0
 
     def __init__(
         self,
-        n_walkers: int = 500,
         *,
+        n_walkers: int = 500,
         mu: float = 1.2,
         l0: float = 1.0,
         n_dim: int = 2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.mu = mu
         self.l0 = l0
         self.n_dim = n_dim
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of walkers that jump with power-law lengths in random directions.

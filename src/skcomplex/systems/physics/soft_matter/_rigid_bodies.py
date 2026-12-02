@@ -10,6 +10,7 @@ vector along the axis.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,10 +26,12 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role, check_random_state
+from ....core.types import Observable, Period, Role, check_random_state
 
 AXES = ('x', 'y', 'z')
 DIRECTIONS = ('ux', 'uy', 'uz')
+ANISOTROPIC_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.001)
+RIGID_DIMERS_SOLVER = SDESolver(dt=0.005)
 
 
 class AnisotropicParticleElement(Element):
@@ -339,11 +342,23 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         D_c:
             The coupling of the translation along the axis and the rotation about it.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial axes.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -362,36 +377,62 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import AnisotropicBrownianParticlesSystem
-        >>> AnisotropicBrownianParticlesSystem(5, D_par=1.5, D_perp=0.8).prepare().system_.interactions[0].D_perp
+        >>> system = AnisotropicBrownianParticlesSystem(n_particles=5, D_par=1.5, D_perp=0.8).prepare().system_
+        >>> system.interactions[0].D_perp
         0.8
     """
 
     _topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
-    until = 10.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         D_par: float = 1.0,
         D_perp: float = 1.0,
         D_r: float = 0.75,
         D_spin: float = 0.75,
         D_c: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ANISOTROPIC_BROWNIAN_PARTICLES_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.D_par = D_par
         self.D_perp = D_perp
         self.D_r = D_r
         self.D_spin = D_spin
         self.D_c = D_c
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ParameterError:
+                The coupling exceeds `sqrt(D_par D_spin)`.
+        """
+        super()._check()
+        if self.D_c**2 > self.D_par * self.D_spin:
+            error_msg = (
+                f'The D_c of {self._get_owner()} is {self.D_c!r}, which exceeds sqrt(D_par D_spin), so the diffusion '
+                'tensor is not positive.'
+            )
+            raise ParameterError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of overdamped axisymmetric Brownian particles in three dimensions.
@@ -399,17 +440,8 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ParameterError:
-                The coupling exceeds `sqrt(D_par D_spin)`.
         """
         super()._prepare(context)
-        if self.D_c**2 > self.D_par * self.D_spin:
-            error_msg = (
-                f'The coupling {self.D_c!r} exceeds sqrt(D_par D_spin), so the diffusion tensor is not positive.'
-            )
-            raise ParameterError(error_msg)
         axes = check_random_state(self.random_state).normal(size=(self.n_particles, 3))
         axes /= np.linalg.norm(axes, axis=1, keepdims=True)
         particles = AnisotropicParticleElement(
@@ -432,7 +464,6 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             self.label,
             elements=[particles],
             interactions=[diffusion],
-            solver=SDESolver(dt=0.001),
         )
 
 
@@ -467,11 +498,23 @@ class RigidDimersSystem(BaseSystem):
         D_r:
             The rotational diffusion coefficient of the orientation of each sphere.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial angles and orientations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -484,34 +527,44 @@ class RigidDimersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import RigidDimersSystem
-        >>> RigidDimersSystem(5, L=2.0).prepare().system_.interactions[0].L
+        >>> RigidDimersSystem(n_dimers=5, L=2.0).prepare().system_.interactions[0].L
         2.0
     """
 
     _topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_dimers: int = 100,
         *,
+        n_dimers: int = 100,
         L: float = 1.0,
         v0: float = 0.0,
         D_t: float = 0.1,
         D_r: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = RIGID_DIMERS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_dimers = n_dimers
         self.L = L
         self.v0 = v0
         self.D_t = D_t
         self.D_r = D_r
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of pairs of Brownian or active spheres joined by rigid rods.
@@ -537,5 +590,4 @@ class RigidDimersSystem(BaseSystem):
             elements=[dimers],
             interactions=[rod],
             space=ContinuousSpace(n_dim=2),
-            solver=SDESolver(dt=0.005),
         )
