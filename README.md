@@ -146,7 +146,8 @@ The library follows the conventions of scikit-learn. A system is built from comp
 prepared once, as a model is fitted, and simulated many times, as a fitted model predicts:
 
 - `prepare()` checks every component, works out the equations, chooses a solver, and returns the system.
-- `simulate(until=...)` runs the prepared system and returns a trajectory, the values at every recorded time.
+- `simulate()` runs the prepared system up to its end time `until` and returns a trajectory, the values at every
+  recorded time.
 - `get_params`, `set_params`, and `clone` read, change, and copy the parameters, with nested names such as
   `gravity__g`.
 
@@ -180,11 +181,11 @@ LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
 
 The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
 Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate()` runs it with its tuned
-settings, or with parameters and settings of your own.
+settings, or with parameters and settings of your own, such as the end time `until` and the time between frames `dt`.
 
 ```python continuation
 trajectory = LotkaVolterraSystem().prepare().simulate()
-fast_prey = LotkaVolterraSystem(r=1.5).prepare().simulate(until=50, dt=0.1)
+fast_prey = LotkaVolterraSystem(r=1.5, until=50, dt=0.1).prepare().simulate()
 round(float(fast_prey.get_values('prey.x').max()))
 ```
 
@@ -253,8 +254,8 @@ class Gravity(Interaction):
 
 
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
-system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
-earth = system.simulate(until=1.4, dt=0.7)
+system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
+earth = system.simulate()
 system.states_, system.parameters_, system.equations_
 ```
 
@@ -264,8 +265,8 @@ at rest. One prepared system runs many times, here also thrown up at 3 metres pe
 the Moon.
 
 ```python continuation
-thrown = system.simulate(until=1.4, dt=0.7, initial_state={"ball.x'": 3.0})
-moon = system.set_params(gravity__g=1.62).prepare().simulate(until=1.4, dt=0.7)
+thrown = system.simulate(initial_state={"ball.x'": 3.0})
+moon = system.set_params(gravity__g=1.62).prepare().simulate()
 earth.get_values('ball.x').round(2), thrown.get_values('ball.x').round(2), moon.get_values('ball.x').round(2)
 ```
 
@@ -274,7 +275,7 @@ Moon. The same gravity written once, without a class, gives the same run.
 
 ```python continuation
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
-System(elements=[ball], interactions=[gravity]).prepare().simulate(until=1.4, dt=0.7).get_values('ball.x').round(2)
+System(elements=[ball], interactions=[gravity], until=1.4, dt=0.7).prepare().simulate().get_values('ball.x').round(2)
 ```
 
 #### A reaction network with two solvers
@@ -309,8 +310,8 @@ class Reaction(Interaction):
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
-jumps = System(elements=molecules, interactions=[reaction], random_state=0).prepare()
-mean = System(elements=molecules, interactions=[reaction], solver=ScipyODESolver()).prepare()
+jumps = System(elements=molecules, interactions=[reaction], random_state=0, until=5, dt=1).prepare()
+mean = System(elements=molecules, interactions=[reaction], until=5, dt=1, solver=ScipyODESolver()).prepare()
 jumps.form_, mean.form_
 ```
 
@@ -318,8 +319,8 @@ The first system is a jump process and the second ordinary differential equation
 in five time units.
 
 ```python continuation
-counted = jumps.simulate(until=5, dt=1).get_values('C.n')
-averaged = mean.simulate(until=5, dt=1).get_values('C.n')
+counted = jumps.simulate().get_values('C.n')
+averaged = mean.simulate().get_values('C.n')
 counted.tolist(), averaged.round(1).tolist()
 ```
 
@@ -360,14 +361,14 @@ class Conduction(Interaction):
 start = np.zeros(21)
 start[10] = 1.0
 rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
-heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')]).prepare()
+heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')], until=2, dt=1).prepare()
 heat.equations_
 ```
 
 The prepared system has one equation for every cell `i`, `conduction.D*laplacian(rod.u[i])`.
 
 ```python continuation
-heat.simulate(until=2, dt=1).get_values('rod.u').max(axis=1).round(3).tolist()
+heat.simulate().get_values('rod.u').max(axis=1).round(3).tolist()
 ```
 
 The hottest cell cools from 1 to 0.309 after one time unit and to 0.207 after two, as the heat spreads to its
@@ -415,10 +416,11 @@ magnet = System(
     interactions=[Ising('ising', target='spins', T=1.5)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
     random_state=0,
+    until=200,
 )
 order = []
 for temperature in (1.5, 3.5):
-    run = magnet.set_params(ising__T=temperature).prepare().simulate(until=200)
+    run = magnet.set_params(ising__T=temperature).prepare().simulate()
     order.append(float(np.abs(run.get_values('spins.spin')[50:].mean(axis=1)).mean().round(2)))
 order
 ```
@@ -440,10 +442,8 @@ from pathlib import Path
 from skcomplex.core.engine.viz import RerunObserver
 
 recording = Path(tempfile.mkdtemp()) / 'ball.rrd'
-falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
+falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')], until=1.4, dt=0.7).prepare()
 trajectory = falling.simulate(
-    until=1.4,
-    dt=0.7,
     observers=[RerunObserver('ball', save_path=recording)],
     schedule={'gravity.g': lambda t: 9.81 if t < 0.7 else 0.981},
 )
