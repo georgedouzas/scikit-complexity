@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.engine.solvers import ScipyODESolver
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.nonlinear_oscillators import (
     AdlerEquationSystem,
@@ -150,3 +151,23 @@ def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
     assert push.time == pytest.approx(1.75)
     assert pull.after[1] - pull.before[1] == pytest.approx(-4 / 0.75)
     assert push.after[1] - push.before[1] == pytest.approx(4 / 0.75)
+
+
+def test_fractional_van_der_pol_keeps_oscillating():
+    """Test that the fractional Van der Pol oscillator of order 0.95 keeps oscillating."""
+    system = VanDerPolSystem(order=0.95).prepare()
+    late = system.simulate(40.0, dt=0.1).get_values('oscillator.x')[-150:]
+    assert np.max(late) > 1.0
+    assert np.min(late) < -1.0
+
+
+def test_fractional_van_der_pol_of_order_near_one_reaches_a_cycle_of_amplitude_two():
+    """Test that the fractional oscillator of order 0.999 started near rest grows to a cycle of amplitude near 2."""
+    late = VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(60.0, dt=0.1).get_values('oscillator.x')
+    assert np.max(np.abs(late[-200:])) == pytest.approx(2.0, abs=0.1)
+
+
+def test_van_der_pol_rejects_an_order_outside_the_unit_interval():
+    """Test that an order above 1 raises an error that names the system and the order."""
+    with pytest.raises(ValidationError, match='order'):
+        VanDerPolSystem(order=1.5).prepare()

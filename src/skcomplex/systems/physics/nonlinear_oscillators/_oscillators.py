@@ -17,10 +17,10 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import EventLaw, RateLaw
-from ....core.components.laws.utils import periodic_guard
+from ....core.components.laws.utils import fractional, periodic_guard
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
-from ....core.errors import ParameterError
+from ....core.errors import ParameterError, ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
@@ -408,12 +408,16 @@ class VanDerPolSystem(BaseSystem):
     so the oscillator locks to the driving frequency inside Arnold tongues, and the motion can be quasiperiodic or
     chaotic outside them. The system has the displacement `oscillator.x` and its velocity `oscillator.x'`.
 
+    An order `alpha` below 1 gives the fractional oscillator `D^alpha x = y`,
+    `D^alpha y = μ (1 - x²) y - x + A cos(ω t)`, with Caputo derivatives, whose memory shrinks the cycle toward the rest
+    point as the order falls. It has the states `oscillator.x` and `oscillator.y`, and runs well to 40 at a step of 0.1.
+
     Args:
         x:
             The initial displacement.
 
         v:
-            The initial velocity.
+            The initial velocity, or the initial derivative `y` of order `alpha` of the fractional oscillator.
 
         mu:
             The strength of the nonlinear damping.
@@ -423,6 +427,9 @@ class VanDerPolSystem(BaseSystem):
 
         omega:
             The angular frequency of the force.
+
+        order:
+            The order `alpha` of the derivatives, in `(0, 1]`, 1 for the ordinary oscillator.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -451,6 +458,7 @@ class VanDerPolSystem(BaseSystem):
     References:
         - van der Pol 1926
         - van der Pol and van der Mark 1927
+        - Podlubny 1999
         - Gros 2015
         - Trzaska 2023
 
@@ -460,9 +468,20 @@ class VanDerPolSystem(BaseSystem):
         3.0
         >>> VanDerPolSystem(A=0.5).prepare().system_.interactions[0].A
         0.5
+        >>> VanDerPolSystem(order=0.9).prepare().system_.interactions[0].order
+        0.9
     """
 
-    _topics = ('limit cycle', 'ode', 'second order', 'oscillation', 'forcing', 'synchronization')
+    _topics = (
+        'limit cycle',
+        'ode',
+        'second order',
+        'oscillation',
+        'forcing',
+        'synchronization',
+        'fractional',
+        'memory',
+    )
 
     def __init__(
         self,
@@ -472,6 +491,7 @@ class VanDerPolSystem(BaseSystem):
         mu: float = 1.0,
         A: float = 0.0,
         omega: float = 1.0,
+        order: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50.0,
@@ -496,17 +516,42 @@ class VanDerPolSystem(BaseSystem):
         self.mu = mu
         self.A = A
         self.omega = omega
+        self.order = order
+
+    def _check(self) -> None:
+        """Raise an error for an order outside `(0, 1]`.
+
+        Raises:
+            ValidationError:
+                The order is not in `(0, 1]`.
+        """
+        super()._check()
+        if not 0 < self.order <= 1:
+            error_msg = f'VanDerPolSystem {self.label!r}: the order must be in (0, 1], not {self.order!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
-        """Set the system of the Van der Pol oscillator, free or driven by a periodic force.
+        """Set the system of the Van der Pol oscillator, of integer or fractional order.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
-        drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
+        if self.order == 1:
+            oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
+            drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
+            self.system_ = System(self.label, elements=[oscillator], interactions=[drive])
+            return
+        oscillator = Element('oscillator', values={'x': self.x, 'y': self.v})
+        drive = FractionalVanDerPolInteraction(
+            'drive',
+            target='oscillator',
+            order=float(self.order),
+            mu=self.mu,
+            A=self.A,
+            omega=self.omega,
+        )
         self.system_ = System(self.label, elements=[oscillator], interactions=[drive])
 
 
@@ -856,6 +901,69 @@ class ForcedVanDerPolInteraction(Interaction):
         x, t = context.target.x, context.t
         damping = context.mu * (1 - x**2) * x.diff(t)
         self.laws_ = [RateLaw(x.diff(t, 2), damping - x + context.A * cos(context.omega * t))]
+
+
+class FractionalVanDerPolInteraction(Interaction):
+    """Fractional Van der Pol dynamics `D^alpha x = y`, `D^alpha y = mu (1 - x²) y - x + A cos(omega t)`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the oscillator, whose states `x` and `y` oscillate.
+
+        order:
+            The order `alpha` of the Caputo derivatives, in `(0, 1]`.
+
+        mu:
+            The strength of the nonlinear damping.
+
+        A:
+            The amplitude of the force.
+
+        omega:
+            The angular frequency of the force.
+
+    Examples:
+        >>> from skcomplex.systems.physics.nonlinear_oscillators import FractionalVanDerPolInteraction
+        >>> FractionalVanDerPolInteraction('drive', target='oscillator', mu=2.0).mu
+        2.0
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        order: Annotated[float, RealSet.open_closed(0, 1)] = 0.9,
+        mu: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        A: float = 0.0,
+        omega: float = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.order = order
+        self.mu = mu
+        self.A = A
+        self.omega = omega
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the fractional derivatives of the displacement and its rate.
+
+        Args:
+            context:
+                The namespace of the oscillator, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        x, y, t = context.target.x, context.target.y, context.t
+        force = context.A * cos(context.omega * t)
+        self.laws_ = [
+            RateLaw(fractional(x, self.order), y),
+            RateLaw(fractional(y, self.order), context.mu * (1 - x**2) * y - x + force),
+        ]
 
 
 class AdlerInteraction(Interaction):

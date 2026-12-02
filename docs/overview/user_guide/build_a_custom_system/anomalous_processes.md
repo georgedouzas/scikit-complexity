@@ -222,7 +222,6 @@ expansion for large ones.
 `symbolic(system)` writes a Caputo derivative as `caputo(x(t), t, alpha)`.
 
 The [`fractional`](../core_components/laws.md#fractional) section of the laws page shows the operator in full. These
-ready-made
-systems of `skcomplex.systems.mathematics.fractional_dynamics` are written this way and take the order as a model
-parameter: `FractionalRelaxationSystem`, `FractionalOscillatorSystem`, `FractionalVanDerPolSystem`, and
-`FractionalLorenzSystem`.
+ready-made systems of `skcomplex.systems.mathematics.fractional_dynamics` are written this way and take the order as a
+model parameter: `FractionalRelaxationSystem`, `FractionalOscillatorSystem`, and `FractionalLorenzSystem`, and so does
+`VanDerPolSystem` of `skcomplex.systems.physics.nonlinear_oscillators` with an `order` below 1.

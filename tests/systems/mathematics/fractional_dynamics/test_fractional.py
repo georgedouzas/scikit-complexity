@@ -9,7 +9,6 @@ from skcomplex.systems.mathematics.fractional_dynamics import (
     FractionalLorenzSystem,
     FractionalOscillatorSystem,
     FractionalRelaxationSystem,
-    FractionalVanDerPolSystem,
 )
 
 
@@ -44,14 +43,6 @@ def test_fractional_oscillator_damps_without_friction():
     assert np.max(np.abs(trajectory[-50:])) < 0.2
 
 
-def test_fractional_van_der_pol_keeps_oscillating():
-    """Test that the fractional Van der Pol oscillator of order 0.95 keeps oscillating."""
-    system = FractionalVanDerPolSystem(order=0.95).prepare()
-    late = system.simulate(40.0, dt=0.1).get_values('oscillator.x')[-150:]
-    assert np.max(late) > 1.0
-    assert np.min(late) < -1.0
-
-
 def test_fractional_lorenz_stays_on_bounded_attractor():
     """Test that the fractional Lorenz flow of order 0.995 stays bounded and keeps switching between both wings."""
     trajectory = FractionalLorenzSystem().prepare().simulate(40.0, dt=0.05).get_values('lorenz.x')
@@ -78,9 +69,3 @@ def test_relaxation_of_order_one_decays_exponentially():
     """Test that relaxation of order 1 decays as `exp(-lam t)`."""
     trajectory = FractionalRelaxationSystem(x=2.0, order=1.0, lam=0.5).prepare().simulate(4.0, dt=1.0)
     np.testing.assert_allclose(trajectory.get_values('relaxation.x'), 2.0 * np.exp(-0.5 * trajectory.times), rtol=1e-4)
-
-
-def test_van_der_pol_of_order_one_reaches_a_cycle_of_amplitude_two():
-    """Test that the Van der Pol oscillator of order 1 started near rest grows to its cycle of amplitude near 2."""
-    late = FractionalVanDerPolSystem(x=0.1, order=1.0).prepare().simulate(60.0, dt=0.1).get_values('oscillator.x')
-    assert np.max(np.abs(late[-200:])) == pytest.approx(2.0, abs=0.1)
