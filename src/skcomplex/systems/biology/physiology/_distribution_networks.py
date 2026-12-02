@@ -45,18 +45,6 @@ class BranchingVesselElement(Element):
         level:
             The level of the vessel, 1 for the aorta's daughters and `depth` for the capillaries.
 
-        depth:
-            The level of the capillaries.
-
-        n:
-            The branching ratio.
-
-        r_c:
-            The radius of a capillary.
-
-        l_c:
-            The length of a capillary.
-
         space:
             The space whose sites hold one member each, or `None` for one member.
 
@@ -78,10 +66,6 @@ class BranchingVesselElement(Element):
         volume: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         terminal: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         level: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        depth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        n: Annotated[float | Array, RealSet.open(1, oo)] = 2.0,
-        r_c: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        l_c: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
@@ -91,10 +75,6 @@ class BranchingVesselElement(Element):
         self.volume = volume
         self.terminal = terminal
         self.level = level
-        self.depth = depth
-        self.n = n
-        self.r_c = r_c
-        self.l_c = l_c
 
 
 class VesselSizingInteraction(Interaction):
@@ -112,20 +92,44 @@ class VesselSizingInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the vessels, whose values are `r`, `l`, `volume`, `terminal`, `level`, `depth`, `n`, `r_c`, and
-            `l_c`.
+            The path of the vessels, whose values are `r`, `l`, `volume`, `terminal`, and `level`.
+
+        depth:
+            The level of the capillaries.
+
+        n:
+            The branching ratio.
+
+        r_c:
+            The radius of a capillary.
+
+        l_c:
+            The length of a capillary.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import VesselSizingInteraction
-        >>> VesselSizingInteraction('sizing', target='vessels').target
-        'vessels'
+        >>> VesselSizingInteraction('sizing', target='vessels', n=3.0).n
+        3.0
     """
 
     _law_classes = (ConstraintLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        depth: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        n: Annotated[float, RealSet.open(1, oo)] = 2.0,
+        r_c: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l_c: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.depth = depth
+        self.n = n
+        self.r_c = r_c
+        self.l_c = l_c
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the radius, the length, the volume, and the capillary flag of the vessel.
@@ -135,13 +139,13 @@ class VesselSizingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        height = s.depth - s.level
+        s, p = context.target, context
+        height = p.depth - s.level
         self.laws_ = [
-            ConstraintLaw(s.r == s.r_c * s.n ** (height / 2), target=s.r),
-            ConstraintLaw(s.l == s.l_c * s.n ** (height / 3), target=s.l),
+            ConstraintLaw(s.r == p.r_c * p.n ** (height / 2), target=s.r),
+            ConstraintLaw(s.l == p.l_c * p.n ** (height / 3), target=s.l),
             ConstraintLaw(s.volume == pi * s.r**2 * s.l, target=s.volume),
-            ConstraintLaw(s.terminal == where(s.level > s.depth - 1 / 2, 1, 0), target=s.terminal),
+            ConstraintLaw(s.terminal == where(s.level > p.depth - 1 / 2, 1, 0), target=s.terminal),
         ]
 
 
@@ -268,12 +272,15 @@ class WestBrownEnquistSystem(BaseSystem):
         vessels = BranchingVesselElement(
             'vessels',
             level=np.array([levels[int(child)] for child in children], dtype=float),
+            space=space,
+            on='edges',
+        )
+        sizing = VesselSizingInteraction(
+            'sizing',
+            target='vessels',
             depth=float(self.depth),
             n=float(self.n),
             r_c=self.r_c,
             l_c=self.l_c,
-            space=space,
-            on='edges',
         )
-        sizing = VesselSizingInteraction('sizing', target='vessels')
         self.system_ = System(self.label, elements=[vessels], interactions=[sizing], space=space)
