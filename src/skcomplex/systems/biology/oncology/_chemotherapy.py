@@ -53,8 +53,8 @@ class MetastasisChemotherapyElement(Element):
     after the delay `tau`, `dAs/dt = ... + epsilon delta Ap(t - tau)`. Before the start the primary tumour keeps its
     initial value.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `DelayedMetastasisSystem` read its parameters.
+    The element holds the states and the inputs `up` and `us` and has no laws of its own. The interactions of
+    `DelayedMetastasisSystem` hold the parameters and read the inputs.
 
     Args:
         label:
@@ -78,81 +78,6 @@ class MetastasisChemotherapyElement(Element):
         Us:
             The initial drug concentration at the secondary site.
 
-        r1:
-            The growth rate of normal cells at the primary site.
-
-        r2:
-            The growth rate of tumour cells at the primary site.
-
-        r3:
-            The growth rate of normal cells at the secondary site.
-
-        r4:
-            The growth rate of tumour cells at the secondary site.
-
-        b1:
-            The reciprocal carrying capacity of normal cells at the primary site.
-
-        b2:
-            The reciprocal carrying capacity of tumour cells at the primary site.
-
-        b3:
-            The reciprocal carrying capacity of normal cells at the secondary site.
-
-        b4:
-            The reciprocal carrying capacity of tumour cells at the secondary site.
-
-        c1:
-            The rate at which the tumour competes with normal cells at the primary site.
-
-        c2:
-            The rate at which normal cells compete with the tumour at the primary site.
-
-        c3:
-            The rate at which the tumour competes with normal cells at the secondary site.
-
-        c4:
-            The rate at which normal cells compete with the tumour at the secondary site.
-
-        a1:
-            The kill rate of the drug on normal cells at the primary site.
-
-        a2:
-            The kill rate of the drug on tumour cells at the primary site.
-
-        a3:
-            The kill rate of the drug on normal cells at the secondary site.
-
-        a4:
-            The kill rate of the drug on tumour cells at the secondary site.
-
-        g1:
-            The rate at which the drug combines with normal cells at the primary site.
-
-        g2:
-            The rate at which the drug combines with tumour cells at the primary site.
-
-        g3:
-            The rate at which the drug combines with normal cells at the secondary site.
-
-        g4:
-            The rate at which the drug combines with tumour cells at the secondary site.
-
-        bc:
-            The half saturation of the kill and of the binding.
-
-        k:
-            The elimination rate of the drug at both sites, `dU1` and `dU2` in the book.
-
-        delta:
-            The rate at which tumour cells leave the primary site.
-
-        epsilon:
-            The fraction of leaving cells that reaches the secondary site.
-
-        tau:
-            The delay of the migration.
-
         up:
             The infusion rate of the drug at the primary site.
 
@@ -161,8 +86,8 @@ class MetastasisChemotherapyElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import MetastasisChemotherapyElement
-        >>> MetastasisChemotherapyElement('patient').epsilon
-        0.0001
+        >>> MetastasisChemotherapyElement('patient').Np
+        1460.0
     """
 
     def __init__(
@@ -175,31 +100,6 @@ class MetastasisChemotherapyElement(Element):
         Ns: Annotated[float, RealSet.closed_open(0, oo)] = 1750.0,
         As: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         Us: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        r3: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        r4: Annotated[float, RealSet.closed_open(0, oo)] = 12.0,
-        b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.00068,
-        b2: Annotated[float, RealSet.closed_open(0, oo)] = 0.00047,
-        b3: Annotated[float, RealSet.closed_open(0, oo)] = 0.00057,
-        b4: Annotated[float, RealSet.closed_open(0, oo)] = 0.00043,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0075,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
-        c3: Annotated[float, RealSet.closed_open(0, oo)] = 0.002,
-        c4: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0008,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.08,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0006,
-        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0024,
-        g2: Annotated[float, RealSet.closed_open(0, oo)] = 0.24,
-        g3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
-        g4: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        bc: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        delta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.0001,
-        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
         up: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         us: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
@@ -210,31 +110,6 @@ class MetastasisChemotherapyElement(Element):
         self.Ns = Ns
         self.As = As
         self.Us = Us
-        self.r1 = r1
-        self.r2 = r2
-        self.r3 = r3
-        self.r4 = r4
-        self.b1 = b1
-        self.b2 = b2
-        self.b3 = b3
-        self.b4 = b4
-        self.c1 = c1
-        self.c2 = c2
-        self.c3 = c3
-        self.c4 = c4
-        self.a1 = a1
-        self.a2 = a2
-        self.a3 = a3
-        self.a4 = a4
-        self.g1 = g1
-        self.g2 = g2
-        self.g3 = g3
-        self.g4 = g4
-        self.bc = bc
-        self.k = k
-        self.delta = delta
-        self.epsilon = epsilon
-        self.tau = tau
         self.up = up
         self.us = us
 
@@ -250,8 +125,8 @@ class MultidrugResistanceElement(Element):
     where `K` sums the kill `a_i (U_i - Uth) F(U_i - Uth)` of every drug the population is sensitive to. The drugs
     follow `dU_i/dt = u_i - k_i U_i` and their toxicities `dTX_i/dt = U_i - eta_i TX_i`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `MultidrugResistanceSystem` read its parameters.
+    The element holds the states and the infusion rates and has no laws of its own. The interactions of
+    `MultidrugResistanceSystem` hold the rates and read the infusions.
 
     Args:
         label:
@@ -299,48 +174,6 @@ class MultidrugResistanceElement(Element):
         TX3:
             The initial toxicity of drug 3.
 
-        r:
-            The growth rate of every population.
-
-        m1:
-            The rate of mutation to resistance against drug 1.
-
-        m2:
-            The rate of mutation to resistance against drug 2.
-
-        m3:
-            The rate of mutation to resistance against drug 3.
-
-        a1:
-            The kill rate of drug 1 per unit of concentration above the threshold.
-
-        a2:
-            The kill rate of drug 2 per unit of concentration above the threshold.
-
-        a3:
-            The kill rate of drug 3 per unit of concentration above the threshold.
-
-        Uth:
-            The concentration above which a drug kills.
-
-        k1:
-            The decay rate of drug 1, `dU1` in the book.
-
-        k2:
-            The decay rate of drug 2, `dU2` in the book.
-
-        k3:
-            The decay rate of drug 3, `dU3` in the book.
-
-        eta1:
-            The metabolic rate that lowers the toxicity of drug 1.
-
-        eta2:
-            The metabolic rate that lowers the toxicity of drug 2.
-
-        eta3:
-            The metabolic rate that lowers the toxicity of drug 3.
-
         u1:
             The infusion rate of drug 1.
 
@@ -352,8 +185,8 @@ class MultidrugResistanceElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import MultidrugResistanceElement
-        >>> MultidrugResistanceElement('tumour').Uth
-        10.0
+        >>> MultidrugResistanceElement('tumour').S
+        460500000000.0
     """
 
     def __init__(
@@ -374,20 +207,6 @@ class MultidrugResistanceElement(Element):
         TX1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         TX2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         TX3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r: Annotated[float, RealSet.closed_open(0, oo)] = 0.0099,
-        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.008,
-        m2: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        m3: Annotated[float, RealSet.closed_open(0, oo)] = 0.014,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0084,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0074,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0092,
-        Uth: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        k1: Annotated[float, RealSet.closed_open(0, oo)] = 0.32,
-        k2: Annotated[float, RealSet.closed_open(0, oo)] = 0.27,
-        k3: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
-        eta1: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
-        eta2: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        eta3: Annotated[float, RealSet.closed_open(0, oo)] = 0.45,
         u1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         u2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         u3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -407,20 +226,6 @@ class MultidrugResistanceElement(Element):
         self.TX1 = TX1
         self.TX2 = TX2
         self.TX3 = TX3
-        self.r = r
-        self.m1 = m1
-        self.m2 = m2
-        self.m3 = m3
-        self.a1 = a1
-        self.a2 = a2
-        self.a3 = a3
-        self.Uth = Uth
-        self.k1 = k1
-        self.k2 = k2
-        self.k3 = k3
-        self.eta1 = eta1
-        self.eta2 = eta2
-        self.eta3 = eta3
         self.u1 = u1
         self.u2 = u2
         self.u3 = u3
@@ -437,8 +242,8 @@ class RestingHuntingChemotherapyElement(Element):
     `dU/dt = u - (k + g (E / (bd + E) + Q / (bd + Q) + A / (bd + A))) U`, which binds to the cells it kills. Before
     the start the resting cells keep their initial value.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `DelayedRestingHuntingChemotherapySystem` read its parameters.
+    The element holds the states and the input `u` and has no laws of its own. The interactions of
+    `DelayedRestingHuntingChemotherapySystem` hold the parameters and read the input.
 
     Args:
         label:
@@ -456,52 +261,13 @@ class RestingHuntingChemotherapyElement(Element):
         U:
             The initial drug concentration.
 
-        m1:
-            The rate at which resting cells become hunting cells.
-
-        d1:
-            The death rate of hunting cells.
-
-        c1:
-            The rate at which the tumour inactivates hunting cells.
-
-        c2:
-            The rate at which hunting cells kill the tumour.
-
-        r1:
-            The growth rate of resting cells.
-
-        b1:
-            The reciprocal carrying capacity of resting cells.
-
-        r2:
-            The growth rate of the tumour.
-
-        b2:
-            The reciprocal carrying capacity of the tumour.
-
-        a:
-            The kill rate of the drug on every population.
-
-        bd:
-            The half saturation of the kill.
-
-        g:
-            The rate at which the drug combines with every population.
-
-        k:
-            The elimination rate of the drug, `dU` in the book.
-
-        tau:
-            The delay of the conversion of resting cells to hunting cells.
-
         u:
             The constant infusion rate of the drug.
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import RestingHuntingChemotherapyElement
-        >>> RestingHuntingChemotherapyElement('patient').tau
-        45.6
+        >>> RestingHuntingChemotherapyElement('patient').E
+        0.01
     """
 
     def __init__(
@@ -512,19 +278,6 @@ class RestingHuntingChemotherapyElement(Element):
         Q: Annotated[float, RealSet.closed_open(0, oo)] = 0.48,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.093,
-        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0412,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.005133,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 1.6515,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0245,
-        b1: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
-        b2: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        bd: Annotated[float, RealSet.open(0, oo)] = 0.0001,
-        g: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        tau: Annotated[float, RealSet.open(0, oo)] = 45.6,
         u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
@@ -532,19 +285,6 @@ class RestingHuntingChemotherapyElement(Element):
         self.Q = Q
         self.A = A
         self.U = U
-        self.m1 = m1
-        self.d1 = d1
-        self.c1 = c1
-        self.c2 = c2
-        self.r1 = r1
-        self.b1 = b1
-        self.r2 = r2
-        self.b2 = b2
-        self.a = a
-        self.bd = bd
-        self.g = g
-        self.k = k
-        self.tau = tau
         self.u = u
 
 
@@ -706,6 +446,45 @@ class MultidrugResistanceSystem(BaseSystem):
         u3:
             The infusion rate of drug 3.
 
+        Uth:
+            The concentration above which a drug kills.
+
+        m1:
+            The rate of mutation to resistance against drug 1.
+
+        m2:
+            The rate of mutation to resistance against drug 2.
+
+        m3:
+            The rate of mutation to resistance against drug 3.
+
+        a1:
+            The kill rate of drug 1 per unit of concentration above the threshold.
+
+        a2:
+            The kill rate of drug 2 per unit of concentration above the threshold.
+
+        a3:
+            The kill rate of drug 3 per unit of concentration above the threshold.
+
+        k1:
+            The decay rate of drug 1, `dU1` in the book.
+
+        k2:
+            The decay rate of drug 2, `dU2` in the book.
+
+        k3:
+            The decay rate of drug 3, `dU3` in the book.
+
+        eta1:
+            The metabolic rate that lowers the toxicity of drug 1.
+
+        eta2:
+            The metabolic rate that lowers the toxicity of drug 2.
+
+        eta3:
+            The metabolic rate that lowers the toxicity of drug 3.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -750,6 +529,19 @@ class MultidrugResistanceSystem(BaseSystem):
         u1: float = 10.0,
         u2: float = 10.0,
         u3: float = 10.0,
+        Uth: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.008,
+        m2: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        m3: Annotated[float, RealSet.closed_open(0, oo)] = 0.014,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0084,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0074,
+        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0092,
+        k1: Annotated[float, RealSet.closed_open(0, oo)] = 0.32,
+        k2: Annotated[float, RealSet.closed_open(0, oo)] = 0.27,
+        k3: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
+        eta1: Annotated[float, RealSet.closed_open(0, oo)] = 0.4,
+        eta2: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        eta3: Annotated[float, RealSet.closed_open(0, oo)] = 0.45,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300.0,
@@ -774,6 +566,19 @@ class MultidrugResistanceSystem(BaseSystem):
         self.u1 = u1
         self.u2 = u2
         self.u3 = u3
+        self.Uth = Uth
+        self.m1 = m1
+        self.m2 = m2
+        self.m3 = m3
+        self.a1 = a1
+        self.a2 = a2
+        self.a3 = a3
+        self.k1 = k1
+        self.k2 = k2
+        self.k3 = k3
+        self.eta1 = eta1
+        self.eta2 = eta2
+        self.eta3 = eta3
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a tumour of eight populations resistant to three drugs.
@@ -785,14 +590,15 @@ class MultidrugResistanceSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        tumour = MultidrugResistanceElement('tumour', S=self.S, r=self.r, u1=self.u1, u2=self.u2, u3=self.u3)
+        tumour = MultidrugResistanceElement('tumour', S=self.S, u1=self.u1, u2=self.u2, u3=self.u3)
 
         def growth(name: str) -> Interaction:
             """Return the division of the cells of a resistance class."""
             return Interaction(
                 f'growth_{name}',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(getattr(s.target, name), s.target.r * getattr(s.target, name))],
+                params={'r': self.r},
+                laws=lambda s: [RateLaw(getattr(s.target, name), s.r * getattr(s.target, name))],
             )
 
         def mutation(name: str, drug: int, mutant: str) -> ReactionInteraction:
@@ -805,7 +611,8 @@ class MultidrugResistanceSystem(BaseSystem):
                 target='tumour',
                 reactants={name: 1},
                 products={mutant: 1},
-                propensity=lambda s: s.target.r * getattr(s.target, f'm{drug}') * getattr(s.target, name),
+                params={'r': self.r, 'm': getattr(self, f'm{drug}')},
+                propensity=lambda s: s.r * s.m * getattr(s.target, name),
             )
 
         def kill(name: str, drug: int) -> ReactionInteraction:
@@ -818,11 +625,8 @@ class MultidrugResistanceSystem(BaseSystem):
                 target='tumour',
                 reactants={name: 1},
                 modifiers={f'U{drug}': 1},
-                propensity=lambda s: (
-                    getattr(s.target, f'a{drug}')
-                    * clip(getattr(s.target, f'U{drug}') - s.target.Uth, 0)
-                    * getattr(s.target, name)
-                ),
+                params={'Uth': self.Uth, 'a': getattr(self, f'a{drug}')},
+                propensity=lambda s: s.a * clip(getattr(s.target, f'U{drug}') - s.Uth, 0) * getattr(s.target, name),
             )
 
         def pharmacokinetics(drug: int) -> list[BaseInteraction]:
@@ -841,7 +645,7 @@ class MultidrugResistanceSystem(BaseSystem):
                     f'clearance_{drug}',
                     target='tumour',
                     reactants={f'U{drug}': 1},
-                    propensity=lambda s: getattr(s.target, f'k{drug}') * getattr(s.target, f'U{drug}'),
+                    k=getattr(self, f'k{drug}'),
                 ),
                 Interaction(
                     f'toxicity_{drug}',
@@ -852,7 +656,7 @@ class MultidrugResistanceSystem(BaseSystem):
                     f'recovery_{drug}',
                     target='tumour',
                     reactants={f'TX{drug}': 1},
-                    propensity=lambda s: getattr(s.target, f'eta{drug}') * getattr(s.target, f'TX{drug}'),
+                    k=getattr(self, f'eta{drug}'),
                 ),
             ]
 
@@ -1095,6 +899,39 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         a:
             The kill rate of the drug on every population.
 
+        m1:
+            The rate at which resting cells become hunting cells.
+
+        d1:
+            The death rate of hunting cells.
+
+        c1:
+            The rate at which the tumour inactivates hunting cells.
+
+        c2:
+            The rate at which hunting cells kill the tumour.
+
+        r1:
+            The growth rate of resting cells.
+
+        b1:
+            The reciprocal carrying capacity of resting cells.
+
+        r2:
+            The growth rate of the tumour.
+
+        b2:
+            The reciprocal carrying capacity of the tumour.
+
+        bd:
+            The half saturation of the kill.
+
+        g:
+            The rate at which the drug combines with every population.
+
+        k:
+            The elimination rate of the drug, `dU` in the book.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -1126,7 +963,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedRestingHuntingChemotherapySystem
-        >>> DelayedRestingHuntingChemotherapySystem(tau=10.0).prepare().system_.elements[0].tau
+        >>> DelayedRestingHuntingChemotherapySystem(tau=10.0).prepare().system_.get_params()['recruitment__tau']
         10.0
     """
 
@@ -1141,6 +978,17 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         u: float = 0.0,
         tau: float = 45.6,
         a: float = 0.001,
+        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.093,
+        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0412,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.005133,
+        c2: Annotated[float, RealSet.closed_open(0, oo)] = 1.6515,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0245,
+        b1: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
+        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
+        b2: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        bd: Annotated[float, RealSet.open(0, oo)] = 0.0001,
+        g: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 1500.0,
@@ -1166,6 +1014,17 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         self.u = u
         self.tau = tau
         self.a = a
+        self.m1 = m1
+        self.d1 = d1
+        self.c1 = c1
+        self.c2 = c2
+        self.r1 = r1
+        self.b1 = b1
+        self.r2 = r2
+        self.b2 = b2
+        self.bd = bd
+        self.g = g
+        self.k = k
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the tumour-immune system of resting and hunting cells.
@@ -1183,8 +1042,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             Q=self.Q,
             A=self.A,
             u=self.u,
-            tau=self.tau,
-            a=self.a,
         )
         drug_effects = [
             interaction
@@ -1195,8 +1052,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={name: 1},
                     substrate=name,
-                    vmax=lambda s: s.target.a,
-                    km=lambda s: s.target.bd,
+                    vmax=self.a,
+                    km=self.bd,
                     modifiers={'U': 1},
                 ),
                 MichaelisMentenInteraction(
@@ -1204,8 +1061,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={'U': 1},
                     substrate=name,
-                    vmax=lambda s: s.target.g,
-                    km=lambda s: s.target.bd,
+                    vmax=self.g,
+                    km=self.bd,
                     modifiers={'U': 1},
                 ),
             )
@@ -1217,44 +1074,49 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 reactants={'Q': 1},
                 products={'E': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.m1 * s.target.E * s.target.Q(t=s.t - s.target.tau),
+                params={'m1': self.m1, 'tau': self.tau},
+                propensity=lambda s: s.m1 * s.target.E * s.target.Q(t=s.t - s.tau),
             ),
             ReactionInteraction(
                 'effector_death',
                 target='patient',
                 reactants={'E': 1},
-                propensity=lambda s: s.target.d1 * s.target.E,
+                k=self.d1,
             ),
             ReactionInteraction(
                 'effector_inactivation',
                 target='patient',
                 reactants={'E': 1},
                 modifiers={'A': 1},
-                propensity=lambda s: s.target.c1 * s.target.A * s.target.E,
+                params={'c1': self.c1},
+                propensity=lambda s: s.c1 * s.target.A * s.target.E,
             ),
             Interaction(
                 'resting_growth',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.Q, s.target.r1 * s.target.Q * (1 - s.target.b1 * s.target.Q))],
+                params={'r1': self.r1, 'b1': self.b1},
+                laws=lambda s: [RateLaw(s.target.Q, s.r1 * s.target.Q * (1 - s.b1 * s.target.Q))],
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.A, s.target.r2 * s.target.A * (1 - s.target.b2 * s.target.A))],
+                params={'r2': self.r2, 'b2': self.b2},
+                laws=lambda s: [RateLaw(s.target.A, s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
                 'tumour_kill',
                 target='patient',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.c2 * s.target.A * s.target.E,
+                params={'c2': self.c2},
+                propensity=lambda s: s.c2 * s.target.A * s.target.E,
             ),
             DosingInteraction('infusion', target='patient', state='U', dose=lambda s: s.target.u),
             ReactionInteraction(
                 'clearance',
                 target='patient',
                 reactants={'U': 1},
-                propensity=lambda s: s.target.k * s.target.U,
+                k=self.k,
             ),
             *drug_effects,
         ]
@@ -1295,6 +1157,78 @@ class DelayedMetastasisSystem(BaseSystem):
 
         tau:
             The delay of the migration.
+
+        bc:
+            The half saturation of the kill and of the binding.
+
+        k:
+            The elimination rate of the drug at both sites, `dU1` and `dU2` in the book.
+
+        delta:
+            The rate at which tumour cells leave the primary site.
+
+        epsilon:
+            The fraction of leaving cells that reaches the secondary site.
+
+        r1:
+            The growth rate of normal cells at the primary site.
+
+        r2:
+            The growth rate of tumour cells at the primary site.
+
+        r3:
+            The growth rate of normal cells at the secondary site.
+
+        r4:
+            The growth rate of tumour cells at the secondary site.
+
+        b1:
+            The reciprocal carrying capacity of normal cells at the primary site.
+
+        b2:
+            The reciprocal carrying capacity of tumour cells at the primary site.
+
+        b3:
+            The reciprocal carrying capacity of normal cells at the secondary site.
+
+        b4:
+            The reciprocal carrying capacity of tumour cells at the secondary site.
+
+        c1:
+            The rate at which the tumour competes with normal cells at the primary site.
+
+        c2:
+            The rate at which normal cells compete with the tumour at the primary site.
+
+        c3:
+            The rate at which the tumour competes with normal cells at the secondary site.
+
+        c4:
+            The rate at which normal cells compete with the tumour at the secondary site.
+
+        a1:
+            The kill rate of the drug on normal cells at the primary site.
+
+        a2:
+            The kill rate of the drug on tumour cells at the primary site.
+
+        a3:
+            The kill rate of the drug on normal cells at the secondary site.
+
+        a4:
+            The kill rate of the drug on tumour cells at the secondary site.
+
+        g1:
+            The rate at which the drug combines with normal cells at the primary site.
+
+        g2:
+            The rate at which the drug combines with tumour cells at the primary site.
+
+        g3:
+            The rate at which the drug combines with normal cells at the secondary site.
+
+        g4:
+            The rate at which the drug combines with tumour cells at the secondary site.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -1342,6 +1276,30 @@ class DelayedMetastasisSystem(BaseSystem):
         up: float = 0.0,
         us: float = 0.0,
         tau: float = 1.0,
+        bc: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        delta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.0001,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
+        r2: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        r3: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        r4: Annotated[float, RealSet.closed_open(0, oo)] = 12.0,
+        b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.00068,
+        b2: Annotated[float, RealSet.closed_open(0, oo)] = 0.00047,
+        b3: Annotated[float, RealSet.closed_open(0, oo)] = 0.00057,
+        b4: Annotated[float, RealSet.closed_open(0, oo)] = 0.00043,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0075,
+        c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+        c3: Annotated[float, RealSet.closed_open(0, oo)] = 0.002,
+        c4: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0008,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.08,
+        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0006,
+        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0024,
+        g2: Annotated[float, RealSet.closed_open(0, oo)] = 0.24,
+        g3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
+        g4: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
@@ -1368,6 +1326,30 @@ class DelayedMetastasisSystem(BaseSystem):
         self.up = up
         self.us = us
         self.tau = tau
+        self.bc = bc
+        self.k = k
+        self.delta = delta
+        self.epsilon = epsilon
+        self.r1 = r1
+        self.r2 = r2
+        self.r3 = r3
+        self.r4 = r4
+        self.b1 = b1
+        self.b2 = b2
+        self.b3 = b3
+        self.b4 = b4
+        self.c1 = c1
+        self.c2 = c2
+        self.c3 = c3
+        self.c4 = c4
+        self.a1 = a1
+        self.a2 = a2
+        self.a3 = a3
+        self.a4 = a4
+        self.g1 = g1
+        self.g2 = g2
+        self.g3 = g3
+        self.g4 = g4
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of normal and tumour cells at a primary and a secondary site.
@@ -1385,7 +1367,6 @@ class DelayedMetastasisSystem(BaseSystem):
             As=self.As,
             up=self.up,
             us=self.us,
-            tau=self.tau,
         )
 
         def population(cells: str, other: str, drug: str, index: int, uptake: str) -> list[BaseInteraction]:
@@ -1394,12 +1375,11 @@ class DelayedMetastasisSystem(BaseSystem):
                 Interaction(
                     f'growth_{cells}',
                     roles={'target': 'patient'},
+                    params={'r': getattr(self, f'r{index}'), 'b': getattr(self, f'b{index}')},
                     laws=lambda s: [
                         RateLaw(
                             getattr(s.target, cells),
-                            getattr(s.target, f'r{index}')
-                            * getattr(s.target, cells)
-                            * (1 - getattr(s.target, f'b{index}') * getattr(s.target, cells)),
+                            s.r * getattr(s.target, cells) * (1 - s.b * getattr(s.target, cells)),
                         ),
                     ],
                 ),
@@ -1408,17 +1388,15 @@ class DelayedMetastasisSystem(BaseSystem):
                     target='patient',
                     reactants={cells: 1},
                     modifiers={other: 1},
-                    propensity=lambda s: (
-                        getattr(s.target, f'c{index}') * getattr(s.target, cells) * getattr(s.target, other)
-                    ),
+                    k=getattr(self, f'c{index}'),
                 ),
                 MichaelisMentenInteraction(
                     f'drug_kill_{cells}',
                     target='patient',
                     reactants={cells: 1},
                     substrate=cells,
-                    vmax=lambda s: getattr(s.target, f'a{index}'),
-                    km=lambda s: s.target.bc,
+                    vmax=getattr(self, f'a{index}'),
+                    km=self.bc,
                     modifiers={drug: 1},
                 ),
                 MichaelisMentenInteraction(
@@ -1426,8 +1404,8 @@ class DelayedMetastasisSystem(BaseSystem):
                     target='patient',
                     reactants={drug: 1},
                     substrate=cells,
-                    vmax=lambda s: getattr(s.target, uptake),
-                    km=lambda s: s.target.bc,
+                    vmax=getattr(self, uptake),
+                    km=self.bc,
                     modifiers={drug: 1},
                 ),
             ]
@@ -1445,7 +1423,7 @@ class DelayedMetastasisSystem(BaseSystem):
                     f'clearance_{name}',
                     target='patient',
                     reactants={name: 1},
-                    propensity=lambda s: s.target.k * getattr(s.target, name),
+                    k=self.k,
                 ),
             ]
 
@@ -1462,13 +1440,14 @@ class DelayedMetastasisSystem(BaseSystem):
                 'emigration',
                 target='patient',
                 reactants={'Ap': 1},
-                propensity=lambda s: s.target.delta * s.target.Ap,
+                k=self.delta,
             ),
             Interaction(
                 'arrival',
                 roles={'target': 'patient'},
+                params={'epsilon': self.epsilon, 'delta': self.delta, 'tau': self.tau},
                 laws=lambda s: [
-                    RateLaw(s.target.As, s.target.epsilon * s.target.delta * s.target.Ap(t=s.t - s.target.tau)),
+                    RateLaw(s.target.As, s.epsilon * s.delta * s.target.Ap(t=s.t - s.tau)),
                 ],
             ),
         ]

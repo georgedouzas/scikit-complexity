@@ -46,8 +46,9 @@ class AngiogenesisImmunotherapyTumourElement(Element):
     `c^g / ((f U50)^g + c^g)`, where `f = 1 + delta_r R` and `R` integrates `max(0, u_theta - c)`, so the drug loses
     potency while its concentration stays low. Volumes are in mm³, and time is in days.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `AngiogenesisImmunotherapySystem` read its parameters.
+    The element holds the states and the inputs `tox_an`, `tox_im`, `dose_an`, `dose_im`, `period`, `width` and `doses`
+    and has no laws of its own. The interactions of `AngiogenesisImmunotherapySystem` hold the parameters and read the
+    inputs.
 
     Args:
         label:
@@ -79,78 +80,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
 
         R_im:
             The initial resistance integral of the immunotherapeutic drug.
-
-        v1:
-            The growth constant of the tumour.
-
-        v2:
-            The spontaneous loss of vasculature.
-
-        a1:
-            The kill rate of the tumour by effector cells.
-
-        xi_s:
-            The stimulation of the vasculature by the tumour.
-
-        xi_i:
-            The inhibition of the vasculature by the tumour.
-
-        a2:
-            The highest destruction rate of the vasculature by the antiangiogenic drug.
-
-        r1:
-            The proliferation rate of effector cells.
-
-        c1:
-            The inverse of the tumour volume above which the tumour suppresses the effector cells.
-
-        d1:
-            The death rate of effector cells.
-
-        s_e:
-            The influx of effector cells.
-
-        a3:
-            The highest boost of effector cells by the immunotherapeutic drug.
-
-        alpha_an:
-            The distribution rate of the antiangiogenic drug.
-
-        beta_an:
-            The elimination rate of the antiangiogenic drug.
-
-        k12_an:
-            The rate from the central to the peripheral compartment of the antiangiogenic drug.
-
-        k21_an:
-            The rate from the peripheral to the central compartment of the antiangiogenic drug.
-
-        u50_an:
-            The amount of antiangiogenic drug of half effect before resistance.
-
-        alpha_im:
-            The distribution rate of the immunotherapeutic drug.
-
-        beta_im:
-            The elimination rate of the immunotherapeutic drug.
-
-        k12_im:
-            The rate from the central to the peripheral compartment of the immunotherapeutic drug.
-
-        k21_im:
-            The rate from the peripheral to the central compartment of the immunotherapeutic drug.
-
-        u50_im:
-            The amount of immunotherapeutic drug of half effect before resistance.
-
-        g:
-            The steepness of the drug effects.
-
-        delta_r:
-            The capacity of the tumour to resist the drugs.
-
-        u_theta:
-            The amount below which resistance develops.
 
         tox_an:
             The amount of antiangiogenic drug at which its toxicity turns exponential.
@@ -192,30 +121,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
         c_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         q_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         R_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        v1: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
-        v2: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        xi_s: Annotated[float, RealSet.closed_open(0, oo)] = 8.7,
-        xi_i: Annotated[float, RealSet.closed_open(0, oo)] = 0.00873,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 1.35,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 3e-05,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0005,
-        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.37451,
-        s_e: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        alpha_an: Annotated[float, RealSet.open(0, oo)] = 0.4811,
-        beta_an: Annotated[float, RealSet.open(0, oo)] = 0.0348,
-        k12_an: Annotated[float, RealSet.closed_open(0, oo)] = 0.223,
-        k21_an: Annotated[float, RealSet.open(0, oo)] = 0.215,
-        u50_an: Annotated[float, RealSet.open(0, oo)] = 11.4274,
-        alpha_im: Annotated[float, RealSet.open(0, oo)] = 0.5827,
-        beta_im: Annotated[float, RealSet.open(0, oo)] = 0.0271,
-        k12_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        k21_im: Annotated[float, RealSet.open(0, oo)] = 0.2455,
-        u50_im: Annotated[float, RealSet.open(0, oo)] = 7.1903,
-        g: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        delta_r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
-        u_theta: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
         tox_an: Annotated[float, RealSet.open(0, oo)] = 10.0,
         tox_im: Annotated[float, RealSet.open(0, oo)] = 10.0,
         dose_an: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
@@ -234,30 +139,6 @@ class AngiogenesisImmunotherapyTumourElement(Element):
         self.c_im = c_im
         self.q_im = q_im
         self.R_im = R_im
-        self.v1 = v1
-        self.v2 = v2
-        self.a1 = a1
-        self.xi_s = xi_s
-        self.xi_i = xi_i
-        self.a2 = a2
-        self.r1 = r1
-        self.c1 = c1
-        self.d1 = d1
-        self.s_e = s_e
-        self.a3 = a3
-        self.alpha_an = alpha_an
-        self.beta_an = beta_an
-        self.k12_an = k12_an
-        self.k21_an = k21_an
-        self.u50_an = u50_an
-        self.alpha_im = alpha_im
-        self.beta_im = beta_im
-        self.k12_im = k12_im
-        self.k21_im = k21_im
-        self.u50_im = u50_im
-        self.g = g
-        self.delta_r = delta_r
-        self.u_theta = u_theta
         self.tox_an = tox_an
         self.tox_im = tox_im
         self.dose_an = dose_an
@@ -278,8 +159,8 @@ class ChemoimmunotherapyTumourElement(Element):
     injection adds CD8 T cells. All three drugs follow the same schedule of doses at the rates `u_til`, `u_il2`, and
     `u_chemo`. Cells are counted, and time is in days.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `ChemoimmunotherapySystem` read its parameters.
+    The element holds the states and the inputs `u_til`, `u_il2`, `u_chemo`, `start`, `period`, `width` and `doses` and
+    has no laws of its own. The interactions of `ChemoimmunotherapySystem` hold the parameters and read the inputs.
 
     Args:
         label:
@@ -302,6 +183,293 @@ class ChemoimmunotherapyTumourElement(Element):
 
         M:
             The initial amount of chemotherapeutic drug.
+
+        u_til:
+            The rate of TIL injection during a dose, in cells per day.
+
+        u_il2:
+            The rate of IL-2 injection during a dose.
+
+        u_chemo:
+            The rate of chemotherapy infusion during a dose.
+
+        start:
+            The time of the first dose.
+
+        period:
+            The time between the starts of doses.
+
+        width:
+            The duration of a dose.
+
+        doses:
+            The number of doses.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import ChemoimmunotherapyTumourElement
+        >>> ChemoimmunotherapyTumourElement('tumour').A
+        1000000.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        A: Annotated[float, RealSet.closed_open(0, oo)] = 1000000.0,
+        N: Annotated[float, RealSet.closed_open(0, oo)] = 50000.0,
+        E: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
+        C: Annotated[float, RealSet.closed_open(0, oo)] = 11000000.0,
+        I: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        M: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        u_til: Annotated[float, RealSet.closed_open(0, oo)] = 10000000.0,
+        u_il2: Annotated[float, RealSet.closed_open(0, oo)] = 10000000.0,
+        u_chemo: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        start: float = 7.0,
+        period: float = 7.0,
+        width: float = 1.0,
+        doses: int = 3,
+    ) -> None:
+        super().__init__(label)
+        self.A = A
+        self.N = N
+        self.E = E
+        self.C = C
+        self.I = I
+        self.M = M
+        self.u_til = u_til
+        self.u_il2 = u_il2
+        self.u_chemo = u_chemo
+        self.start = start
+        self.period = period
+        self.width = width
+        self.doses = doses
+
+
+class ChemovirotherapyTumourElement(Element):
+    """Uninfected and infected tumour cells, an oncolytic virus, and a drug.
+
+    The drug is chemotherapeutic.
+
+    The uninfected cells `AU` grow logistically, the virus `V` infects them, and infected cells `AV` burst at the rate
+    `a2`, releasing `beta_v` virions each. The drug `U` kills both kinds of cells and is infused at the rate `u1`,
+    constantly, as `u1 exp(-d_u t)`, or as `u1 sin(d_u t)^2`. One unit of cells is a million cells, and one unit of time
+    is two days.
+
+    The element holds the states and the input `u1` and has no laws of its own. The interactions of
+    `ChemovirotherapySystem` hold the parameters and read the input.
+
+    Args:
+        label:
+            The label of the tumour.
+
+        AU:
+            The initial number of uninfected cells.
+
+        AV:
+            The initial number of infected cells.
+
+        V:
+            The initial number of virions.
+
+        U:
+            The initial amount of drug.
+
+        u1:
+            The infusion rate of the drug.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import ChemovirotherapyTumourElement
+        >>> ChemovirotherapyTumourElement('tumour', u1=5.0).u1
+        5.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        AU: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        AV: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        V: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        u1: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+    ) -> None:
+        super().__init__(label)
+        self.AU = AU
+        self.AV = AV
+        self.V = V
+        self.U = U
+        self.u1 = u1
+
+
+class ClonalTumourElement(Element):
+    """Two competing tumour clones and an immune response under therapy.
+
+    The therapy is chemotherapy and a dendritic-cell vaccine.
+
+    Each clone grows logistically, competes with the other clone and with the immune cells `E`, and dies at the
+    chemotherapy rate `u_chemo1` or `u_chemo2` and at the rate `b UIm E` of the vaccine-recruited immune cells. The
+    immune cells grow logistically to `theta` and are recruited by both clones. Cells are counted, and time is in days.
+
+    The element holds the states and the inputs `u_chemo1`, `u_chemo2` and `u_vaccine` and has no laws of its own. The
+    interactions of `ClonalChemoimmunotherapySystem` hold the parameters and read the inputs.
+
+    Args:
+        label:
+            The label of the tumour.
+
+        A1:
+            The initial number of cells of the first clone.
+
+        A2:
+            The initial number of cells of the second clone.
+
+        E:
+            The initial number of immune cells.
+
+        u_chemo1:
+            The chemotherapy kill rate of the first clone.
+
+        u_chemo2:
+            The chemotherapy kill rate of the second clone.
+
+        u_vaccine:
+            The level of the immunotherapeutic agent.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import ClonalTumourElement
+        >>> ClonalTumourElement('tumour').A1
+        90000.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        A1: Annotated[float, RealSet.closed_open(0, oo)] = 90000.0,
+        A2: Annotated[float, RealSet.closed_open(0, oo)] = 40000.0,
+        E: Annotated[float, RealSet.closed_open(0, oo)] = 500.0,
+        u_chemo1: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        u_chemo2: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+        u_vaccine: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+    ) -> None:
+        super().__init__(label)
+        self.A1 = A1
+        self.A2 = A2
+        self.E = E
+        self.u_chemo1 = u_chemo1
+        self.u_chemo2 = u_chemo2
+        self.u_vaccine = u_vaccine
+
+
+class GliomaBrainElement(Element):
+    """Glia, neurons, and a glioma under temozolomide and an oncolytic virus.
+
+    Normal glia `G` and the glioma compete. Neurons `N` die in proportion to the loss of glia,
+    `psi dG/dt H(-dG/dt) N`. The drug `U` kills glia, neurons, and glioma with saturating kills. The virus `V` infects
+    only glioma cells, and the infected cells `AV` burst. Cells and virions are counted, the drug is in mg per m², and
+    time is in days.
+
+    The element holds the states and the input `u1` and has no laws of its own. The interactions of
+    `GliomaChemovirotherapySystem` hold the parameters and read the input.
+
+    Args:
+        label:
+            The label of the brain.
+
+        G:
+            The initial number of glial cells.
+
+        N:
+            The initial number of neurons.
+
+        AU:
+            The initial number of uninfected glioma cells.
+
+        AV:
+            The initial number of infected glioma cells.
+
+        V:
+            The initial number of virions.
+
+        U:
+            The initial amount of drug.
+
+        u1:
+            The infusion rate of the drug, in mg per m² per day.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import GliomaBrainElement
+        >>> GliomaBrainElement('brain').u1
+        400.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        G: Annotated[float, RealSet.closed_open(0, oo)] = 5940000000000.0,
+        N: Annotated[float, RealSet.closed_open(0, oo)] = 5940000000000.0,
+        AU: Annotated[float, RealSet.closed_open(0, oo)] = 60000000000.0,
+        AV: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        V: Annotated[float, RealSet.closed_open(0, oo)] = 1000000000.0,
+        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        u1: Annotated[float, RealSet.closed_open(0, oo)] = 400.0,
+    ) -> None:
+        super().__init__(label)
+        self.G = G
+        self.N = N
+        self.AU = AU
+        self.AV = AV
+        self.V = V
+        self.U = U
+        self.u1 = u1
+
+
+class ChemoimmunotherapySystem(BaseSystem):
+    """A tumour with NK cells, CD8 T cells, and lymphocytes under therapy.
+
+    The therapy is chemotherapy, IL-2, and TIL injection.
+
+    The tumour, implanted in a mouse, grows toward a high equilibrium that the immune cells cannot hold back. The doses
+    of chemotherapy shrink it, and the injected tumour-infiltrating lymphocytes clear what the drug leaves. The
+    parameters are the table of the book, except the decay rates of the drugs, which the book's table swaps. The
+    chemotherapeutic drug decays at 0.9 per day and IL-2 at 10 per day, as in de Pillis et al. 2006. The schedule of
+    three weekly one-day doses from day 7 is a choice, since the book gives none. Cells are counted, and time is in
+    days. The system has the states `tumour.A`, `tumour.N`, `tumour.E`, `tumour.C`, `tumour.I`, and `tumour.M`.
+
+    Args:
+        A:
+            The initial number of tumour cells.
+
+        N:
+            The initial number of NK cells.
+
+        E:
+            The initial number of CD8 T cells.
+
+        C:
+            The initial number of circulating lymphocytes.
+
+        u_til:
+            The rate of TIL injection during a dose, in cells per day.
+
+        u_il2:
+            The rate of IL-2 injection during a dose.
+
+        u_chemo:
+            The rate of chemotherapy infusion during a dose.
+
+        start:
+            The time of the first dose.
+
+        period:
+            The time between the starts of doses.
+
+        width:
+            The duration of a dose.
+
+        doses:
+            The number of doses.
 
         r1:
             The growth rate of the tumour.
@@ -387,539 +555,6 @@ class ChemoimmunotherapyTumourElement(Element):
         d_u2:
             The decay rate of the chemotherapeutic drug.
 
-        u_til:
-            The rate of TIL injection during a dose, in cells per day.
-
-        u_il2:
-            The rate of IL-2 injection during a dose.
-
-        u_chemo:
-            The rate of chemotherapy infusion during a dose.
-
-        start:
-            The time of the first dose.
-
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        doses:
-            The number of doses.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import ChemoimmunotherapyTumourElement
-        >>> ChemoimmunotherapyTumourElement('tumour').r1
-        0.431
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        A: Annotated[float, RealSet.closed_open(0, oo)] = 1000000.0,
-        N: Annotated[float, RealSet.closed_open(0, oo)] = 50000.0,
-        E: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
-        C: Annotated[float, RealSet.closed_open(0, oo)] = 11000000.0,
-        I: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        M: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.431,
-        b1: Annotated[float, RealSet.open(0, oo)] = 2.17e-08,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 7.13e-10,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 8.17,
-        g1: Annotated[float, RealSet.open(0, oo)] = 0.618,
-        l: Annotated[float, RealSet.open(0, oo)] = 0.657,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
-        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.00129,
-        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0412,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.4198,
-        g2: Annotated[float, RealSet.open(0, oo)] = 20200000.0,
-        psi1: Annotated[float, RealSet.closed_open(0, oo)] = 1e-07,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
-        r3: Annotated[float, RealSet.closed_open(0, oo)] = 0.996,
-        g3: Annotated[float, RealSet.open(0, oo)] = 303000.0,
-        d2: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
-        psi2: Annotated[float, RealSet.closed_open(0, oo)] = 3.42e-10,
-        psi3: Annotated[float, RealSet.closed_open(0, oo)] = 1.8e-08,
-        r4: Annotated[float, RealSet.closed_open(0, oo)] = 1.1e-07,
-        r5: Annotated[float, RealSet.closed_open(0, oo)] = 3e-11,
-        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
-        r6: Annotated[float, RealSet.closed_open(0, oo)] = 0.125,
-        g4: Annotated[float, RealSet.open(0, oo)] = 20000000.0,
-        s1: Annotated[float, RealSet.closed_open(0, oo)] = 121000.0,
-        d3: Annotated[float, RealSet.closed_open(0, oo)] = 0.012,
-        a5: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
-        d_u1: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        d_u2: Annotated[float, RealSet.open(0, oo)] = 0.9,
-        u_til: Annotated[float, RealSet.closed_open(0, oo)] = 10000000.0,
-        u_il2: Annotated[float, RealSet.closed_open(0, oo)] = 10000000.0,
-        u_chemo: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        start: float = 7.0,
-        period: float = 7.0,
-        width: float = 1.0,
-        doses: int = 3,
-    ) -> None:
-        super().__init__(label)
-        self.A = A
-        self.N = N
-        self.E = E
-        self.C = C
-        self.I = I
-        self.M = M
-        self.r1 = r1
-        self.b1 = b1
-        self.c1 = c1
-        self.a1 = a1
-        self.g1 = g1
-        self.l = l
-        self.a2 = a2
-        self.m1 = m1
-        self.d1 = d1
-        self.r2 = r2
-        self.g2 = g2
-        self.psi1 = psi1
-        self.a3 = a3
-        self.r3 = r3
-        self.g3 = g3
-        self.d2 = d2
-        self.psi2 = psi2
-        self.psi3 = psi3
-        self.r4 = r4
-        self.r5 = r5
-        self.a4 = a4
-        self.r6 = r6
-        self.g4 = g4
-        self.s1 = s1
-        self.d3 = d3
-        self.a5 = a5
-        self.d_u1 = d_u1
-        self.d_u2 = d_u2
-        self.u_til = u_til
-        self.u_il2 = u_il2
-        self.u_chemo = u_chemo
-        self.start = start
-        self.period = period
-        self.width = width
-        self.doses = doses
-
-
-class ChemovirotherapyTumourElement(Element):
-    """Uninfected and infected tumour cells, an oncolytic virus, and a drug.
-
-    The drug is chemotherapeutic.
-
-    The uninfected cells `AU` grow logistically, the virus `V` infects them, and infected cells `AV` burst at the rate
-    `a2`, releasing `beta_v` virions each. The drug `U` kills both kinds of cells and is infused at the rate `u1`,
-    constantly, as `u1 exp(-d_u t)`, or as `u1 sin(d_u t)^2`. One unit of cells is a million cells, and one unit of time
-    is two days.
-
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `ChemovirotherapySystem` read its parameters.
-
-    Args:
-        label:
-            The label of the tumour.
-
-        AU:
-            The initial number of uninfected cells.
-
-        AV:
-            The initial number of infected cells.
-
-        V:
-            The initial number of virions.
-
-        U:
-            The initial amount of drug.
-
-        r1:
-            The growth rate of uninfected cells.
-
-        b:
-            The reciprocal carrying capacity.
-
-        alpha:
-            The infection rate.
-
-        a1:
-            The drug kill rate of uninfected cells.
-
-        a2:
-            The rate at which the virus kills infected cells.
-
-        a3:
-            The drug kill rate of infected cells.
-
-        beta_v:
-            The burst size.
-
-        d1:
-            The decay rate of the virus.
-
-        d_u:
-            The decay rate of the drug.
-
-        u1:
-            The infusion rate of the drug.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import ChemovirotherapyTumourElement
-        >>> ChemovirotherapyTumourElement('tumour', u1=5.0).u1
-        5.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        AU: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        AV: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        V: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.206,
-        b: Annotated[float, RealSet.open(0, oo)] = 1e-06,
-        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.5115,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.006,
-        beta_v: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        d_u: Annotated[float, RealSet.open(0, oo)] = 4.16,
-        u1: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-    ) -> None:
-        super().__init__(label)
-        self.AU = AU
-        self.AV = AV
-        self.V = V
-        self.U = U
-        self.r1 = r1
-        self.b = b
-        self.alpha = alpha
-        self.a1 = a1
-        self.a2 = a2
-        self.a3 = a3
-        self.beta_v = beta_v
-        self.d1 = d1
-        self.d_u = d_u
-        self.u1 = u1
-
-
-class ClonalTumourElement(Element):
-    """Two competing tumour clones and an immune response under therapy.
-
-    The therapy is chemotherapy and a dendritic-cell vaccine.
-
-    Each clone grows logistically, competes with the other clone and with the immune cells `E`, and dies at the
-    chemotherapy rate `u_chemo1` or `u_chemo2` and at the rate `b UIm E` of the vaccine-recruited immune cells. The
-    immune cells grow logistically to `theta` and are recruited by both clones. Cells are counted, and time is in days.
-
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `ClonalChemoimmunotherapySystem` read its parameters.
-
-    Args:
-        label:
-            The label of the tumour.
-
-        A1:
-            The initial number of cells of the first clone.
-
-        A2:
-            The initial number of cells of the second clone.
-
-        E:
-            The initial number of immune cells.
-
-        r1:
-            The growth rate of the first clone.
-
-        r2:
-            The growth rate of the second clone.
-
-        b1:
-            The reciprocal carrying capacity of the first clone.
-
-        b2:
-            The reciprocal carrying capacity of the second clone.
-
-        c1:
-            The competition of the second clone on the first.
-
-        c2:
-            The competition of the immune cells on the first clone.
-
-        c3:
-            The competition of the first clone on the second.
-
-        c4:
-            The competition of the immune cells on the second clone.
-
-        r3:
-            The growth rate of the immune cells.
-
-        theta:
-            The immune threshold.
-
-        s1:
-            The rate at which the first clone recruits immune cells.
-
-        s2:
-            The rate at which the second clone recruits immune cells.
-
-        u_chemo1:
-            The chemotherapy kill rate of the first clone.
-
-        u_chemo2:
-            The chemotherapy kill rate of the second clone.
-
-        u_vaccine:
-            The level of the immunotherapeutic agent.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import ClonalTumourElement
-        >>> ClonalTumourElement('tumour').theta
-        300000.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        A1: Annotated[float, RealSet.closed_open(0, oo)] = 90000.0,
-        A2: Annotated[float, RealSet.closed_open(0, oo)] = 40000.0,
-        E: Annotated[float, RealSet.closed_open(0, oo)] = 500.0,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.11,
-        b1: Annotated[float, RealSet.open(0, oo)] = 2e-08,
-        b2: Annotated[float, RealSet.open(0, oo)] = 2e-08,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 5.5,
-        c3: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        c4: Annotated[float, RealSet.closed_open(0, oo)] = 5.5,
-        r3: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        theta: Annotated[float, RealSet.open(0, oo)] = 300000.0,
-        s1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
-        s2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
-        u_chemo1: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        u_chemo2: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
-        u_vaccine: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-    ) -> None:
-        super().__init__(label)
-        self.A1 = A1
-        self.A2 = A2
-        self.E = E
-        self.r1 = r1
-        self.r2 = r2
-        self.b1 = b1
-        self.b2 = b2
-        self.c1 = c1
-        self.c2 = c2
-        self.c3 = c3
-        self.c4 = c4
-        self.r3 = r3
-        self.theta = theta
-        self.s1 = s1
-        self.s2 = s2
-        self.u_chemo1 = u_chemo1
-        self.u_chemo2 = u_chemo2
-        self.u_vaccine = u_vaccine
-
-
-class GliomaBrainElement(Element):
-    """Glia, neurons, and a glioma under temozolomide and an oncolytic virus.
-
-    Normal glia `G` and the glioma compete. Neurons `N` die in proportion to the loss of glia,
-    `psi dG/dt H(-dG/dt) N`. The drug `U` kills glia, neurons, and glioma with saturating kills. The virus `V` infects
-    only glioma cells, and the infected cells `AV` burst. Cells and virions are counted, the drug is in mg per m², and
-    time is in days.
-
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `GliomaChemovirotherapySystem` read its parameters.
-
-    Args:
-        label:
-            The label of the brain.
-
-        G:
-            The initial number of glial cells.
-
-        N:
-            The initial number of neurons.
-
-        AU:
-            The initial number of uninfected glioma cells.
-
-        AV:
-            The initial number of infected glioma cells.
-
-        V:
-            The initial number of virions.
-
-        U:
-            The initial amount of drug.
-
-        r1:
-            The growth rate of glia.
-
-        r2:
-            The growth rate of the glioma.
-
-        b:
-            The reciprocal carrying capacity of glia and glioma.
-
-        c1:
-            The competition of the glioma on glia.
-
-        c2:
-            The competition of glia on the glioma.
-
-        a1:
-            The drug kill rate of glia.
-
-        a2:
-            The drug kill rate of neurons.
-
-        a3:
-            The drug kill rate of the glioma.
-
-        g1:
-            The half-saturation of the drug kill of glia.
-
-        g2:
-            The half-saturation of the drug kill of neurons.
-
-        g3:
-            The half-saturation of the drug kill of the glioma.
-
-        psi:
-            The loss of neurons per glial cell lost.
-
-        alpha:
-            The infection rate.
-
-        a4:
-            The rate at which the virus kills infected cells.
-
-        beta_v:
-            The burst size.
-
-        d_u1:
-            The decay rate of the virus.
-
-        d_u2:
-            The clearance rate of the drug.
-
-        u1:
-            The infusion rate of the drug, in mg per m² per day.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import GliomaBrainElement
-        >>> GliomaBrainElement('brain').u1
-        400.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        G: Annotated[float, RealSet.closed_open(0, oo)] = 5940000000000.0,
-        N: Annotated[float, RealSet.closed_open(0, oo)] = 5940000000000.0,
-        AU: Annotated[float, RealSet.closed_open(0, oo)] = 60000000000.0,
-        AV: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        V: Annotated[float, RealSet.closed_open(0, oo)] = 1000000000.0,
-        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0068,
-        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.012,
-        b: Annotated[float, RealSet.open(0, oo)] = 1.67e-13,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 3.0769e-15,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 3.0769e-16,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 280800.0,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 280800.0,
-        a3: Annotated[float, RealSet.closed_open(0, oo)] = 280800000.0,
-        g1: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
-        g2: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
-        g3: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
-        psi: Annotated[float, RealSet.closed_open(0, oo)] = 3.418e-13,
-        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.2e-10,
-        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        beta_v: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
-        d_u1: Annotated[float, RealSet.closed_open(0, oo)] = 24.0,
-        d_u2: Annotated[float, RealSet.open(0, oo)] = 0.2,
-        u1: Annotated[float, RealSet.closed_open(0, oo)] = 400.0,
-    ) -> None:
-        super().__init__(label)
-        self.G = G
-        self.N = N
-        self.AU = AU
-        self.AV = AV
-        self.V = V
-        self.U = U
-        self.r1 = r1
-        self.r2 = r2
-        self.b = b
-        self.c1 = c1
-        self.c2 = c2
-        self.a1 = a1
-        self.a2 = a2
-        self.a3 = a3
-        self.g1 = g1
-        self.g2 = g2
-        self.g3 = g3
-        self.psi = psi
-        self.alpha = alpha
-        self.a4 = a4
-        self.beta_v = beta_v
-        self.d_u1 = d_u1
-        self.d_u2 = d_u2
-        self.u1 = u1
-
-
-class ChemoimmunotherapySystem(BaseSystem):
-    """A tumour with NK cells, CD8 T cells, and lymphocytes under therapy.
-
-    The therapy is chemotherapy, IL-2, and TIL injection.
-
-    The tumour, implanted in a mouse, grows toward a high equilibrium that the immune cells cannot hold back. The doses
-    of chemotherapy shrink it, and the injected tumour-infiltrating lymphocytes clear what the drug leaves. The
-    parameters are the table of the book, except the decay rates of the drugs, which the book's table swaps. The
-    chemotherapeutic drug decays at 0.9 per day and IL-2 at 10 per day, as in de Pillis et al. 2006. The schedule of
-    three weekly one-day doses from day 7 is a choice, since the book gives none. Cells are counted, and time is in
-    days. The system has the states `tumour.A`, `tumour.N`, `tumour.E`, `tumour.C`, `tumour.I`, and `tumour.M`.
-
-    Args:
-        A:
-            The initial number of tumour cells.
-
-        N:
-            The initial number of NK cells.
-
-        E:
-            The initial number of CD8 T cells.
-
-        C:
-            The initial number of circulating lymphocytes.
-
-        u_til:
-            The rate of TIL injection during a dose, in cells per day.
-
-        u_il2:
-            The rate of IL-2 injection during a dose.
-
-        u_chemo:
-            The rate of chemotherapy infusion during a dose.
-
-        start:
-            The time of the first dose.
-
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        doses:
-            The number of doses.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -971,6 +606,34 @@ class ChemoimmunotherapySystem(BaseSystem):
         period: float = 7.0,
         width: float = 1.0,
         doses: int = 3,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.431,
+        b1: Annotated[float, RealSet.open(0, oo)] = 2.17e-08,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 7.13e-10,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 8.17,
+        g1: Annotated[float, RealSet.open(0, oo)] = 0.618,
+        l: Annotated[float, RealSet.open(0, oo)] = 0.657,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
+        m1: Annotated[float, RealSet.closed_open(0, oo)] = 0.00129,
+        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0412,
+        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.4198,
+        g2: Annotated[float, RealSet.open(0, oo)] = 20200000.0,
+        psi1: Annotated[float, RealSet.closed_open(0, oo)] = 1e-07,
+        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        r3: Annotated[float, RealSet.closed_open(0, oo)] = 0.996,
+        g3: Annotated[float, RealSet.open(0, oo)] = 303000.0,
+        d2: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+        psi2: Annotated[float, RealSet.closed_open(0, oo)] = 3.42e-10,
+        psi3: Annotated[float, RealSet.closed_open(0, oo)] = 1.8e-08,
+        r4: Annotated[float, RealSet.closed_open(0, oo)] = 1.1e-07,
+        r5: Annotated[float, RealSet.closed_open(0, oo)] = 3e-11,
+        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        r6: Annotated[float, RealSet.closed_open(0, oo)] = 0.125,
+        g4: Annotated[float, RealSet.open(0, oo)] = 20000000.0,
+        s1: Annotated[float, RealSet.closed_open(0, oo)] = 121000.0,
+        d3: Annotated[float, RealSet.closed_open(0, oo)] = 0.012,
+        a5: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        d_u1: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        d_u2: Annotated[float, RealSet.open(0, oo)] = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 60.0,
@@ -1001,15 +664,43 @@ class ChemoimmunotherapySystem(BaseSystem):
         self.period = period
         self.width = width
         self.doses = doses
+        self.r1 = r1
+        self.b1 = b1
+        self.c1 = c1
+        self.a1 = a1
+        self.g1 = g1
+        self.l = l
+        self.a2 = a2
+        self.m1 = m1
+        self.d1 = d1
+        self.r2 = r2
+        self.g2 = g2
+        self.psi1 = psi1
+        self.a3 = a3
+        self.r3 = r3
+        self.g3 = g3
+        self.d2 = d2
+        self.psi2 = psi2
+        self.psi3 = psi3
+        self.r4 = r4
+        self.r5 = r5
+        self.a4 = a4
+        self.r6 = r6
+        self.g4 = g4
+        self.s1 = s1
+        self.d3 = d3
+        self.a5 = a5
+        self.d_u1 = d_u1
+        self.d_u2 = d_u2
 
     @staticmethod
-    def _get_effector_kill(target: SimpleNamespace) -> Expression:
+    def _get_effector_kill(s: SimpleNamespace) -> Expression:
         """Return the ratio-dependent kill rate of tumour cells by effector cells.
 
         The rate is `D = a1 (E^l) / (g1 A^l + E^l)`.
         """
-        ratio = abs(target.E) ** target.l
-        kill: Expression = target.a1 * ratio / (target.g1 * abs(target.A) ** target.l + ratio)
+        ratio = abs(s.target.E) ** s.l
+        kill: Expression = s.a1 * ratio / (s.g1 * abs(s.target.A) ** s.l + ratio)
         return kill
 
     def _prepare(self, context: None = None) -> None:
@@ -1038,43 +729,49 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A, s.target.r1 * s.target.A * (1 - s.target.b1 * s.target.A))],
+                params={'r1': self.r1, 'b1': self.b1},
+                laws=lambda s: [RateLaw(s.target.A, s.r1 * s.target.A * (1 - s.b1 * s.target.A))],
             ),
             ReactionInteraction(
                 'nk_kill',
                 target='tumour',
                 reactants={'A': 1},
                 modifiers={'N': 1},
-                propensity=lambda s: s.target.c1 * s.target.N * s.target.A,
+                params={'c1': self.c1},
+                propensity=lambda s: s.c1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'effector_kill',
                 target='tumour',
                 reactants={'A': 1},
-                propensity=lambda s: self._get_effector_kill(s.target) * s.target.A,
+                params={'l': self.l, 'a1': self.a1, 'g1': self.g1},
+                propensity=lambda s: self._get_effector_kill(s) * s.target.A,
             ),
             ReactionInteraction(
                 'chemo_tumour_kill',
                 target='tumour',
                 reactants={'A': 1},
-                propensity=lambda s: s.target.a2 * (1 - exp(-s.target.M)) * s.target.A,
+                params={'a2': self.a2},
+                propensity=lambda s: s.a2 * (1 - exp(-s.target.M)) * s.target.A,
             ),
             Interaction(
                 'nk_production',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.N, s.target.m1 * s.target.C)],
+                params={'m1': self.m1},
+                laws=lambda s: [RateLaw(s.target.N, s.m1 * s.target.C)],
             ),
             ReactionInteraction(
                 'nk_death',
                 target='tumour',
                 reactants={'N': 1},
-                propensity=lambda s: s.target.d1 * s.target.N,
+                k=self.d1,
             ),
             Interaction(
                 'nk_recruitment',
                 roles={'target': 'tumour'},
+                params={'r2': self.r2, 'g2': self.g2},
                 laws=lambda s: [
-                    RateLaw(s.target.N, s.target.r2 * s.target.A**2 / (s.target.g2 + s.target.A**2) * s.target.N),
+                    RateLaw(s.target.N, s.r2 * s.target.A**2 / (s.g2 + s.target.A**2) * s.target.N),
                 ],
             ),
             ReactionInteraction(
@@ -1082,23 +779,26 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'N': 1},
                 modifiers={'A': 1},
-                propensity=lambda s: s.target.psi1 * s.target.N * s.target.A,
+                params={'psi1': self.psi1},
+                propensity=lambda s: s.psi1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'chemo_nk_kill',
                 target='tumour',
                 reactants={'N': 1},
-                propensity=lambda s: s.target.a3 * (1 - exp(-s.target.M)) * s.target.N,
+                params={'a3': self.a3},
+                propensity=lambda s: s.a3 * (1 - exp(-s.target.M)) * s.target.N,
             ),
             Interaction(
                 'effector_recruitment',
                 roles={'target': 'tumour'},
+                params={'l': self.l, 'a1': self.a1, 'g1': self.g1, 'r3': self.r3, 'g3': self.g3},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
-                        s.target.r3
-                        * (self._get_effector_kill(s.target) * s.target.A) ** 2
-                        / (s.target.g3 + (self._get_effector_kill(s.target) * s.target.A) ** 2)
+                        s.r3
+                        * (self._get_effector_kill(s) * s.target.A) ** 2
+                        / (s.g3 + (self._get_effector_kill(s) * s.target.A) ** 2)
                         * s.target.E,
                     ),
                 ],
@@ -1107,32 +807,36 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'effector_death',
                 target='tumour',
                 reactants={'E': 1},
-                propensity=lambda s: s.target.d2 * s.target.E,
+                k=self.d2,
             ),
             ReactionInteraction(
                 'effector_inactivation',
                 target='tumour',
                 reactants={'E': 1},
                 modifiers={'A': 1},
-                propensity=lambda s: s.target.psi2 * s.target.E * s.target.A,
+                params={'psi2': self.psi2},
+                propensity=lambda s: s.psi2 * s.target.E * s.target.A,
             ),
             ReactionInteraction(
                 'nk_regulation',
                 target='tumour',
                 reactants={'E': 1},
-                propensity=lambda s: s.target.psi3 * s.target.N * s.target.E**2,
+                params={'psi3': self.psi3},
+                propensity=lambda s: s.psi3 * s.target.N * s.target.E**2,
             ),
             ReactionInteraction(
                 'chemo_effector_kill',
                 target='tumour',
                 reactants={'E': 1},
-                propensity=lambda s: s.target.a4 * (1 - exp(-s.target.M)) * s.target.E,
+                params={'a4': self.a4},
+                propensity=lambda s: s.a4 * (1 - exp(-s.target.M)) * s.target.E,
             ),
             Interaction(
                 'effector_activation',
                 roles={'target': 'tumour'},
+                params={'r4': self.r4, 'r5': self.r5},
                 laws=lambda s: [
-                    RateLaw(s.target.E, (s.target.r4 * s.target.N + s.target.r5 * s.target.C) * s.target.A),
+                    RateLaw(s.target.E, (s.r4 * s.target.N + s.r5 * s.target.C) * s.target.A),
                 ],
             ),
             MichaelisMentenInteraction(
@@ -1140,8 +844,8 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 products={'E': 1},
                 substrate='I',
-                vmax=lambda s: s.target.r6,
-                km=lambda s: s.target.g4,
+                vmax=self.r6,
+                km=self.g4,
                 modifiers={'E': 1},
             ),
             DosingInteraction(
@@ -1157,25 +861,27 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'lymphocyte_production',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.C, s.target.s1)],
+                params={'s1': self.s1},
+                laws=lambda s: [RateLaw(s.target.C, s.s1)],
             ),
             ReactionInteraction(
                 'lymphocyte_death',
                 target='tumour',
                 reactants={'C': 1},
-                propensity=lambda s: s.target.d3 * s.target.C,
+                k=self.d3,
             ),
             ReactionInteraction(
                 'chemo_lymphocyte_kill',
                 target='tumour',
                 reactants={'C': 1},
-                propensity=lambda s: s.target.a5 * (1 - exp(-s.target.M)) * s.target.C,
+                params={'a5': self.a5},
+                propensity=lambda s: s.a5 * (1 - exp(-s.target.M)) * s.target.C,
             ),
             ReactionInteraction(
                 'il2_clearance',
                 target='tumour',
                 reactants={'I': 1},
-                propensity=lambda s: s.target.d_u1 * s.target.I,
+                k=self.d_u1,
             ),
             DosingInteraction(
                 'il2_infusion',
@@ -1191,7 +897,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'chemo_clearance',
                 target='tumour',
                 reactants={'M': 1},
-                propensity=lambda s: s.target.d_u2 * s.target.M,
+                k=self.d_u2,
             ),
             DosingInteraction(
                 'chemo_infusion',
@@ -1248,6 +954,36 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         u_vaccine:
             The level of the immunotherapeutic agent.
 
+        r1:
+            The growth rate of the first clone.
+
+        r2:
+            The growth rate of the second clone.
+
+        b1:
+            The reciprocal carrying capacity of the first clone.
+
+        b2:
+            The reciprocal carrying capacity of the second clone.
+
+        c2:
+            The competition of the immune cells on the first clone.
+
+        c4:
+            The competition of the immune cells on the second clone.
+
+        r3:
+            The growth rate of the immune cells.
+
+        theta:
+            The immune threshold.
+
+        s1:
+            The rate at which the first clone recruits immune cells.
+
+        s2:
+            The rate at which the second clone recruits immune cells.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -1295,6 +1031,16 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         u_chemo1: float = 0.2,
         u_chemo2: float = 0.02,
         u_vaccine: float = 20.0,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
+        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.11,
+        b1: Annotated[float, RealSet.open(0, oo)] = 2e-08,
+        b2: Annotated[float, RealSet.open(0, oo)] = 2e-08,
+        c2: Annotated[float, RealSet.closed_open(0, oo)] = 5.5,
+        c4: Annotated[float, RealSet.closed_open(0, oo)] = 5.5,
+        r3: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
+        theta: Annotated[float, RealSet.open(0, oo)] = 300000.0,
+        s1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
+        s2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0018,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300.0,
@@ -1322,6 +1068,16 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         self.u_chemo1 = u_chemo1
         self.u_chemo2 = u_chemo2
         self.u_vaccine = u_vaccine
+        self.r1 = r1
+        self.r2 = r2
+        self.b1 = b1
+        self.b2 = b2
+        self.c2 = c2
+        self.c4 = c4
+        self.r3 = r3
+        self.theta = theta
+        self.s1 = s1
+        self.s2 = s2
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of two competing tumour clones.
@@ -1336,8 +1092,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             A1=self.A1,
             A2=self.A2,
             E=self.E,
-            c1=self.c1,
-            c3=self.c3,
             u_chemo1=self.u_chemo1,
             u_chemo2=self.u_chemo2,
             u_vaccine=self.u_vaccine,
@@ -1346,21 +1100,24 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'first_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A1, s.target.r1 * s.target.A1 * (1 - s.target.b1 * s.target.A1))],
+                params={'r1': self.r1, 'b1': self.b1},
+                laws=lambda s: [RateLaw(s.target.A1, s.r1 * s.target.A1 * (1 - s.b1 * s.target.A1))],
             ),
             ReactionInteraction(
                 'first_competition',
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'A2': 1},
-                propensity=lambda s: s.target.c1 * s.target.A2 * s.target.b1 * s.target.A1,
+                params={'c1': self.c1, 'b1': self.b1},
+                propensity=lambda s: s.c1 * s.target.A2 * s.b1 * s.target.A1,
             ),
             ReactionInteraction(
                 'first_immune_kill',
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.c2 * s.target.E * s.target.b1 * s.target.A1,
+                params={'c2': self.c2, 'b1': self.b1},
+                propensity=lambda s: s.c2 * s.target.E * s.b1 * s.target.A1,
             ),
             ReactionInteraction(
                 'first_chemotherapy',
@@ -1373,26 +1130,30 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.b1 * s.target.u_vaccine * s.target.A1 * s.target.E,
+                params={'b1': self.b1},
+                propensity=lambda s: s.b1 * s.target.u_vaccine * s.target.A1 * s.target.E,
             ),
             Interaction(
                 'second_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A2, s.target.r2 * s.target.A2 * (1 - s.target.b2 * s.target.A2))],
+                params={'r2': self.r2, 'b2': self.b2},
+                laws=lambda s: [RateLaw(s.target.A2, s.r2 * s.target.A2 * (1 - s.b2 * s.target.A2))],
             ),
             ReactionInteraction(
                 'second_competition',
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'A1': 1},
-                propensity=lambda s: s.target.c3 * s.target.A1 * s.target.b2 * s.target.A2,
+                params={'c3': self.c3, 'b2': self.b2},
+                propensity=lambda s: s.c3 * s.target.A1 * s.b2 * s.target.A2,
             ),
             ReactionInteraction(
                 'second_immune_kill',
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.c4 * s.target.E * s.target.b2 * s.target.A2,
+                params={'c4': self.c4, 'b2': self.b2},
+                propensity=lambda s: s.c4 * s.target.E * s.b2 * s.target.A2,
             ),
             ReactionInteraction(
                 'second_chemotherapy',
@@ -1405,20 +1166,23 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.b2 * s.target.u_vaccine * s.target.A2 * s.target.E,
+                params={'b2': self.b2},
+                propensity=lambda s: s.b2 * s.target.u_vaccine * s.target.A2 * s.target.E,
             ),
             Interaction(
                 'immune_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.E, s.target.r3 * s.target.E * (1 - s.target.E / s.target.theta))],
+                params={'r3': self.r3, 'theta': self.theta},
+                laws=lambda s: [RateLaw(s.target.E, s.r3 * s.target.E * (1 - s.target.E / s.theta))],
             ),
             Interaction(
                 'immune_stimulation',
                 roles={'target': 'tumour'},
+                params={'s1': self.s1, 's2': self.s2, 'theta': self.theta},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
-                        (s.target.s1 * s.target.A1 + s.target.s2 * s.target.A2) * s.target.E / s.target.theta,
+                        (s.s1 * s.target.A1 + s.s2 * s.target.A2) * s.target.E / s.theta,
                     ),
                 ],
             ),
@@ -1452,6 +1216,33 @@ class ChemovirotherapySystem(BaseSystem):
 
         infusion:
             The form of the infusion, `'constant'`, `'exponential'`, or `'periodic'`.
+
+        r1:
+            The growth rate of uninfected cells.
+
+        b:
+            The reciprocal carrying capacity.
+
+        alpha:
+            The infection rate.
+
+        a1:
+            The drug kill rate of uninfected cells.
+
+        a2:
+            The rate at which the virus kills infected cells.
+
+        a3:
+            The drug kill rate of infected cells.
+
+        beta_v:
+            The burst size.
+
+        d1:
+            The decay rate of the virus.
+
+        d_u:
+            The decay rate of the drug.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -1497,6 +1288,15 @@ class ChemovirotherapySystem(BaseSystem):
         U: float = 0.1,
         u1: float = 10.0,
         infusion: str = 'constant',
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.206,
+        b: Annotated[float, RealSet.open(0, oo)] = 1e-06,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.5115,
+        a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.006,
+        beta_v: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
+        d_u: Annotated[float, RealSet.open(0, oo)] = 4.16,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 32.0,
@@ -1521,6 +1321,15 @@ class ChemovirotherapySystem(BaseSystem):
         self.U = U
         self.u1 = u1
         self.infusion = infusion
+        self.r1 = r1
+        self.b = b
+        self.alpha = alpha
+        self.a1 = a1
+        self.a2 = a2
+        self.a3 = a3
+        self.beta_v = beta_v
+        self.d1 = d1
+        self.d_u = d_u
 
     def _check(self) -> None:
         """Raise an error for an argument of the system that is invalid.
@@ -1543,7 +1352,7 @@ class ChemovirotherapySystem(BaseSystem):
 
         The infusion is constant, exponentially decaying, or periodic.
         """
-        shapes = {'constant': 1, 'exponential': exp(-s.target.d_u * s.t), 'periodic': sin(s.target.d_u * s.t) ** 2}
+        shapes = {'constant': 1, 'exponential': exp(-s.d_u * s.t), 'periodic': sin(s.d_u * s.t) ** 2}
         shape: Expression = shapes[infusion]
         return shape
 
@@ -1562,8 +1371,9 @@ class ChemovirotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
+                params={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
-                    RateLaw(s.target.AU, s.target.r1 * s.target.AU * (1 - s.target.b * (s.target.AU + s.target.AV))),
+                    RateLaw(s.target.AU, s.r1 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
                 ],
             ),
             ReactionInteraction(
@@ -1571,48 +1381,53 @@ class ChemovirotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
-                propensity=lambda s: s.target.alpha * s.target.AU * s.target.V,
+                params={'alpha': self.alpha},
+                propensity=lambda s: s.alpha * s.target.AU * s.target.V,
             ),
             ReactionInteraction(
                 'drug_kill',
                 target='tumour',
                 reactants={'AU': 1},
                 modifiers={'U': 1},
-                propensity=lambda s: s.target.a1 * s.target.AU * s.target.U,
+                params={'a1': self.a1},
+                propensity=lambda s: s.a1 * s.target.AU * s.target.U,
             ),
             ReactionInteraction(
                 'lysis',
                 target='tumour',
                 reactants={'AV': 1},
-                propensity=lambda s: s.target.a2 * s.target.AV,
+                k=self.a2,
             ),
             ReactionInteraction(
                 'infected_drug_kill',
                 target='tumour',
                 reactants={'AV': 1},
                 modifiers={'U': 1},
-                propensity=lambda s: s.target.a3 * s.target.AV * s.target.U,
+                params={'a3': self.a3},
+                propensity=lambda s: s.a3 * s.target.AV * s.target.U,
             ),
             Interaction(
                 'burst',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.V, s.target.beta_v * s.target.a2 * s.target.AV)],
+                params={'beta_v': self.beta_v, 'a2': self.a2},
+                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.a2 * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',
                 target='tumour',
                 reactants={'V': 1},
-                propensity=lambda s: s.target.d1 * s.target.V,
+                k=self.d1,
             ),
             ReactionInteraction(
                 'drug_clearance',
                 target='tumour',
                 reactants={'U': 1},
-                propensity=lambda s: s.target.d_u * s.target.U,
+                k=self.d_u,
             ),
             Interaction(
                 'infusion',
                 roles={'target': 'tumour'},
+                params={'d_u': self.d_u},
                 laws=lambda s: [RateLaw(s.target.U, s.target.u1 * self._get_infusion_shape(s, self.infusion))],
             ),
         ]
@@ -1639,6 +1454,57 @@ class GliomaChemovirotherapySystem(BaseSystem):
 
         u1:
             The infusion rate of temozolomide, in mg per m² per day, 0 for virotherapy alone.
+
+        r1:
+            The growth rate of glia.
+
+        r2:
+            The growth rate of the glioma.
+
+        b:
+            The reciprocal carrying capacity of glia and glioma.
+
+        c1:
+            The competition of the glioma on glia.
+
+        c2:
+            The competition of glia on the glioma.
+
+        a1:
+            The drug kill rate of glia.
+
+        a2:
+            The drug kill rate of neurons.
+
+        a3:
+            The drug kill rate of the glioma.
+
+        g1:
+            The half-saturation of the drug kill of glia.
+
+        g2:
+            The half-saturation of the drug kill of neurons.
+
+        g3:
+            The half-saturation of the drug kill of the glioma.
+
+        psi:
+            The loss of neurons per glial cell lost.
+
+        alpha:
+            The infection rate.
+
+        a4:
+            The rate at which the virus kills infected cells.
+
+        beta_v:
+            The burst size.
+
+        d_u1:
+            The decay rate of the virus.
+
+        d_u2:
+            The clearance rate of the drug.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -1683,6 +1549,23 @@ class GliomaChemovirotherapySystem(BaseSystem):
         AU: float = 60000000000.0,
         V: float = 1000000000.0,
         u1: float = 400.0,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0068,
+        r2: Annotated[float, RealSet.closed_open(0, oo)] = 0.012,
+        b: Annotated[float, RealSet.open(0, oo)] = 1.67e-13,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 3.0769e-15,
+        c2: Annotated[float, RealSet.closed_open(0, oo)] = 3.0769e-16,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 280800.0,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 280800.0,
+        a3: Annotated[float, RealSet.closed_open(0, oo)] = 280800000.0,
+        g1: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
+        g2: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
+        g3: Annotated[float, RealSet.open(0, oo)] = 6000000000000.0,
+        psi: Annotated[float, RealSet.closed_open(0, oo)] = 3.418e-13,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 1.2e-10,
+        a4: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        beta_v: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
+        d_u1: Annotated[float, RealSet.closed_open(0, oo)] = 24.0,
+        d_u2: Annotated[float, RealSet.open(0, oo)] = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300.0,
@@ -1705,14 +1588,29 @@ class GliomaChemovirotherapySystem(BaseSystem):
         self.AU = AU
         self.V = V
         self.u1 = u1
+        self.r1 = r1
+        self.r2 = r2
+        self.b = b
+        self.c1 = c1
+        self.c2 = c2
+        self.a1 = a1
+        self.a2 = a2
+        self.a3 = a3
+        self.g1 = g1
+        self.g2 = g2
+        self.g3 = g3
+        self.psi = psi
+        self.alpha = alpha
+        self.a4 = a4
+        self.beta_v = beta_v
+        self.d_u1 = d_u1
+        self.d_u2 = d_u2
 
     @staticmethod
-    def _get_glia_rate(target: SimpleNamespace) -> Expression:
+    def _get_glia_rate(s: SimpleNamespace) -> Expression:
         """Return the net rate of the glia, whose decline kills neurons."""
-        G = target.G
-        rate: Expression = (
-            target.r1 * G * (1 - target.b * G) - target.c1 * G * target.AU - target.a1 * G * target.U / (target.g1 + G)
-        )
+        G = s.target.G
+        rate: Expression = s.r1 * G * (1 - s.b * G) - s.c1 * G * s.target.AU - s.a1 * G * s.target.U / (s.g1 + G)
         return rate
 
     def _prepare(self, context: None = None) -> None:
@@ -1728,32 +1626,33 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'glia_growth',
                 roles={'target': 'brain'},
-                laws=lambda s: [RateLaw(s.target.G, s.target.r1 * s.target.G * (1 - s.target.b * s.target.G))],
+                params={'r1': self.r1, 'b': self.b},
+                laws=lambda s: [RateLaw(s.target.G, s.r1 * s.target.G * (1 - s.b * s.target.G))],
             ),
             ReactionInteraction(
                 'glia_competition',
                 target='brain',
                 reactants={'G': 1},
                 modifiers={'AU': 1},
-                propensity=lambda s: s.target.c1 * s.target.G * s.target.AU,
+                params={'c1': self.c1},
+                propensity=lambda s: s.c1 * s.target.G * s.target.AU,
             ),
             MichaelisMentenInteraction(
                 'glia_drug_kill',
                 target='brain',
                 reactants={'G': 1},
                 substrate='G',
-                vmax=lambda s: s.target.a1,
-                km=lambda s: s.target.g1,
+                vmax=self.a1,
+                km=self.g1,
                 modifiers={'U': 1},
             ),
             ReactionInteraction(
                 'neuron_loss',
                 target='brain',
                 reactants={'N': 1},
+                params={'r1': self.r1, 'b': self.b, 'c1': self.c1, 'a1': self.a1, 'g1': self.g1, 'psi': self.psi},
                 propensity=lambda s: (
-                    -s.target.psi
-                    * where(self._get_glia_rate(s.target) < 0, self._get_glia_rate(s.target), 0)
-                    * s.target.N
+                    -s.psi * where(self._get_glia_rate(s) < 0, self._get_glia_rate(s), 0) * s.target.N
                 ),
             ),
             MichaelisMentenInteraction(
@@ -1761,15 +1660,16 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'N': 1},
                 substrate='N',
-                vmax=lambda s: s.target.a2,
-                km=lambda s: s.target.g2,
+                vmax=self.a2,
+                km=self.g2,
                 modifiers={'U': 1},
             ),
             Interaction(
                 'glioma_growth',
                 roles={'target': 'brain'},
+                params={'r2': self.r2, 'b': self.b},
                 laws=lambda s: [
-                    RateLaw(s.target.AU, s.target.r2 * s.target.AU * (1 - s.target.b * (s.target.AU + s.target.AV))),
+                    RateLaw(s.target.AU, s.r2 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
                 ],
             ),
             ReactionInteraction(
@@ -1777,15 +1677,16 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'AU': 1},
                 modifiers={'G': 1},
-                propensity=lambda s: s.target.c2 * s.target.G * s.target.AU,
+                params={'c2': self.c2},
+                propensity=lambda s: s.c2 * s.target.G * s.target.AU,
             ),
             MichaelisMentenInteraction(
                 'glioma_drug_kill',
                 target='brain',
                 reactants={'AU': 1},
                 substrate='AU',
-                vmax=lambda s: s.target.a3,
-                km=lambda s: s.target.g3,
+                vmax=self.a3,
+                km=self.g3,
                 modifiers={'U': 1},
             ),
             ReactionInteraction(
@@ -1793,30 +1694,32 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
-                propensity=lambda s: s.target.alpha * s.target.AU * s.target.V,
+                params={'alpha': self.alpha},
+                propensity=lambda s: s.alpha * s.target.AU * s.target.V,
             ),
             ReactionInteraction(
                 'lysis',
                 target='brain',
                 reactants={'AV': 1},
-                propensity=lambda s: s.target.a4 * s.target.AV,
+                k=self.a4,
             ),
             Interaction(
                 'burst',
                 roles={'target': 'brain'},
-                laws=lambda s: [RateLaw(s.target.V, s.target.beta_v * s.target.a4 * s.target.AV)],
+                params={'beta_v': self.beta_v, 'a4': self.a4},
+                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.a4 * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',
                 target='brain',
                 reactants={'V': 1},
-                propensity=lambda s: s.target.d_u1 * s.target.V,
+                k=self.d_u1,
             ),
             ReactionInteraction(
                 'drug_clearance',
                 target='brain',
                 reactants={'U': 1},
-                propensity=lambda s: s.target.d_u2 * s.target.U,
+                k=self.d_u2,
             ),
             DosingInteraction('infusion', target='brain', state='U', dose=lambda s: s.target.u1),
         ]
@@ -2043,6 +1946,72 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         doses:
             The number of doses.
 
+        v1:
+            The growth constant of the tumour.
+
+        v2:
+            The spontaneous loss of vasculature.
+
+        a1:
+            The kill rate of the tumour by effector cells.
+
+        xi_s:
+            The stimulation of the vasculature by the tumour.
+
+        xi_i:
+            The inhibition of the vasculature by the tumour.
+
+        r1:
+            The proliferation rate of effector cells.
+
+        c1:
+            The inverse of the tumour volume above which the tumour suppresses the effector cells.
+
+        d1:
+            The death rate of effector cells.
+
+        s_e:
+            The influx of effector cells.
+
+        k12_an:
+            The rate from the central to the peripheral compartment of the antiangiogenic drug.
+
+        k21_an:
+            The rate from the peripheral to the central compartment of the antiangiogenic drug.
+
+        k12_im:
+            The rate from the central to the peripheral compartment of the immunotherapeutic drug.
+
+        k21_im:
+            The rate from the peripheral to the central compartment of the immunotherapeutic drug.
+
+        g:
+            The steepness of the drug effects.
+
+        delta_r:
+            The capacity of the tumour to resist the drugs.
+
+        u_theta:
+            The amount below which resistance develops.
+
+        alpha_an:
+            The distribution rate of the antiangiogenic drug.
+
+        beta_an:
+            The elimination rate of the antiangiogenic drug.
+
+        u50_an:
+            The amount of antiangiogenic drug of half effect before resistance.
+
+        alpha_im:
+            The distribution rate of the immunotherapeutic drug.
+
+        beta_im:
+            The elimination rate of the immunotherapeutic drug.
+
+        u50_im:
+            The amount of immunotherapeutic drug of half effect before resistance.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -2099,6 +2068,28 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         a3: float = 0.1,
         period: float = 21.0,
         doses: int = 6,
+        v1: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
+        v2: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        xi_s: Annotated[float, RealSet.closed_open(0, oo)] = 8.7,
+        xi_i: Annotated[float, RealSet.closed_open(0, oo)] = 0.00873,
+        r1: Annotated[float, RealSet.closed_open(0, oo)] = 3e-05,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0005,
+        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.37451,
+        s_e: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
+        k12_an: Annotated[float, RealSet.closed_open(0, oo)] = 0.223,
+        k21_an: Annotated[float, RealSet.open(0, oo)] = 0.215,
+        k12_im: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
+        k21_im: Annotated[float, RealSet.open(0, oo)] = 0.2455,
+        g: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        delta_r: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        u_theta: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        alpha_an: Annotated[float, RealSet.open(0, oo)] = 0.4811,
+        beta_an: Annotated[float, RealSet.open(0, oo)] = 0.0348,
+        u50_an: Annotated[float, RealSet.open(0, oo)] = 11.4274,
+        alpha_im: Annotated[float, RealSet.open(0, oo)] = 0.5827,
+        beta_im: Annotated[float, RealSet.open(0, oo)] = 0.0271,
+        u50_im: Annotated[float, RealSet.open(0, oo)] = 7.1903,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 150.0,
@@ -2127,25 +2118,37 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         self.a3 = a3
         self.period = period
         self.doses = doses
+        self.v1 = v1
+        self.v2 = v2
+        self.a1 = a1
+        self.xi_s = xi_s
+        self.xi_i = xi_i
+        self.r1 = r1
+        self.c1 = c1
+        self.d1 = d1
+        self.s_e = s_e
+        self.k12_an = k12_an
+        self.k21_an = k21_an
+        self.k12_im = k12_im
+        self.k21_im = k21_im
+        self.g = g
+        self.delta_r = delta_r
+        self.u_theta = u_theta
+        self.alpha_an = alpha_an
+        self.beta_an = beta_an
+        self.u50_an = u50_an
+        self.alpha_im = alpha_im
+        self.beta_im = beta_im
+        self.u50_im = u50_im
 
     @staticmethod
-    def _get_elimination(target: SimpleNamespace, drug: str) -> Expression:
-        """Return the elimination rate `k10 = alpha beta / k21` of a drug.
-
-        The drug is eliminated from its central compartment.
-        """
-        alpha, beta, k21 = (getattr(target, f'{name}_{drug}') for name in ('alpha', 'beta', 'k21'))
-        elimination: Expression = alpha * beta / k21
-        return elimination
-
-    @staticmethod
-    def _get_drug_effect(target: SimpleNamespace, drug: str) -> Expression:
+    def _get_drug_effect(s: SimpleNamespace, drug: str) -> Expression:
         """Return the Emax effect of a drug.
 
-        The resistance shifts its half-effect concentration.
+        The resistance shifts its half-effect concentration `u50`.
         """
-        c, R, u50 = (getattr(target, f'{name}_{drug}') for name in ('c', 'R', 'u50'))
-        effect: Expression = c**target.g / (((1 + target.delta_r * R) * u50) ** target.g + c**target.g)
+        c, R = (getattr(s.target, f'{name}_{drug}') for name in ('c', 'R'))
+        effect: Expression = c**s.g / (((1 + s.delta_r * R) * s.u50) ** s.g + c**s.g)
         return effect
 
     def _prepare(self, context: None = None) -> None:
@@ -2163,8 +2166,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             E=self.E,
             dose_an=self.dose_an,
             dose_im=self.dose_im,
-            a2=self.a2,
-            a3=self.a3,
             period=self.period,
             doses=self.doses,
         )
@@ -2172,60 +2173,68 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.A, -s.target.v1 * s.target.A * log(s.target.A / s.target.Vb))],
+                params={'v1': self.v1},
+                laws=lambda s: [RateLaw(s.target.A, -s.v1 * s.target.A * log(s.target.A / s.target.Vb))],
             ),
             ReactionInteraction(
                 'immune_kill',
                 target='tumour',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.target.a1 * s.target.A * s.target.E,
+                params={'a1': self.a1},
+                propensity=lambda s: s.a1 * s.target.A * s.target.E,
             ),
             ReactionInteraction(
                 'vessel_loss',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.target.v2 * s.target.Vb,
+                k=self.v2,
             ),
             Interaction(
                 'stimulation',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.Vb, s.target.xi_s * s.target.A)],
+                params={'xi_s': self.xi_s},
+                laws=lambda s: [RateLaw(s.target.Vb, s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
                 'inhibition',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.target.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                params={'xi_i': self.xi_i},
+                propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
             ),
             ReactionInteraction(
                 'pruning',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.target.a2 * s.target.Vb * self._get_drug_effect(s.target, 'an'),
+                params={'g': self.g, 'delta_r': self.delta_r, 'a2': self.a2, 'u50': self.u50_an},
+                propensity=lambda s: s.a2 * s.target.Vb * self._get_drug_effect(s, 'an'),
             ),
             Interaction(
                 'immune_growth',
                 roles={'target': 'tumour'},
+                params={'r1': self.r1, 'c1': self.c1},
                 laws=lambda s: [
-                    RateLaw(s.target.E, s.target.r1 * (s.target.A - s.target.c1 * s.target.A**2) * s.target.E),
+                    RateLaw(s.target.E, s.r1 * (s.target.A - s.c1 * s.target.A**2) * s.target.E),
                 ],
             ),
             ReactionInteraction(
                 'immune_death',
                 target='tumour',
                 reactants={'E': 1},
-                propensity=lambda s: s.target.d1 * s.target.E,
+                k=self.d1,
             ),
             Interaction(
                 'immune_source',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.E, s.target.s_e)],
+                params={'s_e': self.s_e},
+                laws=lambda s: [RateLaw(s.target.E, s.s_e)],
             ),
             Interaction(
                 'immune_boost',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.E, s.target.a3 * s.target.E * self._get_drug_effect(s.target, 'im'))],
+                params={'g': self.g, 'delta_r': self.delta_r, 'a3': self.a3, 'u50': self.u50_im},
+                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.E * self._get_drug_effect(s, 'im'))],
             ),
             DosingInteraction(
                 'dosing_an',
@@ -2240,29 +2249,30 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'elimination_an',
                 target='tumour',
                 reactants={'c_an': 1},
-                propensity=lambda s: self._get_elimination(s.target, 'an') * s.target.c_an,
+                k=self.alpha_an * self.beta_an / self.k21_an,
             ),
             ReactionInteraction(
                 'distribution_an',
                 target='tumour',
                 reactants={'c_an': 1},
                 products={'q_an': 1},
-                propensity=lambda s: s.target.k12_an * s.target.c_an,
+                k=self.k12_an,
             ),
             ReactionInteraction(
                 'redistribution_an',
                 target='tumour',
                 reactants={'q_an': 1},
                 products={'c_an': 1},
-                propensity=lambda s: s.target.k21_an * s.target.q_an,
+                k=self.k21_an,
             ),
             Interaction(
                 'resistance_an',
                 roles={'target': 'tumour'},
+                params={'u_theta': self.u_theta},
                 laws=lambda s: [
                     RateLaw(
                         s.target.R_an,
-                        where(s.target.c_an < s.target.u_theta, s.target.u_theta - s.target.c_an, 0),
+                        where(s.target.c_an < s.u_theta, s.u_theta - s.target.c_an, 0),
                     ),
                 ],
             ),
@@ -2279,29 +2289,30 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'elimination_im',
                 target='tumour',
                 reactants={'c_im': 1},
-                propensity=lambda s: self._get_elimination(s.target, 'im') * s.target.c_im,
+                k=self.alpha_im * self.beta_im / self.k21_im,
             ),
             ReactionInteraction(
                 'distribution_im',
                 target='tumour',
                 reactants={'c_im': 1},
                 products={'q_im': 1},
-                propensity=lambda s: s.target.k12_im * s.target.c_im,
+                k=self.k12_im,
             ),
             ReactionInteraction(
                 'redistribution_im',
                 target='tumour',
                 reactants={'q_im': 1},
                 products={'c_im': 1},
-                propensity=lambda s: s.target.k21_im * s.target.q_im,
+                k=self.k21_im,
             ),
             Interaction(
                 'resistance_im',
                 roles={'target': 'tumour'},
+                params={'u_theta': self.u_theta},
                 laws=lambda s: [
                     RateLaw(
                         s.target.R_im,
-                        where(s.target.c_im < s.target.u_theta, s.target.u_theta - s.target.c_im, 0),
+                        where(s.target.c_im < s.u_theta, s.u_theta - s.target.c_im, 0),
                     ),
                 ],
             ),

@@ -6,7 +6,7 @@ The drug enters at a constant rate or in a schedule of infusions.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
@@ -25,7 +25,7 @@ class DosingInteraction(Interaction):
 
     Without a period the drug enters at the constant rate `dose`. With a period it enters at the rate `dose` for `width`
     time units every `period` from `start`, `n_pulses` times or without end. The dose is a function of the namespace,
-    which reads the parameters of the target, or a number.
+    which reads the values of the target and `params`, or a number.
 
     Args:
         label:
@@ -51,6 +51,9 @@ class DosingInteraction(Interaction):
 
         n_pulses:
             The number of infusions, or `None` for a schedule that never ends.
+
+        params:
+            The model parameters by name that the dose reads as `s.<name>`, or `None`.
 
     Raises:
         ValidationError:
@@ -80,8 +83,9 @@ class DosingInteraction(Interaction):
         width: float = 1.0,
         start: float = 0.0,
         n_pulses: int | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.dose = dose

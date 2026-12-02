@@ -187,8 +187,8 @@ class ErythropoiesisElement(Element):
     `dMCV/dt = ((g1 U + MCV0) r1 Q - 0.85 MCV(t - lifespan) d1 L(t - lifespan) - 0.15 MCV d1 L) / L`. Before the start
     the mature cells and their volume keep their initial values.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `ErythropoiesisMercaptopurineSystem` read its parameters.
+    The element holds the states and the input `U` and has no laws of its own. The interactions of
+    `ErythropoiesisMercaptopurineSystem` hold the parameters and read the input.
 
     Args:
         label:
@@ -206,46 +206,13 @@ class ErythropoiesisElement(Element):
         MCV:
             The initial mean corpuscular volume.
 
-        r1:
-            The rate of differentiation of quiescent cells.
-
-        d1:
-            The death rate of mature cells.
-
-        a0:
-            The death rate of proliferating cells per unit of drug.
-
-        tau_h:
-            The cell-cycle time of healthy cells.
-
-        MCV_h:
-            The healthy mean corpuscular volume.
-
-        MCV0:
-            The volume of new cells without the drug.
-
-        g1:
-            The increase of the volume of new cells per unit of drug.
-
-        m0:
-            The maximum rate at which quiescent cells enter the cycle.
-
-        Q50:
-            The quiescent cells at which the rate of entry is half its maximum.
-
-        n:
-            The sensitivity of the rate of entry to the quiescent cells.
-
-        lifespan:
-            The life span of mature cells.
-
         U:
             The concentration of the drug.
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import ErythropoiesisElement
-        >>> ErythropoiesisElement('patient').lifespan
-        120.0
+        >>> ErythropoiesisElement('patient').L
+        3.84
     """
 
     def __init__(
@@ -256,17 +223,6 @@ class ErythropoiesisElement(Element):
         Q: Annotated[float, RealSet.closed_open(0, oo)] = 19.6,
         P: Annotated[float, RealSet.closed_open(0, oo)] = 2.16,
         MCV: Annotated[float, RealSet.closed_open(0, oo)] = 85.0,
-        r1: Annotated[float, RealSet.open(0, oo)] = 0.00139,
-        d1: Annotated[float, RealSet.open(0, oo)] = 0.0071,
-        a0: Annotated[float, RealSet.closed_open(0, oo)] = 0.00022,
-        tau_h: Annotated[float, RealSet.open(0, oo)] = 0.68,
-        MCV_h: Annotated[float, RealSet.open(0, oo)] = 85.0,
-        MCV0: Annotated[float, RealSet.open(0, oo)] = 85.0,
-        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0317,
-        m0: Annotated[float, RealSet.open(0, oo)] = 1.01,
-        Q50: Annotated[float, RealSet.open(0, oo)] = 0.027,
-        n: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        lifespan: Annotated[float, RealSet.open(0, oo)] = 120.0,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
@@ -274,17 +230,6 @@ class ErythropoiesisElement(Element):
         self.Q = Q
         self.P = P
         self.MCV = MCV
-        self.r1 = r1
-        self.d1 = d1
-        self.a0 = a0
-        self.tau_h = tau_h
-        self.MCV_h = MCV_h
-        self.MCV0 = MCV0
-        self.g1 = g1
-        self.m0 = m0
-        self.Q50 = Q50
-        self.n = n
-        self.lifespan = lifespan
         self.U = U
 
 
@@ -506,6 +451,24 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         n:
             The sensitivity of the rate of entry to the quiescent cells.
 
+        a0:
+            The death rate of proliferating cells per unit of drug.
+
+        tau_h:
+            The cell-cycle time of healthy cells.
+
+        MCV_h:
+            The healthy mean corpuscular volume.
+
+        MCV0:
+            The volume of new cells without the drug.
+
+        g1:
+            The increase of the volume of new cells per unit of drug.
+
+        lifespan:
+            The life span of mature cells.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -552,6 +515,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         m0: float = 1.01,
         Q50: float = 0.027,
         n: float = 1.0,
+        a0: Annotated[float, RealSet.closed_open(0, oo)] = 0.00022,
+        tau_h: Annotated[float, RealSet.open(0, oo)] = 0.68,
+        MCV_h: Annotated[float, RealSet.open(0, oo)] = 85.0,
+        MCV0: Annotated[float, RealSet.open(0, oo)] = 85.0,
+        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0317,
+        lifespan: Annotated[float, RealSet.open(0, oo)] = 120.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 3000.0,
@@ -577,6 +546,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         self.m0 = m0
         self.Q50 = Q50
         self.n = n
+        self.a0 = a0
+        self.tau_h = tau_h
+        self.MCV_h = MCV_h
+        self.MCV0 = MCV0
+        self.g1 = g1
+        self.lifespan = lifespan
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the production of red cells under 6-mercaptopurine.
@@ -594,11 +569,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             L=self.r1 * Q / self.d1,
             Q=Q,
             P=0.71 / 6.43 * Q,
-            r1=self.r1,
-            d1=self.d1,
-            m0=self.m0,
-            Q50=self.Q50,
-            n=self.n,
             U=self.U,
         )
         interactions = [
@@ -607,23 +577,29 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'L': 1},
-                propensity=lambda s: s.target.r1 * s.target.Q,
+                k=self.r1,
             ),
             ReactionInteraction(
                 'division',
                 target='patient',
                 reactants={'Q': 1},
                 products={'Q': 2},
+                params={
+                    'a0': self.a0,
+                    'g1': self.g1,
+                    'MCV0': self.MCV0,
+                    'tau_h': self.tau_h,
+                    'MCV_h': self.MCV_h,
+                    'm0': self.m0,
+                    'Q50': self.Q50,
+                    'n': self.n,
+                },
                 propensity=lambda s: exp(
-                    -s.target.a0
-                    * s.target.U
-                    * (s.target.g1 * s.target.U + s.target.MCV0)
-                    * s.target.tau_h
-                    / s.target.MCV_h,
+                    -s.a0 * s.target.U * (s.g1 * s.target.U + s.MCV0) * s.tau_h / s.MCV_h,
                 )
-                * s.target.m0
-                * s.target.Q50**s.target.n
-                / (s.target.Q50**s.target.n + s.target.Q**s.target.n)
+                * s.m0
+                * s.Q50**s.n
+                / (s.Q50**s.n + s.target.Q**s.n)
                 * s.target.Q,
             ),
             ReactionInteraction(
@@ -631,60 +607,67 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'P': 1},
+                params={
+                    'a0': self.a0,
+                    'g1': self.g1,
+                    'MCV0': self.MCV0,
+                    'tau_h': self.tau_h,
+                    'MCV_h': self.MCV_h,
+                    'm0': self.m0,
+                    'Q50': self.Q50,
+                    'n': self.n,
+                },
                 propensity=lambda s: (
                     1
                     - exp(
-                        -s.target.a0
-                        * s.target.U
-                        * (s.target.g1 * s.target.U + s.target.MCV0)
-                        * s.target.tau_h
-                        / s.target.MCV_h,
+                        -s.a0 * s.target.U * (s.g1 * s.target.U + s.MCV0) * s.tau_h / s.MCV_h,
                     )
                 )
-                * s.target.m0
-                * s.target.Q50**s.target.n
-                / (s.target.Q50**s.target.n + s.target.Q**s.target.n)
+                * s.m0
+                * s.Q50**s.n
+                / (s.Q50**s.n + s.target.Q**s.n)
                 * s.target.Q,
             ),
             ReactionInteraction(
                 'damaged_loss',
                 target='patient',
                 reactants={'P': 1},
-                propensity=lambda s: s.target.a0 * s.target.U * s.target.P,
+                params={'a0': self.a0},
+                propensity=lambda s: s.a0 * s.target.U * s.target.P,
             ),
             Interaction(
                 'senescence',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.L, -s.target.d1 * s.target.L(t=s.t - s.target.lifespan))],
+                params={'d1': self.d1, 'lifespan': self.lifespan},
+                laws=lambda s: [RateLaw(s.target.L, -s.d1 * s.target.L(t=s.t - s.lifespan))],
             ),
             Interaction(
                 'new_volume',
                 roles={'target': 'patient'},
+                params={'g1': self.g1, 'MCV0': self.MCV0, 'r1': self.r1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        (s.target.g1 * s.target.U + s.target.MCV0) * s.target.r1 * s.target.Q / s.target.L,
+                        (s.g1 * s.target.U + s.MCV0) * s.r1 * s.target.Q / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'senescent_volume',
                 roles={'target': 'patient'},
+                params={'lifespan': self.lifespan, 'd1': self.d1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        -0.85
-                        * s.target.MCV(t=s.t - s.target.lifespan)
-                        * s.target.d1
-                        * s.target.L(t=s.t - s.target.lifespan)
-                        / s.target.L,
+                        -0.85 * s.target.MCV(t=s.t - s.lifespan) * s.d1 * s.target.L(t=s.t - s.lifespan) / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'random_volume',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.target.d1 * s.target.L / s.target.L)],
+                params={'d1': self.d1},
+                laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.d1 * s.target.L / s.target.L)],
             ),
         ]
         self.system_ = System(self.label, elements=[patient], interactions=interactions)
