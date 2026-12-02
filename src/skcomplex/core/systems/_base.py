@@ -216,17 +216,23 @@ class BaseSystem(BaseComponent[None]):
         self._check_setting('solver', SOLVERS, BaseSolver)
         self._check_setting('backend', BACKENDS, BaseBackend)
 
-    def _check_setting(self, name: str, named: Mapping[str, type], kind: type) -> None:
-        """Raise an error for a solver or a backend, or their arguments, the system cannot take."""
+    def _check_setting(
+        self,
+        name: str,
+        named: Mapping[str, type[BaseSolver] | type[BaseBackend]],
+        kind: type[BaseSolver | BaseBackend],
+    ) -> None:
+        """Raise an error for a solver or a backend the system cannot take."""
         value = getattr(self, name)
         params = getattr(self, f'{name}_params')
-        if not isinstance(value, kind) and value != AUTO and value not in named:
+        given = isinstance(value, str) and value in named
+        if not isinstance(value, kind) and value != AUTO and not given:
             error_msg = (
                 f'The {name} of the system {self.label!r} must be {AUTO!r}, a {kind.__name__}, or one of the names '
                 f'{", ".join(map(repr, named))}, not {value!r}.'
             )
             raise ValidationError(error_msg)
-        if params is not None and (not isinstance(params, Mapping) or value not in named):
+        if params is not None and (not isinstance(params, Mapping) or not given):
             error_msg = (
                 f'The {name}_params of the system {self.label!r} must be a mapping of arguments given with the name '
                 f'of a {name}, not {params!r} with the {name} {value!r}.'
@@ -236,8 +242,13 @@ class BaseSystem(BaseComponent[None]):
         if built is not None:
             built._check()
 
-    def _get_setting(self, name: str, named: Mapping[str, type], kind: type) -> BaseSolver | BaseBackend | None:
-        """Return the solver or the backend that the system was given as an object or by name, or `None` for auto.
+    def _get_setting(
+        self,
+        name: str,
+        named: Mapping[str, type[BaseSolver] | type[BaseBackend]],
+        kind: type[BaseSolver | BaseBackend],
+    ) -> BaseSolver | BaseBackend | None:
+        """Return the solver or the backend given as an object or a name, or `None`.
 
         Raises:
             ValidationError:
@@ -246,7 +257,7 @@ class BaseSystem(BaseComponent[None]):
         value = getattr(self, name)
         if isinstance(value, kind):
             return value
-        if value not in named:
+        if not isinstance(value, str) or value not in named:
             return None
         params = dict(getattr(self, f'{name}_params') or {})
         try:
@@ -256,12 +267,12 @@ class BaseSystem(BaseComponent[None]):
             raise ValidationError(error_msg) from error
 
     def _get_chosen_solver(self) -> BaseSolver | None:
-        """Return the solver the system was given as an object or by name, or `None` for the automatic one."""
+        """Return the solver given as an object or a name, or `None` for `'auto'`."""
         solver = self._get_setting('solver', SOLVERS, BaseSolver)
         return solver if isinstance(solver, BaseSolver) else None
 
     def _get_chosen_backend(self) -> BaseBackend | None:
-        """Return the backend the system was given as an object or by name, or `None` for the automatic one."""
+        """Return the backend given as an object or a name, or `None` for `'auto'`."""
         backend = self._get_setting('backend', BACKENDS, BaseBackend)
         return backend if isinstance(backend, BaseBackend) else None
 
