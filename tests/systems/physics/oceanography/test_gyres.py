@@ -33,6 +33,6 @@ def test_double_gyre_inverts_its_vorticity_once_per_rate(monkeypatch):
     solves = []
     transform = scipy.fft.dstn
     monkeypatch.setattr(scipy.fft, 'dstn', lambda *args, **kwargs: solves.append(1) or transform(*args, **kwargs))
-    problem = DoubleGyreSystem(16, backend=NumpyBackend()).prepare().system_._problem
+    problem = DoubleGyreSystem(n_sites=16, backend=NumpyBackend()).prepare().system_._problem
     problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert len(solves) == 1

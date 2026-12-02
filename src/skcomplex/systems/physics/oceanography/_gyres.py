@@ -6,6 +6,7 @@ The module holds the circulation of a closed ocean basin under a wind stress on 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -24,6 +25,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
+DOUBLE_GYRE_SOLVER = RungeKuttaSolver(dt=0.4)
+
 
 class QuasiGeostrophicSiteElement(Element):
     """Sites of a quasi-geostrophic ocean basin.
@@ -31,8 +34,9 @@ class QuasiGeostrophicSiteElement(Element):
     Every site holds the relative potential vorticity of the water column at one position.
 
     A site holds the relative potential vorticity `zeta = laplacian(psi) - psi / Rd**2`, the potential vorticity
-    without the planetary part `beta y`, with the planetary vorticity gradient `beta`, the deformation radius `Rd`, the
-    viscosity `nu`, and the curl of the wind stress `curl` at the site.
+    without the planetary part `beta y`, with the deformation radius `Rd` of the stratified water, which turns it into
+    the streamfunction `psi`, and the curl of the wind stress `curl` at the site. The interactions of the system hold
+    the planetary vorticity gradient `beta` and the viscosity `nu`.
 
     Args:
         label:
@@ -41,14 +45,8 @@ class QuasiGeostrophicSiteElement(Element):
         zeta:
             The initial relative potential vorticity, one value or one per site.
 
-        beta:
-            The gradient of the planetary vorticity.
-
         Rd:
             The deformation radius.
-
-        nu:
-            The viscosity.
 
         curl:
             The curl of the wind stress, one value or one per site.
@@ -58,7 +56,7 @@ class QuasiGeostrophicSiteElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.oceanography import QuasiGeostrophicSiteElement
-        >>> QuasiGeostrophicSiteElement('site').beta
+        >>> QuasiGeostrophicSiteElement('site').Rd
         1.0
     """
 
@@ -67,17 +65,13 @@ class QuasiGeostrophicSiteElement(Element):
         label: str,
         *,
         zeta: object = 0.0,
-        beta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         Rd: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        nu: Annotated[float, RealSet.open(0, oo)] = 1e-4,
         curl: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.zeta = zeta
-        self.beta = beta
         self.Rd = Rd
-        self.nu = nu
         self.curl = curl
 
 
@@ -176,6 +170,18 @@ class DoubleGyreSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -188,37 +194,46 @@ class DoubleGyreSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.oceanography import DoubleGyreSystem
-        >>> DoubleGyreSystem(16).prepare().system_.elements[0].beta
+        >>> DoubleGyreSystem(n_sites=16).prepare().system_.elements[0].Rd
         1.0
     """
 
     _topics = ('quasi-geostrophic', 'gyre', 'western boundary current', 'field', 'inversion', 'pde')
-    until = 400.0
-    dt = 0.4
-    observables = (Observable('psi', _get_streamfunction, group='basin', kind=_get_sites),)
 
     def __init__(
         self,
-        n_sites: int = 64,
         *,
+        n_sites: int = 64,
         length: float = 1.0,
         beta: float = 1.0,
         Rd: float = 1.0,
-        nu: float = 1.25e-4,
-        tau0: float = 1e-5,
+        nu: float = 0.000125,
+        tau0: float = 1e-05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 400.0,
+        dt: float | None = 0.4,
+        observables: Sequence[Observable] = (Observable('psi', _get_streamfunction, group='basin', kind=_get_sites),),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DOUBLE_GYRE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.length = length
         self.beta = beta
         self.Rd = Rd
         self.nu = nu
         self.tau0 = tau0
-        self.random_state = random_state
 
     @staticmethod
     def _get_velocity(s: SimpleNamespace) -> list[Expression]:
@@ -226,17 +241,10 @@ class DoubleGyreSystem(BaseSystem):
         streamfunction = _get_streamfunction(s.target)
         return [-partial(streamfunction, 1), partial(streamfunction, 0)]
 
-    @staticmethod
-    def _get_beta_drift(s: SimpleNamespace) -> Expression:
+    def _get_beta_drift(self, s: SimpleNamespace) -> Expression:
         """Return the advection of the planetary vorticity, `-beta psi_x`."""
-        drift: Expression = -s.target.beta * partial(_get_streamfunction(s.target), 0)
+        drift: Expression = -self.beta * partial(_get_streamfunction(s.target), 0)
         return drift
-
-    @staticmethod
-    def _get_viscosity(s: SimpleNamespace) -> Expression:
-        """Return the viscosity of a site."""
-        viscosity: Expression = s.target.nu
-        return viscosity
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the wind-driven circulation of a closed ocean basin.
@@ -252,9 +260,7 @@ class DoubleGyreSystem(BaseSystem):
         basin = QuasiGeostrophicSiteElement(
             'basin',
             zeta=np.zeros(self.n_sites**2),
-            beta=self.beta,
             Rd=self.Rd,
-            nu=self.nu,
             curl=np.broadcast_to(curl, (self.n_sites, self.n_sites)).ravel(),
             space=LatticeSpace((self.n_sites, self.n_sites), spacing=spacing, boundary='fixed'),
         )
@@ -266,10 +272,9 @@ class DoubleGyreSystem(BaseSystem):
             source=self._get_beta_drift,
         )
         wind = WindStressInteraction('wind', target='basin')
-        viscosity = DiffusivityInteraction('viscosity', target='basin', state='zeta', coefficient=self._get_viscosity)
+        viscosity = DiffusivityInteraction('viscosity', target='basin', state='zeta', coefficient=self.nu)
         self.system_ = System(
             self.label,
             elements=[basin],
             interactions=[transport, wind, viscosity],
-            solver=RungeKuttaSolver(dt=0.4),
         )
