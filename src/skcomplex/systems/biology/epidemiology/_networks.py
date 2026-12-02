@@ -45,9 +45,6 @@ class DegreeClassElement(Element):
         rho:
             The initial infected density.
 
-        lam:
-            The spreading rate, the ratio of the infection and recovery rates.
-
         k:
             The degree of the class.
 
@@ -68,14 +65,12 @@ class DegreeClassElement(Element):
         label: str,
         *,
         rho: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.01,
-        lam: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.rho = rho
-        self.lam = lam
         self.k = k
         self.P = P
 
@@ -199,15 +194,15 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
     def _get_infection(namespace: SimpleNamespace) -> Expression:
         """Return the infection `lam k (1 - rho_k) rho_k'` of a degree class.
 
-        The infection is by the nodes of another class.
+        The infection is by the nodes of another class, at the rate `lam` of the infection.
         """
         member = namespace.member
-        return member.lam * member.k * (1 - member.rho) * namespace.other.rho
+        return namespace.lam * member.k * (1 - member.rho) * namespace.other.rho
 
     @staticmethod
     def _get_infection_laws(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the infection of every degree class by every class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other)
+        pair = SimpleNamespace(member=s.target, other=s.target.other, lam=s.lam)
         infection = HeterogeneousMeanFieldSISSystem._get_infection(pair)
         weight = HeterogeneousMeanFieldSISSystem._get_edge_weight(pair)
         mean = reduction(weight * infection, over=s.target.other) / reduction(weight, over=s.target.other)
@@ -226,7 +221,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         classes = DegreeClassElement(
             'network',
             rho=self.rho,
-            lam=self.lam,
             k=degrees,
             P=weights,
             n_members=len(degrees),
@@ -237,7 +231,12 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
                 roles={'target': 'network'},
                 laws=lambda s: [RateLaw(s.target.rho, self._get_recovery(s))],
             ),
-            Interaction('infection', roles={'target': 'network'}, laws=self._get_infection_laws),
+            Interaction(
+                'infection',
+                roles={'target': 'network'},
+                laws=self._get_infection_laws,
+                params={'lam': self.lam},
+            ),
         ]
         self.system_ = System(self.label, elements=[classes], interactions=interactions)
 
