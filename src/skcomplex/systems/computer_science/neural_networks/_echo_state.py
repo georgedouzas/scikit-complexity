@@ -8,13 +8,11 @@ It is a reservoir of leaky tanh units driven by an input.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
 
 import numpy as np
 import scipy.sparse
 from reservoirpy import mat_gen
-from sage.all__sagemath_symbolics import Expression, oo, sin, tanh
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import Expression, sin, tanh
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -29,10 +27,10 @@ from ....core.types import Observable, check_random_state
 class ReservoirUnitElement(Element):
     """Leaky tanh unit of an echo state network.
 
-    It holds its activity and the weight, leak, and sine of its input.
+    It holds its activity and the weight of its input.
 
     The map of `EchoStateNetworkSystem` sets `r(t + 1) = (1 - a) r + a tanh(sum_j W_ij r_j + w u(t))` with the input
-    `u(t) = A sin(f t)`.
+    `u(t) = A sin(f t)`, and holds the leak `a`, the amplitude `A` and the frequency `f`.
 
     Args:
         label:
@@ -44,22 +42,13 @@ class ReservoirUnitElement(Element):
         w_in:
             The weight `w` of the input.
 
-        leak:
-            The leak rate `a`, 1 for units without memory of their own.
-
-        amplitude:
-            The amplitude `A` of the input.
-
-        frequency:
-            The angular frequency `f` of the input, per step.
-
         n_members:
             The number of units, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import ReservoirUnitElement
-        >>> ReservoirUnitElement('unit').leak
-        0.3
+        >>> ReservoirUnitElement('unit').w_in
+        1.0
     """
 
     def __init__(
@@ -68,17 +57,11 @@ class ReservoirUnitElement(Element):
         *,
         r: object = 0.0,
         w_in: object = 1.0,
-        leak: Annotated[float, RealSet.open(0, oo)] = 0.3,
-        amplitude: float = 1.0,
-        frequency: float = 0.2,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.r = r
         self.w_in = w_in
-        self.leak = leak
-        self.amplitude = amplitude
-        self.frequency = frequency
 
 
 class EchoStateNetworkSystem(BaseSystem):
@@ -202,8 +185,8 @@ class EchoStateNetworkSystem(BaseSystem):
         It is `(1 - a) r + a tanh(sum_j W_ij r_j + w A sin(f t))`.
         """
         unit = s.target
-        drive = reduction(unit.r, weights=weights) + unit.w_in * unit.amplitude * sin(unit.frequency * s.t)
-        return (1 - unit.leak) * unit.r + unit.leak * tanh(drive)
+        drive = reduction(unit.r, weights=weights) + unit.w_in * s.amplitude * sin(s.frequency * s.t)
+        return (1 - s.leak) * unit.r + s.leak * tanh(drive)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -214,14 +197,12 @@ class EchoStateNetworkSystem(BaseSystem):
             'units',
             r=rng.uniform(-1.0, 1.0, self.n_units),
             w_in=rng.uniform(-self.input_scaling, self.input_scaling, self.n_units),
-            leak=self.leak,
-            amplitude=self.amplitude,
-            frequency=self.frequency,
             n_members=self.n_units,
         )
         reservoir = Interaction(
             'reservoir',
             roles={'target': 'units'},
+            params={'leak': self.leak, 'amplitude': self.amplitude, 'frequency': self.frequency},
             laws=lambda s: [UpdateLaw(s.target.r, self._get_leaky_tanh(s, weights=weights))],
         )
         self.system_ = System(self.label, elements=[units], interactions=[reservoir])

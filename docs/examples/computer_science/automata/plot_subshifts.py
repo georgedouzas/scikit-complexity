@@ -19,7 +19,7 @@ from skcomplex.systems.computer_science.automata import SubshiftsSystem
 
 SYSTEM = 'subshifts'
 
-system = SubshiftsSystem(size=200)
+system = SubshiftsSystem(n_cells=200)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer])
 

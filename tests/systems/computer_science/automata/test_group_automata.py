@@ -109,14 +109,14 @@ def test_lamplighter_automaton_is_linear():
 
 def test_linear_ring_automaton_spreads_binomials():
     """Test that the Laplacian over GF(3) from one cell gives the coefficients of (x + 1/x - 2)^t modulo 3."""
-    _, trajectory = _run(LinearRingAutomatonSystem(size=11, modulus=3), 2)
+    _, trajectory = _run(LinearRingAutomatonSystem(n_cells=11, modulus=3), 2)
     values = trajectory.get_values('cells.value')[-1]
     np.testing.assert_array_equal(values, [0, 0, 0, 1, 2, 0, 2, 1, 0, 0, 0])
 
 
 def test_subshifts_stay_admissible():
     """Test that the Markov chain on the golden mean shift never puts two ones side by side and fills about a fifth."""
-    composite, trajectory = _run(SubshiftsSystem(size=100), 30)
+    composite, trajectory = _run(SubshiftsSystem(n_cells=100), 30)
     alive = trajectory.get_values('cells.alive')
     configurations = ({'configuration': row.astype(int)} for row in alive)
     analyses = (automaton(composite, kind='admissible', kind_params=params) for params in configurations)

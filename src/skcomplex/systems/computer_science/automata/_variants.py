@@ -347,7 +347,7 @@ class NoisyAutomataSystem(BaseSystem):
         noise:
             The probability that a cell's output is flipped in a step.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         density:
@@ -383,7 +383,7 @@ class NoisyAutomataSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.computer_science.automata import NoisyAutomataSystem
         >>> NoisyAutomataSystem(
-        ...     rule=184, size=11, random_state=0, until=3
+        ...     rule=184, n_cells=11, random_state=0, until=3
         ... ).prepare().simulate().get_values('cells.alive').shape
         (4, 11)
     """
@@ -395,7 +395,7 @@ class NoisyAutomataSystem(BaseSystem):
         *,
         rule: int = 18,
         noise: float = 0.01,
-        size: int = 101,
+        n_cells: int = 101,
         density: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -418,16 +418,16 @@ class NoisyAutomataSystem(BaseSystem):
         )
         self.rule = rule
         self.noise = noise
-        self.size = size
+        self.n_cells = n_cells
         self.density = density
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of random cells and their noisy rule."""
         super()._prepare(context)
-        values = (check_random_state(self.random_state).random(self.size) < self.density).astype(float)
+        values = (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
         self.system_ = System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.size))],
+            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
             interactions=[NoisyRuleInteraction('rule', target='cells', rule=self.rule, noise=self.noise)],
         )
 
@@ -536,7 +536,7 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
     nonnegative integers. The system has the cells `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring.
 
         label:
@@ -568,7 +568,7 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import UnboundedAlphabetAutomatonSystem
-        >>> int(UnboundedAlphabetAutomatonSystem(size=9).prepare().system_.elements[0].value.sum())
+        >>> int(UnboundedAlphabetAutomatonSystem(n_cells=9).prepare().system_.elements[0].value.sum())
         1
     """
 
@@ -577,7 +577,7 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 101,
+        n_cells: int = 101,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50,
@@ -597,15 +597,15 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the cells, a single 1, and their additive rule."""
         super()._prepare(context)
-        value = np.zeros(self.size)
-        value[self.size // 2] = 1.0
+        value = np.zeros(self.n_cells)
+        value[self.n_cells // 2] = 1.0
         self.system_ = System(
             self.label,
-            elements=[PascalCellElement('cells', value=value, space=LatticeSpace(self.size))],
+            elements=[PascalCellElement('cells', value=value, space=LatticeSpace(self.n_cells))],
             interactions=[AdditiveRuleInteraction('addition', target='cells')],
         )

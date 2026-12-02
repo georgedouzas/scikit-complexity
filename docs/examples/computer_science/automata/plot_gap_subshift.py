@@ -20,7 +20,7 @@ SYSTEM = 'gap_subshift'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    GapSubshiftSystem(size=120, random_state=0)
+    GapSubshiftSystem(n_cells=120, random_state=0)
     .set_params(random_state=0)
     .prepare()
     .simulate(until=2000, observers=[observer])
@@ -39,7 +39,7 @@ ones = np.flatnonzero(stream)
 gaps = np.diff(ones) - 1
 golden = (1 + 5**0.5) / 2
 lengths = np.arange(0, 12, 2)
-other = GapSubshiftSystem(size=120, gaps=(1, 4), random_state=0)
+other = GapSubshiftSystem(n_cells=120, gaps=(1, 4), random_state=0)
 other_alive = other.set_params(random_state=0).prepare().simulate(until=500).get_values('cells.alive')
 other_ones = np.flatnonzero(np.concatenate([other_alive[0], other_alive[1:, -1]]))
 fig, (histogram, other_ax) = plt.subplots(1, 2, figsize=(10, 4))

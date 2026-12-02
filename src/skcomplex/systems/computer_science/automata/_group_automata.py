@@ -693,13 +693,13 @@ class LinearRingAutomatonSystem(BaseSystem):
 
     It runs over the field of `modulus` elements.
 
-    The ring is the cyclic group of order `size`, a periodic lattice, and every cell becomes `x(g - 1) + x(g + 1) - 2
+    The ring is the cyclic group of order `n_cells`, a periodic lattice, and every cell becomes `x(g - 1) + x(g + 1) - 2
     x(g)` modulo the field size, the element `a^-1 + a - 2` of the group ring. From a single 1 in the middle the values
     spread as binomial coefficients reduced modulo the field size, a self-similar triangle. The system has the cells
     `cells.value`.
 
     Args:
-        size:
+        n_cells:
             The order of the cyclic group, the number of cells of the ring.
 
         modulus:
@@ -734,7 +734,7 @@ class LinearRingAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
-        >>> LinearRingAutomatonSystem(size=11, until=1).prepare().simulate().get_values('cells.value').shape
+        >>> LinearRingAutomatonSystem(n_cells=11, until=1).prepare().simulate().get_values('cells.value').shape
         (2, 11)
     """
 
@@ -743,7 +743,7 @@ class LinearRingAutomatonSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 101,
+        n_cells: int = 101,
         modulus: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -764,17 +764,17 @@ class LinearRingAutomatonSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
         self.modulus = modulus
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring with a single 1 in the middle and the Laplacian."""
         super()._prepare(context)
-        values = np.zeros(self.size)
-        values[self.size // 2] = 1.0
+        values = np.zeros(self.n_cells)
+        values[self.n_cells // 2] = 1.0
         self.system_ = System(
             self.label,
-            elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.size))],
+            elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[LaplacianRuleInteraction('laplacian', target='cells', modulus=self.modulus)],
         )
 
@@ -784,13 +784,13 @@ class SubshiftsSystem(BaseSystem):
 
     The shift holds the configurations of a ring that never hold two adjacent ones.
 
-    The ring is the cyclic group of order `size`, a periodic lattice. It starts empty, and every step proposes to flip
+    The ring is the cyclic group of order `n_cells`, a periodic lattice. It starts empty, and every step proposes to flip
     every cell in a random order, rejecting the flips that would put two ones side by side. The chain samples the
     admissible configurations, whose number grows as the power of the golden ratio. The system has the cells
     `cells.alive`.
 
     Args:
-        size:
+        n_cells:
             The number of cells of the ring, the order of the cyclic group.
 
         label:
@@ -823,7 +823,7 @@ class SubshiftsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubshiftsSystem
-        >>> SubshiftsSystem(size=10, until=1).prepare().simulate().get_values('cells.alive').shape
+        >>> SubshiftsSystem(n_cells=10, until=1).prepare().simulate().get_values('cells.alive').shape
         (2, 10)
     """
 
@@ -832,7 +832,7 @@ class SubshiftsSystem(BaseSystem):
     def __init__(
         self,
         *,
-        size: int = 200,
+        n_cells: int = 200,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50,
@@ -852,14 +852,14 @@ class SubshiftsSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.size = size
+        self.n_cells = n_cells
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of an empty ring of the golden mean shift and its random flips."""
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[GoldenCellElement('cells', space=LatticeSpace(self.size))],
+            elements=[GoldenCellElement('cells', space=LatticeSpace(self.n_cells))],
             interactions=[GoldenMeanMoveInteraction('flips', target='cells')],
         )
 

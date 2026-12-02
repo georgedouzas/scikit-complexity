@@ -23,7 +23,7 @@ from skcomplex.systems.computer_science.automata import LinearRingAutomatonSyste
 
 SYSTEM = 'linear_ring_automaton'
 
-system = LinearRingAutomatonSystem(size=101, modulus=3)
+system = LinearRingAutomatonSystem(n_cells=101, modulus=3)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = system.prepare().simulate(observers=[observer])
 
