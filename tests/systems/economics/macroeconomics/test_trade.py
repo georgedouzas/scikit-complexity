@@ -29,3 +29,13 @@ def test_exchange_rates_reproduce_the_floating_and_fixed_stories():
     assert set(fixed.get_values('home.E').round(9)) == {round(34 / (32 * 1.2), 9)}
     assert fixed.get_values('home.X')[-1] == pytest.approx(0.9 * 32)
     assert fixed.get_values('real_rate')[-1] > fixed.get_values('real_rate')[0]
+
+
+def test_exchange_rates_hold_the_rise_and_the_elasticities_on_the_adjustments():
+    """Test that the rise of prices and the elasticities are parameters of the adjustments, not of the economy."""
+    built = ExchangeRatesSystem(inflation=0.2, export_elasticity=-0.5).prepare().system_
+    params = built.get_params()
+    assert (params['PH_adjustment__inflation'], params['X_adjustment__export_elasticity']) == (0.2, -0.5)
+    assert 'home__inflation' not in params
+    steady = built.set_params(PH_adjustment__inflation=0.0).prepare().simulate(until=2.0).get_values('home.PH')
+    assert steady[-1] == pytest.approx(steady[0])
