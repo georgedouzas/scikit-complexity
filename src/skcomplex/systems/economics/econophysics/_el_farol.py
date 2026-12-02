@@ -27,6 +27,7 @@ from ..common.learning import PayoffLearningInteraction
 
 N_SEEDED_WEEKS = 10
 MAX_ATTENDANCE = 100.0
+OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
 
 class PatronView(AgentViewProtocol, Protocol):
@@ -339,9 +340,6 @@ class PredictingInteraction(Interaction):
         mask = int(agent.predictors)
         held = [index for index in range(len(PREDICTORS)) if mask >> index & 1]
         agent.forecast = float(predicted[held[int(np.argmin(errors[held]))]])
-
-
-OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
 
 class ElFarolSystem(BaseSystem):

@@ -25,6 +25,8 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+OBSERVABLES = (Observable('variance', group='traders', variable='wealth', kind='var'),)
+
 
 class SavingTraderView(AgentViewProtocol, Protocol):
     """Trader as the trading rules see it.
@@ -209,9 +211,6 @@ class SavingExchangeInteraction(Interaction):
         """Return the wealth the first trader transfers to the second, of either sign."""
         share = float(system.random_state.random())
         return (1 - self.saving) * (first.wealth - share * (first.wealth + second.wealth))
-
-
-OBSERVABLES = (Observable('variance', group='traders', variable='wealth', kind='var'),)
 
 
 class KineticWealthExchangeSystem(BaseSystem):

@@ -25,6 +25,10 @@ from ..common.policy import PolicyRuleInteraction
 PRICE, QUANTITY, TRADER = 0, 1, 2
 TINY = 1e-12
 HOLDINGS = ('cash', 'stocks')
+OBSERVABLES = tuple(
+    [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
+)
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class GuruTraderView(AgentViewProtocol, Protocol):
@@ -344,14 +348,6 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         system.report('guru', float(guru))
         system.report('beta', beta)
         system.report('guru_followers', float(followers.max()))
-
-
-OBSERVABLES = tuple(
-    [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
-)
-
-
-INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class GuruOrderBookSystem(BaseSystem):

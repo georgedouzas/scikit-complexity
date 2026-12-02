@@ -531,16 +531,16 @@ def _get_customer_orders(s: SimpleNamespace) -> Expression:
     return _get_demand(s.retailer, s.t)
 
 
-def _get_demand(retailer: SimpleNamespace, t: Expression) -> Expression:
-    """Return the orders of the customers of the retailer, their demand after its step."""
-    return retailer.demand + step(t, retailer.step_time, retailer.demand_step)
-
-
 OBSERVABLES = (
     *(Observable('orders', BreweryInteraction._get_orders, element=label) for label in ECHELONS),
     *(Observable('shipments', EchelonElement._get_shipments, element=label) for label in ECHELONS),
     Observable('customers.orders', _get_customer_orders),
 )
+
+
+def _get_demand(retailer: SimpleNamespace, t: Expression) -> Expression:
+    """Return the orders of the customers of the retailer, their demand after its step."""
+    return retailer.demand + step(t, retailer.step_time, retailer.demand_step)
 
 
 class BeerGameSystem(BaseSystem):

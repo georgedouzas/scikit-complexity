@@ -205,19 +205,19 @@ def _get_juvenile_weight(s: SimpleNamespace) -> Expression:
     return s.weight_per_juvenile * s.juveniles * TONNES_PER_MILLION_KG
 
 
+OBSERVABLES = (
+    Observable('nests', _nests, element='hilsa'),
+    Observable('adult_weight', _get_adult_weight, element='hilsa'),
+    Observable('juvenile_weight', _get_juvenile_weight, element='hilsa'),
+)
+
+
 def _get_spawning(s: SimpleNamespace) -> Expression:
     """Return the spawning.
 
     It is the adults about to spawn that the catch spares over the spawning time.
     """
     return (1 - s.adult_harvest) * s.spawners / s.spawning_time
-
-
-OBSERVABLES = (
-    Observable('nests', _nests, element='hilsa'),
-    Observable('adult_weight', _get_adult_weight, element='hilsa'),
-    Observable('juvenile_weight', _get_juvenile_weight, element='hilsa'),
-)
 
 
 class HilsaFisherySystem(BaseSystem):

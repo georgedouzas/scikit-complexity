@@ -135,17 +135,17 @@ def _get_capacity_orders(s: SimpleNamespace) -> Expression:
     return s.capacity / s.lifetime * series(_get_expected_price(s) / s.reference_price, *INVESTMENT_TABLE)
 
 
-def _get_demand(s: SimpleNamespace) -> Expression:
-    """Return the demand at the reference price, after its step."""
-    return s.demand + step(s.t, s.step_time, s.demand_step)
-
-
 OBSERVABLES = (
     Observable('coverage', _get_coverage, element='market'),
     Observable('price', _get_price, element='market'),
     Observable('expected_price', _get_expected_price, element='market'),
     Observable('capacity_orders', _get_capacity_orders, element='market'),
 )
+
+
+def _get_demand(s: SimpleNamespace) -> Expression:
+    """Return the demand at the reference price, after its step."""
+    return s.demand + step(s.t, s.step_time, s.demand_step)
 
 
 class CommodityCycleSystem(BaseSystem):

@@ -1283,7 +1283,11 @@ future cases.
 - **Policy rules (B3).** The subclasses of `PolicyRuleInteraction` no longer take the unused `rule`. They inherit the
   attribute `rule = None` from the base, which says truly that they have no rule.
 - **Hooks (S6).** The public methods of the economics interactions, such as `update`, `quote` and `score`, became
-  private. Public methods of elements that observables read, such as `CustomerElement.get_preference`, stay.
+  private. Public methods of elements that observables read, such as `CustomerElement.get_preference`, stay, and
+  so do the functions a user passes to a matching, `score` of `GrazingInteraction`, `FoodMarketInteraction` and
+  `LabourMarketInteraction` and `hire` of the last, which the docs show and the private name check forbids there.
+- **Constants.** The tuned observables, invariants and solvers sit with the module constants, under the imports, or
+  right after the last function they read, as the constant check asks.
 - **Names (N1).** `width` and `height` became `shape` in six lattice systems, `size` became `shape` in
   `GaugeArbitrageMarketSystem` and `VonThunenSystem`, counts became `n_classes`, `n_customers`, `n_banks`, `n_firms`,
   `n_rounds`, `n_goods`, `n_cows` and `n_farmers`, `T` of the perishable duopoly became `temperature`, the levels of the

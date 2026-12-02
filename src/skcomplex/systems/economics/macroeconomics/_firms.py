@@ -20,6 +20,8 @@ from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 
+OBSERVABLES = (Observable('production', group='firms', kind='sum', variable='Y'),)
+
 
 class InvestingFirmView(AgentViewProtocol, Protocol):
     """Firm as its rule sees it.
@@ -177,9 +179,6 @@ class InvestmentInteraction(Interaction):
             agent.Z = 0.0
             agent.K = 1.0
             agent.A = 1.0
-
-
-OBSERVABLES = (Observable('production', group='firms', kind='sum', variable='Y'),)
 
 
 class ToyFirmInvestmentSystem(BaseSystem):

@@ -25,6 +25,7 @@ from ..common.exchange import ExchangeInteraction, cobb_douglas
 from ..common.exchange._exchange_interaction import GOODS
 
 WEIGHTS = tuple(f'{good}_weight' for good in GOODS)
+INVARIANTS = dict.fromkeys(GOODS, 1e-6)
 
 
 class GoodsTraderElement(Element):
@@ -101,9 +102,6 @@ OBSERVABLES = (
     Observable('utility', _get_utility, group='traders', kind='mean'),
     *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
 )
-
-
-INVARIANTS = dict.fromkeys(GOODS, 1e-6)
 
 
 class GoodsTradersSystem(BaseSystem):

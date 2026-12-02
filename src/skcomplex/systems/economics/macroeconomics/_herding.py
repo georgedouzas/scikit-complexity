@@ -20,6 +20,8 @@ from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 
+OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
+
 
 class HerdingAgentElement(Element):
     """Agent whose choice `c` is a weighted sum of the past choices of others.
@@ -110,9 +112,6 @@ class HerdingInteraction(Interaction):
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
         choice = herding + agent.gamma * (agent.x + agent.sigma * draw('shock', 'norm', loc=0, scale=1))
         self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
-
-
-OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 
 
 class NetworkHerdingSystem(BaseSystem):

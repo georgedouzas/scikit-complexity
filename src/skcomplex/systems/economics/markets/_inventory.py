@@ -116,17 +116,17 @@ def _get_orders(s: SimpleNamespace) -> Expression:
     return maximum(gap_orders, 0)
 
 
-def _get_sales(s: SimpleNamespace) -> Expression:
-    """Return the sales of the car dealership, the demand up to the inventory."""
-    demand = s.demand + step(s.t, s.step_time, s.demand_step)
-    return minimum(demand, s.inventory)
-
-
 OBSERVABLES = (
     Observable('perceived', _get_perceived, element='dealer'),
     Observable('desired_inventory', _get_desired_inventory, element='dealer'),
     Observable('orders', _get_orders, element='dealer'),
 )
+
+
+def _get_sales(s: SimpleNamespace) -> Expression:
+    """Return the sales of the car dealership, the demand up to the inventory."""
+    demand = s.demand + step(s.t, s.step_time, s.demand_step)
+    return minimum(demand, s.inventory)
 
 
 class CarDealerSystem(BaseSystem):

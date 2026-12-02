@@ -31,6 +31,12 @@ from ..common.forecasting import heuristics
 
 LOWEST_PRICE = 0.01
 HOLDINGS = ('money', 'shares')
+OBSERVABLES = (
+    Observable('chartists', group='traders', variable='strategy', kind='mean'),
+    Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
+    *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
+)
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class StockTraderView(AgentViewProtocol, Protocol):
@@ -446,16 +452,6 @@ class BookInteraction(MatchingInteraction[SystemView]):
         price = matches[-1][3] if matches else (float(last[-1]) if len(last) else self.opening)
         system.report('price', price)
         system.report('volume', sum(quantity for _, _, quantity, _ in matches))
-
-
-OBSERVABLES = (
-    Observable('chartists', group='traders', variable='strategy', kind='mean'),
-    Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
-    *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
-)
-
-
-INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class OrderBookSystem(BaseSystem):

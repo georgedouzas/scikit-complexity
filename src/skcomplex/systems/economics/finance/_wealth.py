@@ -25,6 +25,8 @@ from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable
 
+OBSERVABLES = (Observable('mean_wealth', group='agents', variable='W'),)
+
 
 class NetworkSaverElement(Element):
     """Saver of Bouchaud and Mezard, whose wealth earns random returns.
@@ -76,9 +78,6 @@ class NetworkSaverElement(Element):
         self.J = J
         self.sigma = sigma
         self.degree = degree
-
-
-OBSERVABLES = (Observable('mean_wealth', group='agents', variable='W'),)
 
 
 class BouchaudMezardWealthSystem(BaseSystem):

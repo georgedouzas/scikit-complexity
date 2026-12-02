@@ -891,13 +891,13 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     `reserve` steps within the budget of their money, with the firms, which provide their stock at their price. The
     market reads the `shortfall` of a person as `reserve * need - food`, and a purchase lowers it by raising the food.
     Every purchase moves the money to the firm, which books it as revenue, and the food to the buyer. Build it with
-    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction._score,
+    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction.score,
     'value': 'provider'}`, whose score prefers the lowest price. Besides the reporters of a matching, the reporter `gdp`
     sums the value of the sales of a step.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FoodMarketInteraction
-        >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction._score, 'value': 'provider'}
+        >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}
         >>> FoodMarketInteraction(
         ...     'shops', requesters='people', providers='businesses', rule='partner', rule_params=params
         ... ).rule
@@ -907,7 +907,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'gdp')
 
     @staticmethod
-    def _score(person: object, firm: object) -> float:
+    def score(person: object, firm: object) -> float:
         """Return the score of a firm for a person, higher for a lower price.
 
         Args:
@@ -991,7 +991,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
     vacancies: a person whose `hireable` limit admits a job takes the firm of the highest wage within its sight that
     still has a vacancy, and moves to it. The market reads the `hireable` limit of a person as unlimited for an
     unemployed adult and as none otherwise. Build it with `rule='partner'` and `rule_params={'candidates': sight,
-    'choice': 'score', 'score': LabourMarketInteraction._score, 'value': 'provider'}`.
+    'choice': 'score', 'score': LabourMarketInteraction.score, 'value': 'provider'}`.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LabourMarketInteraction
@@ -1000,16 +1000,16 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         ...     requesters='people',
         ...     providers='businesses',
         ...     rule='partner',
-        ...     rule_params={'candidates': 5.0, 'choice': 'score', 'score': LabourMarketInteraction._score},
+        ...     rule_params={'candidates': 5.0, 'choice': 'score', 'score': LabourMarketInteraction.score},
         ...     reserve=('hireable', 'reserve'),
         ...     quantity=('quantity', 'vacancies'),
-        ...     on_match=LabourMarketInteraction._hire,
+        ...     on_match=LabourMarketInteraction.hire,
         ... ).providers
         'businesses'
     """
 
     @staticmethod
-    def _score(person: object, firm: object) -> float:
+    def score(person: object, firm: object) -> float:
         """Return the wage of a firm, the score by which a person prefers it.
 
         Args:
@@ -1027,7 +1027,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         return float(firm.wage) if isinstance(firm, BusinessView) else -math.inf
 
     @staticmethod
-    def _hire(*, requester: object, provider: object, **kwargs: object) -> None:
+    def hire(*, requester: object, provider: object, **kwargs: object) -> None:
         """Employ a matched person at its firm and move it there.
 
         Args:
@@ -1303,13 +1303,13 @@ class MetaphoriaSystem(BaseSystem):
             rule_params={
                 'candidates': SIGHT,
                 'choice': 'score',
-                'score': LabourMarketInteraction._score,
+                'score': LabourMarketInteraction.score,
                 'value': 'provider',
             },
             reserve=('hireable', 'reserve'),
             quantity=('quantity', 'vacancies'),
             phase='hiring',
-            on_match=LabourMarketInteraction._hire,
+            on_match=LabourMarketInteraction.hire,
         )
         shops = FoodMarketInteraction(
             'shops',
@@ -1319,7 +1319,7 @@ class MetaphoriaSystem(BaseSystem):
             rule_params={
                 'candidates': SIGHT,
                 'choice': 'score',
-                'score': FoodMarketInteraction._score,
+                'score': FoodMarketInteraction.score,
                 'value': 'provider',
             },
             reserve=('reserve', 'price'),

@@ -27,6 +27,7 @@ from ....core.types import Array, Observable, Role, check_random_state
 NAND = (2, 0b0111)
 FALSE = (0, 0)
 TRUE = (0, 1)
+OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
 
 class TechnologyView(AgentViewProtocol, Protocol):
@@ -335,9 +336,6 @@ class TechnologyElement(Element):
         self.arity = arity
         self.table = table
         self.cost = cost
-
-
-OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
 
 class NkTechnologySystem(BaseSystem):

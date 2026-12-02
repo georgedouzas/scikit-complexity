@@ -27,9 +27,8 @@ from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 
-SOLVER = RungeKuttaSolver(dt=0.02)
-
 SOLVER_TOLERANCE = 1e-15
+SOLVER = RungeKuttaSolver(dt=0.02)
 
 
 class GoodSiteElement(Element):

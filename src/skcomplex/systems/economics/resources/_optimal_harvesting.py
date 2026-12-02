@@ -21,9 +21,8 @@ from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
-SOLVER = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
-
 MAX_EFFORT = 1.0
+SOLVER = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
 
 
 def _catch(s: SimpleNamespace) -> Expression:

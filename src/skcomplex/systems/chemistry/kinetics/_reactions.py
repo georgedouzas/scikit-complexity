@@ -23,10 +23,9 @@ from ....core.types import Observable
 from ...general.reactions import ReactionInteraction, ReactionNetworkSystem
 from ...general.reactions.types import ReactionTable
 
-SOLVER = SDESolver(dt=1e-3)
-
 X = ('reactor', 'x')
 KINETICS = ('rate', 'jump')
+SOLVER = SDESolver(dt=1e-3)
 
 
 class SchloglElement(Element):

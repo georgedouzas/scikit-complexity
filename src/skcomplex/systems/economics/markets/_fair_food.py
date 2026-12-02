@@ -24,6 +24,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
 from ...general.agents import ChoiceInteraction
 
+OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
+
 
 @runtime_checkable
 class ConsumerView(AgentViewProtocol, Protocol):
@@ -115,9 +117,6 @@ class ConsumerElement(Element):
         self.ethics_weight = ethics_weight
         self.price_weight = price_weight
         self.social_weight = social_weight
-
-
-OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
 
 
 class FairFoodSystem(BaseSystem):

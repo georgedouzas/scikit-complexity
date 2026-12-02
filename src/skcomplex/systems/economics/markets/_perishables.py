@@ -173,6 +173,9 @@ class CustomerElement(Element):
         return float(np.tanh((agent.s1 - agent.s2) / (2 * agent.temperature)))
 
 
+OBSERVABLES = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
+
+
 @runtime_checkable
 class ProductView(AgentViewProtocol, Protocol):
     """Product as the purchase sees it.
@@ -227,9 +230,6 @@ class ProductElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.shelved = shelved
         self.tau_a = tau_a
-
-
-OBSERVABLES = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
 
 
 class PerishableGoodsDuopolySystem(BaseSystem):

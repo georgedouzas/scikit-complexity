@@ -31,6 +31,11 @@ from ...general.matching.types import Match
 from ..common.policy import PolicyRuleInteraction
 
 UNLIMITED = 1e9
+OBSERVABLES = (
+    Observable('grass', group='meadow', variable='grass', kind='sum'),
+    Observable('herd', group='cows', variable='energy', kind='count'),
+    Observable('quota', group='herders', variable='quota', kind='mean'),
+)
 
 
 @runtime_checkable
@@ -293,7 +298,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
     """Grazing of the meadow, a matching of the cows with the pastures.
 
     After the matching every cow eats and burns energy. The rule of the matching pairs the cows with the pastures, such
-    as `rule='partner'` with `rule_params={'candidates': 'local', 'choice': 'score', 'score': GrazingInteraction._score,
+    as `rule='partner'` with `rule_params={'candidates': 'local', 'choice': 'score', 'score': GrazingInteraction.score,
     'value': 'provider'}`, which pairs every cow,
     in random order, with the free pasture of most grass in its cell or the cells around it, ties broken at random. A
     pasture takes one cow, its default quantity of one unit. Every matched cow moves to its pasture and eats up to its
@@ -365,7 +370,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         self.milk = milk
 
     @staticmethod
-    def _score(cow: object, pasture: object) -> float:
+    def score(cow: object, pasture: object) -> float:
         """Return the score of a pasture for a cow, the grass on the pasture.
 
         Args:
@@ -487,13 +492,6 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
                 herder.quota = max(1.0, float(np.floor(herder.quota / 2)))
             elif share > system.get_parameter('high'):
                 herder.quota += 1
-
-
-OBSERVABLES = (
-    Observable('grass', group='meadow', variable='grass', kind='sum'),
-    Observable('herd', group='cows', variable='energy', kind='count'),
-    Observable('quota', group='herders', variable='quota', kind='mean'),
-)
 
 
 class TragedyOfTheCommonsSystem(BaseSystem):
@@ -724,7 +722,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             rule_params={
                 'candidates': 'local',
                 'choice': 'score',
-                'score': GrazingInteraction._score,
+                'score': GrazingInteraction.score,
                 'value': 'provider',
             },
             herders='herders',

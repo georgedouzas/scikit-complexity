@@ -21,10 +21,9 @@ from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
-SOLVER = OptimalControlSolver(method_params={'nodes': 81})
-
 MIN_CONSUMPTION = 0.05
 MAX_CONSUMPTION = 5.0
+SOLVER = OptimalControlSolver(method_params={'nodes': 81})
 
 
 def _get_saving_rate(s: SimpleNamespace) -> Expression:

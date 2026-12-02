@@ -18,10 +18,9 @@ from ....core.types import Observable
 from ...general.elements import NonnegativeElement
 from ...general.reactions import ReactionInteraction
 
-SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-12)
-
 PROTEINS = ('albumin', 'lipoprotein', 'fibrinogen')
 LITRES_PER_NANOMOLE = 1e-9
+SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-12)
 
 
 class SpeciesElement(NonnegativeElement):

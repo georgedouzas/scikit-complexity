@@ -26,6 +26,11 @@ from ....core.types import Array, Observable, Role, check_random_state
 DEMANDS = ('cobb-douglas', 'elasticity')
 FOOD_SHARES = (0.15, 0.13, 0.12, 0.10, 0.08)
 FOOD_ELASTICITIES = (-0.6, -0.6, -0.5, -0.4, -0.3)
+OBSERVABLES = (
+    Observable('total_demand', group='households', variable='demand', kind='sum'),
+    Observable('total_expenditure', group='households', variable='expenditure', kind='sum'),
+    Observable('mean_utility', group='households', variable='utility', kind='mean'),
+)
 
 
 class BudgetHouseholdElement(Element):
@@ -184,13 +189,6 @@ class HouseholdDemandInteraction(Interaction):
             UpdateLaw(s.expenditure, price * demand),
             UpdateLaw(s.utility, demand**s.alpha * rest ** (1 - s.alpha)),
         ]
-
-
-OBSERVABLES = (
-    Observable('total_demand', group='households', variable='demand', kind='sum'),
-    Observable('total_expenditure', group='households', variable='expenditure', kind='sum'),
-    Observable('mean_utility', group='households', variable='utility', kind='mean'),
-)
 
 
 class HouseholdDemandSystem(BaseSystem):

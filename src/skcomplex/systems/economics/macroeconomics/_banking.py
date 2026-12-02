@@ -27,6 +27,12 @@ from ....core.types import Member, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 TOLERANCE = 1e-9
+OBSERVABLES = (
+    Observable('broad_money', group='banks', variable='deposits', kind='sum'),
+    Observable('reserves', group='banks', variable='reserves', kind='sum'),
+    Observable('loans', group='banks', variable='loans', kind='sum'),
+    Observable('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
+)
 
 
 class DepositorView(AgentViewProtocol, Protocol):
@@ -396,14 +402,6 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
         ratio = system.get_parameter('ratio') if before else system.get_parameter('new_ratio')
         for bank in cast(list[ReserveBankView], system.get_agents(self.banks)):
             bank.reserve_ratio = ratio
-
-
-OBSERVABLES = (
-    Observable('broad_money', group='banks', variable='deposits', kind='sum'),
-    Observable('reserves', group='banks', variable='reserves', kind='sum'),
-    Observable('loans', group='banks', variable='loans', kind='sum'),
-    Observable('reserve_ratio', group='banks', variable='reserve_ratio', kind='mean'),
-)
 
 
 class FractionalReserveBankingSystem(BaseSystem):

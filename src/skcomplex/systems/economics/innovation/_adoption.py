@@ -30,6 +30,7 @@ MIDDLE = 1
 LOWER = 2
 INCOME_SIGMA = 0.6
 MOORE = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+OBSERVABLES = (Observable('share', group='households', variable='phone'),)
 
 
 @runtime_checkable
@@ -162,9 +163,6 @@ class AdoptionInteraction(Interaction):
                         isinstance(neighbor, HouseholdView) and neighbor.phone for neighbor in household.get_neighbors()
                     ),
                 )
-
-
-OBSERVABLES = (Observable('share', group='households', variable='phone'),)
 
 
 class PhoneAdoptionSystem(BaseSystem):
