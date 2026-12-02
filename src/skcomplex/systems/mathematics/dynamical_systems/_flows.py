@@ -8,18 +8,23 @@ The module covers chaotic and conservative flows, delayed feedback, and singular
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import abs_symbolic, sin
+from sage.all__sagemath_symbolics import abs_symbolic, oo, sin
+from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, Role, check_random_state
 from ..common.flows._rossler import RosslerInteraction
+
+PAIR = 2
 
 
 class LangfordInteraction(Interaction):
@@ -379,19 +384,82 @@ class LorenzSystem(BaseSystem):
         self.system_ = System(self.label, elements=[lorenz], interactions=[LorenzInteraction('flow')])
 
 
+class DiffusiveCouplingInteraction(Interaction):
+    """Diffusive coupling of a state of one element to the same state of another.
+
+    The coupling is `x_t' += k (x_s - x_t)`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        source:
+            The path of the element whose state the coupling reads.
+
+        target:
+            The path of the element whose state the coupling changes.
+
+        state:
+            The name of the coupled state.
+
+        k:
+            The coupling strength.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.dynamical_systems import DiffusiveCouplingInteraction
+        >>> DiffusiveCouplingInteraction('coupling', source='a', target='b', k=0.5).k
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        source: Role,
+        target: Role,
+        state: str = 'y',
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+    ) -> None:
+        super().__init__(label)
+        self.source = source
+        self.target = target
+        self.state = state
+        self.k = k
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate `k (x_s - x_t)` of the state of the target.
+
+        Args:
+            context:
+                The namespace of the source, the target, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        x = getattr(context.target, self.state)
+        self.laws_ = [RateLaw(x.diff(context.t), context.k * (getattr(context.source, self.state) - x))]
+
+
 class RosslerSystem(BaseSystem):
-    """The Rössler system.
+    """The Rössler system, one chaotic flow or copies of it coupled on a ring.
 
-    It is a chaotic flow with one folded band for its standard parameters.
+    It is a chaotic flow with one folded band for its standard parameters. One flow, `n_oscillators=1`, has the states
+    `rossler.x`, `rossler.y`, and `rossler.z`.
 
-    The system has the states `rossler.x`, `rossler.y`, and `rossler.z`.
+    Copies of the flow on a ring, `n_oscillators` above 1, are diffusively coupled through their second coordinate.
+    Copy `i` follows `x' = -ω_i y - z`, `y' = ω_i x + a y + k sum_j (y_j - y_i)`, and `z' = b + z (x - c)`, summed over
+    its neighbours on the ring, with the frequencies `ω_i` spread evenly over `1 ± mismatch`. Two copies pass from no
+    synchronization to chaotic phase synchronization as `k` grows. Identical copies, with no mismatch, synchronize
+    completely when every nonzero eigenvalue of the ring's Laplacian times `k` falls where the master stability function
+    is negative. The copies have the states `rossler_<i>.x`, `rossler_<i>.y`, and `rossler_<i>.z`, start at `x` and `y`
+    drawn uniformly in `[-1, 1]` from `random_state` and at `z`, and run well to 100 at a step of 0.1.
 
     Args:
         x:
-            The initial first coordinate.
+            The initial first coordinate of one flow.
 
         y:
-            The initial second coordinate.
+            The initial second coordinate of one flow.
 
         z:
             The initial third coordinate.
@@ -405,11 +473,20 @@ class RosslerSystem(BaseSystem):
         c:
             The threshold of the third coordinate's growth.
 
+        n_oscillators:
+            The number of copies of the flow, 1 for one flow.
+
+        k:
+            The strength of the coupling of the copies.
+
+        mismatch:
+            The half width of the interval of natural frequencies of the copies around 1.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers, or `None` for fresh entropy.
+            The seed or the generator of the initial states of the copies.
 
         until:
             The end time of a run.
@@ -431,14 +508,22 @@ class RosslerSystem(BaseSystem):
 
     References:
         - Rössler 1976
+        - Pecora and Carroll 1998
+        - Arenas et al. 2008
+        - Datseris and Parlitz 2022
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
         >>> RosslerSystem(c=4.0).prepare().system_.interactions[0].c
         4.0
+        >>> pair = RosslerSystem(n_oscillators=2, k=0.5, mismatch=0.0, random_state=0).prepare()
+        >>> trajectory = pair.simulate(until=80.0, dt=0.1)
+        >>> first, second = trajectory.get_values('rossler_0.x'), trajectory.get_values('rossler_1.x')
+        >>> bool(abs(first[-1] - second[-1]) < 1e-4)
+        True
     """
 
-    _topics = ('chaos', 'ode', 'strange attractor')
+    _topics = ('chaos', 'ode', 'strange attractor', 'synchronization', 'master stability function', 'networks')
 
     def __init__(
         self,
@@ -449,6 +534,9 @@ class RosslerSystem(BaseSystem):
         a: float = 0.2,
         b: float = 0.2,
         c: float = 5.7,
+        n_oscillators: int = 1,
+        k: float = 0.04,
+        mismatch: float = 0.02,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200.0,
@@ -474,15 +562,76 @@ class RosslerSystem(BaseSystem):
         self.a = a
         self.b = b
         self.c = c
+        self.n_oscillators = n_oscillators
+        self.k = k
+        self.mismatch = mismatch
+
+    def _check(self) -> None:
+        """Raise an error for a number of copies below 1.
+
+        Raises:
+            ValidationError:
+                The number of copies is below 1.
+        """
+        super()._check()
+        if self.n_oscillators < 1:
+            error_msg = f'RosslerSystem {self.label!r}: n_oscillators must be at least 1, not {self.n_oscillators!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
+        """Set the system of one flow, or of its copies coupled on a ring.
+
+        Args:
+            context:
+                Nothing: a system prepares on its own components.
+        """
         super()._prepare(context)
-        self.system_ = System(
-            self.label,
-            elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
-        )
+        if self.n_oscillators == 1:
+            self.system_ = System(
+                self.label,
+                elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
+                interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
+            )
+            return
+        self.system_ = self._get_ring()
+
+    def _get_ring(self) -> System:
+        """Return the copies of the flow on a ring, coupled through their second coordinate."""
+        count = self.n_oscillators
+        omegas = np.linspace(1 - self.mismatch, 1 + self.mismatch, count)
+        starts = check_random_state(self.random_state).uniform(-1.0, 1.0, (count, 2))
+        copies = [
+            Element(
+                f'rossler_{index}',
+                values={'x': float(starts[index, 0]), 'y': float(starts[index, 1]), 'z': self.z},
+            )
+            for index in range(count)
+        ]
+        flows: list[Interaction] = [
+            RosslerInteraction(
+                f'flow_{index}',
+                target=f'rossler_{index}',
+                omega=round(float(omegas[index]), 12),
+                a=self.a,
+                b=self.b,
+                c=self.c,
+            )
+            for index in range(count)
+        ]
+        links = [(index, index + 1) for index in range(count - 1)]
+        if count > PAIR:
+            links.append((count - 1, 0))
+        couplings = [
+            DiffusiveCouplingInteraction(
+                f'coupling_{source}_{target}',
+                source=f'rossler_{source}',
+                target=f'rossler_{target}',
+                k=self.k,
+            )
+            for first, second in links
+            for source, target in ((first, second), (second, first))
+        ]
+        return System(self.label, elements=copies, interactions=[*flows, *couplings])
 
 
 class SprottJerkInteraction(Interaction):

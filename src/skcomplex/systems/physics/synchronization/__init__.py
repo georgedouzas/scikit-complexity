@@ -12,8 +12,6 @@ from ._amplitude_death import (
 from ._chaos import (
     AggregateAveragingInteraction,
     AggregateAveragingSynchronizationSystem,
-    CoupledRosslerSystem,
-    DiffusiveCouplingInteraction,
     DriveInteraction,
     LogisticUnitElement,
     LorenzFlowInteraction,
@@ -56,9 +54,7 @@ __all__: list[str] = [
     'AggregateAveragingSynchronizationSystem',
     'ChargingInteraction',
     'CoupledMapLatticesOnNetworksSystem',
-    'CoupledRosslerSystem',
     'DelayedCouplingInteraction',
-    'DiffusiveCouplingInteraction',
     'DriveInteraction',
     'EdgeCouplingInteraction',
     'GlobalCouplingInteraction',

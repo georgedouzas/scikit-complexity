@@ -17,6 +17,7 @@ from ._driven_flows import (
     OUDrivenRosslerSystem,
 )
 from ._flows import (
+    DiffusiveCouplingInteraction,
     FiniteTimeBlowUpInteraction,
     FiniteTimeBlowUpSystem,
     HyperchaoticRosslerInteraction,
@@ -98,6 +99,7 @@ __all__: list[str] = [
     'CubicWalkInteraction',
     'CuspFormInteraction',
     'CuspFormSystem',
+    'DiffusiveCouplingInteraction',
     'DoublingMapInteraction',
     'DoublingMapSystem',
     'FermiUlamMapInteraction',

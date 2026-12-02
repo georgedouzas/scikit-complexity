@@ -3,22 +3,12 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.physics.synchronization import (
     AggregateAveragingSynchronizationSystem,
-    CoupledRosslerSystem,
     RosslerDrivenLorenzSystem,
 )
 
-from ..conftest import _run, _series
-
-
-@pytest.mark.parametrize(('k', 'synchronized'), [(0.5, True), (0.0, False)])
-def test_identical_rossler_oscillators_synchronize_with_strong_coupling(k, synchronized):
-    """Test that identical Rössler oscillators coupled strongly through their second variable synchronize completely."""
-    trajectory = _run(CoupledRosslerSystem(k=k, mismatch=0.0), 80.0, 0.5, solver=ScipyODESolver(rtol=1e-8))
-    first, second = _series(trajectory, 'oscillator_0.x1', 'oscillator_1.x1')
-    assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
+from ..conftest import _series
 
 
 @pytest.mark.parametrize(('kappa', 'synchronized'), [(0.45, True), (0.1, False)])

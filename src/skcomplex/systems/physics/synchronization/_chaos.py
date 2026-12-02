@@ -1,6 +1,6 @@
 """Chaotic synchronization systems.
 
-The module covers coupled Rössler oscillators and logistic maps coupled by aggregate averaging.
+The module covers logistic maps coupled by aggregate averaging and the Rössler drive of Lorenz copies.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -22,10 +22,9 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, Role
 
 MAPS = ('logistic', 'bernoulli')
-PAIR = 2
 
 
 class LogisticUnitElement(Element):
@@ -312,62 +311,6 @@ class AggregateAveragingInteraction(Interaction):
         self.laws_ = [UpdateLaw(x, context.r * aggregate * (1 - aggregate))]
 
 
-class DiffusiveCouplingInteraction(Interaction):
-    """Diffusive coupling of a state of one element to the same state of another.
-
-    The coupling is `x_t' += k (x_s - x_t)`.
-
-    Args:
-        label:
-            The label of the interaction, unique among the components of its system.
-
-        source:
-            The path of the element whose state the coupling reads.
-
-        target:
-            The path of the element whose state the coupling changes.
-
-        state:
-            The name of the coupled state.
-
-        k:
-            The coupling strength.
-
-    Examples:
-        >>> from skcomplex.systems.physics.synchronization import DiffusiveCouplingInteraction
-        >>> DiffusiveCouplingInteraction('coupling', source='a', target='b', k=0.5).k
-        0.5
-    """
-
-    _law_classes = (RateLaw,)
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        source: Role,
-        target: Role,
-        state: str = 'x2',
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-    ) -> None:
-        super().__init__(label)
-        self.source = source
-        self.target = target
-        self.state = state
-        self.k = k
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate `k (x_s - x_t)` of the state of the target.
-
-        Args:
-            context:
-                The namespace of the source, the target, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        x = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(x.diff(context.t), context.k * (getattr(context.source, self.state) - x))]
-
-
 class DriveInteraction(Interaction):
     """Drive of a state of the target by a state of the source, `x_t' += k x_s`.
 
@@ -425,152 +368,6 @@ class DriveInteraction(Interaction):
         super()._prepare(context)
         x = getattr(context.target, self.write)
         self.laws_ = [RateLaw(x.diff(context.t), context.k * getattr(context.source, self.read))]
-
-
-class CoupledRosslerSystem(BaseSystem):
-    """Chaotic Rössler oscillators on a ring.
-
-    The oscillators are diffusively coupled through their second variable.
-
-    Oscillator `i` follows `x1' = -ω_i x2 - x3`, `x2' = ω_i x1 + a x2 + k sum_j (x2_j - x2_i)`, and `x3' = b + x3 (x1 -
-    c)`, summed over its neighbours on the ring. Two oscillators with frequencies `1 ± mismatch` pass from no
-    synchronization to chaotic phase synchronization as `k` grows. Identical oscillators, with no mismatch, synchronize
-    completely when every nonzero eigenvalue of the ring's Laplacian times `k` falls where the master stability function
-    is negative. The system has the states `oscillator_<i>.x1`, `oscillator_<i>.x2`, and `oscillator_<i>.x3`.
-
-    Args:
-        n_oscillators:
-            The number of oscillators on the ring.
-
-        k:
-            The coupling strength.
-
-        mismatch:
-            The half width of the interval of natural frequencies around 1.
-
-        a:
-            The first Rössler parameter.
-
-        b:
-            The second Rössler parameter.
-
-        c:
-            The third Rössler parameter.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        random_state:
-            The seed or the generator of the initial states.
-
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
-        observables:
-            The observables compiled with the problem and recorded at every frame.
-
-        invariants:
-            The tolerance of each observable that must stay constant, or `None` for none.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    References:
-        - Rössler 1976
-        - Pecora and Carroll 1998
-        - Datseris and Parlitz 2022
-        - Arenas et al. 2008
-
-    Examples:
-        >>> from skcomplex.systems.physics.synchronization import CoupledRosslerSystem
-        >>> trajectory = CoupledRosslerSystem(k=0.5, mismatch=0.0).prepare().simulate(until=80.0)
-        >>> first, second = trajectory.get_values('oscillator_0.x1'), trajectory.get_values('oscillator_1.x1')
-        >>> bool(abs(first[-1] - second[-1]) < 1e-4)
-        True
-    """
-
-    _topics = ('synchronization', 'chaos', 'ode', 'master stability function', 'networks')
-
-    def __init__(
-        self,
-        *,
-        n_oscillators: int = 2,
-        k: float = 0.04,
-        mismatch: float = 0.02,
-        a: float = 0.2,
-        b: float = 0.2,
-        c: float = 5.7,
-        label: str = 'system',
-        random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.1,
-        observables: Sequence[Observable] = (),
-        invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(
-            label,
-            random_state=random_state,
-            until=until,
-            dt=dt,
-            observables=observables,
-            invariants=invariants,
-            solver=solver,
-            backend=backend,
-        )
-        self.n_oscillators = n_oscillators
-        self.k = k
-        self.mismatch = mismatch
-        self.a = a
-        self.b = b
-        self.c = c
-
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of chaotic Rössler oscillators on a ring.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        omegas = np.linspace(1 - self.mismatch, 1 + self.mismatch, self.n_oscillators)
-        starts = check_random_state(self.random_state).uniform(-1.0, 1.0, (self.n_oscillators, 2))
-        oscillators = [
-            RosslerOscillatorElement(f'oscillator_{index}', x1=float(starts[index, 0]), x2=float(starts[index, 1]))
-            for index in range(self.n_oscillators)
-        ]
-        flows: list[Interaction] = [
-            RosslerFlowInteraction(
-                f'flow_{index}',
-                target=f'oscillator_{index}',
-                omega=round(float(omegas[index]), 12),
-                a=self.a,
-                b=self.b,
-                c=self.c,
-            )
-            for index in range(self.n_oscillators)
-        ]
-        links = [(index, index + 1) for index in range(self.n_oscillators - 1)]
-        if self.n_oscillators > PAIR:
-            links.append((self.n_oscillators - 1, 0))
-        couplings = [
-            DiffusiveCouplingInteraction(
-                f'coupling_{source}_{target}',
-                source=f'oscillator_{source}',
-                target=f'oscillator_{target}',
-                k=self.k,
-            )
-            for first, second in links
-            for source, target in ((first, second), (second, first))
-        ]
-        self.system_ = System(self.label, elements=oscillators, interactions=[*flows, *couplings])
 
 
 class AggregateAveragingSynchronizationSystem(BaseSystem):

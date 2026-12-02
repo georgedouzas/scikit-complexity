@@ -5,6 +5,8 @@ import pytest
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.engine.backends import NumbaBackend
+from skcomplex.core.engine.solvers import ScipyODESolver
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.mathematics.dynamical_systems import (
     FiniteTimeBlowUpSystem,
@@ -115,3 +117,18 @@ def test_lorenz_element_reaches_the_convection_fixed_point():
     beta = 8 / 3
     np.testing.assert_allclose(trajectory.get_values('lorenz.x')[-1], np.sqrt(beta * 9.0), rtol=1e-3)
     np.testing.assert_allclose(trajectory.get_values('lorenz.z')[-1], 9.0, rtol=1e-3)
+
+
+@pytest.mark.parametrize(('k', 'synchronized'), [(0.5, True), (0.0, False)])
+def test_identical_rossler_copies_synchronize_with_strong_coupling(k, synchronized):
+    """Test that identical Rössler copies coupled strongly through their second coordinate synchronize completely."""
+    system = RosslerSystem(n_oscillators=2, k=k, mismatch=0.0, random_state=0, solver=ScipyODESolver(rtol=1e-8))
+    trajectory = system.prepare().simulate(until=80.0, dt=0.5)
+    first, second = (np.asarray(trajectory.get_values(name), dtype=float) for name in ('rossler_0.x', 'rossler_1.x'))
+    assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
+
+
+def test_rossler_rejects_no_copies():
+    """Test that a ring without copies raises an error that names the system and the number of copies."""
+    with pytest.raises(ValidationError, match='n_oscillators'):
+        RosslerSystem(n_oscillators=0).prepare()
