@@ -259,6 +259,21 @@ def test_dispersion_relation_of_a_system_of_a_plain_element():
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
+def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
+    """Test that Fisher's equation written as a one-off interaction with `params` has the same dispersion relation."""
+    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    fisher = Interaction(
+        'fisher',
+        roles={'target': 'plate'},
+        laws=lambda s: [
+            RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u)),
+        ],
+        params={'D': 1.0, 'r': 0.5},
+    )
+    relation = stability(System(elements=[plate], interactions=[fisher]), kind='dispersion')
+    assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
 def test_stability_gives_exact_multipliers_of_float_parameters():
     """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
     result = stability(LogisticMapSystem(r=3.2))

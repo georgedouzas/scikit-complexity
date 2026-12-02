@@ -659,7 +659,8 @@ def _linearised_rates(
     rates: dict[str, Expression] = {}
     time = symbol('t')
     for interaction in interactions:
-        own = {name: getattr(interaction, name) for name in declarations_of(interaction, VariableKind.PARAMETER)}
+        params = interaction._get_law_params()
+        own = {name: params[name] for name in declarations_of(interaction, VariableKind.PARAMETER)}
         roles = {
             name: SimpleNamespace(**names, **parameters) for name in declarations_of(interaction, VariableKind.ROLE)
         }

@@ -76,9 +76,7 @@ SOLVERS: dict[str, type[BaseSolver]] = {
     'symplectic': SymplecticSolver,
 }
 BACKENDS: dict[str, type[BaseBackend]] = {'jax': JaxBackend, 'numba': NumbaBackend, 'numpy': NumpyBackend}
-SETTINGS = ('solver', 'solver_params', 'backend', 'backend_params')
 SYSTEMS_PACKAGE = ('skcomplex', 'systems')
-LEARNED = ('states_', 'parameters_', 'equations_', 'form_', 'solver_', 'backend_')
 
 
 class BaseSystem(BaseComponent[None]):
@@ -213,18 +211,18 @@ class BaseSystem(BaseComponent[None]):
                 named in the message.
         """
         super()._check()
-        self._check_setting('solver', SOLVERS, BaseSolver)
-        self._check_setting('backend', BACKENDS, BaseBackend)
+        self._check_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
+        self._check_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
 
     def _check_setting(
         self,
         name: str,
+        value: object,
+        params: object,
         named: Mapping[str, type[BaseSolver] | type[BaseBackend]],
         kind: type[BaseSolver | BaseBackend],
     ) -> None:
         """Raise an error for a solver or a backend the system cannot take."""
-        value = getattr(self, name)
-        params = getattr(self, f'{name}_params')
         given = isinstance(value, str) and value in named
         if not isinstance(value, kind) and value != AUTO and not given:
             error_msg = (
@@ -238,13 +236,15 @@ class BaseSystem(BaseComponent[None]):
                 f'of a {name}, not {params!r} with the {name} {value!r}.'
             )
             raise ValidationError(error_msg)
-        built = self._get_setting(name, named, kind)
+        built = self._get_setting(name, value, params, named, kind)
         if built is not None:
             built._check()
 
     def _get_setting(
         self,
         name: str,
+        value: object,
+        params: object,
         named: Mapping[str, type[BaseSolver] | type[BaseBackend]],
         kind: type[BaseSolver | BaseBackend],
     ) -> BaseSolver | BaseBackend | None:
@@ -254,26 +254,25 @@ class BaseSystem(BaseComponent[None]):
             ValidationError:
                 The arguments do not fit the class that the name gives, named in the message.
         """
-        value = getattr(self, name)
         if isinstance(value, kind):
             return value
         if not isinstance(value, str) or value not in named:
             return None
-        params = dict(getattr(self, f'{name}_params') or {})
+        arguments = dict(params) if isinstance(params, Mapping) else {}
         try:
-            return named[value](**params)
+            return named[value](**arguments)
         except TypeError as error:
             error_msg = f'The {name}_params of the system {self.label!r} do not fit the {name} {value!r}: {error}'
             raise ValidationError(error_msg) from error
 
     def _get_chosen_solver(self) -> BaseSolver | None:
         """Return the solver given as an object or a name, or `None` for `'auto'`."""
-        solver = self._get_setting('solver', SOLVERS, BaseSolver)
+        solver = self._get_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
         return solver if isinstance(solver, BaseSolver) else None
 
     def _get_chosen_backend(self) -> BaseBackend | None:
         """Return the backend given as an object or a name, or `None` for `'auto'`."""
-        backend = self._get_setting('backend', BACKENDS, BaseBackend)
+        backend = self._get_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
         return backend if isinstance(backend, BaseBackend) else None
 
     def _get_composite(self) -> CompositeSystem:
@@ -381,12 +380,14 @@ class BaseSystem(BaseComponent[None]):
         """
         super().prepare(context)
         if self.system_ is not self:
-            settings = {
-                name: getattr(self, name) for name in SETTINGS if getattr(self, name.removesuffix('_params')) != AUTO
-            }
-            self.system_.set_params(**settings, observables=self.observables_).prepare()
-            for name in LEARNED:
-                setattr(self, name, getattr(self.system_, name))
+            settings: dict[str, object] = {'observables': self.observables_}
+            if self.solver != AUTO:
+                settings.update(solver=self.solver, solver_params=self.solver_params)
+            if self.backend != AUTO:
+                settings.update(backend=self.backend, backend_params=self.backend_params)
+            built = self.system_.set_params(**settings).prepare()
+            self.states_, self.parameters_, self.equations_ = built.states_, built.parameters_, built.equations_
+            self.form_, self.solver_, self.backend_ = built.form_, built.solver_, built.backend_
         self._prepared_from = self._get_values()
         return self
 

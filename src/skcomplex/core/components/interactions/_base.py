@@ -34,6 +34,7 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3
+KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -84,7 +85,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value:
                 The value of the argument, or `None` when the interaction has no such attribute.
         """
-        return getattr(self, self._get_parameter(name), None)
+        return self._get_law_params().get(self._get_parameter(name))
 
     def _get_variant_tags(
         self,
@@ -170,10 +171,21 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_law_params(self) -> dict[str, object]:
         """Return the arguments the laws may read as parameters, by name.
 
-        They are the arguments of the constructor, in their order.
+        This is the one route through which the library reads the parameters of an interaction. They are the arguments
+        of the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes
+        on through keywords, as `get_params` reads the constructor of the class alone.
         """
         params = self.get_params(deep=False)
-        return {name: params.get(name) for name in inspect.signature(type(self)).parameters}
+        found = {name: params.get(name) for name in inspect.signature(type(self)).parameters}
+        stored = vars(self)
+        for klass in type(self).__mro__[1:]:
+            constructor = vars(klass).get('__init__')
+            if constructor is None or klass is object:
+                continue
+            for name, argument in inspect.signature(constructor).parameters.items():
+                if argument.kind in KEYWORD_KINDS and found.get(name) is None and name in stored:
+                    found[name] = stored[name]
+        return found
 
     @classmethod
     def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:
@@ -660,7 +672,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             binding:
                 The label, labels, or entries the role binds, or `None` when it binds nothing.
         """
-        return getattr(self, role, None)
+        return self.get_params(deep=False).get(role)
 
     def _get_role(self, role: str) -> str:
         """Return the role a subclass binds in place of a role of its general interaction.
@@ -734,7 +746,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         parameter = self._get_parameter(name)
         if self._declares(parameter):
             return system.get_parameter(parameter)
-        return float(getattr(self, parameter))
+        return float(cast('float', self._get_law_params()[parameter]))
 
     def _get_parameter_symbol(self, name: str, namespace: SimpleNamespace) -> object:
         """Return the symbol of a parameter in a symbolic form.
@@ -754,9 +766,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 declares it, or else the value of the attribute of the interaction.
         """
         parameter = self._get_parameter(name)
-        if self._declares(parameter) or hasattr(namespace, parameter):
-            return getattr(namespace, parameter)
-        return getattr(self, parameter)
+        if self._declares(parameter) or parameter in vars(namespace):
+            return vars(namespace)[parameter]
+        return self._get_law_params()[parameter]
 
     def _check_variant(
         self,
@@ -1077,7 +1089,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         found: list[str] = []
         for name in names:
-            value = getattr(self, name, name)
+            value = self._get_law_params().get(name, name)
             if isinstance(value, str):
                 found.append(value)
             elif isinstance(value, Mapping | list | tuple):

@@ -56,7 +56,8 @@ def _member_settings(element: Element) -> dict[str, object]:
     if isinstance(element, DeclaredElement):
         settings = element.get_params(deep=False)
         return {name: value for name, value in settings.items() if name != 'label'}
-    return {name: getattr(element, name) for name in _value_names(element)}
+    values = {**element.get_params(deep=False), **{name: value for name, (value, _) in element._get_declared().items()}}
+    return {name: values[name] for name in _value_names(element)}
 
 
 def _declares(element: Element) -> bool:

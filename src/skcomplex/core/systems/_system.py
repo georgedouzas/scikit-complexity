@@ -197,7 +197,7 @@ class System(BaseSystem):
             ValidationError:
                 No setting and no component has the name, with the labels of the components in the message.
         """
-        target = getattr(self, name) if name in SETTINGS else None
+        target = self.get_params(deep=False).get(name) if name in SETTINGS else None
         target = target or next((component for component in self._get_components() if component.label == name), None)
         if not isinstance(target, BaseComponent | BaseSolver | BaseBackend):
             labels = ', '.join(repr(component.label) for component in self._get_components()) or 'none'
