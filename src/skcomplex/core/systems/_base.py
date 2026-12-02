@@ -15,17 +15,68 @@ from sklearn.base import clone
 
 from .._tags import Tags
 from ..components.base import BaseComponent
-from ..engine.backends import BaseBackend
+from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem
 from ..engine.runtime import BaseClock, BaseObserver, TrajectoryResult
 from ..engine.runtime._utils import run_problem
-from ..engine.solvers import BaseSolver
+from ..engine.solvers import (
+    BaseSolver,
+    CoSimulationSolver,
+    FractionalEulerMaruyamaSolver,
+    FractionalSolver,
+    GillespieSolver,
+    GradientDescentSolver,
+    GradientFlowSolver,
+    IterationSolver,
+    KineticSolver,
+    LammpsSolver,
+    LatticeSolver,
+    MesaSolver,
+    MetropolisSolver,
+    MinimizeSolver,
+    OptimalControlSolver,
+    RenewalSolver,
+    RootSolver,
+    RungeKuttaSolver,
+    ScipyODESolver,
+    SDESolver,
+    SemiLagrangianSolver,
+    SplitSolver,
+    StrangSplittingSolver,
+    SymplecticSolver,
+)
 from ..enums import FormKind
 from ..errors import NotPreparedError, ValidationError
 from ..types import Observable
 
 AUTO = 'auto'
-SETTINGS = ('solver', 'backend')
+SOLVERS: dict[str, type[BaseSolver]] = {
+    'co_simulation': CoSimulationSolver,
+    'fractional': FractionalSolver,
+    'fractional_euler_maruyama': FractionalEulerMaruyamaSolver,
+    'gillespie': GillespieSolver,
+    'gradient_descent': GradientDescentSolver,
+    'gradient_flow': GradientFlowSolver,
+    'iteration': IterationSolver,
+    'kinetic': KineticSolver,
+    'lammps': LammpsSolver,
+    'lattice': LatticeSolver,
+    'mesa': MesaSolver,
+    'metropolis': MetropolisSolver,
+    'minimize': MinimizeSolver,
+    'optimal_control': OptimalControlSolver,
+    'renewal': RenewalSolver,
+    'root': RootSolver,
+    'runge_kutta': RungeKuttaSolver,
+    'scipy_ode': ScipyODESolver,
+    'sde': SDESolver,
+    'semi_lagrangian': SemiLagrangianSolver,
+    'split': SplitSolver,
+    'strang_splitting': StrangSplittingSolver,
+    'symplectic': SymplecticSolver,
+}
+BACKENDS: dict[str, type[BaseBackend]] = {'jax': JaxBackend, 'numba': NumbaBackend, 'numpy': NumpyBackend}
+SETTINGS = ('solver', 'solver_params', 'backend', 'backend_params')
 SYSTEMS_PACKAGE = ('skcomplex', 'systems')
 LEARNED = ('states_', 'parameters_', 'equations_', 'form_', 'solver_', 'backend_')
 
@@ -39,8 +90,10 @@ class BaseSystem(BaseComponent[None]):
     system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`. Its `_check`
     checks them first, with an error that names the system and the parameter, and then its `_prepare` builds
     `system_`, the `System` of its components. The settings of its runs, the seed, the end time, the time between
-    frames, the observables, and the invariants, are parameters too, so `set_params` and `clone` see them. It is the
-    base of the ready-made systems of predators and prey, of reactions in a cell, and of prices in a market.
+    frames, the observables, and the invariants, are parameters too, so `set_params` and `clone` see them. A solver or
+    a backend is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an object, as
+    `LogisticRegression` takes `solver`. It is the base of the ready-made systems of predators and prey, of reactions
+    in a cell, and of prices in a market.
 
     Read more in the user guide, under Systems.
 
@@ -93,7 +146,9 @@ class BaseSystem(BaseComponent[None]):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = AUTO,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = AUTO,
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         """Store the label and the settings of the system.
 
@@ -121,10 +176,18 @@ class BaseSystem(BaseComponent[None]):
                 The tolerance of each observable that must stay constant, or `None` for none.
 
             solver:
-                The solver of the problem, or `'auto'` for the one `system_` chooses.
+                The solver of the problem: `'auto'` for the one `system_` chooses, the name of a solver, such as
+                `'gillespie'` or `'scipy_ode'`, or a solver.
+
+            solver_params:
+                The arguments of the solver a name gives, such as `{'method': 'LSODA'}`, or `None` for its defaults.
 
             backend:
-                The backend that evaluates the compiled functions, or `'auto'` for the one `system_` chooses.
+                The backend that evaluates the compiled functions: `'auto'` for the one `system_` chooses, the name of a
+                backend, `'numpy'`, `'numba'` or `'jax'`, or a backend.
+
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
         """
         super().__init__(label)
         self.random_state = random_state
@@ -133,29 +196,74 @@ class BaseSystem(BaseComponent[None]):
         self.observables = observables
         self.invariants = invariants
         self.solver = solver
+        self.solver_params = solver_params
         self.backend = backend
+        self.backend_params = backend_params
 
     def _check(self) -> None:
         """Raise an error for a label, a solver, or a backend the system cannot take.
 
-        A solver or a backend given as an object checks its own options too, so a bad option fails when the system is
-        prepared, not when it simulates.
+        A solver or a backend given as an object or by name checks its own options too, so a bad option fails when the
+        system is prepared, not when it simulates.
 
         Raises:
             ValidationError:
-                The solver is not `'auto'` or a solver, the backend is not `'auto'` or a backend, or an option of
-                either is invalid, named in the message.
+                The solver is not `'auto'`, a name, or a solver, the backend is not `'auto'`, a name, or a backend, the
+                arguments of either are given without a name or do not fit it, or an option of either is invalid,
+                named in the message.
         """
         super()._check()
-        for name, kind in (('solver', BaseSolver), ('backend', BaseBackend)):
-            value = getattr(self, name)
-            if value != AUTO and not isinstance(value, kind):
-                error_msg = (
-                    f'The {name} of the system {self.label!r} must be {AUTO!r} or a {kind.__name__}, not {value!r}.'
-                )
-                raise ValidationError(error_msg)
-            if isinstance(value, kind):
-                value._check()
+        self._check_setting('solver', SOLVERS, BaseSolver)
+        self._check_setting('backend', BACKENDS, BaseBackend)
+
+    def _check_setting(self, name: str, named: Mapping[str, type], kind: type) -> None:
+        """Raise an error for a solver or a backend, or their arguments, the system cannot take."""
+        value = getattr(self, name)
+        params = getattr(self, f'{name}_params')
+        if not isinstance(value, kind) and value != AUTO and value not in named:
+            error_msg = (
+                f'The {name} of the system {self.label!r} must be {AUTO!r}, a {kind.__name__}, or one of the names '
+                f'{", ".join(map(repr, named))}, not {value!r}.'
+            )
+            raise ValidationError(error_msg)
+        if params is not None and (not isinstance(params, Mapping) or value not in named):
+            error_msg = (
+                f'The {name}_params of the system {self.label!r} must be a mapping of arguments given with the name '
+                f'of a {name}, not {params!r} with the {name} {value!r}.'
+            )
+            raise ValidationError(error_msg)
+        built = self._get_setting(name, named, kind)
+        if built is not None:
+            built._check()
+
+    def _get_setting(self, name: str, named: Mapping[str, type], kind: type) -> BaseSolver | BaseBackend | None:
+        """Return the solver or the backend that the system was given as an object or by name, or `None` for auto.
+
+        Raises:
+            ValidationError:
+                The arguments do not fit the class that the name gives, named in the message.
+        """
+        value = getattr(self, name)
+        if isinstance(value, kind):
+            return value
+        if value not in named:
+            return None
+        params = dict(getattr(self, f'{name}_params') or {})
+        try:
+            return named[value](**params)
+        except TypeError as error:
+            error_msg = f'The {name}_params of the system {self.label!r} do not fit the {name} {value!r}: {error}'
+            raise ValidationError(error_msg) from error
+
+    def _get_chosen_solver(self) -> BaseSolver | None:
+        """Return the solver the system was given as an object or by name, or `None` for the automatic one."""
+        solver = self._get_setting('solver', SOLVERS, BaseSolver)
+        return solver if isinstance(solver, BaseSolver) else None
+
+    def _get_chosen_backend(self) -> BaseBackend | None:
+        """Return the backend the system was given as an object or by name, or `None` for the automatic one."""
+        backend = self._get_setting('backend', BACKENDS, BaseBackend)
+        return backend if isinstance(backend, BaseBackend) else None
 
     def _get_composite(self) -> CompositeSystem:
         """Return the composite of the components that the engine compiles.
@@ -262,7 +370,9 @@ class BaseSystem(BaseComponent[None]):
         """
         super().prepare(context)
         if self.system_ is not self:
-            settings = {name: getattr(self, name) for name in SETTINGS if getattr(self, name) != AUTO}
+            settings = {
+                name: getattr(self, name) for name in SETTINGS if getattr(self, name.removesuffix('_params')) != AUTO
+            }
             self.system_.set_params(**settings, observables=self.observables_).prepare()
             for name in LEARNED:
                 setattr(self, name, getattr(self.system_, name))

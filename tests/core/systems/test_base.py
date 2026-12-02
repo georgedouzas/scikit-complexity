@@ -1,6 +1,6 @@
 """Test the `_base` module of `skcomplex.core.systems`."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +12,7 @@ from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.errors import NotPreparedError
+from skcomplex.core.errors import NotPreparedError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -25,12 +25,22 @@ class MeadowSystem(BaseSystem):
     def __init__(
         self,
         label: str = 'system',
+        *,
         r: float = 1.1,
         until: float | None = 4.0,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, until=until, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            until=until,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
         self.r = r
 
     def _prepare(self, context: Sequence[Observable] | None = None) -> None:
@@ -84,9 +94,11 @@ def test_clone_keeps_model_parameters() -> None:
     """Cloning a system keeps its model parameters."""
     assert clone(MeadowSystem(r=0.7)).get_params() == {
         'backend': 'auto',
+        'backend_params': None,
         'label': 'system',
         'r': 0.7,
         'solver': 'auto',
+        'solver_params': None,
         'until': 4.0,
     }
 
@@ -128,6 +140,47 @@ def test_prepare_keeps_the_solver_of_the_built_system_for_auto() -> None:
     """A ready-made system left at `'auto'` keeps the solver its built system chooses, and a given one wins."""
     assert isinstance(TunedMeadowSystem().prepare().solver_, RungeKuttaSolver)
     assert TunedMeadowSystem(solver=RungeKuttaSolver(dt=0.02)).prepare().solver_.dt == 0.02
+
+
+def test_prepare_builds_the_solver_and_the_backend_a_name_gives() -> None:
+    """A solver and a backend given by name, with their arguments, reach the built system and the run."""
+    system = MeadowSystem(solver='runge_kutta', solver_params={'dt': 0.01}, backend='numba').prepare()
+    assert isinstance(system.solver_, RungeKuttaSolver)
+    assert system.solver_.dt == 0.01
+    assert isinstance(system.backend_, NumbaBackend)
+    named = system.simulate(until=1.0).get_values('meadow/prey.x')
+    given = MeadowSystem(solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend()).prepare().simulate(until=1.0)
+    assert named == pytest.approx(given.get_values('meadow/prey.x'), rel=1e-12)
+
+
+def test_prepare_replaces_the_tuned_solver_by_a_named_one() -> None:
+    """A solver given by name replaces the solver the built system chooses."""
+    system = TunedMeadowSystem(solver='runge_kutta', solver_params={'dt': 0.02}).prepare()
+    assert system.solver_.dt == 0.02
+
+
+def test_clone_keeps_the_arguments_of_a_named_solver() -> None:
+    """A clone keeps the name of the solver and its arguments."""
+    params = clone(MeadowSystem(solver='runge_kutta', solver_params={'dt': 0.01})).get_params()
+    assert (params['solver'], params['solver_params']) == ('runge_kutta', {'dt': 0.01})
+
+
+@pytest.mark.parametrize(
+    ('settings', 'match'),
+    [
+        ({'solver': 'fast'}, "solver of the system 'system' must be 'auto', a BaseSolver, or one of the names"),
+        ({'backend': 'cuda'}, "backend of the system 'system' must be 'auto', a BaseBackend, or one of the names"),
+        ({'solver_params': {'dt': 0.01}}, "solver_params of the system 'system' must be a mapping"),
+        ({'solver': RungeKuttaSolver(), 'solver_params': {'dt': 0.01}}, 'given with the name of a solver'),
+        ({'solver': 'runge_kutta', 'solver_params': [0.01]}, 'must be a mapping'),
+        ({'backend': 'numba', 'backend_params': {'speed': 1}}, "backend_params of the system 'system' do not fit"),
+        ({'solver': 'scipy_ode', 'solver_params': {'method': 'bogus'}}, "method of ScipyODESolver is 'bogus'"),
+    ],
+)
+def test_prepare_rejects_a_bad_name_or_bad_arguments(settings: dict[str, object], match: str) -> None:
+    """A name no solver or backend has, or arguments that do not fit, fail at prepare with the parameter named."""
+    with pytest.raises(ValidationError, match=match):
+        MeadowSystem(**settings).prepare()
 
 
 def test_set_params_changes_the_backend() -> None:

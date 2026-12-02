@@ -109,7 +109,8 @@ states, interactions change them through laws, and systems nest and compose.
   ordinary differential equations for rates, a jump process for random events, a map for next values, or a
   minimisation for an objective. It then picks a default solver and compiles the system for NumPy, Numba, or JAX.
 - **Solvers are settings.** The same reaction network runs as random jumps or as rate equations by changing only
-  `solver=`, as `LogisticRegression` changes `solver` beside `C`.
+  `solver=`, as `LogisticRegression` changes `solver` beside `C`. A solver or a backend is a name, such as
+  `solver='scipy_ode'` with `solver_params={'method': 'LSODA'}`, or an object.
 - **Symbolic or numeric laws.** A law is a Sage symbolic expression, which you can inspect and solve exactly, or a
   Python function.
 - **Live runs.** A simulation streams to Rerun as it runs, and a schedule changes its parameters during the run.
@@ -282,14 +283,13 @@ System(elements=[ball], interactions=[gravity], until=1.4, dt=0.7).prepare().sim
 
 In the reaction `A + B -> C`, each meeting of one molecule of `A` and one of `B` makes one molecule of `C`. A `JumpLaw`
 fires at the rate `k a b` and changes the counts by whole molecules. Its system is a jump process, run by the exact
-algorithm of Gillespie. The same system given an ODE solver runs the mean of the jumps instead, as the rate equations
-of chemistry.
+algorithm of Gillespie. The same system given an ODE solver by name, `solver='scipy_ode'`, runs the mean of the jumps
+instead, as the rate equations of chemistry.
 
 ```python continuation
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
@@ -311,7 +311,7 @@ class Reaction(Interaction):
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
 jumps = System(elements=molecules, interactions=[reaction], random_state=0, until=5, dt=1).prepare()
-mean = System(elements=molecules, interactions=[reaction], until=5, dt=1, solver=ScipyODESolver()).prepare()
+mean = System(elements=molecules, interactions=[reaction], until=5, dt=1, solver='scipy_ode').prepare()
 jumps.form_, mean.form_
 ```
 

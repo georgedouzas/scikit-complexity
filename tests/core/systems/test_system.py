@@ -153,7 +153,7 @@ def test_prepare_compiles_for_the_named_backend() -> None:
 
 
 def test_prepare_rejects_bad_solver() -> None:
-    """A solver that is neither 'auto' nor a solver raises an error."""
+    """A solver that is neither 'auto', a name, nor a solver raises an error."""
     with pytest.raises(ValidationError, match="solver of the system 'ecology' must be 'auto'"):
         meadow_system(solver='fast').prepare()
 
@@ -167,6 +167,19 @@ def test_prepare_checks_the_options_of_its_solver_and_backend() -> None:
     system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend(parallel='yes'))
     with pytest.raises(ValidationError, match='parallel of NumbaBackend'):
         system.prepare()
+
+
+def test_prepare_compiles_for_a_backend_given_by_name() -> None:
+    """A backend given by name is the one the problem is compiled for, and a solver by name runs it."""
+    system = System(
+        'ecology',
+        systems=[LotkaVolterraSystem(label='meadow')],
+        solver='runge_kutta',
+        solver_params={'dt': 0.01},
+        backend='numba',
+    ).prepare()
+    assert system._problem.backend == 'numba'
+    assert isinstance(system.solver_, RungeKuttaSolver)
 
 
 def test_nested_system_runs_in_parent() -> None:

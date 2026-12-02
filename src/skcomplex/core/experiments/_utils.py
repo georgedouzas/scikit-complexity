@@ -17,7 +17,6 @@ from sklearn.base import clone
 from .._tags import ExperimentTags, SystemTags, Tags, check_compatible, get_tags
 from ..engine.problems import BaseProblem
 from ..engine.runtime import TrajectoryResult
-from ..engine.solvers import BaseSolver
 from ..enums import ExecutorKind
 from ..errors import ExperimentError, ValidationError
 from ..systems import BaseSystem
@@ -548,7 +547,8 @@ def _check_experiment(experiment: Callable[..., object], source: SystemSource) -
     if needs is None or needs == ExperimentTags():
         return
     system = build_system(source, {})
-    drawn = system.solver.get_tags().solver_tags if isinstance(system.solver, BaseSolver) else None
+    solver = system._get_chosen_solver()
+    drawn = solver.get_tags().solver_tags if solver is not None else None
     if needs.randomness == 'stochastic' and drawn is not None and drawn.draws:
         return
     check_compatible(experiment, Tags('system', system_tags=_get_system_tags(system)))

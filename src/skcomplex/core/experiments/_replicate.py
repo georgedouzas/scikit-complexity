@@ -151,7 +151,9 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
         interactions=[clone(interaction) for interaction in system.interactions],
         space=system.space,
         solver=system.solver,
+        solver_params=system.solver_params,
         backend=system.backend,
+        backend_params=system.backend_params,
     )
 
 

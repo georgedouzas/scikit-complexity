@@ -326,7 +326,9 @@ class OutbreakSystem(ReactionNetworkSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label=label,
@@ -336,7 +338,9 @@ class OutbreakSystem(ReactionNetworkSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.beta = beta
         self.gamma = gamma
@@ -803,7 +807,9 @@ class LogisticSystem(DynamicalSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label=label,
@@ -813,7 +819,9 @@ class LogisticSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.r = r
         self.K = K

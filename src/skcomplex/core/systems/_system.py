@@ -14,7 +14,7 @@ from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.spaces import BaseSpace
-from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
+from ..engine.backends import BaseBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Entry, Layout, Problem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
@@ -24,12 +24,11 @@ from ..engine.solvers import BaseSolver
 from ..enums import FormKind
 from ..errors import ValidationError
 from ..types import Observable
-from ._base import AUTO, BaseSystem
+from ._base import AUTO, BACKENDS, BaseSystem
 
 SETTINGS = ('space', 'solver', 'backend')
 SLOT = re.compile(r'(?<![\w.])(?P<base>\w+?)__(?P<slot>members|member|others?\d*|edge|hyperedge|source)(?!\w)')
 SLOT_INDICES = {'member': 'i', 'other': 'j', 'edge': 'ij', 'hyperedge': 'h', 'source': 'source'}
-BACKENDS = (NumpyBackend, NumbaBackend, JaxBackend)
 
 
 class System(BaseSystem):
@@ -90,7 +89,9 @@ class System(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = AUTO,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = AUTO,
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         """Store the label, the components, and the settings of the system.
 
@@ -131,10 +132,18 @@ class System(BaseSystem):
                 The tolerance of each observable that must stay constant, or `None` for none.
 
             solver:
-                The solver of the problem, or `'auto'` for the default solver of the problem.
+                The solver of the problem: `'auto'` for the default solver of the problem, the name of a solver, such
+                as `'gillespie'` or `'scipy_ode'`, or a solver.
+
+            solver_params:
+                The arguments of the solver a name gives, such as `{'method': 'LSODA'}`, or `None` for its defaults.
 
             backend:
-                The backend that evaluates the compiled functions, or `'auto'` for the default one.
+                The backend that evaluates the compiled functions: `'auto'` for the default one, the name of a backend,
+                `'numpy'`, `'numba'` or `'jax'`, or a backend.
+
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
         """
         super().__init__(
             label,
@@ -144,7 +153,9 @@ class System(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.elements = elements
         self.interactions = interactions
@@ -168,7 +179,7 @@ class System(BaseSystem):
             interactions=list(self.interactions),
             systems=systems,
             space=self.space,
-            solver=self.solver if isinstance(self.solver, BaseSolver) else None,
+            solver=self._get_chosen_solver(),
         )
 
     def _get_target(self, name: str) -> BaseComponent:
@@ -198,8 +209,7 @@ class System(BaseSystem):
     def _get_backend_of(problem: BaseProblem) -> BaseBackend:
         """Return the backend whose name the compiled problem records, NumPy by default."""
         name = getattr(problem, 'backend', 'numpy')
-        kind = next((item for item in BACKENDS if item._get_name() == name), NumpyBackend)
-        return kind()
+        return BACKENDS.get(name, NumpyBackend)()
 
     @staticmethod
     def _get_readable(expression: object, names: Mapping[str, str]) -> str:
@@ -328,11 +338,9 @@ class System(BaseSystem):
         """
         super()._prepare(context)
         self._composite = self._get_composite()
-        solver = self.solver if isinstance(self.solver, BaseSolver) else None
-        self._backend = self.backend if isinstance(self.backend, BaseBackend) else None
+        self._backend = self._get_chosen_backend()
         self._problem, self.solver_, self._tags = compile_problem(
             self._composite,
-            solver=solver,
             backend=self._backend,
             observables=self.observables_,
         )
