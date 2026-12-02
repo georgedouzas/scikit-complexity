@@ -42,3 +42,14 @@ def test_car_dealer_delays_shape_the_oscillation():
         amplitudes[name] = np.ptp(inventory)
     assert amplitudes['slow'] < amplitudes['base']
     assert amplitudes['alert'] == pytest.approx(amplitudes['base'], rel=0.15)
+
+
+def test_car_dealer_holds_its_delivery_delay_on_the_flows():
+    """Test that the delivery delay is a parameter of the flows of cars, set by name in the built system."""
+    built = CarDealerSystem(delivery_delay=4.0).prepare().system_
+    params = built.get_params()
+    assert params['cars__delivery_delay'] == 4.0
+    assert 'dealer__delivery_delay' not in params
+    slower = built.set_params(cars__delivery_delay=10.0).prepare().simulate(until=100.0, dt=1.0)
+    faster = CarDealerSystem(delivery_delay=4.0).prepare().simulate(until=100.0, dt=1.0)
+    assert np.ptp(slower.get_values('dealer.inventory')) > np.ptp(faster.get_values('dealer.inventory'))

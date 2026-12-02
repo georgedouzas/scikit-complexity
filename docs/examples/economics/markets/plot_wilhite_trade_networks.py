@@ -51,8 +51,15 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for topology in ('isolated', 'linked', 'small_world', 'complete'):
-    network = WilhiteTradeNetworksSystem(n_agents=200, topology=topology, n_groups=10, shortcuts=5, random_state=0)
-    run = network.prepare().simulate(until=40)
+    network = WilhiteTradeNetworksSystem(
+        n_agents=200,
+        topology=topology,
+        n_groups=10,
+        shortcuts=5,
+        random_state=0,
+        until=40,
+    )
+    run = network.prepare().simulate()
     trajectory = run
     searches = np.concatenate([[0.0], np.cumsum(trajectory.get_values('barter.searches')[1:])])
     ax.loglog(searches[1:], trajectory.get_values('dispersion')[1:], label=topology)

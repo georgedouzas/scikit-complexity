@@ -22,9 +22,9 @@ from skcomplex.systems.economics.markets import FairFoodSystem
 
 SYSTEM = 'fair_food'
 
-system = FairFoodSystem(shape=(20, 20), random_state=0)
+system = FairFoodSystem(shape=(20, 20), random_state=0, until=30)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=30, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Price premium and social influence
@@ -42,9 +42,9 @@ expected = [np.mean((budgets >= 1 + premium) * expit(2 * ethics - 5 * premium / 
 shares = {}
 for social_weight in (0.0, 2.0):
     shares[social_weight] = [
-        FairFoodSystem(premium=premium, social_weight=social_weight, random_state=0)
+        FairFoodSystem(premium=premium, social_weight=social_weight, random_state=0, until=15)
         .prepare()
-        .simulate(until=15)
+        .simulate()
         .get_values('fair_share')[-5:]
         .mean()
         for premium in premiums
