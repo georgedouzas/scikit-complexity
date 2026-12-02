@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -51,6 +51,10 @@ class HamiltonianInteraction(Interaction):
         hamiltonian:
             A function of the namespace that returns the Hamiltonian.
 
+        params:
+            The model parameters the Hamiltonian reads, by name, such as `{'G': 1.0}`, or `None`. The Hamiltonian reads
+            them as `s.<name>`, and a system lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, the coordinates and the momenta differ in count, the Hamiltonian is not callable,
@@ -81,8 +85,9 @@ class HamiltonianInteraction(Interaction):
         coordinates: str | Sequence[str] = 'q',
         momenta: str | Sequence[str] = 'p',
         hamiltonian: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.coordinates = coordinates
         self.momenta = momenta

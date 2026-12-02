@@ -51,8 +51,8 @@ def _kepler_expressions() -> list[Observable]:
         Observable(
             'energy',
             lambda s: (s.planet.px**2 + s.planet.py**2) / 2
-            - s.planet.G
-            * s.planet.mass
+            - s.gravity.G
+            * s.gravity.mass
             / sqrt(
                 s.planet.x**2 + s.planet.y**2,
             ),
@@ -70,8 +70,8 @@ def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
     assert analysis.derivatives[planet.x] == planet.px
     assert analysis.conserved == {'energy': True, 'angular_momentum': True, 'px': False}
     assert analysis.methods['energy'] == 'symbolic'
-    namespace = analysis.namespace.planet
-    expected = -namespace.G * namespace.mass * namespace.x / (namespace.x**2 + namespace.y**2) ** SR(3 / 2)
+    gravity = analysis.namespace.gravity
+    expected = -gravity.G * gravity.mass * planet.x / (planet.x**2 + planet.y**2) ** SR(3 / 2)
     assert bool((analysis.rates['px'] - expected).simplify_full() == 0)
 
 

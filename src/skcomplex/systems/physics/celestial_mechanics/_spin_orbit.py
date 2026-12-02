@@ -58,22 +58,13 @@ class DumbbellElement(Element):
         psi:
             The initial polar angle of the arm, `pi / 2` in the orbital plane.
 
-        delta:
-            The share of the second mass in the mass of the dumbbell, `1 / 2` for equal masses.
-
-        epsilon:
-            The length of the arm in units of the mean orbit radius.
-
-        mu:
-            The share of the primary in the mass of the three bodies.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DumbbellElement
-        >>> DumbbellElement('dumbbell').delta
-        0.5
+        >>> DumbbellElement('dumbbell').psi
+        1.5707963267948966
     """
 
     def __init__(
@@ -85,9 +76,6 @@ class DumbbellElement(Element):
         v: float = 0.0,
         phi: float = 0.0,
         psi: float = math.pi / 2,
-        delta: Annotated[float, RealSet.open(0, 1)] = 0.5,
-        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        mu: Annotated[float, RealSet.open(0, 1)] = 0.9,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
@@ -96,9 +84,6 @@ class DumbbellElement(Element):
         self.v = v
         self.phi = phi
         self.psi = psi
-        self.delta = delta
-        self.epsilon = epsilon
-        self.mu = mu
 
 
 def _get_dumbbell_rates(d: SimpleNamespace) -> SimpleNamespace:
@@ -106,14 +91,27 @@ def _get_dumbbell_rates(d: SimpleNamespace) -> SimpleNamespace:
     return SimpleNamespace(**{name: getattr(d, name).diff(d.t) for name in COORDINATES})
 
 
-def _get_dumbbell_energy(d: SimpleNamespace) -> Expression:
-    """Return the energy of a dumbbell, the sum of its kinetic and potential energies."""
+def _get_dumbbell(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the coordinates of the dumbbell of a system, the time, and the parameters of its motion."""
+    return SimpleNamespace(
+        **vars(s.dumbbell),
+        t=s.t,
+        delta=s.motion.delta,
+        epsilon=s.motion.epsilon,
+        mu=s.motion.mu,
+    )
+
+
+def _get_dumbbell_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy of the dumbbell of a system, the sum of its kinetic and potential energies."""
+    d = _get_dumbbell(s)
     kinetic, potential = _get_dumbbell_parts(d, _get_dumbbell_rates(d))
     return kinetic + potential
 
 
-def _get_dumbbell_momentum(d: SimpleNamespace) -> Expression:
-    """Return the angular momentum of a dumbbell about the normal of the orbital plane."""
+def _get_dumbbell_momentum(s: SimpleNamespace) -> Expression:
+    """Return the angular momentum of the dumbbell of a system about the normal of the orbital plane."""
+    d = _get_dumbbell(s)
     rates = _get_dumbbell_rates(d)
     inertia = d.delta * (1 - d.delta) / d.mu * d.epsilon**2
     return d.u**2 * rates.theta + inertia * sin(d.psi) ** 2 * rates.phi
@@ -147,7 +145,7 @@ class DumbbellMotionInteraction(LagrangianInteraction):
 
     The Lagrangian is `L = (u'² + u² theta'² + v'²) / 2 + I (psi'² + sin² psi phi'²) / 2 + (1 - delta) / rho12 + delta /
     rho13`, with the moment of inertia `I = delta (1 - delta) epsilon² / mu` of the arm and the distances `rho12` and
-    `rho13` of the two masses from the primary, all read from the target.
+    `rho13` of the two masses from the primary.
 
     Args:
         label:
@@ -156,15 +154,35 @@ class DumbbellMotionInteraction(LagrangianInteraction):
         target:
             The path of the dumbbell.
 
+        delta:
+            The share of the second mass in the mass of the dumbbell, `1 / 2` for equal masses.
+
+        epsilon:
+            The length of the arm in units of the mean orbit radius.
+
+        mu:
+            The share of the primary in the mass of the three bodies.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import DumbbellMotionInteraction
-        >>> DumbbellMotionInteraction('motion', target='dumbbell').target
-        'dumbbell'
+        >>> DumbbellMotionInteraction('motion', target='dumbbell').delta
+        0.5
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        delta: Annotated[float, RealSet.open(0, 1)] = 0.5,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        mu: Annotated[float, RealSet.open(0, 1)] = 0.9,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.delta = delta
+        self.epsilon = epsilon
+        self.mu = mu
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the coordinates `(u, theta, v, phi, psi)` of the dumbbell."""
@@ -192,12 +210,11 @@ class DumbbellMotionInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        target = context.target
         d = SimpleNamespace(
             **dict(zip(COORDINATES, positions, strict=True)),
-            delta=target.delta,
-            epsilon=target.epsilon,
-            mu=target.mu,
+            delta=context.delta,
+            epsilon=context.epsilon,
+            mu=context.mu,
         )
         rates = SimpleNamespace(**dict(zip(COORDINATES, velocities, strict=True)))
         kinetic, potential = _get_dumbbell_parts(d, rates)
@@ -300,7 +317,7 @@ class KeplerianDumbbellSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KeplerianDumbbellSystem
-        >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.elements[0].epsilon
+        >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.get_params()['motion__epsilon']
         0.2
     """
 
@@ -327,8 +344,8 @@ class KeplerianDumbbellSystem(BaseSystem):
         until: float | None = 60.0,
         dt: float | None = 0.05,
         observables: Sequence[Observable] = (
-            Observable('energy', _get_dumbbell_energy, element='dumbbell'),
-            Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
+            Observable('dumbbell.energy', _get_dumbbell_energy),
+            Observable('dumbbell.angular_momentum', _get_dumbbell_momentum),
         ),
         invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-06, 'dumbbell.angular_momentum': 1e-06},
         solver: BaseSolver | str = KEPLERIAN_DUMBBELL_SOLVER,
@@ -377,12 +394,15 @@ class KeplerianDumbbellSystem(BaseSystem):
             v=self.v,
             phi=self.phi,
             psi=self.psi,
+            values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
+        )
+        motion = DumbbellMotionInteraction(
+            'motion',
+            target='dumbbell',
             delta=self.delta,
             epsilon=self.epsilon,
             mu=self.mu,
-            values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
         )
-        motion = DumbbellMotionInteraction('motion', target='dumbbell')
         self.system_ = System(self.label, elements=[dumbbell], interactions=[motion])
 
 

@@ -198,7 +198,7 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
         value = interaction._get_binding(name)
         if isinstance(value, str):
             roles[name] = express(base.namespace, value)
-        elif value:
+        elif isinstance(value, Sequence) and value:
             roles[name] = tuple(express(base.namespace, item) for item in value)
     own = getattr(base.namespace, interaction.label, SimpleNamespace())
     return SimpleNamespace(**vars(own), **roles, t=base.namespace.t)

@@ -63,7 +63,7 @@ class KeplerBodyElement(Element):
 
     The planet is that of the Kepler problem.
 
-    The star of mass `mass` sits at the origin.
+    The star sits at the origin, and its mass and the gravitational constant are parameters of the Hamiltonian.
 
     Args:
         label:
@@ -81,16 +81,10 @@ class KeplerBodyElement(Element):
         py:
             The initial second momentum per unit mass.
 
-        G:
-            The gravitational constant.
-
-        mass:
-            The mass of the star.
-
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import KeplerBodyElement
-        >>> KeplerBodyElement('planet', mass=10.0).mass
-        10.0
+        >>> KeplerBodyElement('planet', x=5.0).x
+        5.0
     """
 
     _visual = ('bodies', {'positions': ('x', 'y'), 'trail': None, 'marks': _get_star})
@@ -103,16 +97,12 @@ class KeplerBodyElement(Element):
         y: float = 0.0,
         px: float = 0.0,
         py: float = 10.0,
-        G: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        mass: Annotated[float, RealSet.open(0, oo)] = 1000.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.px = px
         self.py = py
-        self.G = G
-        self.mass = mass
 
 
 def _get_primaries(mu: float, **_: float) -> list[list[float]]:
@@ -305,12 +295,17 @@ class GravityInteraction(Interaction):
         self.laws_ = [RateLaw(first.x.diff(t, 2), -second.m * pull), RateLaw(second.x.diff(t, 2), first.m * pull)]
 
 
-def _get_kepler_energy(body: SimpleNamespace) -> Expression:
+def _get_kepler_energy(body: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the energy `|p|^2 / 2 - G M / |q|` per unit mass of a planet.
 
-    The planet moves relative to its star.
+    The planet moves relative to its star, and the parameters hold `G` and the mass `M` of the star.
     """
-    return (body.px**2 + body.py**2) / 2 - body.G * body.mass / sqrt(body.x**2 + body.y**2)
+    return (body.px**2 + body.py**2) / 2 - params.G * params.mass / sqrt(body.x**2 + body.y**2)
+
+
+def _get_planet_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy per unit mass of the planet of a system, from its state and the parameters of the gravity."""
+    return _get_kepler_energy(s.planet, s.gravity)
 
 
 class TwoBodyOrbitSystem(BaseSystem):
@@ -391,7 +386,7 @@ class TwoBodyOrbitSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 6.0,
         dt: float | None = 0.01,
-        observables: Sequence[Observable] = (Observable('energy', _get_kepler_energy, element='planet'),),
+        observables: Sequence[Observable] = (Observable('planet.energy', _get_planet_energy),),
         invariants: Mapping[str, float] | None = {'planet.energy': 1e-06},
         solver: BaseSolver | str = TWO_BODY_ORBIT_SOLVER,
         solver_params: Mapping[str, object] | None = None,
@@ -418,7 +413,7 @@ class TwoBodyOrbitSystem(BaseSystem):
     @staticmethod
     def _get_kepler_hamiltonian(s: SimpleNamespace) -> Expression:
         """Return the Hamiltonian of the Kepler problem of the target."""
-        return _get_kepler_energy(s.target)
+        return _get_kepler_energy(s.target, s)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method.
@@ -431,7 +426,7 @@ class TwoBodyOrbitSystem(BaseSystem):
         speed = float(np.sqrt(self.G * self.mass * (1 + self.eccentricity) / self.radius))
         self.system_ = System(
             self.label,
-            elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed, G=self.G, mass=self.mass)],
+            elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed)],
             interactions=[
                 HamiltonianInteraction(
                     'gravity',
@@ -439,6 +434,7 @@ class TwoBodyOrbitSystem(BaseSystem):
                     coordinates=('x', 'y'),
                     momenta=('px', 'py'),
                     hamiltonian=self._get_kepler_hamiltonian,
+                    params={'G': self.G, 'mass': self.mass},
                 ),
             ],
         )
