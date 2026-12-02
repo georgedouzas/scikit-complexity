@@ -182,7 +182,7 @@ class NoseHooverInteraction(Interaction):
 
 
 class LorenzElement(Element):
-    """An element with the three states of the Lorenz flow and its parameters.
+    """An element with the three states of the Lorenz flow.
 
     `LorenzInteraction` gives the flow `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`.
 
@@ -199,18 +199,9 @@ class LorenzElement(Element):
         z:
             The initial deviation of the vertical temperature profile.
 
-        sigma:
-            The Prandtl number.
-
-        rho:
-            The Rayleigh number relative to its critical value.
-
-        beta:
-            The geometric factor.
-
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement
-        >>> LorenzElement('lorenz', rho=20.0).rho
+        >>> LorenzElement('lorenz', z=20.0).z
         20.0
     """
 
@@ -221,23 +212,17 @@ class LorenzElement(Element):
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        sigma: float = 10.0,
-        rho: float = 28.0,
-        beta: float = 8 / 3,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.z = z
-        self.sigma = sigma
-        self.rho = rho
-        self.beta = beta
 
 
 class LorenzInteraction(Interaction):
     """The Lorenz flow of the three states of the element it binds.
 
-    The flow is `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`, with the parameters of the element.
+    The flow is `x' = sigma (y - x)`, `y' = x (rho - z) - y`, `z' = x y - beta z`.
     For `sigma = 10`, `rho = 28`, and `beta = 8/3` its runs never settle and never repeat, the strange attractor of
     Lorenz. Lorenz derived it from convection in the atmosphere, it models a laser and a water wheel, and it drives a
     response system in studies of chaotic synchronization.
@@ -247,38 +232,57 @@ class LorenzInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the element with the states `x`, `y`, and `z` and the parameters `sigma`, `rho`, and `beta`.
+            The path of the element with the states `x`, `y`, and `z`.
+
+        sigma:
+            The Prandtl number.
+
+        rho:
+            The Rayleigh number relative to its critical value.
+
+        beta:
+            The geometric factor.
 
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzElement, LorenzInteraction
-        >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0, beta=0.5)
-        >>> system = System(
-        ...     elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')], until=1.0, dt=0.5
-        ... ).prepare()
+        >>> lorenz = LorenzElement('lorenz', x=0.0, y=0.0, z=2.0)
+        >>> flow = LorenzInteraction('flow', target='lorenz', beta=0.5)
+        >>> system = System(elements=[lorenz], interactions=[flow], until=1.0, dt=0.5).prepare()
         >>> [round(float(value), 4) for value in system.simulate().get_values('lorenz.z')]
         [2.0, 1.5576, 1.2131]
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'lorenz') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'lorenz',
+        sigma: float = 10.0,
+        rho: float = 28.0,
+        beta: float = 8 / 3,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.sigma = sigma
+        self.rho = rho
+        self.beta = beta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the three modes as the laws.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
         s = context.target
         self.laws_: list[BaseLaw] = [
-            RateLaw(s.x, s.sigma * (s.y - s.x)),
-            RateLaw(s.y, s.x * (s.rho - s.z) - s.y),
-            RateLaw(s.z, s.x * s.y - s.beta * s.z),
+            RateLaw(s.x, context.sigma * (s.y - s.x)),
+            RateLaw(s.y, s.x * (context.rho - s.z) - s.y),
+            RateLaw(s.z, s.x * s.y - context.beta * s.z),
         ]
 
 
@@ -327,10 +331,18 @@ class LorenzSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Lorenz 1963
@@ -338,7 +350,7 @@ class LorenzSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
-        >>> LorenzSystem(rho=20.0).prepare().system_.elements[0].rho
+        >>> LorenzSystem(rho=20.0).prepare().system_.get_params()['flow__rho']
         20.0
     """
 
@@ -360,7 +372,9 @@ class LorenzSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -370,7 +384,9 @@ class LorenzSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -382,8 +398,9 @@ class LorenzSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z, sigma=self.sigma, rho=self.rho, beta=self.beta)
-        self.system_ = System(self.label, elements=[lorenz], interactions=[LorenzInteraction('flow')])
+        lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z)
+        flow = LorenzInteraction('flow', sigma=self.sigma, rho=self.rho, beta=self.beta)
+        self.system_ = System(self.label, elements=[lorenz], interactions=[flow])
 
 
 class DiffusiveCouplingInteraction(Interaction):
@@ -503,10 +520,18 @@ class RosslerSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Rössler 1976
@@ -546,7 +571,9 @@ class RosslerSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -556,7 +583,9 @@ class RosslerSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -712,10 +741,18 @@ class SprottJerkSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Sprott 1997
@@ -743,7 +780,9 @@ class SprottJerkSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -753,7 +792,9 @@ class SprottJerkSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.velocity = velocity
@@ -858,10 +899,18 @@ class FiniteTimeBlowUpSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Forrest 2018
@@ -887,7 +936,9 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -897,7 +948,9 @@ class FiniteTimeBlowUpSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.a = a
@@ -1031,10 +1084,18 @@ class HyperchaoticRosslerSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Rössler 1979
@@ -1066,7 +1127,9 @@ class HyperchaoticRosslerSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1076,7 +1139,9 @@ class HyperchaoticRosslerSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -1145,10 +1210,18 @@ class NoseHooverSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Hoover 1995
@@ -1175,7 +1248,9 @@ class NoseHooverSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1185,7 +1260,9 @@ class NoseHooverSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -1242,10 +1319,18 @@ class SprottMixedFlowSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Sprott 2014
@@ -1272,7 +1357,9 @@ class SprottMixedFlowSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1282,7 +1369,9 @@ class SprottMixedFlowSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -1356,10 +1445,18 @@ class LangfordSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Langford 1984
@@ -1392,7 +1489,9 @@ class LangfordSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1402,7 +1501,9 @@ class LangfordSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -1525,10 +1626,18 @@ class ThomasSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Thomas 1999
@@ -1556,7 +1665,9 @@ class ThomasSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1566,7 +1677,9 @@ class ThomasSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -1670,10 +1783,18 @@ class IkedaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Ikeda and Matsumoto 1987
@@ -1700,7 +1821,9 @@ class IkedaSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1710,7 +1833,9 @@ class IkedaSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.a = a
