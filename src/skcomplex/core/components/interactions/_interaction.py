@@ -184,7 +184,8 @@ class Interaction(BaseInteraction):
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments and `params` as parameters, and the roles.
 
-        The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and `second`.
+        The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
+        `second`.
         """
         declared = dict(super()._get_declared())
         for name, binding in (self.roles or {}).items():
