@@ -71,10 +71,18 @@ class DroopCellQuotaSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Padmanabhan, Meskin, and Al Moustafa 2021
@@ -82,7 +90,7 @@ class DroopCellQuotaSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import DroopCellQuotaSystem
-        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.elements[0].values['R']
+        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.get_params()['Q_rate__R']
         4.0
     """
 
@@ -106,7 +114,9 @@ class DroopCellQuotaSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='algae',
@@ -117,7 +127,9 @@ class DroopCellQuotaSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.Q = Q
         self.P = P
@@ -149,10 +161,10 @@ class DroopCellQuotaSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the uptake and dilution of the quota and the growth and death of biomass."""
         return {
-            'Q': lambda s: s.target.vmax * s.target.R / (s.target.g + s.target.R) - self._get_growth(s) * s.target.Q,
-            'P': lambda s: (self._get_growth(s) - s.target.d) * s.target.P,
+            'Q': lambda s: s.vmax * s.R / (s.g + s.R) - self._get_growth(s) * s.target.Q,
+            'P': lambda s: (self._get_growth(s) - s.d) * s.target.P,
         }
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.target.r_inf * (1 - s.target.q / s.target.Q)
+        return s.r_inf * (1 - s.q / s.target.Q)

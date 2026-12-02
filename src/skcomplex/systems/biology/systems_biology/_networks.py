@@ -272,12 +272,11 @@ class GeneralizedMassActionInteraction(Interaction):
         """
         return prod((value**order for value, order in zip(values, orders, strict=True) if order), start=SR(1))
 
-    def _check_shape(self, name: str, rows: int, columns: int) -> None:
-        """Raise an error unless a matrix argument has the given shape.
+    def _check_shape(self, name: str, matrix: Sequence[Sequence[float]], rows: int, columns: int) -> None:
+        """Raise an error unless the matrix argument `name` has the given shape.
 
         The shape is the given numbers of rows and columns.
         """
-        matrix = getattr(self, name)
         if len(matrix) == rows and all(len(row) == columns for row in matrix):
             return
         error_msg = (
@@ -291,8 +290,8 @@ class GeneralizedMassActionInteraction(Interaction):
 
         They must match the species and the fluxes.
         """
-        self._check_shape('stoichiometry', len(self.species), len(self.gamma))
-        self._check_shape('orders', len(self.gamma), len(self.species))
+        self._check_shape('stoichiometry', self.stoichiometry, len(self.species), len(self.gamma))
+        self._check_shape('orders', self.orders, len(self.gamma), len(self.species))
 
     def _get_fluxes(self, s: SimpleNamespace, values: Sequence[Expression]) -> list[Expression]:
         """Return the power-law fluxes `gamma_j prod_k x_k^f_jk`."""
@@ -388,8 +387,8 @@ class SSystemInteraction(GeneralizedMassActionInteraction):
 
     def _check_matrices(self) -> None:
         """Raise an error for kinetic orders without one row and one column per species."""
-        self._check_shape('g', len(self.species), len(self.species))
-        self._check_shape('h', len(self.species), len(self.species))
+        self._check_shape('g', self.g, len(self.species), len(self.species))
+        self._check_shape('h', self.h, len(self.species), len(self.species))
 
     def _get_fluxes(self, s: SimpleNamespace, values: Sequence[Expression]) -> list[Expression]:
         """Return the production and the degradation flux of every species, in turn."""
@@ -483,10 +482,18 @@ class PhosphorylationOscillatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Raman 2021
@@ -523,7 +530,9 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -533,7 +542,9 @@ class PhosphorylationOscillatorSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.A = A
         self.B = B
@@ -682,10 +693,18 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -723,7 +742,9 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -733,7 +754,9 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.form = form
@@ -844,10 +867,18 @@ class GoodwinOscillatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -883,7 +914,9 @@ class GoodwinOscillatorSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -893,7 +926,9 @@ class GoodwinOscillatorSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_stages = n_stages
         self.x = x
@@ -990,10 +1025,18 @@ class GlycolysisOscillationsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Nielsen et al. 1998
@@ -1019,7 +1062,9 @@ class GlycolysisOscillationsSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1029,7 +1074,9 @@ class GlycolysisOscillationsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.flow = flow
         self.V4 = V4

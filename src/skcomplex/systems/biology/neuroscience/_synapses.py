@@ -69,10 +69,18 @@ class AdaptrodeSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mobus 1994
@@ -80,7 +88,7 @@ class AdaptrodeSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
-        >>> AdaptrodeSystem(stop=50.0).prepare().system_.elements[0].values['stop']
+        >>> AdaptrodeSystem(stop=50.0).prepare().system_.get_params()['w0_map__stop']
         50.0
     """
 
@@ -104,7 +112,9 @@ class AdaptrodeSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='synapse',
@@ -116,7 +126,9 @@ class AdaptrodeSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.alpha0 = alpha0
         self.alpha1 = alpha1
@@ -133,10 +145,9 @@ class AdaptrodeSystem(DynamicalSystem):
 
         The train is `amplitude` for `width` steps every `period` until `stop`.
         """
-        synapse = s.target
         pulse: Expression = where(
-            mod(s.t, synapse.period) < synapse.width,
-            where(s.t < synapse.stop, synapse.amplitude, 0),
+            mod(s.t, s.period) < s.width,
+            where(s.t < s.stop, s.amplitude, 0),
             0,
         )
         return pulse
@@ -170,13 +181,11 @@ class AdaptrodeSystem(DynamicalSystem):
         return {
             'w0': lambda s: (
                 s.target.w0
-                + s.target.alpha0 * self._get_input(s) * (s.target.w_max - s.target.w0)
-                - s.target.delta0 * (s.target.w0 - s.target.w1)
+                + s.alpha0 * self._get_input(s) * (s.w_max - s.target.w0)
+                - s.delta0 * (s.target.w0 - s.target.w1)
             ),
             'w1': lambda s: (
-                s.target.w1
-                + s.target.alpha1 * (s.target.w0 - s.target.w1)
-                - s.target.delta1 * (s.target.w1 - s.target.w2)
+                s.target.w1 + s.alpha1 * (s.target.w0 - s.target.w1) - s.delta1 * (s.target.w1 - s.target.w2)
             ),
-            'w2': lambda s: s.target.w2 + s.target.alpha2 * (s.target.w1 - s.target.w2) - s.target.delta2 * s.target.w2,
+            'w2': lambda s: s.target.w2 + s.alpha2 * (s.target.w1 - s.target.w2) - s.delta2 * s.target.w2,
         }

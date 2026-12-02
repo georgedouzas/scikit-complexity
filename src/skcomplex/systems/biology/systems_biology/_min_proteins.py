@@ -71,11 +71,18 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
-            problem chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Brauns and Marchetti 2024
@@ -105,7 +112,9 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = MIN_PROTEIN_SKELETON_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='cell',
@@ -116,7 +125,9 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_sites = n_sites
         self.length = length
@@ -169,33 +180,37 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 target='cell',
                 reactants={'cdt': 1},
                 products={'md': 1},
-                propensity=lambda s: (s.target.k_d + s.target.k_dd * s.target.md) * s.target.cdt,
+                propensity=lambda s: (s.k_d + s.k_dd * s.target.md) * s.target.cdt,
+                params=self._get_interaction_params(),
             ),
             ReactionInteraction(
                 'recruitment',
                 target='cell',
                 reactants={'md': 1, 'ce': 1},
                 products={'mde': 1},
-                propensity=lambda s: s.target.k_de * s.target.md * s.target.ce,
+                propensity=lambda s: s.k_de * s.target.md * s.target.ce,
+                params=self._get_interaction_params(),
             ),
             ReactionInteraction(
                 'release',
                 target='cell',
                 reactants={'mde': 1},
                 products={'cdd': 1, 'ce': 1},
-                propensity=lambda s: s.target.k_off * s.target.mde,
+                propensity=lambda s: s.k_off * s.target.mde,
+                params=self._get_interaction_params(),
             ),
             ReactionInteraction(
                 'exchange',
                 target='cell',
                 reactants={'cdd': 1},
                 products={'cdt': 1},
-                propensity=lambda s: s.target.lam * s.target.cdd,
+                propensity=lambda s: s.lam * s.target.cdd,
+                params=self._get_interaction_params(),
             ),
         ]
 
     def _get_diffusivities(self) -> dict[str, Callable[[SimpleNamespace], object]]:
         """Return the slow diffusion on the membrane and the fast diffusion in the cytosol."""
-        membrane = {state: lambda s: s.target.Dm for state in ('md', 'mde')}
-        cytosol = {state: lambda s: s.target.Dc for state in ('cdt', 'cdd', 'ce')}
+        membrane = {state: lambda s: s.Dm for state in ('md', 'mde')}
+        cytosol = {state: lambda s: s.Dc for state in ('cdt', 'cdd', 'ce')}
         return {**membrane, **cytosol}

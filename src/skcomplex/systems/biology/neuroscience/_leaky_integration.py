@@ -103,8 +103,7 @@ class LeakyIntegrationInteraction(Interaction):
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state.'
             raise ValidationError(error_msg)
-        for name in ('goal', 'time', 'noise'):
-            value = getattr(self, name)
+        for name, value in {'goal': self.goal, 'time': self.time, 'noise': self.noise}.items():
             if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
@@ -118,15 +117,19 @@ class LeakyIntegrationInteraction(Interaction):
         """
         super()._prepare(context)
         state = getattr(context.target, self.state)
-        goal = self._broadcast(self._evaluate('goal', context), state)
-        laws: list[BaseLaw] = [RateLaw(state, (goal - state) / self._evaluate('time', context))]
+        goal = self._broadcast(self._evaluate('goal', self.goal, context), state)
+        laws: list[BaseLaw] = [RateLaw(state, (goal - state) / self._evaluate('time', self.time, context))]
         if self.noise is not None:
-            laws.append(NoiseLaw(state, self._evaluate('noise', context)))
+            laws.append(NoiseLaw(state, self._evaluate('noise', self.noise, context)))
         self.laws_ = laws
 
-    def _evaluate(self, name: str, context: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or the symbol of a number."""
-        value = getattr(self, name)
+    def _evaluate(
+        self,
+        name: str,
+        value: Callable[[SimpleNamespace], object] | float,
+        context: SimpleNamespace,
+    ) -> object:
+        """Return the value of a function of the namespace, or the symbol of the number named `name`."""
         return value(context) if callable(value) else getattr(context, name)
 
     @staticmethod

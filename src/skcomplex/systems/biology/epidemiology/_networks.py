@@ -123,10 +123,18 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Pastor-Satorras and Vespignani 2001
@@ -155,7 +163,9 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -165,7 +175,9 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.exponent = exponent
         self.k_min = k_min
@@ -280,10 +292,18 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Colizza, Pastor-Satorras, and Vespignani 2007
@@ -315,7 +335,9 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='cities',
@@ -326,7 +348,9 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.graph = graph
         self.n_nodes = n_nodes
@@ -380,14 +404,13 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the infections, recoveries, and hops of every node."""
         return {
-            'S': lambda s: -self._get_infections(s.target) + s.target.D * laplacian(s.target.S),
-            'I': lambda s: (
-                self._get_infections(s.target) - s.target.gamma * s.target.I + s.target.D * laplacian(s.target.I)
-            ),
-            'R': lambda s: s.target.gamma * s.target.I + s.target.D * laplacian(s.target.R),
+            'S': lambda s: -self._get_infections(s) + s.D * laplacian(s.target.S),
+            'I': lambda s: (self._get_infections(s) - s.gamma * s.target.I + s.D * laplacian(s.target.I)),
+            'R': lambda s: s.gamma * s.target.I + s.D * laplacian(s.target.R),
         }
 
     @staticmethod
-    def _get_infections(cities: SimpleNamespace) -> Expression:
+    def _get_infections(s: SimpleNamespace) -> Expression:
         """Return the new infections per unit time of a node."""
-        return cities.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)
+        cities = s.target
+        return s.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)

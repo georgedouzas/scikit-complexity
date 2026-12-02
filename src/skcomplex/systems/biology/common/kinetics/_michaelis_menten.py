@@ -119,8 +119,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
                 'function of the namespace.'
             )
             raise ValidationError(error_msg)
-        for name in ('vmax', 'km'):
-            value = getattr(self, name)
+        for name, value in {'vmax': self.vmax, 'km': self.km}.items():
             if not (callable(value) or isinstance(value, int | float)):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
