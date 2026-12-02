@@ -117,12 +117,12 @@ class DiscBilliardElement(Element):
 
 
 class HangingBallElement(Element):
-    """Ball hanging on a string of length `length`.
+    """Ball hanging on a string.
 
     The ball swings with small amplitude about its rest position.
 
     The horizontal position is `x` and its derivative `x'` is the velocity. For small amplitudes the ball moves in the
-    potential `g (x - rest)² / (2 length)`.
+    potential `g (x - rest)² / (2 length)` of `HangingSwingInteraction`.
 
     Args:
         label:
@@ -131,18 +131,12 @@ class HangingBallElement(Element):
         x:
             The initial horizontal position.
 
-        rest:
-            The rest position.
-
-        length:
-            The length of the string.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HangingBallElement
-        >>> HangingBallElement('ball', rest=0.5).rest
+        >>> HangingBallElement('ball', x=0.5).x
         0.5
     """
 
@@ -151,14 +145,10 @@ class HangingBallElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        rest: float = 0.0,
-        length: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.rest = rest
-        self.length = length
 
 
 class ElasticCollisionInteraction(Interaction):
@@ -220,7 +210,7 @@ class HangingSwingInteraction(Interaction):
     """Small swing of a hanging ball about its rest position.
 
     The position `x` of the target follows `x'' = -g (x - rest) / length`, with the gravity `g`, the rest position
-    `rest`, and the length `length` of the string, all values of the target.
+    `rest`, and the length `length` of the string.
 
     Args:
         label:
@@ -232,6 +222,12 @@ class HangingSwingInteraction(Interaction):
         g:
             The gravitational acceleration.
 
+        rest:
+            The rest position.
+
+        length:
+            The length of the string.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HangingSwingInteraction
         >>> HangingSwingInteraction('swing', target='ball').target
@@ -240,21 +236,31 @@ class HangingSwingInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+        rest: float = 0.0,
+        length: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.rest = rest
+        self.length = length
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the ball.
 
         Args:
             context:
-                The namespace of the ball and the time `t`.
+                The namespace of the ball, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        ball = context.target
-        self.laws_ = [RateLaw(ball.x.diff(context.t, 2), -context.g * (ball.x - ball.rest) / ball.length)]
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t, 2), -context.g * (x - context.rest) / context.length)]
 
 
 class UniformGravityInteraction(Interaction):
@@ -1112,17 +1118,18 @@ class NewtonsCradleSystem(systems.BaseSystem):
         super()._prepare(context)
         spacing = self.diameter + self.gap
         elements = [
-            HangingBallElement(
-                f'ball_{index}',
-                x=index * spacing,
-                rest=index * spacing,
-                length=self.length,
-                values={"x'": self.speed if index == 0 else 0.0},
-            )
+            HangingBallElement(f'ball_{index}', x=index * spacing, values={"x'": self.speed if index == 0 else 0.0})
             for index in range(self.n_balls)
         ]
         swings: list[BaseInteraction] = [
-            HangingSwingInteraction(f'swing_{index}', target=f'ball_{index}', g=self.g) for index in range(self.n_balls)
+            HangingSwingInteraction(
+                f'swing_{index}',
+                target=f'ball_{index}',
+                g=self.g,
+                rest=index * spacing,
+                length=self.length,
+            )
+            for index in range(self.n_balls)
         ]
         collisions: list[BaseInteraction] = [
             ElasticCollisionInteraction(

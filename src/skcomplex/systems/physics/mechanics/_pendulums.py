@@ -30,9 +30,9 @@ DIRECTIONS = ('vertical', 'horizontal')
 
 
 class BallisticPendulumElement(Element):
-    """Bullet of mass `m` at the position `x` flying towards the block of a pendulum.
+    """Bullet at the position `x` flying towards the block of a pendulum.
 
-    The block has the mass `M`, and the pendulum the angle `theta`.
+    The pendulum has the angle `theta`, and the masses and the length are parameters of `BulletImpactInteraction`.
 
     The bullet flies freely, the pendulum swings, and the impact transfers the momentum of the bullet to the pendulum.
     The velocities are `x'` and `theta'`.
@@ -47,22 +47,13 @@ class BallisticPendulumElement(Element):
         theta:
             The initial angle of the pendulum.
 
-        m:
-            The mass of the bullet.
-
-        M:
-            The mass of the block.
-
-        l:
-            The length of the rod.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BallisticPendulumElement
-        >>> BallisticPendulumElement('pendulum', M=2.0).M
-        2.0
+        >>> BallisticPendulumElement('pendulum', theta=0.5).theta
+        0.5
     """
 
     def __init__(
@@ -71,17 +62,11 @@ class BallisticPendulumElement(Element):
         *,
         x: float = -1.0,
         theta: Annotated[float, Period(2 * math.pi)] = 0.0,
-        m: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
         self.theta = theta
-        self.m = m
-        self.M = M
-        self.l = l
 
 
 def _get_cart_and_bob(y: float, theta: float, l: float, **_: float) -> np.ndarray:
@@ -158,31 +143,13 @@ class ClockPendulumElement(Element):
         x:
             The initial position of the support.
 
-        m:
-            The mass of the bob.
-
-        l:
-            The length of the pendulum.
-
-        M:
-            The mass of the support.
-
-        rho:
-            The damping of the support.
-
-        lam:
-            The strength of the escapement.
-
-        theta_c:
-            The angle below which the escapement pumps energy in.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ClockPendulumElement
-        >>> ClockPendulumElement('clock', lam=0.2).lam
-        0.2
+        >>> ClockPendulumElement('clock', theta=0.3).theta
+        0.3
     """
 
     def __init__(
@@ -191,23 +158,11 @@ class ClockPendulumElement(Element):
         *,
         theta: float = 0.2,
         x: float = 0.0,
-        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        rho: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        lam: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        theta_c: Annotated[float, RealSet.open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.theta = theta
         self.x = x
-        self.m = m
-        self.l = l
-        self.M = M
-        self.rho = rho
-        self.lam = lam
-        self.theta_c = theta_c
 
 
 def _get_double_bobs(theta1: float, theta2: float, l1: float, l2: float, **_: float) -> np.ndarray:
@@ -296,15 +251,12 @@ class ParametricPendulumElement(Element):
         theta:
             The initial angle.
 
-        l:
-            The length of the rod.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ParametricPendulumElement
-        >>> ParametricPendulumElement('swing', l=0.5).l
+        >>> ParametricPendulumElement('swing', theta=0.5).theta
         0.5
     """
 
@@ -313,12 +265,10 @@ class ParametricPendulumElement(Element):
         label: str,
         *,
         theta: Annotated[float, Period(2 * math.pi)] = 0.1,
-        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.theta = theta
-        self.l = l
 
 
 class CartPendulumInteraction(LagrangianInteraction):
@@ -422,16 +372,52 @@ class ClockPendulumInteraction(LagrangianInteraction):
         g:
             The gravitational acceleration.
 
+        m:
+            The mass of the bob.
+
+        l:
+            The length of the pendulum.
+
+        M:
+            The mass of the support.
+
+        rho:
+            The damping of the support.
+
+        lam:
+            The strength of the escapement.
+
+        theta_c:
+            The angle below which the escapement pumps energy in.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ClockPendulumInteraction
-        >>> ClockPendulumInteraction('motion', target='clock').target
-        'clock'
+        >>> ClockPendulumInteraction('motion', target='clock', lam=0.2).lam
+        0.2
     """
 
-    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.8) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.8,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        rho: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        lam: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        theta_c: Annotated[float, RealSet.open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.m = m
+        self.l = l
+        self.M = M
+        self.rho = rho
+        self.lam = lam
+        self.theta_c = theta_c
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum and the position of its support."""
@@ -444,7 +430,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> Expression:
         """Return the Rayleigh dissipation of the escapement and of the support damping."""
-        p = context.target
+        p = context
         w, v = velocities
         escapement = p.lam * p.l * sign(abs(positions[0]) - p.theta_c) * w**2
         return escapement + p.rho * v**2
@@ -459,7 +445,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the clock and the time `t`.
+                The namespace of the clock, the time `t`, and the parameters.
 
             positions:
                 The symbols of the angle and the position of the support.
@@ -471,7 +457,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context.target
+        p = context
         theta = positions[0]
         w, v = velocities
         kinetic = (p.M + p.m) * v**2 / 2 + p.m * p.l * v * w * cos(theta) + p.m * p.l**2 * w**2 / 2
@@ -616,7 +602,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
     Horizontally, it is `θ'² / 2 + (g / l)(cos θ - ε cos Ω t sin θ)`, and the acceleration pushes the bob sideways, an
     external forcing. The Rayleigh dissipation `c θ'² / 2` adds the friction, so the angle follows
     `θ'' + c θ' + (g / l)(1 + ε cos Ω t) sin θ = 0` or `θ'' + c θ' + (g / l)(sin θ + ε cos Ω t cos θ) = 0`, with the
-    gravity `g` and the length `l` of the target.
+    gravity `g` and the length `l` of the rod.
 
     Args:
         label:
@@ -640,6 +626,9 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         direction:
             The direction in which the suspension point oscillates, `'vertical'` or `'horizontal'`.
 
+        l:
+            The length of the rod.
+
     Raises:
         ValidationError:
             The direction is unknown.
@@ -660,6 +649,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         Omega: Annotated[float, RealSet.closed_open(0, oo)] = 2 * math.sqrt(9.81),
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         direction: str = 'vertical',
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -668,6 +658,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         self.Omega = Omega
         self.c = c
         self.direction = direction
+        self.l = l
 
     def _check(self) -> None:
         """Raise an error for an unknown direction of the suspension point.
@@ -716,7 +707,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context.target
+        p = context
         theta = positions[0]
         drive = context.epsilon * cos(context.Omega * context.t)
         if self.direction == 'horizontal':
@@ -795,7 +786,7 @@ class SupportSpringInteraction(Interaction):
     The spring pulls the supports with the forces `±k (x2 - x1)`. Every clock answers with the accelerations of its
     support and its pendulum through its mass matrix `[[m l², m l cos θ], [m l cos θ, M + m]]`, so a force `Q` on the
     support gives `θ'' = -m l cos θ Q / D` and `x'' = m l² Q / D`, with the determinant `D = m l² (M + m) - (m l cos
-    θ)²`.
+    θ)²`. Both clocks have the masses `m` and `M` and the length `l`.
 
     Args:
         label:
@@ -809,6 +800,15 @@ class SupportSpringInteraction(Interaction):
 
         k:
             The stiffness of the spring.
+
+        m:
+            The mass of the bob of every clock.
+
+        l:
+            The length of the pendulum of every clock.
+
+        M:
+            The mass of the support of every clock.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import SupportSpringInteraction
@@ -825,29 +825,36 @@ class SupportSpringInteraction(Interaction):
         first: Role,
         second: Role,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.k = k
+        self.m = m
+        self.l = l
+        self.M = M
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the accelerations that the spring gives the supports and the pendulums of the two clocks.
 
         Args:
             context:
-                The namespace of the two clocks, the time `t`, and the stiffness.
+                The namespace of the two clocks, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        first, second, t = context.first, context.second, context.t
-        pull = context.k * (second.x - first.x)
+        s = context
+        first, second, t = s.first, s.second, s.t
+        pull = s.k * (second.x - first.x)
         laws = []
         for clock, force in ((first, pull), (second, -pull)):
-            coupling = clock.m * clock.l * cos(clock.theta)
-            determinant = clock.m * clock.l**2 * (clock.M + clock.m) - coupling**2
+            coupling = s.m * s.l * cos(clock.theta)
+            determinant = s.m * s.l**2 * (s.M + s.m) - coupling**2
             laws += [
                 RateLaw(clock.theta.diff(t, 2), -coupling * force / determinant),
-                RateLaw(clock.x.diff(t, 2), clock.m * clock.l**2 * force / determinant),
+                RateLaw(clock.x.diff(t, 2), s.m * s.l**2 * force / determinant),
             ]
         self.laws_ = laws
 
@@ -1415,8 +1422,9 @@ class ParametricPendulumSystem(systems.BaseSystem):
             Omega=self.Omega,
             c=self.c,
             direction=self.direction,
+            l=self.l,
         )
-        swing = ParametricPendulumElement('swing', theta=self.theta, l=self.l, values={"theta'": self.omega})
+        swing = ParametricPendulumElement('swing', theta=self.theta, values={"theta'": self.omega})
         self.system_ = systems.System(self.label, elements=[swing], interactions=[motion])
 
 
@@ -1569,7 +1577,7 @@ class MagneticPendulumSystem(systems.BaseSystem):
 class BlockSwingInteraction(LagrangianInteraction):
     """Swing of the block of a ballistic pendulum, the Euler-Lagrange equation of `L = l θ'² / 2 + g cos θ`.
 
-    The angle `theta` of the target follows `l θ'' = -g sin θ`, with the length `l` and the gravity `g` of the target.
+    The angle `theta` of the target follows `l θ'' = -g sin θ`, with the length `l` and the gravity `g`.
 
     Args:
         label:
@@ -1581,16 +1589,27 @@ class BlockSwingInteraction(LagrangianInteraction):
         g:
             The gravitational acceleration.
 
+        l:
+            The length of the rod.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BlockSwingInteraction
         >>> BlockSwingInteraction('swing', target='pendulum').target
         'pendulum'
     """
 
-    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.l = l
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
@@ -1618,7 +1637,7 @@ class BlockSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        return context.target.l * velocities[0] ** 2 / 2 + context.g * cos(positions[0])
+        return context.l * velocities[0] ** 2 / 2 + context.g * cos(positions[0])
 
 
 class BulletImpactInteraction(Interaction):
@@ -1635,29 +1654,50 @@ class BulletImpactInteraction(Interaction):
         target:
             The path of the bullet and pendulum.
 
+        m:
+            The mass of the bullet.
+
+        M:
+            The mass of the block.
+
+        l:
+            The length of the rod.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BulletImpactInteraction
-        >>> BulletImpactInteraction('impact', target='pendulum').target
-        'pendulum'
+        >>> BulletImpactInteraction('impact', target='pendulum', M=2.0).M
+        2.0
     """
 
     _law_classes = (RateLaw, EventLaw)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        m: Annotated[float, RealSet.open(0, oo)] = 0.01,
+        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.m = m
+        self.M = M
+        self.l = l
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the free flight of the bullet and the event of the impact.
 
         Args:
             context:
-                The namespace of the bullet and pendulum and the time `t`.
+                The namespace of the bullet and pendulum, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, p = context.t, context.target
+        s = context
+        t, p = s.t, s.target
         velocity = p.x.diff(t)
-        reset = {velocity: 0, p.theta.diff(t): p.m * velocity / ((p.m + p.M) * p.l)}
+        reset = {velocity: 0, p.theta.diff(t): s.m * velocity / ((s.m + s.M) * s.l)}
         self.laws_ = [RateLaw(p.x.diff(t, 2), 0), EventLaw(p.x, reset, direction=1)]
 
 
@@ -1780,20 +1820,13 @@ class BallisticPendulumSystem(systems.BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        pendulum = BallisticPendulumElement(
-            'pendulum',
-            x=-self.distance,
-            m=self.m,
-            M=self.M,
-            l=self.l,
-            values={"x'": self.speed},
-        )
+        pendulum = BallisticPendulumElement('pendulum', x=-self.distance, values={"x'": self.speed})
         self.system_ = systems.System(
             self.label,
             elements=[pendulum],
             interactions=[
-                BlockSwingInteraction('swing', target='pendulum', g=self.g),
-                BulletImpactInteraction('impact', target='pendulum'),
+                BlockSwingInteraction('swing', target='pendulum', g=self.g, l=self.l),
+                BulletImpactInteraction('impact', target='pendulum', m=self.m, M=self.M, l=self.l),
             ],
         )
 
@@ -1944,9 +1977,26 @@ class HuygensClocksSystem(systems.BaseSystem):
         """
         super()._prepare(context)
         clocks = [
-            ClockPendulumElement(
-                f'clock_{index}',
-                theta=self.theta if index == 0 else 0.0,
+            ClockPendulumElement(f'clock_{index}', theta=self.theta if index == 0 else 0.0)
+            for index in range(self.n_clocks)
+        ]
+        springs = [
+            SupportSpringInteraction(
+                f'spring_{index}',
+                first=f'clock_{index}',
+                second=f'clock_{index + 1}',
+                k=self.k,
+                m=self.m,
+                l=self.l,
+                M=self.M,
+            )
+            for index in range(self.n_clocks - 1)
+        ]
+        motions = [
+            ClockPendulumInteraction(
+                f'motion_{index}',
+                target=f'clock_{index}',
+                g=self.g,
                 m=self.m,
                 l=self.l,
                 M=self.M,
@@ -1954,14 +2004,6 @@ class HuygensClocksSystem(systems.BaseSystem):
                 lam=self.lam,
                 theta_c=self.theta_c,
             )
-            for index in range(self.n_clocks)
-        ]
-        springs = [
-            SupportSpringInteraction(f'spring_{index}', first=f'clock_{index}', second=f'clock_{index + 1}', k=self.k)
-            for index in range(self.n_clocks - 1)
-        ]
-        motions = [
-            ClockPendulumInteraction(f'motion_{index}', target=f'clock_{index}', g=self.g)
             for index in range(self.n_clocks)
         ]
         self.system_ = systems.System(self.label, elements=clocks, interactions=[*springs, *motions])
