@@ -140,8 +140,7 @@ class ImpulsiveOscillatorElement(Element):
 
     The impulses kick its velocity.
 
-    A spring interaction gives the restoring force, and kick interactions change the velocity `x'` by multiples of the
-    amplitude `H` at their times.
+    A spring interaction gives the restoring force, and kick interactions change the velocity `x'` at their times.
 
     Args:
         label:
@@ -150,17 +149,13 @@ class ImpulsiveOscillatorElement(Element):
         x:
             The initial displacement.
 
-        H:
-            The amplitude of the impulses, half the jump of the velocity that one impulse of the symmetric train
-            causes.
-
         values:
             Further values by name, such as the initial velocity `x'`, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ImpulsiveOscillatorElement
-        >>> ImpulsiveOscillatorElement('oscillator').H
-        2.0
+        >>> ImpulsiveOscillatorElement('oscillator', x=1.0).x
+        1.0
     """
 
     def __init__(
@@ -168,12 +163,10 @@ class ImpulsiveOscillatorElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        H: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.H = H
 
 
 class QuadrupoleElement(Element):
@@ -183,8 +176,8 @@ class QuadrupoleElement(Element):
 
     The quadrupole deformation of the nuclear surface moves under the Hamiltonian
     `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with `q² = q1² + q2²`, which `QuadrupoleMotionInteraction`
-    turns into the equations of motion. The cubic term of strength `B` breaks the rotational symmetry and makes the
-    motion chaotic at intermediate energies, while the quartic term keeps it bounded at every energy.
+    turns into the equations of motion with its strength `B`. The cubic term breaks the rotational symmetry and makes
+    the motion chaotic at intermediate energies, while the quartic term keeps it bounded at every energy.
 
     Args:
         label:
@@ -202,12 +195,9 @@ class QuadrupoleElement(Element):
         p2:
             The initial second momentum.
 
-        B:
-            The strength of the cubic term.
-
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import QuadrupoleElement
-        >>> QuadrupoleElement('nucleus').B
+        >>> QuadrupoleElement('nucleus', q1=0.5).q1
         0.5
     """
 
@@ -221,14 +211,12 @@ class QuadrupoleElement(Element):
         q2: float = 1.0,
         p1: float = 0.5,
         p2: float = 0.0,
-        B: float = 0.5,
     ) -> None:
         super().__init__(label)
         self.q1 = q1
         self.q2 = q2
         self.p1 = p1
         self.p2 = p2
-        self.B = B
 
 
 class VanDerPolElement(Element):
@@ -1166,22 +1154,27 @@ class AdlerEquationSystem(BaseSystem):
         self.system_ = System(self.label, elements=[difference], interactions=[locking])
 
 
-def _get_quadrupole_energy(nucleus: SimpleNamespace) -> Expression:
+def _get_quadrupole_energy(nucleus: SimpleNamespace, B: object) -> Expression:
     """Return the quadrupole energy of a nucleus.
 
     The energy is `(q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`.
     """
     q2 = nucleus.q1**2 + nucleus.q2**2
     kinetic = (nucleus.p1**2 + nucleus.p2**2) / 2
-    cubic = nucleus.B * nucleus.q1 * (3 * nucleus.q2**2 - nucleus.q1**2) / sqrt(2)
+    cubic = B * nucleus.q1 * (3 * nucleus.q2**2 - nucleus.q1**2) / sqrt(2)
     return kinetic + q2 / 2 + cubic + q2**2 / 8
+
+
+def _get_nucleus_energy(s: SimpleNamespace) -> Expression:
+    """Return the quadrupole energy of the nucleus of a system, with the strength of its motion."""
+    return _get_quadrupole_energy(s.nucleus, s.motion.B)
 
 
 class QuadrupoleMotionInteraction(Interaction):
     """Motion of the surface of a nucleus in the quartic quadrupole potential.
 
     The coordinates `(q1, q2)` and the momenta `(p1, p2)` of the target follow Hamilton's equations `q' = dH/dp` and
-    `p' = -dH/dq` of `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with the strength `B` of the target.
+    `p' = -dH/dq` of `H = (q² + p²) / 2 + B q1 (3 q2² - q1²) / √2 + q⁴ / 8`, with the strength `B`.
 
     Args:
         label:
@@ -1190,24 +1183,28 @@ class QuadrupoleMotionInteraction(Interaction):
         target:
             The path of the nucleus.
 
+        B:
+            The strength of the cubic term.
+
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import QuadrupoleMotionInteraction
-        >>> QuadrupoleMotionInteraction('motion', target='nucleus').target
-        'nucleus'
+        >>> QuadrupoleMotionInteraction('motion', target='nucleus', B=0.3).B
+        0.3
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, B: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
+        self.B = B
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the coordinates and the momenta of the nucleus.
 
         Args:
             context:
-                The namespace of the nucleus and the time `t`.
+                The namespace of the nucleus, the time `t`, and the strength `B`.
         """
         super()._prepare(context)
         nucleus = context.target
@@ -1215,7 +1212,7 @@ class QuadrupoleMotionInteraction(Interaction):
         values = [getattr(nucleus, name) for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         q1, q2, p1, p2 = symbols
-        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2, B=nucleus.B))
+        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2), context.B)
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(p1), hamiltonian.diff(p2), -hamiltonian.diff(q1), -hamiltonian.diff(q2)]
         self.laws_ = [
@@ -1288,7 +1285,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import NuclearQuadrupoleSystem
-        >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.elements[0].B
+        >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.get_params()['motion__B']
         0.3
     """
 
@@ -1306,7 +1303,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200.0,
         dt: float | None = 0.05,
-        observables: Sequence[Observable] = (Observable('energy', _get_quadrupole_energy, element='nucleus'),),
+        observables: Sequence[Observable] = (Observable('nucleus.energy', _get_nucleus_energy),),
         invariants: Mapping[str, float] | None = {'nucleus.energy': 1e-06},
         solver: BaseSolver | str = SYMPLECTIC_SOLVER,
         solver_params: Mapping[str, object] | None = None,
@@ -1339,8 +1336,8 @@ class NuclearQuadrupoleSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2, B=self.B)
-        motion = QuadrupoleMotionInteraction('motion', target='nucleus')
+        nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2)
+        motion = QuadrupoleMotionInteraction('motion', target='nucleus', B=self.B)
         self.system_ = System(
             self.label,
             elements=[nucleus],
@@ -1748,7 +1745,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         """
         super()._prepare(context)
         kick = 2 / (1 - self.gamma**2) * self.H
-        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, H=self.H, values={"x'": self.v})
+        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, values={"x'": self.v})
         restoring = ImpulsiveSpringInteraction('spring', target='oscillator', spring=self.spring, omega0=self.omega0)
         pull = KickInteraction(
             'pull',

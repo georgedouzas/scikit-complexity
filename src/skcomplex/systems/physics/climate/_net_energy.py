@@ -19,26 +19,42 @@ from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 
 
-def _get_gross_energy(s: SimpleNamespace) -> Expression:
-    """Return the gross energy extracted per year."""
-    return s.capacity * s.reserve / s.reserve_size
+def _get_gross_energy(sector: SimpleNamespace, params: SimpleNamespace) -> Expression:
+    """Return the gross energy extracted per year, from the stocks of the sector and the parameters of the flows."""
+    return sector.capacity * sector.reserve / params.reserve_size
 
 
-def _get_extraction_cost(s: SimpleNamespace) -> Expression:
+def _get_extraction_cost(sector: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the energy the extraction work costs per year."""
-    return _get_gross_energy(s) / _get_eroi(s)
+    return _get_gross_energy(sector, params) / _get_eroi(sector, params)
 
 
-def _get_eroi(s: SimpleNamespace) -> Expression:
+def _get_eroi(sector: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the energy return on investment.
 
     It falls with the remaining fraction of the reserve.
     """
-    return 1 + (s.initial_eroi - 1) * (s.reserve / s.reserve_size) ** s.decline
+    return 1 + (params.initial_eroi - 1) * (sector.reserve / params.reserve_size) ** params.decline
+
+
+def _get_system_eroi(s: SimpleNamespace) -> Expression:
+    """Return the energy return on investment of the energy sector of the system."""
+    return _get_eroi(s.energy, s.flows)
+
+
+def _get_system_gross_energy(s: SimpleNamespace) -> Expression:
+    """Return the gross energy the energy sector of the system extracts per year."""
+    return _get_gross_energy(s.energy, s.flows)
+
+
+def _get_system_extraction_cost(s: SimpleNamespace) -> Expression:
+    """Return the energy the extraction work of the system costs per year."""
+    return _get_extraction_cost(s.energy, s.flows)
 
 
 class EnergySectorElement(Element):
@@ -50,7 +66,7 @@ class EnergySectorElement(Element):
     extraction work, the gross energy divided by the energy return on investment
     `1 + (initial_eroi - 1) (reserve / reserve_size)^decline`, and the rest is the net energy society receives. A share
     `reinvestment` of the net energy builds capacity, which depreciates over `lifetime`, and the population grows at
-    the rate `birth_rate - death_rate`. The flows of `EnergyReturnSystem` hold `reinvestment` and `birth_rate`.
+    the rate `birth_rate - death_rate`. The flows of `EnergyReturnSystem` hold these parameters.
 
     Args:
         label:
@@ -65,25 +81,10 @@ class EnergySectorElement(Element):
         population:
             The initial population.
 
-        reserve_size:
-            The full size of the reserve.
-
-        initial_eroi:
-            The energy return on investment of a full reserve.
-
-        decline:
-            The power of the remaining fraction of the reserve in the energy return on investment.
-
-        lifetime:
-            The lifetime of the extraction capacity in years.
-
-        death_rate:
-            The relative death rate of the population per year.
-
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergySectorElement
-        >>> EnergySectorElement('energy').initial_eroi
-        20.0
+        >>> EnergySectorElement('energy').reserve
+        1000.0
     """
 
     def __init__(
@@ -93,26 +94,16 @@ class EnergySectorElement(Element):
         reserve: Annotated[float, RealSet.closed_open(0, oo), Quantity('energy')] = 1000.0,
         capacity: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 1.0,
-        reserve_size: Annotated[float, RealSet.open(0, oo)] = 1000.0,
-        initial_eroi: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        decline: Annotated[float, RealSet.open(0, oo)] = 3.0,
-        lifetime: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        death_rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.015,
     ) -> None:
         super().__init__(label)
         self.reserve = reserve
         self.capacity = capacity
         self.population = population
-        self.reserve_size = reserve_size
-        self.initial_eroi = initial_eroi
-        self.decline = decline
-        self.lifetime = lifetime
-        self.death_rate = death_rate
 
 
 def _get_net_per_capita(s: SimpleNamespace) -> Expression:
-    """Return the net energy per person."""
-    return (_get_gross_energy(s) - _get_extraction_cost(s)) / s.population
+    """Return the net energy per person of the energy sector of the system."""
+    return (_get_gross_energy(s.energy, s.flows) - _get_extraction_cost(s.energy, s.flows)) / s.energy.population
 
 
 class EnergyReturnSystem(BaseSystem):
@@ -143,11 +134,20 @@ class EnergyReturnSystem(BaseSystem):
         initial_eroi:
             The energy return on investment of a full reserve.
 
+        decline:
+            The power of the remaining fraction of the reserve in the energy return on investment.
+
         reinvestment:
             The share of the net energy reinvested in extraction capacity.
 
+        lifetime:
+            The lifetime of the extraction capacity in years.
+
         birth_rate:
             The relative birth rate of the population per year.
+
+        death_rate:
+            The relative death rate of the population per year.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -186,7 +186,7 @@ class EnergyReturnSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyReturnSystem
-        >>> EnergyReturnSystem(initial_eroi=20.0).prepare().system_.elements[0].initial_eroi
+        >>> EnergyReturnSystem(initial_eroi=20.0).prepare().system_.get_params()['flows__initial_eroi']
         20.0
     """
 
@@ -198,17 +198,20 @@ class EnergyReturnSystem(BaseSystem):
         reserve: float = 1000.0,
         capacity: float = 0.1,
         initial_eroi: float = 20.0,
+        decline: float = 3.0,
         reinvestment: float = 0.1,
+        lifetime: float = 20.0,
         birth_rate: float = 0.03,
+        death_rate: float = 0.015,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 250.0,
         dt: float | None = 1.0,
         observables: Sequence[Observable] = (
-            Observable('eroi', _get_eroi, element='energy'),
-            Observable('gross_energy', _get_gross_energy, element='energy'),
-            Observable('extraction_cost', _get_extraction_cost, element='energy'),
-            Observable('net_per_capita', _get_net_per_capita, element='energy'),
+            Observable('energy.eroi', _get_system_eroi),
+            Observable('energy.gross_energy', _get_system_gross_energy),
+            Observable('energy.extraction_cost', _get_system_extraction_cost),
+            Observable('energy.net_per_capita', _get_net_per_capita),
         ),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
@@ -231,8 +234,34 @@ class EnergyReturnSystem(BaseSystem):
         self.reserve = reserve
         self.capacity = capacity
         self.initial_eroi = initial_eroi
+        self.decline = decline
         self.reinvestment = reinvestment
+        self.lifetime = lifetime
         self.birth_rate = birth_rate
+        self.death_rate = death_rate
+
+    def _check(self) -> None:
+        """Raise an error for a parameter outside its range.
+
+        Raises:
+            ValidationError:
+                The reserve, the return on investment, the decline, or the lifetime is not positive, or the death rate
+                is negative.
+        """
+        super()._check()
+        positive = {
+            'reserve': self.reserve,
+            'initial_eroi': self.initial_eroi,
+            'decline': self.decline,
+            'lifetime': self.lifetime,
+        }
+        for name, value in positive.items():
+            if not value > 0:
+                error_msg = f'EnergyReturnSystem {self.label!r}: {name} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+        if self.death_rate < 0:
+            error_msg = f'EnergyReturnSystem {self.label!r}: death_rate must not be negative, not {self.death_rate!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_sector_laws(s: SimpleNamespace) -> list[BaseLaw]:
@@ -242,21 +271,21 @@ class EnergyReturnSystem(BaseSystem):
 
         Args:
             s:
-                The namespace of the flows, with the energy sector `s.target`, `s.reinvestment` and `s.birth_rate`.
+                The namespace of the flows, with the energy sector `s.target` and the parameters of the flows.
 
         Returns:
             laws:
                 The flows out of the reserve, the rate law of the capacity, and the births and deaths.
         """
         sector = s.target
-        cost = _get_extraction_cost(sector)
-        net = _get_gross_energy(sector) - cost
+        cost = _get_extraction_cost(sector, s)
+        net = _get_gross_energy(sector, s) - cost
         return [
             RateLaw({sector.reserve: -1}, cost, label='energy_cost'),
             RateLaw({sector.reserve: -1}, net, label='net_energy'),
-            RateLaw(sector.capacity, s.reinvestment * net - sector.capacity / sector.lifetime),
+            RateLaw(sector.capacity, s.reinvestment * net - sector.capacity / s.lifetime),
             RateLaw({sector.population: +1}, s.birth_rate * sector.population, label='births'),
-            RateLaw({sector.population: -1}, sector.death_rate * sector.population, label='deaths'),
+            RateLaw({sector.population: -1}, s.death_rate * sector.population, label='deaths'),
         ]
 
     def _prepare(self, context: None = None) -> None:
@@ -267,17 +296,20 @@ class EnergyReturnSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        sector = EnergySectorElement(
-            'energy',
-            reserve=self.reserve,
-            capacity=self.capacity,
-            reserve_size=self.reserve,
-            initial_eroi=self.initial_eroi,
-        )
+        sector = EnergySectorElement('energy', reserve=self.reserve, capacity=self.capacity)
+        params = {
+            'reserve_size': self.reserve,
+            'initial_eroi': self.initial_eroi,
+            'decline': self.decline,
+            'reinvestment': self.reinvestment,
+            'lifetime': self.lifetime,
+            'birth_rate': self.birth_rate,
+            'death_rate': self.death_rate,
+        }
         flows = Interaction(
             'flows',
             roles={'target': 'energy'},
-            params={'reinvestment': self.reinvestment, 'birth_rate': self.birth_rate},
+            params=params,
             laws=EnergyReturnSystem._get_sector_laws,
         )
         self.system_ = System(self.label, elements=[sector], interactions=[flows])

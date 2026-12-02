@@ -40,15 +40,12 @@ class FrictionalBlockElement(Element):
         v:
             The initial velocity, one per block or shared.
 
-        m:
-            The mass.
-
         space:
             The lattice of the chain, or `None` for one block.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FrictionalBlockElement
-        >>> FrictionalBlockElement('block', m=2.0).m
+        >>> FrictionalBlockElement('block', v=2.0).v
         2.0
     """
 
@@ -58,13 +55,11 @@ class FrictionalBlockElement(Element):
         *,
         x: object = 0.0,
         v: object = 0.0,
-        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.v = v
-        self.m = m
 
 
 class ShakenFrictionInteraction(Interaction):
@@ -80,7 +75,7 @@ class ShakenFrictionInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the blocks, whose positions are `x`, velocities `v`, and mass `m`.
+            The path of the blocks, whose positions are `x` and velocities `v`.
 
         k:
             The stiffness of the springs between neighbours.
@@ -106,6 +101,9 @@ class ShakenFrictionInteraction(Interaction):
         v_stick:
             The speed below which a block can stick.
 
+        m:
+            The mass of every block.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ShakenFrictionInteraction
         >>> ShakenFrictionInteraction('friction', target='chain', mu_s=2.0).mu_s
@@ -127,6 +125,7 @@ class ShakenFrictionInteraction(Interaction):
         shake_time: Annotated[float, RealSet.open(0, oo)] = 2.0,
         relax_time: Annotated[float, RealSet.open(0, oo)] = 8.0,
         v_stick: Annotated[float, RealSet.open(0, oo)] = 0.02,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -138,6 +137,7 @@ class ShakenFrictionInteraction(Interaction):
         self.shake_time = shake_time
         self.relax_time = relax_time
         self.v_stick = v_stick
+        self.m = m
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the positions and the velocities of the blocks, and the shaking of the velocities.
@@ -148,7 +148,7 @@ class ShakenFrictionInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        x, v, m = s.target.x, s.target.v, s.target.m
+        x, v, m = s.target.x, s.target.v, s.m
         force = s.k * laplacian(x) - s.anchor * x
         moving = abs(v) > s.v_stick
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
