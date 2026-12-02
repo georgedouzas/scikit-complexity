@@ -6,6 +6,7 @@ The module covers ensembles of chaotic maps, their invariant densities, and chao
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -210,7 +211,19 @@ class CubicChaoticMapSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -223,32 +236,42 @@ class CubicChaoticMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CubicChaoticMapSystem
-        >>> CubicChaoticMapSystem(4, lam=10.0).prepare().system_.elements[0].n_members
+        >>> CubicChaoticMapSystem(n_walkers=4, lam=10.0).prepare().system_.elements[0].n_members
         4
     """
 
     _topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
-    until = 200
-    dt = 1
-    observables = (
+    _observables = (
         Observable('displacement', group='walkers', variable='x'),
         Observable('square_displacement', _get_square_displacement, group='walkers'),
     )
 
     def __init__(
         self,
-        n_walkers: int = 100,
         *,
+        n_walkers: int = 100,
         lam: float = 15.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.lam = lam
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and the map that drives them."""
@@ -286,11 +309,23 @@ class SkewTentMapSystem(BaseSystem):
         spread:
             The width of the interval of initial points.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -303,13 +338,11 @@ class SkewTentMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import SkewTentMapSystem
-        >>> SkewTentMapSystem(10, a=0.7).prepare().system_.interactions[0].a
+        >>> SkewTentMapSystem(n_points=10, a=0.7, random_state=0).prepare().system_.interactions[0].a
         0.7
     """
 
     _topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
-    until = 50
-    dt = 1
 
     @staticmethod
     def _draw_cloud(
@@ -323,22 +356,34 @@ class SkewTentMapSystem(BaseSystem):
 
     def __init__(
         self,
-        n_points: int = 100,
         *,
+        n_points: int = 100,
         a: float = 0.3,
         x: float = 0.4,
         spread: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_points = n_points
         self.a = a
         self.x = x
         self.spread = spread
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""
@@ -376,11 +421,23 @@ class DoublingMapSystem(BaseSystem):
         q:
             The odd denominator of the fractions the points stay on, an integer below `2^51`.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -393,32 +450,44 @@ class DoublingMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import DoublingMapSystem
-        >>> float(DoublingMapSystem(10, q=101.0).prepare().system_.elements[0].values['x'][0] * 101)
+        >>> float(DoublingMapSystem(
+        ...     n_points=10, q=101.0, random_state=0
+        ... ).prepare().system_.elements[0].values['x'][0] * 101)
         41.0
     """
 
     _topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        n_points: int = 100,
         *,
+        n_points: int = 100,
         x: float = 0.4,
         spread: float = 0.01,
         q: float = DOUBLING_DENOMINATOR,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_points = n_points
         self.x = x
         self.spread = spread
         self.q = q
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their map."""

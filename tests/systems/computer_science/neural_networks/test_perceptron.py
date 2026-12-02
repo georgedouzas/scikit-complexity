@@ -23,7 +23,12 @@ def _satisfiable_shares(n_weights: int) -> np.ndarray:
     """Return the share of 20 seeds that are satisfiable at every number of patterns."""
     seeds = {'random_state': list(range(20))}
     scoring = {'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')}
-    result = sweep(PerceptronSatisfiabilitySystem(n_weights), seeds, until=STEPS, scoring=scoring)
+    result = sweep(
+        PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0),
+        seeds,
+        until=STEPS,
+        scoring=scoring,
+    )
     return result['score_satisfiable'].mean(axis=0)
 
 
@@ -38,7 +43,7 @@ def test_perceptron_satisfiability_satisfiable_fraction(n_weights: int) -> None:
 def test_perceptron_satisfiability_even_weights() -> None:
     """Test that an even number of weights, whose patterns can tie, is refused."""
     with pytest.raises(ValidationError, match='n_weights'):
-        PerceptronSatisfiabilitySystem(20).prepare()
+        PerceptronSatisfiabilitySystem(n_weights=20, random_state=0).prepare()
 
 
 class WeightElement(Element):

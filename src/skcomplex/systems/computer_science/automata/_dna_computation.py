@@ -9,7 +9,7 @@ Random ligation of edge oligos into paths solves the problem.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Protocol, cast
 
@@ -209,11 +209,23 @@ class DNAComputationSystem(BaseSystem):
         end:
             The node the paths end at.
 
-        random_state:
-            The seed or generator of the initial oligos.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -231,32 +243,43 @@ class DNAComputationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import DNAComputationSystem
-        >>> DNAComputationSystem(10).prepare().system_.elements[0].path.shape
+        >>> DNAComputationSystem(n_strands=10, random_state=0).prepare().system_.elements[0].path.shape
         (10, 7)
     """
 
     _topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
-    until = 60
-    observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
+    _observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 
     def __init__(
         self,
-        n_strands: int = 2000,
         *,
+        n_strands: int = 2000,
         edges: Sequence[tuple[int, int]] = ADLEMAN_EDGES,
         start: int = 0,
         end: int = 6,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = None,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_strands = n_strands
         self.edges = edges
         self.start = start
         self.end = end
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a tube of random edge oligos and their ligation."""

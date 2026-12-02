@@ -3,9 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, pi, sin
 from sage.sets.real_set import RealSet
 
@@ -21,6 +23,8 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.electrical import BranchInteraction, GroundInteraction, VoltageSourceInteraction
 
+PENDULUM_SWING_UP_SOLVER = RungeKuttaSolver(dt=0.01)
+SATELLITE_TRANSFER_SOLVER = RungeKuttaSolver(dt=0.005)
 DISTURBANCE_TIME = 10.0
 CHANGE_TIME = 20.0
 HOURS_PER_DAY = 24.0
@@ -312,6 +316,21 @@ class ThermostatSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -328,33 +347,42 @@ class ThermostatSystem(DynamicalSystem):
     """
 
     _topics = ('control', 'feedback', 'stocks and flows', 'ode')
-    until = 24.0
-    dt = 0.25
 
     def __init__(
         self,
-        T: float = 10.0,
         *,
+        T: float = 10.0,
         setting: float = 18.0,
         furnace: float = 5.0,
         leak: float = 0.1,
         outside: float = 10.0,
         swing: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 24.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='room',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.T = T
         self.setting = setting
         self.furnace = furnace
         self.leak = leak
         self.outside = outside
         self.swing = swing
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'room'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -436,6 +464,21 @@ class PidLoopSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -453,13 +496,11 @@ class PidLoopSystem(DynamicalSystem):
     """
 
     _topics = ('control', 'feedback', 'pid', 'governance', 'ode')
-    until = 40.0
-    dt = 0.1
 
     def __init__(
         self,
-        y: float = 0.0,
         *,
+        y: float = 0.0,
         tau: float = 1.0,
         gain: float = 1.0,
         Kp: float = 2.0,
@@ -469,10 +510,25 @@ class PidLoopSystem(DynamicalSystem):
         change: float = 0.0,
         disturbance: float = -0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='process',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.y = y
         self.tau = tau
         self.gain = gain
@@ -482,10 +538,6 @@ class PidLoopSystem(DynamicalSystem):
         self.setpoint = setpoint
         self.change = change
         self.disturbance = disturbance
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'process'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -564,8 +616,24 @@ class PendulumSwingUpSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -581,33 +649,38 @@ class PendulumSwingUpSystem(DynamicalSystem):
     """
 
     _topics = ('control', 'bang-bang', 'pendulum', 'energy', 'ode')
-    until = 100.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         theta: float = 0.0,
         omega0: float = 0.5,
-        *,
         omega: float = 1.5652475842498528,
         mu: float = 0.1,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = PENDULUM_SWING_UP_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='pendulum',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta = theta
         self.omega0 = omega0
         self.omega = omega
         self.mu = mu
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=0.01)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'pendulum'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -697,8 +770,24 @@ class SatelliteTransferSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -714,38 +803,43 @@ class SatelliteTransferSystem(DynamicalSystem):
     """
 
     _topics = ('control', 'orbits', 'celestial mechanics', 'ode')
-    until = 20.0
-    dt = 0.05
-    observables = (Observable('energy', _get_energy_of_satellite),)
+    _observables = (Observable('energy', _get_energy_of_satellite),)
 
     def __init__(
         self,
+        *,
         s: float = 0.314,
         velocity: float = 0.0,
         theta: float = 0.0,
-        *,
         Lz: float = 0.7,
         epsilon: float = 0.1,
         H_final: float = -0.2,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SATELLITE_TRANSFER_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='satellite',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.s = s
         self.velocity = velocity
         self.theta = theta
         self.Lz = Lz
         self.epsilon = epsilon
         self.H_final = H_final
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=0.005)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'satellite'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -851,6 +945,21 @@ class HeatedRoomSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -867,14 +976,12 @@ class HeatedRoomSystem(BaseSystem):
     """
 
     _topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
-    until = 14400.0
-    dt = 10.0
-    observables = (Observable('power', _get_heating_power),)
+    _observables = (Observable('power', _get_heating_power),)
 
     def __init__(
         self,
-        T: float = 10.0,
         *,
+        T: float = 10.0,
         setting: float = 20.0,
         band: float = 1.0,
         outside: float = 5.0,
@@ -885,10 +992,24 @@ class HeatedRoomSystem(BaseSystem):
         wall_conductance: float = 100.0,
         surface_conductance: float = 50.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 14400.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.T = T
         self.setting = setting
         self.band = band

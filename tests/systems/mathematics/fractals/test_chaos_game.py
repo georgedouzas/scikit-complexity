@@ -15,7 +15,7 @@ from ..conftest import _final
 
 def test_chaos_game_draws_the_sierpinski_triangle():
     """Test that the box-counting dimension of the final points is `log 3 / log 2` within 0.05."""
-    points = _final(ChaosGameSystem(n_points=100000), 30).get_values('points.p')[-1]
+    points = _final(ChaosGameSystem(n_points=100000, random_state=0), 30).get_values('points.p')[-1]
     cells = np.clip((points * 128).astype(int), 0, 127)
     grid = np.zeros((128, 128), dtype=bool)
     grid[cells[:, 1], cells[:, 0]] = True
@@ -26,7 +26,10 @@ def test_chaos_game_draws_the_sierpinski_triangle():
 def test_chaos_game_agrees_across_backends():
     """Test that the NumPy and Numba backends give equal trajectories of the chaos game from one seed."""
     runs = [
-        ChaosGameSystem(n_points=20, backend=backend).set_params(random_state=0).prepare().simulate(1000, dt=1)
+        ChaosGameSystem(n_points=20, backend=backend, random_state=0)
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(1000, dt=1)
         for backend in (NumpyBackend(), NumbaBackend())
     ]
     assert np.allclose(runs[0].get_values('points.p'), runs[1].get_values('points.p'), atol=1e-12)
@@ -35,7 +38,7 @@ def test_chaos_game_agrees_across_backends():
 def test_chaos_game_rejects_unknown_presets():
     """Test that an unknown preset raises an error that names the presets."""
     with pytest.raises(ValidationError, match='sierpinski, barnsley'):
-        ChaosGameSystem(preset='dragon').prepare()
+        ChaosGameSystem(preset='dragon', random_state=0).prepare()
 
 
 def test_random_affine_map_with_one_map_applies_it():

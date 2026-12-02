@@ -6,7 +6,7 @@ The module covers preferential attachment, fitness, triad formation, copying, gr
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 from ..common.networks import VertexElement
 
 SMALLEST_DEGREE = 1e-9
@@ -193,11 +193,23 @@ class BarabasiAlbertSystem(BaseSystem):
         attachment:
             `'preferential'` to draw the ends of a new node by weight, or `'uniform'` to draw them uniformly.
 
-        random_state:
-            The seed or generator of the fitness of the seed nodes.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -225,7 +237,6 @@ class BarabasiAlbertSystem(BaseSystem):
     """
 
     _topics = ('network', 'growth', 'preferential attachment', 'scale-free')
-    until = 300
 
     @staticmethod
     def _get_degree(node: SimpleNamespace) -> object:
@@ -280,18 +291,30 @@ class BarabasiAlbertSystem(BaseSystem):
         fitness: bool = False,
         offset: float = 0.0,
         attachment: str = 'preferential',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.edges = edges
         self.seed_nodes = seed_nodes
         self.fitness = fitness
         self.offset = offset
         self.attachment = attachment
-        self.random_state = random_state
 
     def _check_attachment(self) -> None:
         """Raise an error for an unknown attachment or an offset that leaves a weight not positive.
@@ -378,7 +401,19 @@ class HolmeKimSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -397,7 +432,6 @@ class HolmeKimSystem(BaseSystem):
     """
 
     _topics = ('network', 'growth', 'preferential attachment', 'clustering', 'triad formation')
-    until = 300
 
     def __init__(
         self,
@@ -407,14 +441,26 @@ class HolmeKimSystem(BaseSystem):
         seed_nodes: int = 4,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.edges = edges
         self.triad = triad
         self.seed_nodes = seed_nodes
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
@@ -455,7 +501,19 @@ class VertexCopyingSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -475,7 +533,6 @@ class VertexCopyingSystem(BaseSystem):
     """
 
     _topics = ('network', 'growth', 'copying', 'scale-free')
-    until = 300
 
     def __init__(
         self,
@@ -485,14 +542,26 @@ class VertexCopyingSystem(BaseSystem):
         seed_nodes: int = 4,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.edges = edges
         self.randomness = randomness
         self.seed_nodes = seed_nodes
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -535,11 +604,23 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         temperature:
             The temperature of the network, between 0 and 1.
 
-        random_state:
-            The seed or generator of the angles of the seed network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -563,7 +644,6 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
     """
 
     _topics = ('network', 'growth', 'hyperbolic', 'popularity-similarity', 'scale-free', 'clustering')
-    until = 297
 
     def __init__(
         self,
@@ -571,16 +651,28 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         edges: int = 2,
         exponent: float = 2.5,
         temperature: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 297,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.edges = edges
         self.exponent = exponent
         self.temperature = temperature
-        self.random_state = random_state
 
     @staticmethod
     def _get_similarity_weight(
@@ -672,7 +764,19 @@ class GraphletArrivalSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -692,7 +796,6 @@ class GraphletArrivalSystem(BaseSystem):
     """
 
     _topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
-    until = 300
 
     def __init__(
         self,
@@ -700,12 +803,24 @@ class GraphletArrivalSystem(BaseSystem):
         alpha: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.alpha = alpha
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""

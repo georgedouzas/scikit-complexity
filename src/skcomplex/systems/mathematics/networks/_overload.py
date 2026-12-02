@@ -6,6 +6,7 @@ The load of a node is the number of shortest paths through it.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 ATTACKS = ('load', 'degree', 'random')
 
@@ -134,11 +135,23 @@ class MotterLaiOverloadSystem(BaseSystem):
         attack:
             `'load'` for the node of the largest load, `'degree'` for that of the largest degree, or `'random'`.
 
-        random_state:
-            The seed or generator of the graph and of the random attack.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -156,30 +169,41 @@ class MotterLaiOverloadSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
-        >>> trajectory = MotterLaiOverloadSystem(tolerance=0.1).prepare().simulate(until=10)
+        >>> trajectory = MotterLaiOverloadSystem(tolerance=0.1, random_state=0).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).nodes.size) < 300
         True
     """
 
     _topics = ('network', 'robustness', 'cascade', 'betweenness', 'overload')
-    until = 20
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         tolerance: float = 0.2,
         attack: str = 'load',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.tolerance = tolerance
         self.attack = attack
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the loaded nodes of the network after the attack.

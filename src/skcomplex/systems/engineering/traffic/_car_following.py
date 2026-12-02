@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -17,7 +18,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.traffic import CarElement, OptimalVelocityInteraction
 
 
@@ -266,6 +267,21 @@ class OptimalVelocitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -284,8 +300,6 @@ class OptimalVelocitySystem(BaseSystem):
     """
 
     _topics = ('traffic', 'jams', 'ode', 'car following')
-    until = 200.0
-    dt = 1.0
 
     @staticmethod
     def _get_ring_positions(n_cars: int, length: float, perturbation: float) -> list[float]:
@@ -299,18 +313,32 @@ class OptimalVelocitySystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         n_cars: int = 20,
         length: float = 40.0,
-        *,
         a: float = 1.0,
         V0: float = 1.0,
         hc: float = 2.0,
         perturbation: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cars = n_cars
         self.length = length
         self.a = a
@@ -383,6 +411,21 @@ class IntelligentDriverSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -400,14 +443,12 @@ class IntelligentDriverSystem(BaseSystem):
     """
 
     _topics = ('traffic', 'jams', 'ode', 'car following')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         n_cars: int = 20,
         length: float = 500.0,
-        *,
         v0: float = 30.0,
         T: float = 1.5,
         a: float = 1.0,
@@ -417,10 +458,24 @@ class IntelligentDriverSystem(BaseSystem):
         car_length: float = 5.0,
         perturbation: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cars = n_cars
         self.length = length
         self.v0 = v0
@@ -493,6 +548,21 @@ class DelayedCarFollowingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -510,13 +580,11 @@ class DelayedCarFollowingSystem(BaseSystem):
     """
 
     _topics = ('traffic', 'delay', 'car following', 'instability')
-    until = 60.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_cars: int = 8,
         *,
+        n_cars: int = 8,
         spacing: float = 10.0,
         u: float = 1.0,
         amplitude: float = 0.1,
@@ -525,10 +593,24 @@ class DelayedCarFollowingSystem(BaseSystem):
         T: float = 1.0,
         power: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cars = n_cars
         self.spacing = spacing
         self.u = u

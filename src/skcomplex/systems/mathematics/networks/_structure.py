@@ -6,6 +6,7 @@ A recorded network has its centralities, mixing, communities, and motifs.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
@@ -121,11 +122,23 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         null_samples:
             The number of edge-switched graphs of the triangle z-score, which is reported only when positive.
 
-        random_state:
-            The seed or the generator of the block system, the community detection, and the null graphs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -142,15 +155,15 @@ class NetworkStructureAnalysisSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkStructureAnalysisSystem
-        >>> karate = NetworkStructureAnalysisSystem(nx.karate_club_graph(), reference='club', null_samples=0)
+        >>> karate = NetworkStructureAnalysisSystem(
+        ...     graph=nx.karate_club_graph(), reference='club', null_samples=0, random_state=0
+        ... )
         >>> karate.prepare().system_.elements[0].degree.size
         34
     """
 
     _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
-    until = 1
-    dt = 1
-    observables = (
+    _observables = (
         Observable('clustering', group='nodes', variable='clustering', kind='mean'),
         Observable('path_length', _get_path_length),
         Observable('assortativity', _get_assortativity),
@@ -158,25 +171,36 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         Observable('agreement', _get_agreement),
         Observable('triangle_zscore', _get_triangle_zscore),
     )
-
     random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         reference: str | None = 'block',
         null_samples: int = 10,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.reference = reference
         self.null_samples = null_samples
-        self.random_state = random_state
 
     @staticmethod
     def _get_planted_partition(random_state: int | np.random.Generator | None) -> nx.Graph:

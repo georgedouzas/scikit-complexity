@@ -16,13 +16,13 @@ from ..conftest import _run, _values
 
 def test_sznajd_reaches_consensus_on_a_ring():
     """Test that the Sznajd system on a small ring ends with one opinion."""
-    trajectory = _run(SznajdSystem(nx.cycle_graph(30), random_state=0), 300)
+    trajectory = _run(SznajdSystem(graph=nx.cycle_graph(30), random_state=0), 300)
     assert len(set(_values(trajectory, 'people', 'opinion').tolist())) == 1
 
 
 def test_galam_minority_vanishes():
     """Test that a minority of 40% disappears after a few rounds of discussion in groups of three."""
-    trajectory = _run(GalamMajoritySystem(300, share=0.4, random_state=0), 10)
+    trajectory = _run(GalamMajoritySystem(n_agents=300, share=0.4, random_state=0), 10)
     assert trajectory.get_values('citizens.opinion')[-1].sum() == 0
 
 
@@ -36,13 +36,13 @@ def test_social_impact_freezes_with_surviving_minority():
 
 def test_social_impact_keeps_opinions_without_pressure():
     """Test that agents who all share one opinion feel no pressure to change and keep it without noise."""
-    trajectory = _run(SocialImpactSystem(6, 6, share=0.0, random_state=0), 5)
+    trajectory = _run(SocialImpactSystem(shape=(6, 6), share=0.0, random_state=0), 5)
     assert all((_values(trajectory, 'people', 'opinion', frame) == -1).all() for frame in range(6))
 
 
 def test_social_impact_flips_under_net_pressure():
     """Test that a lone dissenter surrounded by the other opinion flips to it."""
-    system = SocialImpactSystem(5, 5, share=0.0, random_state=0).prepare().system_
+    system = SocialImpactSystem(shape=(5, 5), share=0.0, random_state=0).prepare().system_
     opinions = np.full(25, -1.0)
     opinions[12] = 1.0
     system.elements[0].set_params(opinion=opinions)
@@ -52,18 +52,18 @@ def test_social_impact_flips_under_net_pressure():
 
 def test_galam_sampled_groups_follow_the_mean_field_recursion():
     """Test that groups of three sampled with replacement move the share to about `3 p^2 - 2 p^3`."""
-    trajectory = _run(GalamMajoritySystem(20000, groups='sample', share=0.4, random_state=0), 1)
+    trajectory = _run(GalamMajoritySystem(n_agents=20000, groups='sample', share=0.4, random_state=0), 1)
     before, after = trajectory.get_values('citizens.opinion').mean(axis=1)
     assert after == pytest.approx(3 * before**2 - 2 * before**3, abs=0.015)
 
 
 def test_galam_sampled_groups_end_in_consensus():
     """Test that sampled groups drive a minority of 40% to extinction."""
-    trajectory = _run(GalamMajoritySystem(300, groups='sample', share=0.4, random_state=0), 20)
+    trajectory = _run(GalamMajoritySystem(n_agents=300, groups='sample', share=0.4, random_state=0), 20)
     assert trajectory.get_values('citizens.opinion')[-1].sum() == 0
 
 
 def test_galam_rejects_unknown_groups():
     """Test that an unknown way of forming groups raises a validation error naming both ways."""
     with pytest.raises(ValidationError, match="'partition' or 'sample'"):
-        GalamMajoritySystem(groups='pairs').prepare()
+        GalamMajoritySystem(groups='pairs', random_state=0).prepare()

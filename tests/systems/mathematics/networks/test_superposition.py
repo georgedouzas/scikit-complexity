@@ -13,7 +13,16 @@ def test_network_superposition_mixes_the_poisson_degrees_of_its_subgraphs_as_eq_
     """Test that the degrees of superposed Erdős-Rényi subgraphs follow `P(k) = ∫ dp P(k | N p) Q(p)`, Eq. 4.34."""
     n_nodes, exponent, low, high = 100, 2.0, 0.005, 0.1
     system = (
-        NetworkSuperpositionSystem(n_nodes, n_subgraphs=1000, exponent=exponent, low=low, high=high).prepare().system_
+        NetworkSuperpositionSystem(
+            n_nodes=n_nodes,
+            n_subgraphs=1000,
+            exponent=exponent,
+            low=low,
+            high=high,
+            random_state=0,
+        )
+        .prepare()
+        .system_
     )
     degrees = np.asarray(system.elements[0].degree, dtype=int)
     norm = (low ** (1 - exponent) - high ** (1 - exponent)) / (exponent - 1)
@@ -29,4 +38,4 @@ def test_network_superposition_mixes_the_poisson_degrees_of_its_subgraphs_as_eq_
 def test_network_superposition_rejects_bounds_outside_the_unit_interval():
     """Test that linking probabilities outside `(0, 1]` raise an error."""
     with pytest.raises(ValidationError, match='0 < low'):
-        NetworkSuperpositionSystem(10, low=0.0).prepare()
+        NetworkSuperpositionSystem(n_nodes=10, low=0.0, random_state=0).prepare()

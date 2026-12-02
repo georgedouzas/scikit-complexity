@@ -6,7 +6,7 @@ They are a self-indexed shift, power series, naturals, reals, and group values.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, PowerSeries, Role, check_random_state
+from ....core.types import Array, Observable, PowerSeries, Role, check_random_state
 from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
@@ -387,11 +387,23 @@ class SelfIndexedShiftSystem(BaseSystem):
         initial:
             The numbers of the initial elements, one per site, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial elements, drawn uniformly among the sites.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -404,30 +416,40 @@ class SelfIndexedShiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
-        >>> SelfIndexedShiftSystem(radius=2).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> SelfIndexedShiftSystem(radius=2, random_state=0).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 17)
     """
 
     _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
-    until = 6
-    dt = 1
 
     def __init__(
         self,
-        group: object | None = None,
         *,
+        group: object | None = None,
         radius: int | None = 4,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.group = group
         self.radius = radius
         self.initial = initial
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the cells on a ball of the group and the self-indexed shift."""
@@ -471,6 +493,21 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -482,26 +519,38 @@ class PowerSeriesAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import PowerSeriesAutomatonSystem
-        >>> PowerSeriesAutomatonSystem(5, order=3).prepare().system_.elements[0].value.shape
+        >>> PowerSeriesAutomatonSystem(size=5, order=3).prepare().system_.elements[0].value.shape
         (5, 3)
     """
 
     _topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
-    until = 12
-    dt = 1
 
     def __init__(
         self,
-        size: int = 31,
         *,
+        size: int = 31,
         order: int = 8,
         ring: str = 'QQ',
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 12,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.order = order
         self.ring = ring
@@ -546,6 +595,21 @@ class SubtractionAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -561,25 +625,37 @@ class SubtractionAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubtractionAutomatonSystem
-        >>> SubtractionAutomatonSystem(12, height=3).prepare().system_.elements[0].value.tolist()
+        >>> SubtractionAutomatonSystem(size=12, height=3).prepare().system_.elements[0].value.tolist()
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
 
     _topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
-    until = 10
-    dt = 1
 
     def __init__(
         self,
-        size: int = 41,
         *,
+        size: int = 41,
         height: int = 10,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.height = height
         self.initial = initial
@@ -621,11 +697,23 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         initial:
             The initial values, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial values.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -638,30 +726,42 @@ class RealQuadraticAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
-        >>> RealQuadraticAutomatonSystem(8).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> RealQuadraticAutomatonSystem(
+        ...     size=8, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 8)
     """
 
     _topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
-    until = 6
-    dt = 1
 
     def __init__(
         self,
-        size: int = 64,
         *,
+        size: int = 64,
         amplitude: float = 0.25,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.amplitude = amplitude
         self.initial = initial
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of real cells and the quadratic rule."""
@@ -696,11 +796,23 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         initial:
             The initial numbers of the elements, or `None` for random ones.
 
-        random_state:
-            The seed or generator of the random initial elements.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -713,30 +825,42 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
-        >>> GroupDifferenceAutomatonSystem(10).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> GroupDifferenceAutomatonSystem(
+        ...     size=10, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 10)
     """
 
     _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
-    until = 30
-    dt = 1
 
     def __init__(
         self,
-        size: int = 60,
         *,
+        size: int = 60,
         group: PermutationGroup_generic | None = None,
         initial: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.group = group
         self.initial = initial
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of group elements and their difference."""

@@ -12,7 +12,7 @@ from skcomplex.systems.general.reactions import ReactionInteraction
 
 def test_nonnegative_lists_its_value_and_its_members():
     """Test that a nonnegative element lists its label, its value `x`, and its members."""
-    assert NonnegativeElement('S', x=990).get_params() == {'label': 'S', 'x': 990, 'size': None, 'space': None}
+    assert NonnegativeElement('S', x=990).get_params() == {'label': 'S', 'x': 990, 'n_members': None, 'space': None}
 
 
 def test_nonnegative_value_is_a_state_when_a_law_changes_it():

@@ -32,7 +32,7 @@ class RegulatedNodeElement(Element):
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import RegulatedNodeElement
+        >>> from skcomplex.systems.mathematics.common.networks import RegulatedNodeElement
         >>> RegulatedNodeElement('nodes').active
         1.0
     """

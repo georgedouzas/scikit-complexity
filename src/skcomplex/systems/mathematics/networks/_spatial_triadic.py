@@ -6,6 +6,7 @@ Nearby signed regulators make the giant component of a network on a torus move.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -281,11 +282,23 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         p:
             The probability that a link the regulation allows is active.
 
-        random_state:
-            The seed or generator of the positions, the links, and the regulators.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -299,21 +312,18 @@ class SpatialTriadicPercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
-        >>> trajectory = SpatialTriadicPercolationSystem(1.0, random_state=0).prepare().simulate(until=2)
+        >>> trajectory = SpatialTriadicPercolationSystem(side=1.0, random_state=0).prepare().simulate(until=2)
         >>> giant = trajectory.get_values('nodes.active').mean(axis=1)
         >>> bool(giant[0] == 1.0 and giant[1] < 0.1)
         True
     """
 
     _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
-    until = 100
-    dt = 1
-    observables = (Observable('giant', group='nodes', variable='active'),)
 
     def __init__(
         self,
-        side: float = 4.0,
         *,
+        side: float = 4.0,
         density: float = 100.0,
         c: float = 0.4,
         positive: float = 0.2,
@@ -321,12 +331,25 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         structural_range: float = 0.25,
         regulatory_range: float = 0.25,
         p: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('giant', group='nodes', variable='active'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.side = side
         self.density = density
         self.c = c
@@ -335,7 +358,6 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         self.structural_range = structural_range
         self.regulatory_range = regulatory_range
         self.p = p
-        self.random_state = random_state
 
     @staticmethod
     def _get_torus_distances(first: np.ndarray, second: np.ndarray, side: float) -> np.ndarray:

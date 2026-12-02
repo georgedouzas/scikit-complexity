@@ -6,9 +6,11 @@ The DC motor is built from components and a Lagrangian.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -236,6 +238,21 @@ class DcMotorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -252,27 +269,39 @@ class DcMotorSystem(BaseSystem):
     """
 
     _topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
-    until = 10.0
-    dt = 0.01
-    observables = (
+    _observables = (
         Observable('speed', _get_speed_of_rotor),
         Observable('current', _get_current_of_winding),
     )
 
     def __init__(
         self,
-        V: float = 12.0,
         *,
+        V: float = 12.0,
         R: float = 1.0,
         L: float = 0.5,
         k: float = 0.5,
         J: float = 0.1,
         b: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.V = V
         self.R = R
         self.L = L
@@ -365,6 +394,21 @@ class QuarterCarSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -381,14 +425,12 @@ class QuarterCarSystem(BaseSystem):
     """
 
     _topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
-    until = 10.0
-    dt = 0.005
-    observables = (Observable('energy', _get_spring_energy),)
+    _observables = (Observable('energy', _get_spring_energy),)
 
     def __init__(
         self,
-        height: float = 0.05,
         *,
+        height: float = 0.05,
         at: float = 0.5,
         m1: float = 250.0,
         m2: float = 30.0,
@@ -396,10 +438,24 @@ class QuarterCarSystem(BaseSystem):
         b: float = 1000.0,
         kt: float = 160000.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.005,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.height = height
         self.at = at
         self.m1 = m1

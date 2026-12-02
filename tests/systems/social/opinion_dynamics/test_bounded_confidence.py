@@ -26,7 +26,7 @@ def _clusters(opinions, gap):
 @pytest.mark.parametrize(('confidence', 'clusters'), [(0.3, 1), (0.15, 3), (0.08, 6)])
 def test_hegselmann_krause_freezes_into_clusters_of_the_confidence(confidence, clusters):
     """Test that the opinions settle into about `1 / (2 ε)` clusters that stop moving."""
-    system = HegselmannKrauseSystem(300, confidence=confidence).prepare().system_
+    system = HegselmannKrauseSystem(n_agents=300, confidence=confidence, random_state=0).prepare().system_
     opinions = system.set_params(random_state=0).prepare().simulate(until=40).get_values('people.opinion')
     found = np.unique(np.round(opinions[-1], 6))
     assert abs(found.size - clusters) <= 1
@@ -37,7 +37,7 @@ def test_hegselmann_krause_freezes_into_clusters_of_the_confidence(confidence, c
 @pytest.mark.parametrize('seed', [0, 1, 2])
 def test_deffuant_bounded_confidence_clusters(seed):
     """Test that Deffuant opinions with confidence 0.2 converge to about `1 / (2 * 0.2)` clusters."""
-    trajectory = _run(DeffuantSystem(500, confidence=0.2, random_state=seed), 100)
+    trajectory = _run(DeffuantSystem(n_agents=500, confidence=0.2, random_state=seed), 100)
     opinions = _values(trajectory, 'people', 'opinion')
     sizes = _clusters(opinions, 0.05)
     major = sizes[sizes >= 0.05 * len(opinions)]
@@ -49,7 +49,7 @@ def test_deffuant_bounded_confidence_clusters(seed):
 
 def test_deffuant_conserves_mean_opinion():
     """Test that compromises keep the mean opinion of the Deffuant system."""
-    trajectory = _run(DeffuantSystem(100, random_state=0), 20)
+    trajectory = _run(DeffuantSystem(n_agents=100, random_state=0), 20)
     first, last = _values(trajectory, 'people', 'opinion', 0), _values(trajectory, 'people', 'opinion')
     assert last.mean() == pytest.approx(first.mean())
 
@@ -69,14 +69,16 @@ def test_confidence_coupling_takes_the_mean_of_the_trusted_neighbours():
 
 def test_deffuant_large_steepness_matches_the_threshold():
     """Test that steepness 1e4 gives the opinions of the deterministic threshold from the same seed."""
-    threshold = _run(DeffuantSystem(confidence=0.2), 50)
-    steep = _run(DeffuantSystem(confidence=0.2, steepness=1e4), 50)
+    threshold = _run(DeffuantSystem(confidence=0.2, random_state=0), 50)
+    steep = _run(DeffuantSystem(confidence=0.2, steepness=1e4, random_state=0), 50)
     np.testing.assert_allclose(_values(steep, 'people', 'opinion'), _values(threshold, 'people', 'opinion'), atol=1e-6)
 
 
 def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
     """Test that a recorded run holds one Bernoulli outcome per encounter with its compromise probability."""
-    trajectory = DeffuantSystem(50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+    trajectory = (
+        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+    )
     record = trajectory.draws.draws['meetings.outcome']
     assert record.distribution == 'bernoulli'
     assert record.values.size == 50 * 10
@@ -87,9 +89,18 @@ def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
 
 def test_deffuant_replay_keeps_the_opinions():
     """Test that replaying a recorded run with another confidence keeps the recorded opinions."""
-    recorded = DeffuantSystem(50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+    recorded = (
+        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+    )
     replayed = (
-        DeffuantSystem(50, confidence=0.3, steepness=20.0, random_state=0).prepare().simulate(until=10, replay=recorded)
+        DeffuantSystem(n_agents=50, confidence=0.3, steepness=20.0, random_state=0)
+        .prepare()
+        .simulate(until=10, replay=recorded)
     )
     np.testing.assert_array_equal(_values(replayed, 'people', 'opinion'), _values(recorded, 'people', 'opinion'))
     assert replayed.log_probability != pytest.approx(recorded.log_probability)
+
+
+def test_hegselmann_krause_builds_its_components():
+    """Test that the system builds its components with its default parameters."""
+    assert HegselmannKrauseSystem().prepare().system_.elements

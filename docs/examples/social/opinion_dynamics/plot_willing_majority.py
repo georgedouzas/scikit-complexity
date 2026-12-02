@@ -29,8 +29,8 @@ trajectory = system.prepare().simulate(observers=[observer])
 # opinions, and reach 1 with the zealots of `A`.
 
 runs = {
-    'all willing': WillingMajoritySystem(),
-    'zealots of both opinions': WillingMajoritySystem(zealots=0.2),
+    'all willing': WillingMajoritySystem(random_state=0),
+    'zealots of both opinions': WillingMajoritySystem(zealots=0.2, random_state=0),
     'zealots of A': system,
 }
 fig, (shares, groups) = plt.subplots(1, 2, figsize=(10, 4))

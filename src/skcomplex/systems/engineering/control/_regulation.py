@@ -6,7 +6,7 @@ Feedback controllers keep the plants at the set point.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,6 +25,8 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+PID_INVERTED_PENDULUM_SOLVER = RungeKuttaSolver(dt=0.001)
+LQR_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.001)
 GRAVITY = 9.81
 FORCE_LIMIT = 50.0
 
@@ -338,8 +340,24 @@ class PidInvertedPendulumSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -354,14 +372,12 @@ class PidInvertedPendulumSystem(BaseSystem):
     """
 
     _topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
-    until = 5.0
-    dt = 0.05
-    observables: Sequence[Observable] = (Observable('tilt', _get_tilt),)
+    _observables = (Observable('tilt', _get_tilt),)
 
     def __init__(
         self,
-        theta: float = 0.1,
         *,
+        theta: float = 0.1,
         kp: float = 40.0,
         ki: float = 1.0,
         kd: float = 8.0,
@@ -369,10 +385,24 @@ class PidInvertedPendulumSystem(BaseSystem):
         m: float = 0.1,
         l: float = 0.5,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = PID_INVERTED_PENDULUM_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.theta = theta
         self.kp = kp
         self.ki = ki
@@ -400,7 +430,6 @@ class PidInvertedPendulumSystem(BaseSystem):
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
             interactions=[controller, CartPendulumInteraction('motion', target='cart')],
-            solver=RungeKuttaSolver(dt=0.001),
         )
 
 
@@ -438,11 +467,24 @@ class LqrOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -457,30 +499,40 @@ class LqrOscillatorSystem(BaseSystem):
     """
 
     _topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
-    until = 10.0
-    dt = 0.05
-    observables: Sequence[Observable] = (Observable('energy', _get_oscillator_energy),)
+    _observables = (Observable('energy', _get_oscillator_energy),)
 
     def __init__(
         self,
-        x: float = 1.0,
         *,
+        x: float = 1.0,
         omega: float = 1.0,
         zeta: float = 0.0,
         q: float = 1.0,
         r: float = 0.1,
         label: str = 'system',
-        observables: Sequence[Observable] = (),
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LQR_OSCILLATOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.omega = omega
         self.zeta = zeta
         self.q = q
         self.r = r
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -511,5 +563,4 @@ class LqrOscillatorSystem(BaseSystem):
             self.label,
             elements=[oscillator],
             interactions=[regulator, motion],
-            solver=RungeKuttaSolver(dt=0.001),
         )

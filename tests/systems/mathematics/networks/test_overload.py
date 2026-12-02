@@ -44,4 +44,4 @@ def test_failed_nodes_carried_a_load_above_their_capacity():
 def test_motter_lai_overload_rejects_an_unknown_attack():
     """Test that an unknown attack raises an error."""
     with pytest.raises(ValidationError, match='Unknown attack'):
-        MotterLaiOverloadSystem(attack='nearest').prepare()
+        MotterLaiOverloadSystem(attack='nearest', random_state=0).prepare()

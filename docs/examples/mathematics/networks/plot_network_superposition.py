@@ -20,7 +20,7 @@ from skcomplex.systems.mathematics.networks import NetworkSuperpositionSystem
 SYSTEM = 'network_superposition'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = NetworkSuperpositionSystem().prepare().simulate(observers=[observer])
+trajectory = NetworkSuperpositionSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Degree distribution
@@ -30,7 +30,7 @@ trajectory = NetworkSuperpositionSystem().prepare().simulate(observers=[observer
 
 low, high, exponent, n_nodes = 0.005, 0.1, 2.0, 100
 degrees = np.asarray(
-    NetworkSuperpositionSystem(n_subgraphs=1000).prepare().system_.elements[0].degree,
+    NetworkSuperpositionSystem(n_subgraphs=1000, random_state=0).prepare().system_.elements[0].degree,
     dtype=int,
 )
 norm = (low ** (1 - exponent) - high ** (1 - exponent)) / (exponent - 1)

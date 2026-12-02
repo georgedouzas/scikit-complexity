@@ -6,7 +6,7 @@ The infected members give infective doses.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -167,11 +167,23 @@ class HypergraphExposureSisSystem(BaseSystem):
         share:
             The share of infected participants at the start.
 
-        random_state:
-            The seed or the generator of the hypergraph and the infected participants.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -185,31 +197,41 @@ class HypergraphExposureSisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.spreading import HypergraphExposureSisSystem
-        >>> len(HypergraphExposureSisSystem(40).prepare().system_.elements[0].infected)
+        >>> len(HypergraphExposureSisSystem(n_nodes=40, random_state=0).prepare().system_.elements[0].infected)
         40
     """
 
     _topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
-    until = 200
-    dt = 1
-    observables = (Observable('prevalence', group='participants', variable='infected'),)
 
     def __init__(
         self,
-        n_nodes: int = 1000,
         *,
+        n_nodes: int = 1000,
         sizes: Sequence[int] = (10, 20, 30),
         hyperdegree: float = 5.0,
         rate: float = 0.06,
         exponent: float = 2.0,
         recovery: float = 0.05,
         share: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('prevalence', group='participants', variable='infected'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.sizes = sizes
         self.hyperdegree = hyperdegree
@@ -217,7 +239,6 @@ class HypergraphExposureSisSystem(BaseSystem):
         self.exponent = exponent
         self.recovery = recovery
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

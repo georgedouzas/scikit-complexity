@@ -7,7 +7,7 @@ The complex is simplicial. The dilemmas are two- and three-player.
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -26,7 +26,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ._contributor import ContributorElement
 
@@ -262,11 +262,23 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or the generator of the hypergraph and the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -280,36 +292,46 @@ class HypergraphPublicGoodsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import HypergraphPublicGoodsSystem
-        >>> HypergraphPublicGoodsSystem(30).prepare().system_.elements[0].strategy.size
+        >>> HypergraphPublicGoodsSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
 
     _topics = ('hypergraph', 'games', 'cooperation', 'public goods')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        n_nodes: int = 400,
         *,
+        n_nodes: int = 400,
         sizes: Sequence[int] = (3, 5),
         hyperdegree: float = 2.0,
         synergy: float = 4.0,
         noise: float = 0.5,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.sizes = sizes
         self.hyperdegree = hyperdegree
         self.synergy = synergy
         self.noise = noise
         self.share = share
-        self.random_state = random_state
 
     @staticmethod
     def _get_hypergraph(
@@ -407,11 +429,23 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or the generator of the network, the 2-simplices, and the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -425,18 +459,16 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import SimplicialSocialDilemmasSystem
-        >>> SimplicialSocialDilemmasSystem(30).prepare().system_.elements[0].strategy.size
+        >>> SimplicialSocialDilemmasSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
 
     _topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        n_nodes: int = 500,
         *,
+        n_nodes: int = 500,
         simplices: float = 0.5,
         sucker: float = -0.2,
         temptation: float = 1.2,
@@ -446,12 +478,25 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         temptation_opposed: float | None = None,
         noise: float = 0.1,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.simplices = simplices
         self.sucker = sucker
@@ -462,7 +507,6 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         self.temptation_opposed = temptation_opposed
         self.noise = noise
         self.share = share
-        self.random_state = random_state
 
     @staticmethod
     def _get_triangle_attachment(n_nodes: int, rng: np.random.Generator) -> tuple[nx.Graph, list[tuple[int, ...]]]:

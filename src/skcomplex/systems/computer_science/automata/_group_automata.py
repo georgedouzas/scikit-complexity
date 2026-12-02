@@ -6,7 +6,7 @@ The linear rule is the discrete Laplacian. The majority and parity rules run on 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -311,11 +311,23 @@ class FreeGroupAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -328,31 +340,42 @@ class FreeGroupAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
-        >>> FreeGroupAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> FreeGroupAutomatonSystem(
+        ...     radius=3, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 53)
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'free group')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
-        rank: int = 2,
         *,
+        rank: int = 2,
         radius: int = 6,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.rank = rank
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
@@ -385,11 +408,23 @@ class LamplighterAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -403,29 +438,40 @@ class LamplighterAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem
-        >>> LamplighterAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> LamplighterAutomatonSystem(
+        ...     radius=3, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 39)
     """
 
     _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
         *,
         radius: int = 7,
         density: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of random cells on a ball of the lamplighter group and their parity rule."""
@@ -455,11 +501,23 @@ class HeisenbergAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -472,29 +530,40 @@ class HeisenbergAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import HeisenbergAutomatonSystem
-        >>> HeisenbergAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> HeisenbergAutomatonSystem(
+        ...     radius=2, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 17)
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
         *,
         radius: int = 5,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
@@ -533,11 +602,23 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -551,33 +632,44 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import BaumslagSolitarAutomatonSystem
-        >>> BaumslagSolitarAutomatonSystem(radius=2).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> BaumslagSolitarAutomatonSystem(
+        ...     radius=2, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 17)
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'solvable')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
+        *,
         m: int = 1,
         n: int = 2,
-        *,
         radius: int = 6,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.m = m
         self.n = n
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""
@@ -616,6 +708,21 @@ class LinearRingAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -627,25 +734,36 @@ class LinearRingAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LinearRingAutomatonSystem
-        >>> LinearRingAutomatonSystem(11).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> LinearRingAutomatonSystem(size=11).prepare().simulate(until=1).get_values('cells.value').shape
         (2, 11)
     """
 
     _topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
-    until = 40
-    dt = 1
-    observables = (Observable('mean', group='cells', variable='value'),)
 
     def __init__(
         self,
-        size: int = 101,
         *,
+        size: int = 101,
         modulus: int = 3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('mean', group='cells', variable='value'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
         self.modulus = modulus
 
@@ -678,6 +796,21 @@ class SubshiftsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -690,24 +823,35 @@ class SubshiftsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SubshiftsSystem
-        >>> SubshiftsSystem(10).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> SubshiftsSystem(size=10).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 10)
     """
 
     _topics = ('group', 'subshift', 'golden mean', 'Markov chain')
-    until = 50
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
-        size: int = 200,
         *,
+        size: int = 200,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.size = size
 
     def _prepare(self, context: None = None) -> None:
@@ -734,11 +878,23 @@ class GrigorchukAutomatonSystem(BaseSystem):
         density:
             The probability that a cell starts at 1.
 
-        random_state:
-            The seed or generator of the initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -752,29 +908,40 @@ class GrigorchukAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem
-        >>> GrigorchukAutomatonSystem(radius=3).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> GrigorchukAutomatonSystem(
+        ...     radius=3, random_state=0
+        ... ).prepare().simulate(until=1).get_values('cells.alive').shape
         (2, 23)
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
-    until = 20
-    dt = 1
-    observables = (Observable('density', group='cells', variable='alive'),)
 
     def __init__(
         self,
         *,
         radius: int = 8,
         density: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.radius = radius
         self.density = density
-        self.random_state = random_state
 
     def _get_cells(self, space: BaseSpace) -> Array:
         """Return cells that are 1 with the probability `density`, one per site of a prepared space."""

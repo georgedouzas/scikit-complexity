@@ -11,15 +11,20 @@ from ..conftest import _run, _values
 
 def test_watts_cascades_depend_on_threshold():
     """Test that one seed on a ring activates every node at threshold 0.5 and only itself at threshold 0.6."""
-    spread = _run(WattsCascadesSystem(nx.cycle_graph(20), threshold=0.5, random_state=0), 30)
+    spread = _run(WattsCascadesSystem(graph=nx.cycle_graph(20), threshold=0.5, random_state=0), 30)
     assert _values(spread, 'nodes', 'active').sum() == 20
-    stuck = _run(WattsCascadesSystem(nx.cycle_graph(20), threshold=0.6, random_state=0), 30)
+    stuck = _run(WattsCascadesSystem(graph=nx.cycle_graph(20), threshold=0.6, random_state=0), 30)
     assert _values(stuck, 'nodes', 'active').sum() == 1
 
 
 def test_synchronous_watts_cascade_grows_by_two_nodes_per_step_on_a_cycle():
     """Test that every node reading the activations of the step start gives the counts 1, 3, 5, 7 on a cycle."""
-    system = WattsCascadesSystem(nx.cycle_graph(30), threshold=0.5, update='synchronous', random_state=0).prepare()
+    system = WattsCascadesSystem(
+        graph=nx.cycle_graph(30),
+        threshold=0.5,
+        update='synchronous',
+        random_state=0,
+    ).prepare()
     trajectory = system.simulate(until=3)
     counts = [int(trajectory.get_agents('nodes', frame).values['active'].sum()) for frame in range(4)]
     assert counts == [1, 3, 5, 7]
@@ -27,7 +32,7 @@ def test_synchronous_watts_cascade_grows_by_two_nodes_per_step_on_a_cycle():
 
 def test_sequential_watts_cascade_crosses_several_nodes_in_one_step():
     """Test that nodes reading the activations set before them in a step grow the cascade faster than at once."""
-    system = WattsCascadesSystem(nx.cycle_graph(30), threshold=0.5, random_state=0).prepare()
+    system = WattsCascadesSystem(graph=nx.cycle_graph(30), threshold=0.5, random_state=0).prepare()
     trajectory = system.simulate(until=3)
     assert int(trajectory.get_agents('nodes', 3).values['active'].sum()) > 7
 
@@ -35,4 +40,4 @@ def test_sequential_watts_cascade_crosses_several_nodes_in_one_step():
 def test_watts_cascades_reject_an_unknown_update():
     """Test that an unknown update raises an error that lists the updates."""
     with pytest.raises(ValidationError, match='random-sequential, synchronous'):
-        WattsCascadesSystem(nx.cycle_graph(5), update='parallel').prepare()
+        WattsCascadesSystem(graph=nx.cycle_graph(5), update='parallel', random_state=0).prepare()

@@ -7,7 +7,7 @@ from skcomplex.systems.computer_science.neural_networks import EchoStateNetworkS
 
 def test_echo_state_network_forgets_its_initial_state():
     """Test that two runs of the reservoir from different initial states converge, the echo state property."""
-    system = EchoStateNetworkSystem(100, spectral_radius=0.9)
+    system = EchoStateNetworkSystem(n_units=100, spectral_radius=0.9, random_state=0)
     first = system.prepare().simulate(until=200).get_values('units.r')
     other = np.random.default_rng(1).uniform(-1.0, 1.0, 100)
     second = system.prepare().simulate(until=200, initial_state={'units.r': other}).get_values('units.r')

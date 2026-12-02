@@ -30,7 +30,7 @@ def test_threshold_adoption_by_infection_spreads_to_everyone():
     assert np.all(np.diff(shares) >= 0)
 
 
-def test_threshold_adoption_rejects_unknown_mode():
-    """Test that an unknown adoption mode raises a validation error when the system compiles."""
-    with pytest.raises(ValidationError, match='Unknown adoption mode'):
-        _run(ThresholdAdoptionSystem(40, size=60.0, mode='contagion'), 1)
+def test_threshold_adoption_rejects_unknown_rule():
+    """Test that an unknown adoption rule raises a validation error when the system compiles."""
+    with pytest.raises(ValidationError, match='Unknown adoption rule'):
+        _run(ThresholdAdoptionSystem(n_agents=40, size=60.0, rule='contagion', random_state=0), 1)

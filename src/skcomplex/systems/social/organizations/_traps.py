@@ -6,9 +6,11 @@ They run from success to the successful to drift to low performance.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -190,6 +192,21 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -206,25 +223,37 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 0.5
-    observables = (
+    _observables = (
         Observable('success', _get_success, element='contest'),
         Observable('allocation', _get_allocation, element='contest'),
     )
 
     def __init__(
         self,
+        *,
         a: float = 55.0,
         b: float = 45.0,
-        *,
         budget: float = 10.0,
         lifetime: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.a = a
         self.b = b
         self.budget = budget
@@ -322,6 +351,21 @@ class ShiftingTheBurdenSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -338,25 +382,37 @@ class ShiftingTheBurdenSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
-    until = 60.0
-    dt = 0.5
-    observables = (Observable('symptom', _get_symptom, element='burden'),)
+    _observables = (Observable('symptom', _get_symptom, element='burden'),)
 
     def __init__(
         self,
+        *,
         capability: float = 0.5,
         intervention: float = 0.0,
-        *,
         desired: float = 1.0,
         fix_rate: float = 1.0,
         build_time: float = 5.0,
         solution_delay: float = 2.0,
         erosion: float = 0.5,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.capability = capability
         self.intervention = intervention
         self.desired = desired
@@ -453,6 +509,21 @@ class EscalationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -469,26 +540,38 @@ class EscalationSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 0.5
-    observables = (
+    _observables = (
         Observable('desired_a', _get_desired_a, element='race'),
         Observable('desired_b', _get_desired_b, element='race'),
     )
 
     def __init__(
         self,
+        *,
         a: float = 10.0,
         b: float = 10.5,
-        *,
         margin: float = 0.1,
         adjustment_time: float = 2.0,
         perception_delay: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.a = a
         self.b = b
         self.margin = margin
@@ -573,6 +656,21 @@ class PolicyResistanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -589,9 +687,7 @@ class PolicyResistanceSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('compromise', _get_compromise, element='standoff'),)
+    _observables = (Observable('compromise', _get_compromise, element='standoff'),)
 
     @staticmethod
     def _pull(s: SimpleNamespace, actor: str) -> Expression:
@@ -603,16 +699,30 @@ class PolicyResistanceSystem(BaseSystem):
 
     def __init__(
         self,
-        stock: float = 50.0,
         *,
+        stock: float = 50.0,
         goals: tuple[float, float, float] = (80.0, 20.0, 50.0),
         strengths: tuple[float, float, float] = (0.1, 0.1, 0.1),
         intensification_time: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.stock = stock
         self.goals = goals
         self.strengths = strengths
@@ -723,6 +833,21 @@ class DriftToLowPerformanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -739,24 +864,36 @@ class DriftToLowPerformanceSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
+    _observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
 
     def __init__(
         self,
-        performance: float = 1.0,
         *,
+        performance: float = 1.0,
         bias: float = 0.1,
         perception_time: float = 2.0,
         correction_time: float = 2.0,
         goal_time: float = 5.0,
         absolute: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = _observables,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.performance = performance
         self.bias = bias
         self.perception_time = perception_time

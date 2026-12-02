@@ -45,7 +45,12 @@ image = finite.prepare().simulate(until=1).get_values('cells.value')[-1]
 gaps = []
 for element in range(space.size_):
     inverse = int(np.flatnonzero(products[element] == 0)[0])
-    moved = SelfIndexedShiftSystem(group=SymmetricGroup(4), radius=None, initial=start[products[inverse]])
+    moved = SelfIndexedShiftSystem(
+        group=SymmetricGroup(4),
+        radius=None,
+        initial=start[products[inverse]],
+        random_state=0,
+    )
     moved_image = moved.prepare().simulate(until=1).get_values('cells.value')[-1]
     gaps.append(int((moved_image != image[products[inverse]]).sum()))
 fig, (truncation, equivariance) = plt.subplots(1, 2, figsize=(10, 4))

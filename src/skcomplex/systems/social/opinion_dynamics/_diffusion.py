@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
@@ -22,10 +22,10 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
-MODES = ('infection', 'influence')
+RULES = ('infection', 'influence')
 N_LEVELS = 4
 PASSIONATE = 3
 INNOVATORS = 0.025
@@ -128,7 +128,7 @@ class AdopterElement(Element):
             Whether the agent starts as an adopter.
 
         threshold:
-            The percentage of adopters in the agent's social circle above which it adopts in the influence mode.
+            The percentage of adopters in the agent's social circle above which it adopts under the rule `'influence'`.
 
         reach:
             The distance within which other agents form an agent's social circle.
@@ -171,9 +171,10 @@ class AdopterElement(Element):
 class AdoptionInteraction(Interaction):
     """Synchronous adoption of the threshold system.
 
-    Every agent adopts for good from its social circle. In the infection mode an agent adopts once anyone in its social
-    circle has adopted. In the influence mode it adopts once the percentage of adopters in its circle exceeds its
-    threshold, or in society when its circle is empty. Every agent decides from the adoptions at the start of the step.
+    Every agent adopts for good from its social circle. Under the rule `'infection'` an agent adopts once anyone in its
+    social circle has adopted. Under the rule `'influence'` it adopts once the percentage of adopters in its circle
+    exceeds its threshold, or in society when its circle is empty. Every agent decides from the adoptions at the start
+    of the step.
 
     Args:
         label:
@@ -182,16 +183,16 @@ class AdoptionInteraction(Interaction):
         target:
             The path of the group of adopters.
 
-        mode:
-            `'infection'` or `'influence'`.
+        rule:
+            `'infection'` or `'influence'`, the rule of adoption.
 
     Raises:
         ValidationError:
-            The mode is unknown.
+            The rule is unknown.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AdoptionInteraction
-        >>> AdoptionInteraction('adoption', target='people', mode='influence').mode
+        >>> AdoptionInteraction('adoption', target='people', rule='influence').rule
         'influence'
     """
 
@@ -200,22 +201,22 @@ class AdoptionInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        mode: str = 'infection',
+        rule: str = 'infection',
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.mode = mode
+        self.rule = rule
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
             ValidationError:
-                The mode is unknown.
+                The rule is unknown.
         """
         super()._check()
-        if self.mode not in MODES:
-            error_msg = f'Unknown adoption mode {self.mode!r}. Use one of {", ".join(MODES)}.'
+        if self.rule not in RULES:
+            error_msg = f'Unknown adoption rule {self.rule!r} of {self.label}. Use one of {", ".join(RULES)}.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -226,9 +227,9 @@ class AdoptionInteraction(Interaction):
                 The namespace of the adopters.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.adopt)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._adopt)]
 
-    def adopt(self, system: SystemViewProtocol) -> None:
+    def _adopt(self, system: SystemViewProtocol) -> None:
         """Let every agent that has not adopted adopt, from the adoptions at the start of the step.
 
         Args:
@@ -247,7 +248,7 @@ class AdoptionInteraction(Interaction):
         """
         circle = [item for item in agent.get_neighbors(agent.reach) if isinstance(item, AdopterView)]
         adopters = sum(item.adopted for item in circle)
-        if self.mode == 'infection':
+        if self.rule == 'infection':
             return adopters > 0
         if circle:
             return 100 * adopters / len(circle) > agent.threshold
@@ -263,11 +264,8 @@ class InfluentialsSystem(BaseSystem):
     its level of caring. The system has the group `people`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows of the grid.
 
         n_influentials:
             The number of influentials, chosen at random.
@@ -278,11 +276,23 @@ class InfluentialsSystem(BaseSystem):
         news_report:
             Whether a news report adds one to every agent's weight of caring passionately at the start.
 
-        random_state:
-            The seed or generator of the initial beliefs and of the influentials.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -295,33 +305,44 @@ class InfluentialsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import InfluentialsSystem
-        >>> InfluentialsSystem(5, 4, n_influentials=2, random_state=0).prepare().system_.elements[0].n_members
+        >>> InfluentialsSystem(
+        ...     shape=(5, 4), n_influentials=2, random_state=0
+        ... ).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('opinion', 'agents', 'grid', 'influentials')
-    until = 20
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         n_influentials: int = 10,
         influence: float = 3.0,
         news_report: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.n_influentials = n_influentials
         self.influence = influence
         self.news_report = news_report
-        self.random_state = random_state
 
     @staticmethod
     def _learn(agent: BelieverView, system: SystemViewProtocol) -> Array:
@@ -351,15 +372,15 @@ class InfluentialsSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        size = self.width * self.height
+        size = self.shape[0] * self.shape[1]
         belief = rng.integers(0, 5, (size, N_LEVELS)).astype(float)
         belief[:, PASSIONATE] += float(self.news_report)
         chosen = rng.choice(size, self.n_influentials, replace=False)
         belief[chosen, PASSIONATE] = belief[chosen].max(axis=1) + 1
         weights = np.ones(size)
         weights[chosen] = self.influence
-        space = LatticeSpace((self.width, self.height), boundary='periodic', capacity=1)
-        x, y = np.array([(column, row) for column in range(self.width) for row in range(self.height)]).T
+        space = LatticeSpace((self.shape[0], self.shape[1]), boundary='periodic', capacity=1)
+        x, y = np.array([(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]).T
         people = BelieverElement(
             'people',
             belief=belief,
@@ -397,7 +418,7 @@ class ThresholdAdoptionSystem(BaseSystem):
         reach:
             The distance within which other agents form an agent's social circle.
 
-        mode:
+        rule:
             `'infection'` to adopt after one adopter in the circle, or `'influence'` to adopt above a threshold.
 
         thresholds:
@@ -407,11 +428,23 @@ class ThresholdAdoptionSystem(BaseSystem):
         shifting:
             The share of agents that move one unit in a random direction every step.
 
-        random_state:
-            The seed or generator of the positions and thresholds.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -425,35 +458,46 @@ class ThresholdAdoptionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThresholdAdoptionSystem
-        >>> ThresholdAdoptionSystem(40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
+        >>> ThresholdAdoptionSystem(n_agents=40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
         40
     """
 
     _topics = ('opinion', 'agents', 'innovation', 'threshold')
-    until = 25
 
     def __init__(
         self,
-        n_agents: int = 300,
         *,
+        n_agents: int = 300,
         size: float = 175.0,
         reach: float = 15.0,
-        mode: str = 'infection',
+        rule: str = 'infection',
         thresholds: str = 'uniform',
         shifting: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 25,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.size = size
         self.reach = reach
-        self.mode = mode
+        self.rule = rule
         self.thresholds = thresholds
         self.shifting = shifting
-        self.random_state = random_state
 
     @staticmethod
     def _shift(agent: AgentViewProtocol, system: SystemViewProtocol, size: float) -> Array:
@@ -498,7 +542,7 @@ class ThresholdAdoptionSystem(BaseSystem):
                     step=lambda agent, system: self._shift(agent, system, self.size),
                     probability=self.shifting,
                 ),
-                AdoptionInteraction('adoption', target='people', mode=self.mode),
+                AdoptionInteraction('adoption', target='people', rule=self.rule),
             ],
             space=space,
         )

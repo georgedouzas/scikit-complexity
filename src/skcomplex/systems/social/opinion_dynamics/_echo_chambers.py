@@ -6,6 +6,7 @@ The network is activity-driven. The network has homophily.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -20,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 PAIR = 2
 
@@ -150,7 +151,7 @@ class RadicalizationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.influence)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._influence)]
 
     def _get_inputs(self, opinions: Array, activities: Array, rng: np.random.Generator) -> Array:
         """Return the summed influence `sum_j A_ij tanh(alpha x_j)` on every agent.
@@ -172,7 +173,7 @@ class RadicalizationInteraction(Interaction):
             inputs[active] += influence[reciprocated].sum()
         return inputs
 
-    def influence(self, system: SystemView) -> None:
+    def _influence(self, system: SystemView) -> None:
         """Integrate the opinions over the Euler steps of one step of the system.
 
         Args:
@@ -232,11 +233,23 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         least_activity:
             The least activity `epsilon`.
 
-        random_state:
-            The seed or generator of the activities.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -249,17 +262,16 @@ class EchoChamberRadicalizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationSystem
-        >>> EchoChamberRadicalizationSystem(50).prepare().system_.elements[0].n_members
+        >>> EchoChamberRadicalizationSystem(n_agents=50, random_state=0).prepare().system_.elements[0].n_members
         50
     """
 
     _topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
-    until = 100
 
     def __init__(
         self,
-        n_agents: int = 200,
         *,
+        n_agents: int = 200,
         strength: float = 3.0,
         controversy: float = 3.0,
         homophily: float = 3.0,
@@ -267,12 +279,25 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         reciprocity: float = 0.5,
         exponent: float = 2.1,
         least_activity: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.strength = strength
         self.controversy = controversy
@@ -281,7 +306,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         self.reciprocity = reciprocity
         self.exponent = exponent
         self.least_activity = least_activity
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

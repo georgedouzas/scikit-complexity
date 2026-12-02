@@ -6,7 +6,7 @@ The traces are left by their movements.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SpaceError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 MONTH = 30
 QUARTER = 90
@@ -231,8 +231,8 @@ class DailyMovementsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.move_free, phase=self.phase),
-            UpdateLaw(context, self.move_victims, phase=self.victims_phase),
+            UpdateLaw(context, self._move_free, phase=self.phase),
+            UpdateLaw(context, self._move_victims, phase=self.victims_phase),
         ]
 
     def _get_city(self, location: object, width: int) -> int:
@@ -255,7 +255,7 @@ class DailyMovementsInteraction(Interaction):
             woman.trips += 1
         woman.move_to(cell)
 
-    def move_free(self, system: SystemView) -> None:
+    def _move_free(self, system: SystemView) -> None:
         """Move a random free woman to a random cell of a random city.
 
         Args:
@@ -271,7 +271,7 @@ class DailyMovementsInteraction(Interaction):
         cell = (int(system.random_state.integers(start, stop)), int(system.random_state.integers(height)))
         self._travel(free[int(system.random_state.integers(len(free)))], cell, width)
 
-    def move_victims(self, system: SystemView) -> None:
+    def _move_victims(self, system: SystemView) -> None:
         """Move a random number of the victims of every brothel to random brothels.
 
         Args:
@@ -309,11 +309,8 @@ class TraffickingSystem(BaseSystem):
     `women`.
 
     Args:
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid.
 
         n_cities:
             The number of cities, vertical bands of equal width.
@@ -330,11 +327,23 @@ class TraffickingSystem(BaseSystem):
         n_free:
             The number of women who travel freely.
 
-        random_state:
-            The seed or generator of the places, the women, and the efficiencies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -347,38 +356,49 @@ class TraffickingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import TraffickingSystem
-        >>> system = TraffickingSystem(n_houses=5, n_brothels=2, n_victims=4, n_free=3).prepare().system_
+        >>> system = TraffickingSystem(
+        ...     n_houses=5, n_brothels=2, n_victims=4, n_free=3, random_state=0
+        ... ).prepare().system_
         >>> [group.n_members for group in system.elements]
         [7, 7]
     """
 
     _topics = ('trafficking', 'agents', 'grid', 'crime')
-    until = 90
 
     def __init__(
         self,
-        width: int = 30,
-        height: int = 30,
         *,
+        shape: Sequence[int] = (30, 30),
         n_cities: int = 3,
         n_houses: int = 40,
         n_brothels: int = 3,
         n_victims: int = 12,
         n_free: int = 30,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 90,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.n_cities = n_cities
         self.n_houses = n_houses
         self.n_brothels = n_brothels
         self.n_victims = n_victims
         self.n_free = n_free
-        self.random_state = random_state
 
     @staticmethod
     def _add_bills(system: SystemViewProtocol) -> None:
@@ -405,10 +425,10 @@ class TraffickingSystem(BaseSystem):
         super()._prepare(context)
         rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
-        cells = rng.permutation(self.width * self.height)[:n_places]
-        places = [(int(cell % self.width), int(cell // self.width)) for cell in cells]
+        cells = rng.permutation(self.shape[0] * self.shape[1])[:n_places]
+        places = [(int(cell % self.shape[0]), int(cell // self.shape[0])) for cell in cells]
         brothel = (np.arange(n_places) >= self.n_houses).astype(float)
-        space = LatticeSpace((self.width, self.height), boundary='fixed')
+        space = LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed')
         x, y = np.array(places).T
         premises = PremisesElement(
             'premises',
@@ -419,7 +439,7 @@ class TraffickingSystem(BaseSystem):
             space=space,
         )
         homes = [places[self.n_houses + index % self.n_brothels] for index in range(self.n_victims)]
-        homes += [(int(rng.integers(self.width)), int(rng.integers(self.height))) for _ in range(self.n_free)]
+        homes += [(int(rng.integers(self.shape[0])), int(rng.integers(self.shape[1]))) for _ in range(self.n_free)]
         victim = (np.arange(self.n_victims + self.n_free) < self.n_victims).astype(float)
         x, y = np.array(homes).T
         women = TravellerElement(

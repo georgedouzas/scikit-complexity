@@ -42,7 +42,7 @@ def test_next_generation_reservoir_forecasts_lorenz():
     values = _lorenz_samples()
     trained = 402
     horizon = round(LYAPUNOV_TIME / STEP)
-    system = NextGenerationReservoirSystem(values[: trained + 1], step=STEP)
+    system = NextGenerationReservoirSystem(series=values[: trained + 1], step=STEP)
     errors = np.linalg.norm(_forecast(system, horizon) - values[trained + 1 : trained + horizon + 1], axis=1)
     assert errors.max() < 0.1 * np.ptp(values, axis=0).max()
 
@@ -59,7 +59,7 @@ def test_next_generation_reservoir_agrees_with_identify():
     values = _lorenz_samples()[:403]
     horizon = round(LYAPUNOV_TIME / STEP)
     expected = _identified(values, horizon, ridge=2.5e-6, standardize=False)
-    forecast = _forecast(NextGenerationReservoirSystem(values, step=STEP), horizon)
+    forecast = _forecast(NextGenerationReservoirSystem(series=values, step=STEP), horizon)
     assert np.abs(forecast - expected).max() < 1e-6 * np.ptp(values, axis=0).max()
 
 
@@ -68,7 +68,14 @@ def test_next_generation_reservoir_agrees_with_identify_for_longer_delays():
     times = 0.1 * np.arange(400.0)
     values = np.column_stack([np.sin(times), np.cos(1.3 * times)])
     expected = _identified(values, 20, ['u', 'w'], delay=3, order=3, ridge=1e-6)
-    system = NextGenerationReservoirSystem(values, variables=['u', 'w'], delay=3, order=3, ridge=1e-6, standardize=True)
+    system = NextGenerationReservoirSystem(
+        series=values,
+        variables=['u', 'w'],
+        delay=3,
+        order=3,
+        ridge=1e-6,
+        standardize=True,
+    )
     assert np.abs(_forecast(system, 20, ['u', 'w']) - expected).max() < 1e-6
 
 
@@ -79,7 +86,7 @@ def test_next_generation_reservoir_needs_standardized_features_for_an_accurate_s
     horizon = round(LYAPUNOV_TIME / STEP)
     truth = values[trained + 1 : trained + horizon + 1]
     limit = 0.1 * np.ptp(values, axis=0).max()
-    standardized = NextGenerationReservoirSystem(values[: trained + 1], standardize=True)
+    standardized = NextGenerationReservoirSystem(series=values[: trained + 1], standardize=True)
     assert np.linalg.norm(_forecast(standardized, horizon) - truth, axis=1).max() < limit
     forecast = _identified(values[: trained + 1], horizon, ridge=2.5e-6, standardize=False)
     assert not np.linalg.norm(forecast - truth, axis=1).max() < limit
@@ -88,7 +95,7 @@ def test_next_generation_reservoir_needs_standardized_features_for_an_accurate_s
 def test_next_generation_reservoir_keeps_lags_of_every_variable():
     """Test that the states are the variables and `delay - 1` lags of each, starting at the end of the series."""
     values = _lorenz_samples()[:400]
-    system = NextGenerationReservoirSystem(values, delay=3).prepare().system_
+    system = NextGenerationReservoirSystem(series=values, delay=3).prepare().system_
     element = system.elements[0]
     assert element.values['x'] == pytest.approx(values[-1, 0])
     assert [element.values['x[-1]'], element.values['x[-2]']] == pytest.approx(values[[-2, -3], 0])
@@ -112,14 +119,14 @@ def test_next_generation_reservoir_fits_the_lorenz_flow_by_default():
 def test_next_generation_reservoir_clones():
     """Test that a clone keeps the values of the variables and of their lags."""
     values = np.sin(0.1 * np.arange(200.0))[:, None]
-    element = clone(NextGenerationReservoirSystem(values, variables=['v'])).prepare().system_.elements[0]
+    element = clone(NextGenerationReservoirSystem(series=values, variables=['v'])).prepare().system_.elements[0]
     assert element.values == pytest.approx({'v': values[-1, 0], 'v[-1]': values[-2, 0]})
 
 
 def test_next_generation_reservoir_keeps_its_reference_values():
     """Test a forecast against the values recorded before the element moved to declared states."""
     values = np.sin(0.1 * np.arange(200.0))[:, None]
-    system = NextGenerationReservoirSystem(values, variables=['v'])
+    system = NextGenerationReservoirSystem(series=values, variables=['v'])
     trajectory = system.prepare().simulate(until=20, dt=1)
     last = [float(np.ravel(trajectory.get_values(path))[-1]) for path in ('reservoir.v', 'reservoir.v_lag1')]
     assert last == pytest.approx([0.09103560049023797, 0.18999621778271003], rel=1e-9)

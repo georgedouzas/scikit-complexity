@@ -34,7 +34,7 @@ class VertexElement(Element):
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import VertexElement
+        >>> from skcomplex.systems.mathematics.common.networks import VertexElement
         >>> VertexElement('nodes').age
         0.0
     """

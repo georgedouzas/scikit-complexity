@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = KroneckerGraphSystem().prepare().simulate(observers=[observer])
+trajectory = KroneckerGraphSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Degrees multiply
@@ -44,7 +44,7 @@ trajectory = KroneckerGraphSystem().prepare().simulate(observers=[observer])
 # the product is the distribution of products of the degrees of the factors (Gros, chapter 1).
 
 first, second = nx.barabasi_albert_graph(30, 2, seed=1), nx.barabasi_albert_graph(20, 1, seed=2)
-product = KroneckerGraphSystem(first=first, second=second).prepare().system_.space.graph
+product = KroneckerGraphSystem(first=first, second=second, random_state=0).prepare().system_.space.graph
 expected = [first.degree(pair[0]) * second.degree(pair[1]) for _, pair in product.nodes(data='pair')]
 observed = [product.degree(node) for node in product.nodes]
 fig, (scatter, tail) = plt.subplots(1, 2, figsize=(10, 4))

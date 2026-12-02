@@ -6,7 +6,7 @@ The module covers the Mandelbrot set, the filled Julia sets, and their inverse i
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from .types import Window
 
 MANDELBROT_WINDOW: Window = (-2.2, 0.8, -1.2, 1.2)
@@ -219,6 +219,21 @@ class MandelbrotSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -230,13 +245,11 @@ class MandelbrotSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import MandelbrotSystem
-        >>> MandelbrotSystem((3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].c[3:6].tolist()
+        >>> MandelbrotSystem(shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].c[3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
 
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    until = 100
-    dt = 1
 
     @staticmethod
     def _get_plane(shape: Sequence[int], window: Window) -> npt.NDArray[np.complex128]:
@@ -273,15 +286,29 @@ class MandelbrotSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (240, 300),
         *,
+        shape: Sequence[int] = (240, 300),
         window: Window = MANDELBROT_WINDOW,
         radius: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.window = window
         self.radius = radius
@@ -325,6 +352,21 @@ class JuliaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -336,26 +378,38 @@ class JuliaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import JuliaSystem
-        >>> JuliaSystem(0.0, (3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].z[:3].tolist()
+        >>> JuliaSystem(c=0.0, shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].z[:3].tolist()
         [(-1+1j), 1j, (1+1j)]
     """
 
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
+        *,
         c: complex = -0.8 + 0.156j,
         shape: Sequence[int] = (240, 320),
-        *,
         window: Window = JULIA_WINDOW,
         radius: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.c = c
         self.shape = shape
         self.window = window
@@ -389,11 +443,23 @@ class InverseJuliaSystem(BaseSystem):
         n_points:
             The number of points, started uniformly in the square of side 2 about the origin.
 
-        random_state:
-            The seed or generator of the initial points.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -407,30 +473,40 @@ class InverseJuliaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import InverseJuliaSystem
-        >>> InverseJuliaSystem(0.0, n_points=10).prepare().system_.elements[0].n_members
+        >>> InverseJuliaSystem(omega=0.0, n_points=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
-    until = 30
-    dt = 1
 
     def __init__(
         self,
-        omega: complex = -0.123 + 0.745j,
         *,
+        omega: complex = -0.123 + 0.745j,
         p: float = 0.5,
         n_points: int = 5000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.omega = omega
         self.p = p
         self.n_points = n_points
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the points and their random inverse map."""

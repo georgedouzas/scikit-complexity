@@ -24,7 +24,7 @@ def test_transitions_favour_cooperation_under_pairwise_comparison():
 def test_mutual_cooperation_keeps_the_valuable_game():
     """Test that the share of edges of game 1 is reported and is one once everyone cooperates."""
     trajectory = _run(
-        GameTransitionsSystem(update='pairwise', selection=1.0, first_benefit=6.0, second_benefit=2.0),
+        GameTransitionsSystem(update='pairwise', selection=1.0, first_benefit=6.0, second_benefit=2.0, random_state=0),
         50,
     )
     assert trajectory.get_values('evolution.game_one')[-1] == 1.0
@@ -34,4 +34,4 @@ def test_mutual_cooperation_keeps_the_valuable_game():
 def test_game_transitions_rejects_an_unknown_update():
     """Test that the update must be death-birth or pairwise comparison."""
     with pytest.raises(ValidationError, match='Unknown update'):
-        _run(GameTransitionsSystem(update='birth-death'), 1)
+        _run(GameTransitionsSystem(update='birth-death', random_state=0), 1)

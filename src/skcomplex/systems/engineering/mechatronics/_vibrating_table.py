@@ -6,12 +6,15 @@ A supplied electromagnet pulls its table against a spring.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, sin, tan
 
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -69,6 +72,21 @@ class VibratingTableSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -85,8 +103,6 @@ class VibratingTableSystem(DynamicalSystem):
     """
 
     _topics = ('mechatronics', 'electromagnet', 'vibration', 'forcing', 'ode')
-    until = 40.0
-    dt = 0.01
 
     def __init__(
         self,
@@ -104,10 +120,25 @@ class VibratingTableSystem(DynamicalSystem):
         alpha: float = 2.5,
         linear: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            element='shaker',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.U = U
         self.omega = omega
         self.R = R
@@ -120,10 +151,6 @@ class VibratingTableSystem(DynamicalSystem):
         self.k2 = k2
         self.alpha = alpha
         self.linear = linear
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'shaker'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

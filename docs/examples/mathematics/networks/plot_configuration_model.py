@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = ConfigurationModelSystem()
+system = ConfigurationModelSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = system.prepare().simulate(observers=[observer])
 
@@ -47,13 +47,13 @@ trajectory = system.prepare().simulate(observers=[observer])
 exponents = np.linspace(2.1, 3.5, 8)
 means, neighbours = [], []
 for exponent in exponents:
-    graph = ConfigurationModelSystem(n_nodes=3000, exponent=exponent).prepare().system_.space.graph
+    graph = ConfigurationModelSystem(n_nodes=3000, exponent=exponent, random_state=0).prepare().system_.space.graph
     degrees = np.array([degree for _, degree in graph.degree])
     means.append(degrees.mean())
     neighbours.append(np.mean([graph.degree(end) for edge in graph.edges for end in edge]))
 graph = system.prepare().system_.space.graph
 asked = system.prepare().system_.elements[0].degree
-dropped = ConfigurationModelSystem(simple=False).prepare().system_.space.graph
+dropped = ConfigurationModelSystem(simple=False, random_state=0).prepare().system_.space.graph
 fig, (paradox, degrees_kept) = plt.subplots(1, 2, figsize=(10, 4))
 paradox.plot(exponents, means, 'o-', label='mean degree <k>')
 paradox.plot(exponents, neighbours, 's-', label='mean degree of a neighbour')

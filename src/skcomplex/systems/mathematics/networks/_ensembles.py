@@ -7,7 +7,7 @@ The robustness is that of networks.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, cast
 
@@ -27,7 +27,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.networks import NetworkNodeElement
 from ..common.networks._regulated_node import ACTIVITY_VISUAL
 from ..common.networks._vertex import DEGREE_VISUAL
@@ -309,11 +309,23 @@ class NetworkAttackSystem(BaseSystem):
         rate:
             The probability that a node fails in a step under random failures.
 
-        random_state:
-            The seed or generator of the network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -332,32 +344,43 @@ class NetworkAttackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import NetworkAttackSystem
-        >>> trajectory = NetworkAttackSystem(50, random_state=0).prepare().simulate(until=3)
+        >>> trajectory = NetworkAttackSystem(n_nodes=50, random_state=0).prepare().simulate(until=3)
         >>> int(trajectory.get_network(-1).nodes.size) < 50
         True
     """
 
     _topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
-    until = 100
 
     def __init__(
         self,
-        n_nodes: int = 300,
         *,
+        n_nodes: int = 300,
         edges: int = 2,
         strategy: str = 'targeted',
         rate: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.edges = edges
         self.strategy = strategy
         self.rate = rate
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Barabási-Albert network and the removal of its nodes.
@@ -425,7 +448,19 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -446,23 +481,26 @@ class RandomGraphEnsemblesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import RandomGraphEnsemblesSystem
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='watts_strogatz', steps=5, random_state=0).prepare()
+        >>> system = RandomGraphEnsemblesSystem(
+        ...     n_nodes=40, ensemble='watts_strogatz', steps=5, random_state=0
+        ... ).prepare()
         >>> trajectory = system.simulate(until=5)
         >>> int(trajectory.get_network(-1).sources.size)
         80
-        >>> system = RandomGraphEnsemblesSystem(40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0)
+        >>> system = RandomGraphEnsemblesSystem(
+        ...     n_nodes=40, ensemble='newman_watts', rewiring=1.0, steps=1, random_state=0
+        ... )
         >>> system = system.prepare()
         >>> int(system.simulate(until=1).get_network(-1).sources.size)
         160
     """
 
     _topics = ('network', 'random graph', 'small world', 'giant component')
-    until = 100
 
     def __init__(
         self,
-        n_nodes: int = 200,
         *,
+        n_nodes: int = 200,
         ensemble: str = 'erdos_renyi',
         mean_degree: float = 4.0,
         rewiring: float = 0.2,
@@ -470,17 +508,29 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         directed: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.ensemble = ensemble
         self.mean_degree = mean_degree
         self.rewiring = rewiring
         self.steps = steps
         self.directed = directed
-        self.random_state = random_state
 
     @staticmethod
     def _get_degree() -> Interaction:
@@ -629,11 +679,23 @@ class KroneckerGraphSystem(BaseSystem):
         second:
             The second graph, or `None` for a Barabási-Albert graph of 20 nodes with one edge per new node.
 
-        random_state:
-            The seed or generator of the default graphs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -648,13 +710,13 @@ class KroneckerGraphSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
-        >>> KroneckerGraphSystem(nx.path_graph(3), nx.path_graph(2)).prepare().system_.elements[0].n_members
+        >>> KroneckerGraphSystem(
+        ...     first=nx.path_graph(3), second=nx.path_graph(2), random_state=0
+        ... ).prepare().system_.elements[0].n_members
         6
     """
 
     _topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
-    until = 1
-    dt = 1
 
     @staticmethod
     def _get_static_system(label: str, graph: nx.Graph) -> System:
@@ -670,18 +732,30 @@ class KroneckerGraphSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         first: nx.Graph | None = None,
         second: nx.Graph | None = None,
-        *,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.first = first
         self.second = second
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""
@@ -729,13 +803,23 @@ class ConfigurationModelSystem(BaseSystem):
         directed:
             Whether the graph is directed, with links from out-stubs to in-stubs.
 
-        random_state:
-            The seed or generator of the degrees, the pairing, and the rewiring. They are drawn when the system is
-            prepared from `check_random_state(random_state)`, as in scikit-learn, so they follow the first draws of
-            that generator. The `random_state` of `simulate` seeds the run apart.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -755,40 +839,52 @@ class ConfigurationModelSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ConfigurationModelSystem
-        >>> system = ConfigurationModelSystem([3, 3, 2, 2, 2]).prepare().system_
+        >>> system = ConfigurationModelSystem(degrees=[3, 3, 2, 2, 2], random_state=0).prepare().system_
         >>> system.elements[0].degree.tolist()
         [3.0, 3.0, 2.0, 2.0, 2.0]
-        >>> directed = ConfigurationModelSystem(([1, 2, 1, 0], [2, 0, 1, 1]), directed=True).prepare().system_
+        >>> directed = ConfigurationModelSystem(
+        ...     degrees=([1, 2, 1, 0], [2, 0, 1, 1]), directed=True, random_state=0
+        ... ).prepare().system_
         >>> [degree for _, degree in directed.space.graph.in_degree]
         [1, 2, 1, 0]
     """
 
     _topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
-    until = 1
-    dt = 1
 
     def __init__(
         self,
-        degrees: Sequence[int] | tuple[Sequence[int], Sequence[int]] | None = None,
         *,
+        degrees: Sequence[int] | tuple[Sequence[int], Sequence[int]] | None = None,
         n_nodes: int = 1000,
         exponent: float = 2.5,
         min_degree: int = 2,
         simple: bool = True,
         directed: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.degrees = degrees
         self.n_nodes = n_nodes
         self.exponent = exponent
         self.min_degree = min_degree
         self.simple = simple
         self.directed = directed
-        self.random_state = random_state
 
     @staticmethod
     def _get_matched_stubs(degrees: npt.NDArray[np.int64], rng: np.random.Generator) -> list[tuple[int, int]]:
@@ -960,11 +1056,23 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         p:
             The share of nodes the attack leaves functional.
 
-        random_state:
-            The seed or generator of the networks and the attack.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -978,30 +1086,41 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
-        >>> system = InterdependentNetworkCascadeSystem(200, p=0.3).prepare()
+        >>> system = InterdependentNetworkCascadeSystem(n_nodes=200, p=0.3, random_state=0).prepare()
         >>> int(system.simulate(until=20).get_values('nodes.active')[-1].sum())
         0
     """
 
     _topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
-    until = 40
 
     def __init__(
         self,
-        n_nodes: int = 2000,
         *,
+        n_nodes: int = 2000,
         mean_degree: float = 4.0,
         p: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.mean_degree = mean_degree
         self.p = p
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the network and its nodes."""

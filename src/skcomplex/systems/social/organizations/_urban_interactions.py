@@ -6,6 +6,7 @@ Its residents meet their neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -116,11 +117,23 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         temperature:
             The temperature of the network, between 0 and 1.
 
-        random_state:
-            The seed or generator of the angles of the seed city.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -139,37 +152,51 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import UrbanScalingInteractionsSystem
-        >>> trajectory = UrbanScalingInteractionsSystem(13, internal=0.0, random_state=0).prepare().simulate(until=10)
+        >>> trajectory = UrbanScalingInteractionsSystem(
+        ...     population=13, internal=0.0, random_state=0
+        ... ).prepare().simulate(until=10)
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
 
     _topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
-    until = 297
-    observables = (Observable('total_meetings', group='residents', variable='meetings', kind='sum'),)
 
     def __init__(
         self,
-        population: int = 300,
         *,
+        population: int = 300,
         edges: int = 2,
         internal: float = 0.002,
         meeting: float = 0.5,
         exponent: float = 2.5,
         temperature: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 297,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (
+            Observable('total_meetings', group='residents', variable='meetings', kind='sum'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.population = population
         self.edges = edges
         self.internal = internal
         self.meeting = meeting
         self.exponent = exponent
         self.temperature = temperature
-        self.random_state = random_state
 
     @staticmethod
     def _get_closeness(node: SimpleNamespace, arrivals: int, edges: int, fading: float, temperature: float) -> object:

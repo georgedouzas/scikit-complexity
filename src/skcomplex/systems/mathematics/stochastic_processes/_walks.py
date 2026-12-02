@@ -1,15 +1,16 @@
 """Stochastic process systems of walks.
 
-The module covers random walks, persistent and autoregressive walks, and diffusions.
+The module covers random walks on the integers and on networks, persistent and autoregressive walks, and diffusions.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, Protocol
+from typing import Annotated, Protocol, cast
 
+import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import NN, ZZ, sqrt
 
@@ -17,15 +18,17 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ....core.components.laws.utils import both, draw, where
-from ....core.components.spaces import BaseSpace, ContinuousSpace
+from ....core.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
+from ..common.networks import NodeRankElement, PagerankInteraction
 
 TIMES = ('continuous', 'discrete')
+WALKS = ('line', 'network', 'master')
 
 
 class MemoryWalkerElement(Element):
@@ -529,48 +532,166 @@ class AgeingStepInteraction(Interaction):
         agent.x += 2 * up - 1
 
 
+class NetworkWalkerView(AgentViewProtocol, Protocol):
+    """View of a walker on a network, with its values as attributes."""
+
+    steps: float
+
+
+class NetworkWalkerElement(Element):
+    """Walkers on the nodes of a network, each with its number `steps` of steps taken.
+
+    Args:
+        label:
+            The label of the walkers.
+
+        steps:
+            The initial number of steps taken, one per walker or shared.
+
+        values:
+            Further values by name, such as the node `node` of every walker, or `None` for none.
+
+        n_members:
+            The number of walkers, or `None` for one.
+
+        space:
+            The network the walkers live on, which their values `node` place them in, or `None` for the space of the
+            system.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.stochastic_processes import NetworkWalkerElement
+        >>> NetworkWalkerElement('walkers', n_members=5).n_members
+        5
+    """
+
+    _visual = ('agents', {'color_by': 'steps'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        steps: Annotated[object, NN] = 0.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.steps = steps
+
+
+class NetworkStepInteraction(Interaction):
+    """Step of a walker on a network to a neighbouring node drawn uniformly, counted in `steps`.
+
+    Every walker runs the rule once per step.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The walkers that step.
+
+    Examples:
+        >>> from skcomplex.systems.mathematics.stochastic_processes import NetworkStepInteraction
+        >>> NetworkStepInteraction('walk').target
+        'walkers'
+    """
+
+    _law_classes = (UpdateLaw,)
+    _draws = True
+
+    def __init__(self, label: str, *, target: Role = 'walkers') -> None:
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the step of every walker as the rule.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._step)]
+
+    def _step(self, agent: NetworkWalkerView, system: SystemView) -> None:
+        """Move a walker to a random neighbouring node and count the step."""
+        nodes = agent.get_neighbor_cells()
+        if nodes:
+            agent.move_to(nodes[int(system.random_state.integers(len(nodes)))])
+            agent.steps += 1
+
+
 class RandomWalkSystem(BaseSystem):
-    """Independent walkers on the integers that step at random times or once per step.
+    """Independent walkers on the integers or on the nodes of a network.
 
-    The walk runs in continuous time by default.
+    On the integers, `walk='line'`, the walk runs in continuous time by default: every walker steps up at rate
+    `rate * bias` and down at rate `rate * (1 - bias)`, so its mean moves with velocity `rate (2 bias - 1)` and its
+    variance grows as `4 rate bias (1 - bias) t`. In discrete time every walker steps by `+1` with probability `bias` or
+    `-1` otherwise once per unit of time, and it may stop at absorbing ends, as in the gambler's ruin, or reflect at a
+    floor. The system has the positions `walkers.x`.
 
-    In continuous time every walker steps up at rate `rate * bias` and down at rate `rate * (1 - bias)`, so its mean
-    moves with velocity `rate (2 bias - 1)` and its variance grows as `4 rate bias (1 - bias) t`. In discrete time every
-    walker steps by `+1` with probability `bias` or `-1` otherwise once per unit of time, and it may stop at absorbing
-    ends, as in the gambler's ruin, or reflect at a floor. The system has the positions `walkers.x`.
+    On a network, `walk='network'`, every walker steps once per unit of time to a neighbouring node drawn uniformly, so
+    the walkers visit every node of a connected graph in proportion to its degree. The system has the group `walkers`,
+    whose node is the state `walkers.node`, so `simulate(initial_state={'walkers.node': nodes})` also chooses where they
+    start. With `walk='master'` the system evolves instead the probability `p_i` of a walker at every node by the master
+    equation `p(t + 1) = p(t) P` with `P = D^-1 A`, the PageRank iteration without jumps, and the probability is the
+    state `nodes.rank` of the group `nodes`. It tends to `k_i / 2 L` on a connected graph that is not bipartite. The
+    master equation needs an undirected graph without isolated nodes, so that `P` is stochastic, and it reads no
+    `n_walkers`.
 
     Args:
         n_walkers:
             The number of walkers.
 
+        walk:
+            `'line'` for walkers on the integers, `'network'` for walkers on the nodes of a graph, or `'master'` for
+            the probability of a walker at every node of a graph.
+
+        graph:
+            The undirected NetworkX graph of the walks on a network, or `None` for Zachary's karate club.
+
         rate:
-            The rate of steps of a walker in continuous time.
+            The rate of steps of a walker on the line in continuous time.
 
         bias:
-            The probability that a step goes up.
+            The probability that a step on the line goes up.
 
         time:
-            The time of the steps, `'continuous'` for steps at the times of a Poisson process of rate `rate` or
-            `'discrete'` for one step per unit of time.
+            The time of the steps on the line, `'continuous'` for steps at the times of a Poisson process of rate
+            `rate` or `'discrete'` for one step per unit of time.
 
         start:
-            The initial position of every walker.
+            The initial position of every walker on the line, or `None` for 0. On a network, the node every walker
+            starts at, a sequence of one node per walker, or `None` for nodes drawn uniformly. In the master equation a
+            node gives the probability 1 at that node, a sequence the share of its entries at every node, and `None`
+            the uniform law.
 
         absorbing:
-            The ends `(a, b)` where a walker stops for good, or `None` for none. It needs `time='discrete'`.
+            The ends `(a, b)` where a walker on the line stops for good, or `None` for none. It needs
+            `time='discrete'`.
 
         floor:
-            The lowest position, so a walker moves to `max(floor, x + step)`, or `None` for none. It needs
+            The lowest position on the line, so a walker moves to `max(floor, x + step)`, or `None` for none. It needs
             `time='discrete'`.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
-            The observables compiled with the problem, or none for the tuned ones.
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -580,79 +701,136 @@ class RandomWalkSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The time is unknown, or the absorbing ends or the floor come in continuous time.
+            The walk or the time is unknown, a setting does not apply to the walk, the absorbing ends or the floor come
+            in continuous time, a sequence of start nodes has not one node per walker, or the master equation runs on a
+            directed graph or one with an isolated node.
 
     References:
         - Pearson 1905
         - Argun et al. 2021
         - Charbonneau 2017
+        - Thurner et al. 2018
         - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
-        >>> RandomWalkSystem(20).prepare().system_.elements[0].n_members
+        >>> RandomWalkSystem(n_walkers=20).prepare().system_.elements[0].n_members
         20
-        >>> walk = RandomWalkSystem(4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
+        >>> walk = RandomWalkSystem(n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
         >>> walk.simulate(1).get_values('walkers.x')[-1].tolist()
         [2.0, 4.0, 2.0, 4.0]
+        >>> import networkx as nx
+        >>> walk = RandomWalkSystem(n_walkers=2, walk='network', graph=nx.cycle_graph(6), start=0, random_state=0)
+        >>> walk.prepare().simulate(until=1).get_values('walkers.node')[0].tolist()
+        [0, 0]
     """
 
-    _topics = ('random walk', 'jump process', 'diffusion')
-    until = 100.0
-    dt = 1.0
+    _topics = ('random walk', 'jump process', 'diffusion', 'network', 'agents', 'master equation')
 
     def __init__(
         self,
-        n_walkers: int = 100,
         *,
+        n_walkers: int = 100,
+        walk: str = 'line',
+        graph: nx.Graph | None = None,
         rate: float = 1.0,
         bias: float = 0.5,
         time: str = 'continuous',
-        start: float = 0.0,
+        start: object = None,
         absorbing: tuple[float, float] | None = None,
         floor: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
+        self.walk = walk
+        self.graph = graph
         self.rate = rate
         self.bias = bias
         self.time = time
         self.start = start
         self.absorbing = absorbing
         self.floor = floor
-        self.random_state = random_state
-        self.observables = observables
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers on a line and their steps in the chosen time."""
-        super()._prepare(context)
-        walkers = RandomWalkerElement(
-            'walkers',
-            x=float(self.start),
-            n_members=self.n_walkers,
-            space=ContinuousSpace(n_dim=1),
-        )
-        self.system_ = System(self.label, elements=[walkers], interactions=[self._get_steps()])
-
-    def _get_steps(self) -> Interaction:
-        """Return the steps of the walkers in the chosen time.
-
-        Returns:
-            steps:
-                The interaction that steps the walkers.
+    def _check(self) -> None:
+        """Raise an error for an unknown walk or time, or a setting the walk does not take.
 
         Raises:
             ValidationError:
-                The time is unknown, or the absorbing ends or the floor come in continuous time.
+                The walk or the time is unknown, the bias lies outside `[0, 1]`, a graph comes with the line, the
+                time, the absorbing ends or the floor come with a network, or the absorbing ends or the floor come in
+                continuous time.
         """
-        if self.time not in TIMES:
-            error_msg = f'Unknown time {self.time!r}. Use one of {", ".join(TIMES)}.'
+        super()._check()
+        name = type(self).__name__
+        for option, value, allowed in (('walk', self.walk, WALKS), ('time', self.time, TIMES)):
+            if value not in allowed:
+                error_msg = f'Unknown {option} {value!r} of {name}. Use one of {", ".join(allowed)}.'
+                raise ValidationError(error_msg)
+        if not 0 <= self.bias <= 1:
+            error_msg = f'The bias of {name} must lie in [0, 1], not {self.bias!r}.'
             raise ValidationError(error_msg)
+        if self.walk == 'line' and self.graph is not None:
+            error_msg = f"The graph of {name} needs a walk on a network. Give walk='network' or walk='master'."
+            raise ValidationError(error_msg)
+        line_settings = self.time != TIMES[0] or self.absorbing is not None or self.floor is not None
+        if self.walk != 'line' and line_settings:
+            error_msg = f"The time, the absorbing ends and the floor of {name} need walk='line'."
+            raise ValidationError(error_msg)
+        if self.time == 'continuous' and (self.absorbing is not None or self.floor is not None):
+            error_msg = (
+                f"The absorbing ends and the floor of {name} need steps once per unit of time. Give time='discrete'."
+            )
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the system of the walkers and their steps, or of the master equation."""
+        super()._prepare(context)
+        if self.walk == 'line':
+            walkers = RandomWalkerElement(
+                'walkers',
+                x=0.0 if self.start is None else float(cast(float, self.start)),
+                n_members=self.n_walkers,
+                space=ContinuousSpace(n_dim=1),
+            )
+            self.system_ = System(self.label, elements=[walkers], interactions=[self._get_steps()])
+            return
+        graph = nx.karate_club_graph() if self.graph is None else self.graph
+        if self.walk == 'master':
+            self.system_ = self._get_master_system(graph)
+            return
+        space = NetworkSpace(graph)
+        walkers = NetworkWalkerElement(
+            'walkers',
+            values={'node': self._get_start_nodes(graph)},
+            n_members=self.n_walkers,
+            space=space,
+        )
+        self.system_ = System(
+            self.label,
+            elements=[walkers],
+            interactions=[NetworkStepInteraction('walk', target='walkers')],
+            space=space,
+        )
+
+    def _get_steps(self) -> Interaction:
+        """Return the steps of the walkers on the line in the chosen time."""
         if self.time == 'discrete':
             return DiscreteStepInteraction(
                 'steps',
@@ -661,13 +839,63 @@ class RandomWalkSystem(BaseSystem):
                 absorbing=self.absorbing,
                 floor=self.floor,
             )
-        if self.absorbing is not None or self.floor is not None:
+        return RandomStepInteraction('steps', target='walkers', rate=self.rate, bias=self.bias)
+
+    def _get_start_nodes(self, graph: nx.Graph) -> list[object]:
+        """Return the node every walker on a network starts at.
+
+        Raises:
+            ValidationError:
+                A sequence of start nodes has not one node per walker.
+        """
+        nodes = list(graph.nodes)
+        if self.start is None:
+            drawn = check_random_state(self.random_state).integers(len(nodes), size=self.n_walkers)
+            return [nodes[int(index)] for index in drawn]
+        if self.start in graph:
+            return [self.start] * self.n_walkers
+        given = list(cast(Sequence[object], self.start))
+        if len(given) != self.n_walkers:
             error_msg = (
-                f"The absorbing ends and the floor of {self.label!r} need steps once per unit of time. "
-                "Give time='discrete'."
+                f'The walkers of {type(self).__name__} start at {len(given)} nodes, but there are {self.n_walkers} '
+                'walkers. Give one start node per walker, or one node for all of them.'
             )
             raise ValidationError(error_msg)
-        return RandomStepInteraction('steps', target='walkers', rate=self.rate, bias=self.bias)
+        return given
+
+    def _get_master_start(self, graph: nx.Graph) -> Array:
+        """Return the probability of a walker at every node at the start of the master equation.
+
+        It is 1 at a start node, the share of the entries of a sequence of start nodes, or uniform without a start.
+        """
+        nodes = list(graph.nodes)
+        if self.start is None:
+            return np.full(len(nodes), 1 / len(nodes))
+        given = [self.start] if self.start in graph else list(cast(Sequence[object], self.start))
+        counts = np.array([given.count(node) for node in nodes], dtype=float)
+        return counts / counts.sum()
+
+    def _get_master_system(self, graph: nx.Graph) -> System:
+        """Return the master equation `p(t + 1) = p(t) P` of the probability of a walker at every node.
+
+        Raises:
+            ValidationError:
+                The graph is directed or has an isolated node, so `P` is not stochastic.
+        """
+        degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
+        if graph.is_directed() or not degrees.all():
+            error_msg = (
+                f'The master equation of {type(self).__name__} needs an undirected graph without isolated nodes, so '
+                "that every row of the transition matrix sums to 1. Give such a graph, or use walk='network'."
+            )
+            raise ValidationError(error_msg)
+        size = graph.number_of_nodes()
+        nodes = NodeRankElement('nodes', rank=self._get_master_start(graph), degree=degrees, space=NetworkSpace(graph))
+        return System(
+            self.label,
+            elements=[nodes],
+            interactions=[PagerankInteraction('links', target='nodes', damping=1.0, n_nodes=size)],
+        )
 
 
 class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
@@ -694,10 +922,19 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -710,34 +947,42 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
-        >>> WeakeningOrnsteinUhlenbeckSystem(10).prepare().system_.elements[0].n_members
+        >>> WeakeningOrnsteinUhlenbeckSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'sde', 'heavy tails', 'power law')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         k: float = 1.0,
         ell: float = 1.0,
         D: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.k = k
         self.ell = ell
         self.D = D
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the particles on a line and the force that holds them."""
@@ -769,10 +1014,19 @@ class AgeingRandomWalkSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -786,31 +1040,40 @@ class AgeingRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import AgeingRandomWalkSystem
-        >>> AgeingRandomWalkSystem(5).prepare().system_.elements[0].n_members
+        >>> AgeingRandomWalkSystem(n_walkers=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('random walk', 'agents', 'history dependence', 'ageing')
-    until = 100
 
     def __init__(
         self,
-        n_walkers: int = 50,
         *,
+        n_walkers: int = 50,
         p: float = 0.5,
         nu: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.p = p
         self.nu = nu
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers and the rule of their steps."""
@@ -837,14 +1100,23 @@ class PersistentRandomWalkSystem(BaseSystem):
         persistence:
             The probability `q` of keeping the direction.
 
-        random_state:
-            The seed or generator of the initial directions.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -857,30 +1129,38 @@ class PersistentRandomWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PersistentRandomWalkSystem
-        >>> PersistentRandomWalkSystem(10).prepare().system_.elements[0].n_members
+        >>> PersistentRandomWalkSystem(n_walkers=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_walkers: int = 2000,
         *,
+        n_walkers: int = 2000,
         persistence: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.persistence = persistence
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their persistent steps."""
@@ -920,10 +1200,19 @@ class RandomWalkWithMemorySystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -936,32 +1225,40 @@ class RandomWalkWithMemorySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkWithMemorySystem
-        >>> RandomWalkWithMemorySystem(10).prepare().system_.elements[0].n_members
+        >>> RandomWalkWithMemorySystem(n_walkers=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_walkers: int = 2000,
         *,
+        n_walkers: int = 2000,
         alpha: float = 0.5,
         sigma: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_walkers = n_walkers
         self.alpha = alpha
         self.sigma = sigma
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the walkers on a line and their steps."""

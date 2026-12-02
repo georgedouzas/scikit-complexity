@@ -18,7 +18,7 @@ def test_ridesharing_waits_grow_near_saturation():
 
 def test_ranking_values_of_another_kind_raise_a_validation_error():
     """Test that the ranks of riders and cabs reject values that are not riders and cabs."""
-    system = RidesharingSystem()
+    system = RidesharingSystem(random_state=0)
     with pytest.raises(ValidationError, match='A rider ranks cabs'):
         system._get_nearness(1, 2)
     with pytest.raises(ValidationError, match='A cab ranks riders'):

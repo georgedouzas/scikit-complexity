@@ -9,7 +9,7 @@ from skcomplex.systems.engineering.mechatronics import DcMotorSystem, QuarterCar
 def test_dc_motor_settles_at_its_closed_form_speed():
     """Test that the angular velocity settles within 1% of `k V / (R b + k^2)`."""
     V, R, k, b = 12.0, 1.0, 0.5, 0.2
-    trajectory = DcMotorSystem(V, R=R, k=k, b=b).prepare().simulate(until=40.0, dt=0.05)
+    trajectory = DcMotorSystem(V=V, R=R, k=k, b=b).prepare().simulate(until=40.0, dt=0.05)
     speed = k * V / (R * b + k**2)
     assert trajectory.get_values("rotor.phi'")[-1] == pytest.approx(speed, rel=0.01)
     assert trajectory.get_values('winding.i')[-1] == pytest.approx(b * speed / k, rel=0.01)

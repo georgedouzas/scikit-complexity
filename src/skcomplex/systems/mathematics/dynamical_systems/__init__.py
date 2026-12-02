@@ -3,7 +3,6 @@
 The package covers chaotic and driven flows, maps, Koopman embeddings, and normal forms of bifurcations.
 """
 
-from ..common.flows import RosslerInteraction
 from ._chaotic_ensembles import (
     CubicChaoticMapSystem,
     CubicWalkElement,
@@ -133,7 +132,6 @@ __all__: list[str] = [
     'NoseHooverSystem',
     'OUDriveInteraction',
     'OUDrivenRosslerSystem',
-    'RosslerInteraction',
     'RosslerSystem',
     'SaddleNodeFormInteraction',
     'SaddleNodeFormSystem',

@@ -7,9 +7,11 @@ Engineered systems move the stocks between holders.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
@@ -578,6 +580,21 @@ class RiceMillingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -594,13 +611,6 @@ class RiceMillingSystem(BaseSystem):
     """
 
     _topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
-    until = 120.0
-    dt = 0.25
-    observables = (
-        Observable('procurement', RiceMillInteraction._get_procurement, element='mill'),
-        Observable('indicated_milling', RiceMillInteraction._get_indicated_milling, element='mill'),
-        Observable('milling', RiceMillInteraction._get_milling, element='mill'),
-    )
 
     def __init__(
         self,
@@ -612,10 +622,28 @@ class RiceMillingSystem(BaseSystem):
         capacity: float = 2000.0,
         expansion_time: float = 12.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (
+            Observable('procurement', RiceMillInteraction._get_procurement, element='mill'),
+            Observable('indicated_milling', RiceMillInteraction._get_indicated_milling, element='mill'),
+            Observable('milling', RiceMillInteraction._get_milling, element='mill'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.harvest = harvest
         self.seasonality = seasonality
         self.procurement_delay = procurement_delay
@@ -682,6 +710,21 @@ class SolidWasteSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -698,28 +741,39 @@ class SolidWasteSystem(BaseSystem):
     """
 
     _topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
-    until = 40.0
-    dt = 0.1
-    observables = (
-        Observable('generation', WasteSystemInteraction._get_generation, element='city'),
-        Observable('collection', WasteSystemInteraction._get_collection, element='city'),
-        Observable('acceptance', WasteSystemInteraction._get_acceptance, element='city'),
-    )
 
     def __init__(
         self,
-        population: float = 1e6,
         *,
+        population: float = 1e6,
         growth_rate: float = 0.02,
         per_capita: float = 0.2,
         recycling_share: float = 0.2,
         composting_share: float = 0.3,
         landfill_capacity: float = 2e6,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (
+            Observable('generation', WasteSystemInteraction._get_generation, element='city'),
+            Observable('collection', WasteSystemInteraction._get_collection, element='city'),
+            Observable('acceptance', WasteSystemInteraction._get_acceptance, element='city'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.population = population
         self.growth_rate = growth_rate
         self.per_capita = per_capita
@@ -784,6 +838,21 @@ class FoodReliefSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -800,27 +869,38 @@ class FoodReliefSystem(BaseSystem):
     """
 
     _topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
-    until = 120.0
-    dt = 0.5
-    observables = (
-        Observable('need', ReliefPipelineInteraction._need, element='relief'),
-        Observable('shipments', ReliefPipelineInteraction._get_shipments, element='relief'),
-    )
 
     def __init__(
         self,
-        affected: float = 1e5,
         *,
+        affected: float = 1e5,
         ration: float = 5e-4,
         onset: float = 10.0,
         shipping_delay: float = 14.0,
         cover: float = 7.0,
         stock_time: float = 7.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (
+            Observable('need', ReliefPipelineInteraction._need, element='relief'),
+            Observable('shipments', ReliefPipelineInteraction._get_shipments, element='relief'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.affected = affected
         self.ration = ration
         self.onset = onset
@@ -887,6 +967,21 @@ class IrrigationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -903,13 +998,6 @@ class IrrigationSystem(BaseSystem):
     """
 
     _topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
-    until = 730.0
-    dt = 1.0
-    observables = (
-        Observable('demand', IrrigationSchemeInteraction._get_demand, element='scheme'),
-        Observable('release', IrrigationSchemeInteraction._get_reservoir_release, element='scheme'),
-        Observable('pumping', IrrigationSchemeInteraction._get_pumping, element='scheme'),
-    )
 
     def __init__(
         self,
@@ -921,10 +1009,28 @@ class IrrigationSystem(BaseSystem):
         canal_loss: float = 0.2,
         pump_capacity: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 730.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            Observable('demand', IrrigationSchemeInteraction._get_demand, element='scheme'),
+            Observable('release', IrrigationSchemeInteraction._get_reservoir_release, element='scheme'),
+            Observable('pumping', IrrigationSchemeInteraction._get_pumping, element='scheme'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.river_inflow = river_inflow
         self.seasonality = seasonality
         self.reservoir_capacity = reservoir_capacity

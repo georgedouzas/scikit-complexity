@@ -16,7 +16,7 @@ from skcomplex.systems.social.opinion_dynamics import GaugeNetworkAgentsSystem
 
 SYSTEM = 'gauge_network_agents'
 
-system = GaugeNetworkAgentsSystem(flux=np.pi)
+system = GaugeNetworkAgentsSystem(flux=np.pi, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system.prepare().simulate(until=40, observers=[observer])
 
@@ -27,7 +27,7 @@ system.prepare().simulate(until=40, observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for label, flux in (('flat connection', 0.0), ('flux of pi', np.pi)):
-    system_system = GaugeNetworkAgentsSystem(flux=flux)
+    system_system = GaugeNetworkAgentsSystem(flux=flux, random_state=0)
     run = system_system.prepare().simulate(until=40)
     ax.semilogy(run.times, run.get_values('energy') + 1e-16, label=label)
 ax.set_xlabel('time')

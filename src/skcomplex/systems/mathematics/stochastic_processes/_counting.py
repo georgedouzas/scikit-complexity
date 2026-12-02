@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol
 
@@ -190,10 +190,19 @@ class BernoulliProcessSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -206,29 +215,38 @@ class BernoulliProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import BernoulliProcessSystem
-        >>> BernoulliProcessSystem(3).prepare().system_.elements[0].n_members
+        >>> BernoulliProcessSystem(n_sequences=3).prepare().system_.elements[0].n_members
         3
     """
 
     _topics = ('counting process', 'agents', 'independent trials')
-    until = 100
 
     def __init__(
         self,
-        n_sequences: int = 20,
         *,
+        n_sequences: int = 20,
         p: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
         observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sequences = n_sequences
         self.p = p
-        self.random_state = random_state
-        self.observables = observables
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the sequences and their trials."""
@@ -258,7 +276,19 @@ class PoissonProcessSystem(BaseSystem):
             The label of the system, which names it when it is nested in another one.
 
         random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -271,28 +301,38 @@ class PoissonProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-        >>> PoissonProcessSystem(5).prepare().system_.elements[0].n_members
+        >>> PoissonProcessSystem(n_processes=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('counting process', 'jump process', 'waiting times')
-    until = 50.0
-    dt = 1.0
 
     def __init__(
         self,
-        n_processes: int = 20,
         *,
+        n_processes: int = 20,
         rate: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_processes = n_processes
         self.rate = rate
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the counters and their events."""

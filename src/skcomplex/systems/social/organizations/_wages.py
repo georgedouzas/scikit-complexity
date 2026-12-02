@@ -6,6 +6,7 @@ In it, employers learn to pay migrant workers below the minimum wage.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -21,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 
 class FarmerView(AgentViewProtocol, Protocol):
@@ -209,7 +210,7 @@ class HarvestInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.work)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._work)]
 
     def _hire(self, farmers: list[FarmerView], harvesters: list[HarvesterView], rng: np.random.Generator) -> None:
         """Let the workers ask the employers of their area for work.
@@ -238,7 +239,7 @@ class HarvestInteraction(Interaction):
                     harvester.working, harvester.pay = 1.0, farmer.wage
                     farmer.employed += 1
 
-    def work(self, system: SystemView) -> None:
+    def _work(self, system: SystemView) -> None:
         """Run one working day.
 
         Args:
@@ -295,11 +296,23 @@ class AjanisChoiceSystem(BaseSystem):
         adjustment:
             The change of the wage of an employer after a day.
 
-        random_state:
-            The seed or generator of the employers.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -313,33 +326,44 @@ class AjanisChoiceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import AjanisChoiceSystem
-        >>> AjanisChoiceSystem(5, n_workers=10).prepare().system_.elements[1].n_members
+        >>> AjanisChoiceSystem(n_employers=5, n_workers=10, random_state=0).prepare().system_.elements[1].n_members
         20
     """
 
     _topics = ('agents', 'labour exploitation', 'wages', 'emergence')
-    until = 60
 
     def __init__(
         self,
-        n_employers: int = 10,
         *,
+        n_employers: int = 10,
         n_workers: int = 500,
         asks: int = 1,
         chat: int = 3,
         adjustment: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_employers = n_employers
         self.n_workers = n_workers
         self.asks = asks
         self.chat = chat
         self.adjustment = adjustment
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

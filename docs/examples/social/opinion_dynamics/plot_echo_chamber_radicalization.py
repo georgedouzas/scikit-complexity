@@ -29,9 +29,9 @@ trajectory = EchoChamberRadicalizationSystem(random_state=0).prepare().simulate(
 # without homophily, and split into two radical groups with homophily.
 
 cases = {
-    'consensus, alpha = 0.05': EchoChamberRadicalizationSystem(controversy=0.05, homophily=2.0),
-    'radicalization, beta = 0': EchoChamberRadicalizationSystem(homophily=0.0),
-    'polarization, beta = 3': EchoChamberRadicalizationSystem(),
+    'consensus, alpha = 0.05': EchoChamberRadicalizationSystem(controversy=0.05, homophily=2.0, random_state=0),
+    'radicalization, beta = 0': EchoChamberRadicalizationSystem(homophily=0.0, random_state=0),
+    'polarization, beta = 3': EchoChamberRadicalizationSystem(random_state=0),
 }
 fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 for axis, (name, system) in zip(axes, cases.items(), strict=True):

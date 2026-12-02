@@ -31,7 +31,7 @@ def test_point_moves_by_its_acceleration_from_its_starting_velocity():
 
 def test_point_holds_one_position_and_velocity_per_member():
     """Test that a group of points has the position and the velocity `x'` of every member as its states."""
-    system = _flight(x=np.zeros((3, 2)), size=3).prepare()
+    system = _flight(x=np.zeros((3, 2)), n_members=3).prepare()
     assert system.states_ == ('ball.x[i, 0]', 'ball.x[i, 1]', "ball.x'[i, 0]", "ball.x'[i, 1]")
 
 

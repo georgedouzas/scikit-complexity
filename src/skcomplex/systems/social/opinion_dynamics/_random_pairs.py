@@ -22,7 +22,7 @@ PAIR = 2
 class MeetingsInteraction(Interaction):
     """Rule of the system that lets groups of agents act together at every step.
 
-    Every step the groups that `_get_groups` returns act in random order through `act_on`, which a subclass overrides,
+    Every step the groups that `_get_groups` returns act in random order through `_act_on`, which a subclass overrides,
     such as the pairs of a naming game or the neighbourhoods of Axelrod's cultures.
 
     Args:
@@ -63,13 +63,13 @@ class MeetingsInteraction(Interaction):
         """Act on every group of one step in random order."""
         groups = self._get_groups(system)
         for index in system.random_state.permutation(len(groups)):
-            self.act_on(groups[int(index)], system)
+            self._act_on(groups[int(index)], system)
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
         """Return the groups of one step, every agent alone unless a subclass says otherwise."""
         return [[agent] for agent in system.get_agents('target') if agent.alive]
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Act on the members of one group, which a subclass does.
 
         Args:
@@ -81,10 +81,10 @@ class MeetingsInteraction(Interaction):
 
         Raises:
             ValidationError:
-                The class does not override `act_on`.
+                The class does not override `_act_on`.
         """
         del members, system
-        error_msg = f'The interaction {self.label!r} has no action. Override `act_on` in a subclass.'
+        error_msg = f'The interaction {self.label!r} has no action. Override `_act_on` in a subclass.'
         raise ValidationError(error_msg)
 
 
@@ -92,7 +92,7 @@ class RandomPairsInteraction(MeetingsInteraction):
     """Rule of the system that draws random ordered pairs of distinct agents.
 
     It draws as many pairs per step as there are agents. The pairs are drawn independently, so an agent can meet several
-    partners in one step, and every pair acts in random order through `act_on`, which a subclass overrides. One unit of
+    partners in one step, and every pair acts in random order through `_act_on`, which a subclass overrides. One unit of
     time holds one encounter per agent, as in the random sequential encounters of mean-field opinion and convention
     systems.
 
@@ -124,8 +124,8 @@ class RandomPairsInteraction(MeetingsInteraction):
 class NeighborhoodsInteraction(MeetingsInteraction):
     """Rule of the system that groups every agent with the agents in the cells or nodes around it.
 
-    Every step the groups act in random order through `act_on`, which a subclass overrides, with the agent first and its
-    neighbours after it, as in the cultural influence of Axelrod or the persuasion of social impact.
+    Every step the groups act in random order through `_act_on`, which a subclass overrides, with the agent first and
+    its neighbours after it, as in the cultural influence of Axelrod or the persuasion of social impact.
 
     Args:
         label:

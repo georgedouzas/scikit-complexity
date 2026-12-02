@@ -6,7 +6,7 @@ Players imitate more successful neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, cast
 
@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Pair, Role, check_random_state
+from ....core.types import Array, Observable, Pair, Role, check_random_state
 from ...general.agents import ImitationInteraction
 from ._contributor import ContributorElement
 
@@ -200,7 +200,7 @@ class IteratedDilemmaInteraction(Interaction):
         ]
 
     @staticmethod
-    def get_years(
+    def _get_years(
         own: Array,
         other: Array,
         *,
@@ -239,15 +239,6 @@ class IteratedDilemmaInteraction(Interaction):
         Returns:
             years:
                 The years in prison of every player.
-
-        Examples:
-            >>> import numpy as np
-            >>> from skcomplex.systems.social.cooperation import IteratedDilemmaInteraction
-            >>> years = IteratedDilemmaInteraction.get_years(
-            ...     np.arange(11.0), np.full(11, 6.0), rounds=10, reward=0.5, sucker=1.5, temptation=0.0, punishment=1.0
-            ... )
-            >>> int(np.argmin(years))
-            5
         """
         first = np.minimum(own, other)
         betrayal = np.where(own < other, temptation, sucker)
@@ -278,7 +269,7 @@ class IteratedDilemmaInteraction(Interaction):
             own = cells[center]
             return sum(
                 (
-                    IteratedDilemmaInteraction.get_years(
+                    IteratedDilemmaInteraction._get_years(
                         own,
                         cells[center[0] + dx, center[1] + dy],
                         punishment=punishment,
@@ -514,11 +505,23 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -534,13 +537,11 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import SpatialPrisonersDilemmaSystem
-        >>> SpatialPrisonersDilemmaSystem((10, 10)).prepare().system_.elements[0].strategy.size
+        >>> SpatialPrisonersDilemmaSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
 
     _topics = ('lattice', 'games', 'cooperation', 'evolution')
-    until = 50
-    dt = 1
 
     @staticmethod
     def _get_random_strategies(
@@ -556,24 +557,36 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
+        shape: Sequence[int] = (50, 50),
         temptation: float = 1.85,
         imitation: str = 'best',
         noise: float = 0.1,
         share: float = 0.9,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.temptation = temptation
         self.imitation = imitation
         self.noise = noise
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -617,11 +630,23 @@ class PublicGoodsGameSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -635,32 +660,42 @@ class PublicGoodsGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import PublicGoodsGameSystem
-        >>> PublicGoodsGameSystem((10, 10)).prepare().system_.elements[0].strategy.size
+        >>> PublicGoodsGameSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
 
     _topics = ('lattice', 'games', 'cooperation', 'public goods')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (50, 50),
         *,
+        shape: Sequence[int] = (50, 50),
         synergy: float = 4.5,
         noise: float = 0.5,
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.synergy = synergy
         self.noise = noise
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
@@ -730,11 +765,23 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         extremes:
             Whether only the strategies 0, always defect, and `N`, always cooperate, are allowed.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -748,18 +795,16 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import IteratedLatticeDilemmaSystem
-        >>> IteratedLatticeDilemmaSystem((10, 10)).prepare().system_.elements[0].strategy.size
+        >>> IteratedLatticeDilemmaSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
 
     _topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (30, 30),
         *,
+        shape: Sequence[int] = (30, 30),
         rounds: int = 7,
         reward: float = 0.6,
         sucker: float = 1.5,
@@ -767,12 +812,25 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         punishment: float = 1.0,
         mutation: float = 0.01,
         extremes: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.rounds = rounds
         self.reward = reward
@@ -781,7 +839,6 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         self.punishment = punishment
         self.mutation = mutation
         self.extremes = extremes
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

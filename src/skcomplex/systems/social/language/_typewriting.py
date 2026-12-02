@@ -6,6 +6,7 @@ Their random keystrokes give a power law of word frequencies.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -20,7 +21,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 
 class TypedWordView(AgentViewProtocol, Protocol):
@@ -134,9 +135,9 @@ class TypingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.type_keys)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._type_keys)]
 
-    def type_keys(self, system: SystemView) -> None:
+    def _type_keys(self, system: SystemView) -> None:
         """Type the keystrokes of one step and count the words they end.
 
         Args:
@@ -189,11 +190,23 @@ class RandomTypewritingSystem(BaseSystem):
         keystrokes:
             The number of keystrokes per step.
 
-        random_state:
-            The seed or generator of the first word of the text.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -207,29 +220,40 @@ class RandomTypewritingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.language import RandomTypewritingSystem
-        >>> RandomTypewritingSystem().prepare().system_.elements[0].n_members
+        >>> RandomTypewritingSystem(random_state=0).prepare().system_.elements[0].n_members
         1
     """
 
     _topics = ('agents', 'power law', 'zipf', 'language')
-    until = 50
 
     def __init__(
         self,
-        letters: int = 5,
         *,
+        letters: int = 5,
         space: float = 0.2,
         keystrokes: int = 1000,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.letters = letters
         self.space = space
         self.keystrokes = keystrokes
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

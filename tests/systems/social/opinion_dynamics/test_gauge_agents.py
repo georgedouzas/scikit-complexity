@@ -11,11 +11,11 @@ from skcomplex.systems.social.opinion_dynamics import GaugeNetworkAgentsSystem
 
 def test_frustration_blocks_agreement():
     """Test that a flat ring of 12 agents agrees with zero energy, and a flux of pi keeps an energy and a twist."""
-    flat = GaugeNetworkAgentsSystem().prepare().simulate()
+    flat = GaugeNetworkAgentsSystem(random_state=0).prepare().simulate()
     assert flat.get_values('energy')[-1] < 1e-10
     assert flat.get_values('twist')[-1] < 1e-5
     assert np.ptp(np.angle(np.exp(1j * flat.get_values('agents.theta')[-1]))) < 1e-5
-    frustrated = GaugeNetworkAgentsSystem(flux=np.pi).prepare().simulate()
+    frustrated = GaugeNetworkAgentsSystem(flux=np.pi, random_state=0).prepare().simulate()
     assert frustrated.get_values('energy')[-1] == pytest.approx(12 * (1 - np.cos(np.pi / 12)), abs=1e-6)
     assert frustrated.get_values('twist')[-1] == pytest.approx(np.pi, abs=1e-6)
 
@@ -23,7 +23,7 @@ def test_frustration_blocks_agreement():
 def test_curvature_and_betti_numbers_read_the_connection():
     """Test the curvature of the connection and the Betti numbers of the ring with its one face."""
     for flux, curved in ((0.0, 0.0), (np.pi, 1.0)):
-        system = GaugeNetworkAgentsSystem(flux=flux).prepare().system_
+        system = GaugeNetworkAgentsSystem(flux=flux, random_state=0).prepare().system_
         links = system.elements[1]
         space = links.space
         curvature = cell_complex(links.A, kind='curvature', space=space)
@@ -34,6 +34,6 @@ def test_curvature_and_betti_numbers_read_the_connection():
 def test_flux_needs_a_loop():
     """Test that a flux on a tree raises an error, and that connections on a given graph are taken as they are."""
     with pytest.raises(ValidationError, match='needs a loop'):
-        GaugeNetworkAgentsSystem(flux=1.0, graph=nx.path_graph(4)).prepare()
-    system = GaugeNetworkAgentsSystem(graph=nx.path_graph(3), connections=[0.5, -0.5]).prepare().system_
+        GaugeNetworkAgentsSystem(flux=1.0, graph=nx.path_graph(4), random_state=0).prepare()
+    system = GaugeNetworkAgentsSystem(graph=nx.path_graph(3), connections=[0.5, -0.5], random_state=0).prepare().system_
     assert system.elements[1].A.tolist() == [0.5, -0.5]

@@ -50,13 +50,13 @@ series.plot(
 series.set_xlabel('step')
 series.set_ylabel('share of adopters')
 series.set_title('Infection with circles of radius 9')
-for mode, color in (('infection', 'C0'), ('influence', 'C1')):
+for rule, color in (('infection', 'C0'), ('influence', 'C1')):
     finals = []
     for reach in reaches:
         finals.append(
             np.mean(
                 [
-                    ThresholdAdoptionSystem(reach=reach, mode=mode, random_state=seed)
+                    ThresholdAdoptionSystem(reach=reach, rule=rule, random_state=seed)
                     .prepare()
                     .simulate(until=STEPS)
                     .get_agents('people', STEPS)
@@ -66,7 +66,7 @@ for mode, color in (('infection', 'C0'), ('influence', 'C1')):
                 ],
             ),
         )
-    sweep.plot(degrees, finals, 'o-', color=color, label=mode)
+    sweep.plot(degrees, finals, 'o-', color=color, label=rule)
 sweep.axvline(4.51, color='grey', linestyle='--', label='k_c ~ 4.51')
 sweep.set_xscale('log')
 sweep.set_xlabel('mean number of others in a circle k')

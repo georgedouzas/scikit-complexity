@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Annotated, Protocol, cast
 
@@ -149,7 +150,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
     ) -> None:
         super().__init__(label, target=target, phase=phase)
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Copy one differing trait of a random neighbour.
 
         The probability is equal to the cultural overlap.
@@ -253,11 +254,8 @@ class AxelrodSystem(BaseSystem):
     `culture_observables` gives the share of the largest cultural region and the number of cultures.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows of the grid.
 
         features:
             The number of cultural features `F`.
@@ -265,11 +263,23 @@ class AxelrodSystem(BaseSystem):
         traits:
             The number of traits `q` of every feature.
 
-        random_state:
-            The seed or generator of the initial cultures.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -283,40 +293,49 @@ class AxelrodSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
-        >>> AxelrodSystem(5, 4).prepare().system_.elements[0].n_members
+        >>> AxelrodSystem(shape=(5, 4), random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
-    until = 200
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         features: int = 5,
         traits: int = 10,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.features = features
         self.traits = traits
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        size = self.width * self.height
+        size = self.shape[0] * self.shape[1]
         digits = rng.integers(self.traits, size=(size, self.features))
         cultures = (digits * self.traits ** np.arange(self.features)).sum(axis=1).astype(float)
-        columns, rows = np.divmod(np.arange(size), self.height)
+        columns, rows = np.divmod(np.arange(size), self.shape[1])
         villages = VillageElement(
             'villages',
             culture=cultures,
@@ -325,7 +344,7 @@ class AxelrodSystem(BaseSystem):
             x=columns,
             y=rows,
             n_members=size,
-            space=LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan', capacity=1),
+            space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', metric='manhattan', capacity=1),
         )
         self.system_ = System(
             self.label,
@@ -333,4 +352,4 @@ class AxelrodSystem(BaseSystem):
             interactions=[CulturalInfluenceInteraction('influence', target='villages')],
         )
         if not self.observables_:
-            self.observables_ = tuple(culture_observables(self.width, self.height))
+            self.observables_ = tuple(culture_observables(self.shape[0], self.shape[1]))

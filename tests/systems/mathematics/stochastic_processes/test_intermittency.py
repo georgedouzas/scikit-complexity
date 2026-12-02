@@ -19,7 +19,7 @@ def _laminar_durations(values, threshold, dt):
 
 def test_on_off_intermittency_laminar_phases():
     """Test that the laminar phases at the bifurcation have durations distributed as tau^(-3/2)."""
-    system = OnOffIntermittencySystem(50, epsilon=0.0).prepare().system_
+    system = OnOffIntermittencySystem(n_realizations=50, epsilon=0.0).prepare().system_
     trajectory = system.set_params(solver=SDESolver(dt=0.02)).set_params(random_state=0).prepare().simulate(500, dt=0.1)
     values = trajectory.get_values('variables.x')
     durations = _laminar_durations(values, 0.05, 0.1)

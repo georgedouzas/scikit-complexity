@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import AnyArray, Array, Role, check_random_state
+from ....core.types import AnyArray, Array, Observable, Role, check_random_state
 from ._binary_cell import BinaryCellElement
 from ._codes import Wolfram
 from ._life_rule import LifeRuleInteraction
@@ -213,6 +213,21 @@ class ElementaryAutomatonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -225,26 +240,38 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> trajectory = ElementaryAutomatonSystem(90, size=7).prepare().simulate(until=2)
+        >>> trajectory = ElementaryAutomatonSystem(rule=90, size=7).prepare().simulate(until=2)
         >>> trajectory.get_values('cells.alive')[-1].astype(int).tolist()
         [0, 1, 0, 0, 0, 1, 0]
     """
 
     _topics = ('lattice', 'elementary', 'chaos')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        rule: int = 30,
         *,
+        rule: int = 30,
         size: int = 101,
         initial: Sequence[float] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.rule = rule
         self.size = size
         self.initial = initial
@@ -283,11 +310,23 @@ class GameOfLifeSystem(BaseSystem):
         survive:
             The numbers of live neighbours that keep a live cell alive.
 
-        random_state:
-            The seed or generator of the random initial cells.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -301,34 +340,46 @@ class GameOfLifeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-        >>> GameOfLifeSystem((20, 30)).prepare().simulate(until=1).get_lattice('cells.alive').shape
+        >>> GameOfLifeSystem(
+        ...     shape=(20, 30), random_state=0
+        ... ).prepare().simulate(until=1).get_lattice('cells.alive').shape
         (2, 20, 30)
     """
 
     _topics = ('lattice', 'life', 'emergence')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (100, 100),
         *,
+        shape: Sequence[int] = (100, 100),
         density: float = 0.3,
         initial: npt.ArrayLike | None = None,
         born: Sequence[int] = (3,),
         survive: Sequence[int] = (2, 3),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
         self.initial = initial
         self.born = born
         self.survive = survive
-        self.random_state = random_state
 
     def _get_cells(self) -> Array:
         """Return the initial cells, given or alive with the probability `density`."""
@@ -374,6 +425,21 @@ class LangtonsAntSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -390,30 +456,42 @@ class LangtonsAntSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntSystem
-        >>> trajectory = LangtonsAntSystem((9, 9)).prepare().simulate(until=2, dt=1)
+        >>> trajectory = LangtonsAntSystem(shape=(9, 9)).prepare().simulate(until=2, dt=1)
         >>> trajectory.get_values('ant.column').ravel().tolist()
         [4, 5, 5]
-        >>> plane = LangtonsAntSystem(None).prepare().simulate(until=2, dt=1)
+        >>> plane = LangtonsAntSystem(shape=None).prepare().simulate(until=2, dt=1)
         >>> sorted(plane.get_values('ant.colors')[-1, 0])
         [(0, 0), (0, 1)]
     """
 
     _topics = ('lattice', 'ant', 'emergence')
-    until = 11000
-    dt = 100
 
     def __init__(
         self,
-        shape: Sequence[int] | None = (80, 80),
         *,
+        shape: Sequence[int] | None = (80, 80),
         colors: npt.ArrayLike | None = None,
         start: Sequence[int] | None = None,
         heading: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 11000,
+        dt: float | None = 100,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.colors = colors
         self.start = start

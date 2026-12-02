@@ -6,6 +6,7 @@ The games change with the actions played.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -24,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Role, check_random_state
+from ....core.types import Array, IntArray, Observable, Role, check_random_state
 
 UPDATES = ('death-birth', 'pairwise')
 MUTUAL_COOPERATION = 2
@@ -182,7 +183,7 @@ class GameTransitionsInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.evolve)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._evolve)]
 
     def _get_edges(self, players: list[DonorView]) -> tuple[IntArray, IntArray]:
         """Return the two ends of every edge, as indices of the players."""
@@ -223,7 +224,7 @@ class GameTransitionsInteraction(Interaction):
         fitness = np.maximum(1 - self.selection + self.selection * payoffs[around], 1e-12)
         strategies[player] = strategies[around[rng.choice(around.size, p=fitness / fitness.sum())]]
 
-    def evolve(self, system: SystemView) -> None:
+    def _evolve(self, system: SystemView) -> None:
         """Run one time step per player.
 
         The step plays the games, replaces one player, and changes the games.
@@ -315,11 +316,23 @@ class GameTransitionsSystem(BaseSystem):
         share:
             The share of cooperators at the start.
 
-        random_state:
-            The seed or generator of the graph and of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -332,17 +345,16 @@ class GameTransitionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import GameTransitionsSystem
-        >>> GameTransitionsSystem(20).prepare().system_.elements[0].n_members
+        >>> GameTransitionsSystem(n_players=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
-    until = 100
 
     def __init__(
         self,
-        n_players: int = 100,
         *,
+        n_players: int = 100,
         degree: int = 4,
         first_benefit: float = 3.5,
         second_benefit: float = 2.6,
@@ -353,12 +365,25 @@ class GameTransitionsSystem(BaseSystem):
         transitions: bool = True,
         update: str = 'death-birth',
         share: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_players = n_players
         self.degree = degree
         self.first_benefit = first_benefit
@@ -370,7 +395,6 @@ class GameTransitionsSystem(BaseSystem):
         self.transitions = transitions
         self.update = update
         self.share = share
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""

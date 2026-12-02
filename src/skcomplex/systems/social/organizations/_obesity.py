@@ -26,7 +26,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MEAL_RANGES = ((400.0, 900.0), (600.0, 1100.0), (800.0, 1500.0))
@@ -204,7 +204,7 @@ class EaterElement(Element):
         self.activity = activity
 
     @staticmethod
-    def go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+    def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
         """Return the position of the home of a person.
 
         Args:
@@ -221,7 +221,7 @@ class EaterElement(Element):
         return np.asarray(agent.home, dtype=float)
 
     @staticmethod
-    def go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+    def _go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
         """Return the position of the workplace of a person.
 
         Args:
@@ -238,7 +238,7 @@ class EaterElement(Element):
         return np.asarray(agent.work, dtype=float)
 
     @staticmethod
-    def draw_meal(agent: EaterView, restaurant: RestaurantView, system: SystemView) -> float:
+    def _draw_meal(agent: EaterView, restaurant: RestaurantView, system: SystemView) -> float:
         """Return the calories of a meal.
 
         They are drawn from the part of the range of a restaurant that a habit eats.
@@ -262,7 +262,12 @@ class EaterElement(Element):
         return float(system.random_state.uniform(low + start * (high - low), low + stop * (high - low)))
 
     @staticmethod
-    def settle_meal(agent: EaterView, restaurant: RestaurantView, amounts: Sequence[float], system: SystemView) -> None:
+    def _settle_meal(
+        agent: EaterView,
+        restaurant: RestaurantView,
+        amounts: Sequence[float],
+        system: SystemView,
+    ) -> None:
         """Credit a person with the calories of a meal.
 
         The sale is counted on the restaurant.
@@ -336,11 +341,11 @@ class DietInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context.target, self.count_day, phase=self.day_phase),
-            UpdateLaw(context.target, self.gain_weight, phase=self.week_phase),
+            UpdateLaw(context.target, self._count_day, phase=self.day_phase),
+            UpdateLaw(context.target, self._gain_weight, phase=self.week_phase),
         ]
 
-    def count_day(self, agent: EaterView, system: SystemView) -> None:
+    def _count_day(self, agent: EaterView, system: SystemView) -> None:
         """Count one more day lived in the system.
 
         Args:
@@ -352,7 +357,7 @@ class DietInteraction(Interaction):
         """
         agent.day += 1
 
-    def gain_weight(self, agent: EaterView, system: SystemView) -> None:
+    def _gain_weight(self, agent: EaterView, system: SystemView) -> None:
         """Change the weight by the calories of the week, and start a new week.
 
         Only the calories beyond the basal needs count.
@@ -446,11 +451,23 @@ class ObesitySystem(BaseSystem):
         activity:
             The factor of the basal metabolic rate a person spends a day, 1.55 for moderate activity.
 
-        random_state:
-            The seed or generator of the places and the people.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -464,33 +481,46 @@ class ObesitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import ObesitySystem
-        >>> [group.n_members for group in ObesitySystem(10, n_places=4, random_state=0).prepare().system_.elements]
+        >>> [group.n_members for group in ObesitySystem(
+        ...     n_people=10, n_places=4, random_state=0
+        ... ).prepare().system_.elements]
         [10, 4]
     """
 
     _topics = ('health', 'agents', 'continuous space', 'obesity')
-    until = 70
 
     def __init__(
         self,
-        n_people: int = 100,
         *,
+        n_people: int = 100,
         n_places: int = 20,
         size: float = 280.0,
         reach: float = 30.0,
         activity: float = 1.55,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 70,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_people = n_people
         self.n_places = n_places
         self.size = size
         self.reach = reach
         self.activity = activity
-        self.random_state = random_state
 
     @staticmethod
     def _eat(system: SystemView) -> None:
@@ -504,8 +534,8 @@ class ObesitySystem(BaseSystem):
         for index in system.random_state.permutation(len(found)):
             eater, restaurant = found[int(index)]
             if eater.alive and restaurant.alive:
-                calories = EaterElement.draw_meal(eater, restaurant, system)
-                EaterElement.settle_meal(eater, restaurant, [calories], system)
+                calories = EaterElement._draw_meal(eater, restaurant, system)
+                EaterElement._settle_meal(eater, restaurant, [calories], system)
 
     @staticmethod
     def _get_meals(s: SimpleNamespace, phase: str) -> list[BaseLaw]:
@@ -552,9 +582,9 @@ class ObesitySystem(BaseSystem):
         )
         interactions: list[BaseInteraction] = [DietInteraction('diet', target='people')]
         for phase, step in (
-            ('home', EaterElement.go_home),
-            ('work', EaterElement.go_to_work),
-            ('evening', EaterElement.go_home),
+            ('home', EaterElement._go_home),
+            ('work', EaterElement._go_to_work),
+            ('evening', EaterElement._go_home),
         ):
             interactions += [
                 MovementInteraction(f'go_{phase}', target='people', step=step, phase=phase),

@@ -22,7 +22,14 @@ def test_simplicial_contagion_is_bistable_above_the_critical_triangle_infectivit
 def test_simplicial_contagion_infects_only_through_links_without_triangles():
     """Test that without triangles and below the epidemic threshold of the links the epidemic dies out."""
     system = (
-        SimplicialContagionSystem(100, mean_degree=6.0, mean_triangles=0.0, infectivity=0.5, share=0.5, random_state=1)
+        SimplicialContagionSystem(
+            n_nodes=100,
+            mean_degree=6.0,
+            mean_triangles=0.0,
+            infectivity=0.5,
+            share=0.5,
+            random_state=1,
+        )
         .prepare()
         .system_
     )

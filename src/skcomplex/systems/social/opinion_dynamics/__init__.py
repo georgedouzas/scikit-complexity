@@ -21,13 +21,6 @@ from ._bounded_confidence import (
     EncountersInteraction,
     HegselmannKrauseSystem,
 )
-from ._coevolution import (
-    ClubMemberElement,
-    CoevolvingVoterElement,
-    CoevolvingVoterSystem,
-    JoinAClubSystem,
-    SeparationInteraction,
-)
 from ._cognition import CognitiveConsistencySystem, ConversationsInteraction, ThinkerElement, ThinkerView, settle
 from ._conventions import NamerElement, NamerView, NamingGamesInteraction, NamingGameSystem
 from ._diffusion import (
@@ -91,17 +84,17 @@ from ._undecided import (
     UndecidedView,
 )
 from ._voters import (
+    ClubMemberElement,
+    CoevolvingVoterElement,
+    JoinAClubSystem,
     MajorityRuleInteraction,
     MajorityRuleSystem,
     MajorityVoterElement,
-    VariantVoterElement,
-    VariantVoterView,
-    VariantVotingInteraction,
+    SeparationInteraction,
     VoterElement,
-    VoterImitationInteraction,
     VoterSystem,
-    VoterVariantsSystem,
     VoterView,
+    VotingInteraction,
 )
 from ._willing_majority import WillingMajorityInteraction, WillingMajoritySystem, WillingVoterElement, WillingVoterView
 
@@ -116,7 +109,6 @@ __all__: list[str] = [
     'CitizenView',
     'ClubMemberElement',
     'CoevolvingVoterElement',
-    'CoevolvingVoterSystem',
     'CognitiveConsistencySystem',
     'ComplexAgentElement',
     'ComplexAgentView',
@@ -177,16 +169,12 @@ __all__: list[str] = [
     'UndecidedFlowsElement',
     'UndecidedFlowsSystem',
     'UndecidedView',
-    'VariantVoterElement',
-    'VariantVoterView',
-    'VariantVotingInteraction',
     'VillageElement',
     'VillageView',
     'VoterElement',
-    'VoterImitationInteraction',
     'VoterSystem',
-    'VoterVariantsSystem',
     'VoterView',
+    'VotingInteraction',
     'WillingMajorityInteraction',
     'WillingMajoritySystem',
     'WillingVoterElement',
