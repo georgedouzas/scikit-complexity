@@ -614,17 +614,21 @@ class SISSystem(ReactionNetworkSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.susceptible = susceptible
         self.infected = infected
         self.beta = beta
         self.gamma = gamma
         self.mode = mode
-        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of susceptible and infected individuals."""
@@ -737,12 +741,16 @@ class SIRSSystem(ReactionNetworkSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.susceptible = susceptible
         self.infected = infected
         self.recovered = recovered
@@ -874,11 +882,16 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.susceptible = susceptible
         self.zombies = zombies
         self.removed = removed
@@ -888,7 +901,6 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         self.delta = delta
         self.zeta = zeta
         self.mode = mode
-        self.random_state = random_state
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial numbers of humans, zombies, and removed."""

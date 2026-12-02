@@ -121,12 +121,17 @@ class OptimalHarvestingSystem(DynamicalSystem):
         solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='resource',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.r = r
         self.K = K
@@ -151,10 +156,6 @@ class OptimalHarvestingSystem(DynamicalSystem):
             laws=lambda s: [ObjectiveLaw(-self._get_profit(s), controls=[s.target.effort])],
         )
         return [*super()._get_interactions(), profit]
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'resource'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

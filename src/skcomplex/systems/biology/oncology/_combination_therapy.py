@@ -1914,12 +1914,17 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         solver: BaseSolver | str = HER2_TARGETED_THERAPY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='tumour',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A = A
         self.antibody = antibody
         self.paclitaxel = paclitaxel
@@ -1927,10 +1932,6 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         self.t_a = t_a
         self.t_p = t_p
         self.sigma = sigma
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'tumour'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

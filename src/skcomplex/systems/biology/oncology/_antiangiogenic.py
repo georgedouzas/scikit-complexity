@@ -423,12 +423,17 @@ class VascularCorePeripherySystem(DynamicalSystem):
         solver: BaseSolver | str = VASCULAR_CORE_PERIPHERY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='tumour',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.Vx = Vx
         self.xi_e = xi_e
         self.du = du
@@ -436,10 +441,6 @@ class VascularCorePeripherySystem(DynamicalSystem):
         self.period = period
         self.width = width
         self.start = start
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'tumour'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

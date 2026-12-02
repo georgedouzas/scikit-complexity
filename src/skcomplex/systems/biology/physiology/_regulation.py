@@ -718,12 +718,17 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='loop',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.v = v
         self.d = d
         self.K = K
@@ -733,10 +738,6 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         self.steering = steering
         self.start = start
         self.duration = duration
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'loop'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

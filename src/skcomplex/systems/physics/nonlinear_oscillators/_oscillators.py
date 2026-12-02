@@ -354,15 +354,16 @@ class DuffingSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='duffing',
             label=label,
             random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
             solver=solver,
             backend=backend,
         )
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
         self.x = x
         self.v = v
         self.delta = delta
@@ -370,10 +371,6 @@ class DuffingSystem(DynamicalSystem):
         self.beta = beta
         self.gamma = gamma
         self.omega = omega
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'duffing'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

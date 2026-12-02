@@ -317,12 +317,17 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='cities',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.n_nodes = n_nodes
         self.population = population
@@ -360,10 +365,6 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         """Return the graph drawn or given at prepare."""
         graph: nx.Graph = self.graph_
         return graph
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the nodes."""
-        return 'cities'
 
     def _get_states(self) -> dict[str, object]:
         """Return the compartments, the infected ones in the first node."""

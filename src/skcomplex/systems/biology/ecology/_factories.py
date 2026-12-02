@@ -749,22 +749,20 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='rabbits',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.pairs = pairs
         self.previous = previous
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'rabbits'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -967,22 +965,23 @@ class PenaeidShrimpSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='shrimp',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.gut = gut
         self.biomass = biomass
         self.ration = ration
         self.respiration = respiration
         self.L_inf = L_inf
         self.K = K
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'shrimp'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

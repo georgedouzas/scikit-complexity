@@ -92,21 +92,22 @@ class FisherKPPSystem(ReactionDiffusionSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='line',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.length = length
         self.D = D
         self.r = r
         self.spacing = spacing
         self.front = front
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'line'
 
     def _get_space(self) -> LatticeSpace:
         """Return the line of the sites, with the zero-flux boundary of the density."""

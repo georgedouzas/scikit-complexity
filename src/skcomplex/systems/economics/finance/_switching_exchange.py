@@ -133,12 +133,18 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='market',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.k = k
         self.n_traders = n_traders
@@ -148,14 +154,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         self.sigma = sigma
         self.epsilon = epsilon
         self.delta = delta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'market'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

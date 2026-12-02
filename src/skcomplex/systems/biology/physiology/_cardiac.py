@@ -369,12 +369,17 @@ class BarkleySystem(ReactionDiffusionSystem):
         solver: BaseSolver | str = BARKLEY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='medium',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape: Sequence[int] = shape
         self.spacing = spacing
         self.d = d
@@ -382,10 +387,6 @@ class BarkleySystem(ReactionDiffusionSystem):
         self.b = b
         self.epsilon = epsilon
         self.gamma = gamma
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'medium'
 
     def _get_space(self) -> LatticeSpace:
         """Return the reflecting lattice of the shape and the spacing."""

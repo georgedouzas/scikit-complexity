@@ -971,12 +971,17 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='tumour',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.S = S
         self.u = u
         self.m1 = m1
@@ -986,10 +991,6 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         self.m5 = m5
         self.r2 = r2
         self.r3 = r3
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'tumour'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

@@ -108,12 +108,17 @@ class DroopCellQuotaSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='algae',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.Q = Q
         self.P = P
         self.r_inf = r_inf
@@ -122,10 +127,6 @@ class DroopCellQuotaSystem(DynamicalSystem):
         self.g = g
         self.R = R
         self.d = d
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'algae'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

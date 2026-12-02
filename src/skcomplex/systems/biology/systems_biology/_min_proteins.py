@@ -107,16 +107,21 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         solver: BaseSolver | str = MIN_PROTEIN_SKELETON_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='cell',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.length = length
         self.total_D = total_D
         self.total_E = total_E
-        self.random_state = random_state
 
     @staticmethod
     def _get_uniform_state(total_D: float, total_E: float) -> dict[str, float]:
@@ -137,10 +142,6 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         md = brentq(lambda md: md + sum(others(md)[:3]) - total_D, 0.0, total_D)
         mde, cdt, cdd, ce = others(md)
         return {'md': md, 'mde': mde, 'cdt': cdt, 'cdd': cdd, 'ce': ce}
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'cell'
 
     def _get_space(self) -> LatticeSpace:
         """Return the periodic line of the sites."""

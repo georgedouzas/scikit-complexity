@@ -100,12 +100,17 @@ class RiccatiPricesSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='market',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.price = price
         self.k = k
         self.beta = beta
@@ -124,10 +129,6 @@ class RiccatiPricesSystem(DynamicalSystem):
         demand = market.beta - market.lam * market.P
         supply = market.delta + market.alpha * market.P + market.gamma * market.P**2
         return market.k * (demand - supply)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'market'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

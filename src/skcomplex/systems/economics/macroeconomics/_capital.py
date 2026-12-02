@@ -90,12 +90,17 @@ class CapitalStockSystem(DynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='economy',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.capital = capital
         self.investment_fraction = investment_fraction
         self.output_per_capital = output_per_capital
@@ -107,10 +112,6 @@ class CapitalStockSystem(DynamicalSystem):
         stock = s.target
         rate: Expression = stock.investment_fraction * stock.output_per_capital * stock.K - stock.K / stock.lifetime
         return rate
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'economy'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

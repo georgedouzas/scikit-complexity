@@ -183,12 +183,17 @@ class GrayScottSystem(ReactionDiffusionSystem):
         solver: BaseSolver | str = GRAY_SCOTT_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='cells',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape: Sequence[int] = shape
         self.Du = Du
         self.Dv = Dv
@@ -205,10 +210,6 @@ class GrayScottSystem(ReactionDiffusionSystem):
             ReactionInteraction('outflow', target='cells', reactants={'v': 1}, modifiers={'F': 1}),
             ReactionInteraction('decay', target='cells', reactants={'v': 1}, modifiers={'k': 1}),
         ]
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'cells'
 
     def _get_space(self) -> LatticeSpace:
         """Return the periodic lattice of the shape."""
@@ -501,12 +502,17 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         solver: BaseSolver | str = SCHNAKENBERG_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='cells',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape: Sequence[int] = shape
         self.a = a
         self.b = b
@@ -523,10 +529,6 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='v', autocatalyst='u'),
             ReactionInteraction('production_v', target='cells', products={'v': 1}, modifiers={'b': 1}),
         ]
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the sites."""
-        return 'cells'
 
     def _get_space(self) -> LatticeSpace:
         """Return the periodic lattice of the shape."""

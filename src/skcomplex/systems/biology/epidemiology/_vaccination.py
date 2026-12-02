@@ -126,12 +126,17 @@ class SIRVaccinationSystem(DynamicalSystem):
         solver: BaseSolver | str = SIR_VACCINATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='population',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.S = S
         self.I = I
         self.beta = beta
@@ -147,10 +152,6 @@ class SIRVaccinationSystem(DynamicalSystem):
             laws=lambda s: [ObjectiveLaw(_get_cost(SimpleNamespace(population=s.target)), controls=[s.target.u])],
         )
         return [*super()._get_interactions(), burden]
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'population'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

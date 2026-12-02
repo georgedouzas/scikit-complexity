@@ -203,12 +203,17 @@ class OilEconomySystem(StockFlowSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.random_state = random_state
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='oil',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.resource = resource
         self.capital = capital
         self.price = price
@@ -225,10 +230,6 @@ class OilEconomySystem(StockFlowSystem):
             if prices is None
             else series(OilEconomySystem._get_efficiency(holder, yields), YIELD_LEVELS, prices)
         )
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks."""
-        return 'oil'
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""

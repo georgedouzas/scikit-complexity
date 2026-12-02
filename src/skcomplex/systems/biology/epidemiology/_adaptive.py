@@ -216,17 +216,22 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
-        self.until = until
-        self.dt = dt
-        self.observables = observables
-        self.invariants = invariants
+        super().__init__(
+            element='nodes',
+            label=label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.n_nodes = n_nodes
         self.m = m
         self.lam = lam
         self.p = p
-        self.random_state = random_state
 
     def _get_graph(self) -> nx.Graph:
         """Return the graph, a Barabási-Albert network of `n` nodes by default."""
@@ -235,10 +240,6 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
             if self.graph is not None
             else nx.barabasi_albert_graph(self.n_nodes, self.m, seed=self.random_state)
         )
-
-    def _get_element_label(self) -> str:
-        """Return the label of the field of the nodes."""
-        return 'nodes'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
