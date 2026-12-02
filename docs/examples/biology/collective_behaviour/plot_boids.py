@@ -70,7 +70,7 @@ spatial = (
 polarization, depth = [], []
 for frame in range(len(spatial.times)):
     boids = spatial.get_agents('flock', frame)
-    velocity = np.column_stack([boids.values[name] for name in ('x_d1', 'y_d1', 'z_d1')])
+    velocity = np.column_stack([boids.values[name] for name in ("x'", "y'", "z'")])
     headings = velocity / np.linalg.norm(velocity, axis=1, keepdims=True)
     polarization.append(np.linalg.norm(headings.mean(axis=0)))
     depth.append(np.ptp(boids.locations[:, 2]))
