@@ -33,7 +33,7 @@ roots = np.roots([F + k, -F, F * (F + k)])
 fig, ax = plt.subplots(figsize=(6, 5))
 for a0 in np.linspace(0.05, 1.0, 6):
     for b0 in np.linspace(0.05, 1.0, 6):
-        run = CubicAutocatalysisSystem(a=a0, b=b0, F=F, k=k).prepare().simulate(until=800, dt=2.0)
+        run = CubicAutocatalysisSystem(a=a0, b=b0, F=F, k=k, until=800, dt=2.0).prepare().simulate()
         reacting = run.get_values('reactor.b')[-1] > 0.1
         ax.plot(
             run.get_values('reactor.a'),

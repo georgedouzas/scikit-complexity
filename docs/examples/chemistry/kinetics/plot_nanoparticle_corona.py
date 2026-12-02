@@ -45,7 +45,7 @@ trajectory = NanoparticleCoronaSystem().prepare().simulate(observers=[observer])
 # affinity `n_i alpha_i P_i / delta_i`, so it should end up holding nearly all the nanoparticles, after albumin held
 # most of them first. A run of ten hours with a logarithmic time axis shows both phases.
 
-long_run = NanoparticleCoronaSystem().prepare().simulate(until=36000, dt=10.0)
+long_run = NanoparticleCoronaSystem(until=36000, dt=10.0).prepare().simulate()
 fig, (shares, balance) = plt.subplots(1, 2, figsize=(10, 4))
 total = 36.0
 hours = long_run.times[1:] / 3600
