@@ -18,7 +18,7 @@ from skcomplex.systems.physics.nonlinear_oscillators import BilliardsSystem
 SYSTEM = 'billiards'
 
 
-system = BilliardsSystem(shape='sinai', x=0.1, y=0.6, vx=0.6, vy=0.8)
+system = BilliardsSystem(table='sinai', x=0.1, y=0.6, vx=0.6, vy=0.8)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
 trajectory = system.prepare().simulate(until=40, dt=0.04, observers=[observer])
 
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(until=40, dt=0.04, observers=[observer])
 turn = 1e-8
 vx, vy = 0.6 * np.cos(turn) - 0.8 * np.sin(turn), 0.6 * np.sin(turn) + 0.8 * np.cos(turn)
 paths = [
-    (BilliardsSystem(shape='sinai', x=0.1, y=0.6, vx=velocity[0], vy=velocity[1]).prepare().simulate(until=60, dt=0.01))
+    (BilliardsSystem(table='sinai', x=0.1, y=0.6, vx=velocity[0], vy=velocity[1]).prepare().simulate(until=60, dt=0.01))
     for velocity in [(0.6, 0.8), (vx, vy)]
 ]
 times = np.asarray(paths[0].times)
@@ -59,7 +59,7 @@ angles = np.linspace(1.44, 1.56, 121)
 collisions = []
 for phi in angles:
     system = BilliardsSystem(
-        shape='three_disk',
+        table='three_disk',
         x=8 * np.cos(phi),
         y=8 * np.sin(phi),
         vx=-np.cos(phi),

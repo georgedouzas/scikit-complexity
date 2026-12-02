@@ -10,6 +10,7 @@ holds the walls of every table.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,11 +26,11 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.particles import FreeFlightInteraction
 
 ANGLES = (-math.pi / 2, math.pi / 6, 5 * math.pi / 6)
-SHAPES = ('sinai', 'mushroom', 'three_disk')
+TABLES = ('sinai', 'mushroom', 'three_disk')
 WALLS = {
     'sinai': (
         ('right_wall', 1),
@@ -344,7 +345,7 @@ class BilliardWallInteraction(Interaction):
         super()._check()
         known = [name for walls in WALLS.values() for name, _ in walls]
         if self.wall not in known:
-            error_msg = f'Unknown billiard wall {self.wall!r}. Use one of {", ".join(known)}.'
+            error_msg = f'The wall of {self._get_owner()} is {self.wall!r}. Use one of {", ".join(known)}.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -386,7 +387,7 @@ class BilliardsSystem(BaseSystem):
     `particle.vy`.
 
     Args:
-        shape:
+        table:
             `'sinai'`, `'mushroom'`, or `'three_disk'`.
 
         x:
@@ -422,6 +423,21 @@ class BilliardsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -430,7 +446,7 @@ class BilliardsSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The shape is unknown.
+            The table is unknown.
 
     References:
         - Sinai 1970
@@ -440,22 +456,20 @@ class BilliardsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import BilliardsSystem
-        >>> type(BilliardsSystem('mushroom').prepare().system_.elements[0]).__name__
+        >>> type(BilliardsSystem(table='mushroom').prepare().system_.elements[0]).__name__
         'MushroomBilliardElement'
     """
 
     _topics = ('events', 'billiard', 'chaos', 'mixed phase space')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        shape: str = 'sinai',
+        *,
+        table: str = 'sinai',
         x: float = 0.1,
         y: float = 0.6,
         vx: float = 0.6,
         vy: float = 0.8,
-        *,
         half_side: float = 1.0,
         disc_radius: float = 0.4,
         cap_radius: float = 1.0,
@@ -463,11 +477,25 @@ class BilliardsSystem(BaseSystem):
         height: float = 1.0,
         spacing: float = 2.4,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.shape = shape
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.table = table
         self.x = x
         self.y = y
         self.vx = vx
@@ -479,23 +507,31 @@ class BilliardsSystem(BaseSystem):
         self.height = height
         self.spacing = spacing
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The table is unknown, named in the message.
+        """
+        super()._check()
+        if self.table not in TABLES:
+            error_msg = f'The table of {self._get_owner()} is {self.table!r}. Use one of {", ".join(TABLES)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the system of a particle moving freely on a billiard table.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The shape is unknown.
         """
         super()._prepare(context)
         start = {'x': self.x, 'y': self.y, 'vx': self.vx, 'vy': self.vy}
         table: Element
-        if self.shape == 'sinai':
+        if self.table == 'sinai':
             table = SinaiBilliardElement('particle', **start, half_side=self.half_side, radius=self.disc_radius)
-        elif self.shape == 'mushroom':
+        elif self.table == 'mushroom':
             table = MushroomBilliardElement(
                 'particle',
                 **start,
@@ -503,14 +539,11 @@ class BilliardsSystem(BaseSystem):
                 width=self.width,
                 height=self.height,
             )
-        elif self.shape == 'three_disk':
-            table = ThreeDiskBilliardElement('particle', **start, spacing=self.spacing, radius=self.disc_radius)
         else:
-            error_msg = f'Unknown billiard shape {self.shape!r}. Use one of {", ".join(SHAPES)}.'
-            raise ValidationError(error_msg)
+            table = ThreeDiskBilliardElement('particle', **start, spacing=self.spacing, radius=self.disc_radius)
         walls = [
             BilliardWallInteraction(name, target='particle', wall=name, direction=direction)
-            for name, direction in WALLS[self.shape]
+            for name, direction in WALLS[self.table]
         ]
         flight = FreeFlightInteraction('flight', target='particle')
         self.system_ = System(self.label, elements=[table], interactions=[flight, *walls])

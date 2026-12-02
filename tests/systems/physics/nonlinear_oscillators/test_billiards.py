@@ -11,14 +11,14 @@ from skcomplex.systems.physics.nonlinear_oscillators import BilliardsSystem
 from ..conftest import _run, _series
 
 
-@pytest.mark.parametrize('shape', ['sinai', 'mushroom'])
-def test_billiards_keep_the_speed_and_the_particle_on_the_table(shape):
+@pytest.mark.parametrize('table', ['sinai', 'mushroom'])
+def test_billiards_keep_the_speed_and_the_particle_on_the_table(table):
     """Test that the billiard particle keeps its speed and never leaves the table."""
-    trajectory = _run(BilliardsSystem(shape), 30.0, 0.05, solver=ScipyODESolver())
+    trajectory = _run(BilliardsSystem(table=table), 30.0, 0.05, solver=ScipyODESolver())
     x, y, vx, vy = _series(trajectory, 'particle.x', 'particle.y', 'particle.vx', 'particle.vy')
     assert len(trajectory.events) > 10
     assert np.ptp(vx**2 + vy**2) < 1e-12
-    if shape == 'sinai':
+    if table == 'sinai':
         assert np.abs(x).max() <= 1 + 1e-6
         assert np.abs(y).max() <= 1 + 1e-6
         assert np.hypot(x, y).min() >= 0.4 - 1e-6
@@ -32,7 +32,7 @@ def test_billiards_keep_the_speed_and_the_particle_on_the_table(shape):
 def _scatter(phi):
     """Return the trajectory of a particle that comes from far away towards the origin from the polar angle `phi`."""
     system = BilliardsSystem(
-        'three_disk',
+        table='three_disk',
         x=8 * math.cos(phi),
         y=8 * math.sin(phi),
         vx=-math.cos(phi),
