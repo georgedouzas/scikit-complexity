@@ -20,6 +20,7 @@ from sklearn.base import clone
 
 from ..._tags import STOCHASTIC_LAWS, SystemTags, Tags, check_compatible
 from ...base import BaseConfig
+from ...components.base import BaseComponent
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
 from ...components.laws import (
@@ -1644,7 +1645,11 @@ class PassCompiler(BaseCompiler):
                     fields[f'{name}_{label}'] = component
             values = component.values or {} if isinstance(component, FieldElement) else {}
             for name in declarations_of(node.component_type, VariableKind.PARAMETER):
-                value = values.get(name, getattr(component, name, default_of(node.component_type, name)))
+                arguments = component._get_law_params() if isinstance(component, BaseComponent) else {}
+                value = values.get(
+                    name,
+                    arguments[name] if name in arguments else default_of(node.component_type, name),
+                )
                 if isinstance(value, int | float) and not isinstance(value, bool):
                     numbers[f'{name}_{label}'] = float(value)
         return fields, numbers

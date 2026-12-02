@@ -122,9 +122,9 @@ class MetropolisSolver(Solver):
                 The temperature or the step is not positive.
         """
         super()._check()
-        for name in ('temperature', 'step'):
-            if not getattr(self, name) > 0:
-                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {getattr(self, name)!r}.'
+        for name, value in {'temperature': self.temperature, 'step': self.step}.items():
+            if not value > 0:
+                error_msg = f'The {name} of MetropolisSolver must be positive, but it is {value!r}.'
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:

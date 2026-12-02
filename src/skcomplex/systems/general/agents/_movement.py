@@ -177,8 +177,12 @@ class MovementInteraction(Interaction):
 
     def _check_functions(self) -> None:
         """Raise an error for a condition, acceptance, score, or cost that is not callable."""
-        for name in ('condition', 'accept', 'score', 'cost'):
-            value = getattr(self, name)
+        for name, value in {
+            'condition': self.condition,
+            'accept': self.accept,
+            'score': self.score,
+            'cost': self.cost,
+        }.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function, or None.'
                 raise ValidationError(error_msg)

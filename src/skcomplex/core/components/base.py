@@ -24,6 +24,7 @@ from ..enums import ElementKind, SymmetryKind
 from ..errors import LabelError, ValidationError
 from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PowerSeries, Role, WienerProcess
 
+KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 MATRIX_AXES = 2
 ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
@@ -362,6 +363,25 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         held = replace(held, randomness='stochastic') if self._get_draws() else held
         held = replace(held, reparameterized=True) if self._reparameterized else held
         return replace(tags, system_tags=held)
+
+    def _get_law_params(self) -> dict[str, object]:
+        """Return the arguments the laws may read as parameters, by name.
+
+        This is the one route through which the library reads the parameters of a component. They are the arguments
+        of the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes
+        on through keywords, as `get_params` reads the constructor of the class alone.
+        """
+        params = self.get_params(deep=False)
+        found = {name: params.get(name) for name in inspect.signature(type(self)).parameters}
+        stored = vars(self)
+        for klass in type(self).__mro__[1:]:
+            constructor = vars(klass).get('__init__')
+            if constructor is None or klass is object:
+                continue
+            for name, argument in inspect.signature(constructor).parameters.items():
+                if argument.kind in KEYWORD_KINDS and found.get(name) is None and name in stored:
+                    found[name] = stored[name]
+        return found
 
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the variables the component declares from data, none by default.

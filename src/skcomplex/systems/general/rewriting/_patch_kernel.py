@@ -113,7 +113,7 @@ class PatchKernel(BaseKernel):
         return dict(zip(self.parameters.symbols, values.tolist(), strict=True))
 
     def _prepare(self, context: object) -> None:
-        """Compile the structure and its laws, which checks them, and start it at generation 0, as `values_`.
+        """Compile and check the structure, and start it at generation 0 as `values_`.
 
         Args:
             context:

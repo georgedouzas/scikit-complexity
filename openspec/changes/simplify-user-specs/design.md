@@ -1856,6 +1856,65 @@ future cases.
   own components become declared attributes or `isinstance` checks. `getattr` stays only on objects of other libraries.
 - Tasks 7.3.4.2 to 7.3.4.4 hold the work: the core first, then the fields.
 
+### Parameters on interactions everywhere: the core (7.3.4.2)
+
+- **One route.** `BaseComponent._get_law_params()` is the one way the library reads the parameters of a component,
+  as scikit-learn consumers call `get_params`. It gives the arguments of the constructor in their order, and the
+  arguments of the constructors of the bases that a subclass passes on through keywords, which `get_params` misses
+  since it reads the constructor of the class alone. `Interaction` adds the entries of `params`. The hooks of
+  `BaseInteraction` (`_get_argument`, `_get_binding`, `_get_parameter_value`, `_get_parameter_symbol`,
+  `_get_state_names`), the dispersion relation of `stability`, the replicate builder of the experiments, the binding
+  helper and the plain values of the engine layout, the numbers of the pass compiler, the bound roles of
+  `ReactionInteraction`, the rewriting compiler and the evolution of agents read through it. The checks of the
+  solvers and of the general interactions that looped over literal names read their attributes explicitly, and
+  `BaseSystem` reads its solver, backend and their arguments as attributes and copies the learned attributes of the
+  built system one by one.
+- **Dispersion relation.** It reads the parameters of every interaction through `_get_law_params`, so a one-off
+  `Interaction(params=...)` has a dispersion relation, which a test of Fisher's equation shows.
+- **Convention check.** `check_no_component_parameter_is_read_by_a_computed_name`, with a self-check, reports
+  `getattr` with a computed name on `self` in a class derived from a component, a law, or an engine class (named by
+  its suffix), or on a variable named `interaction`, `element`, `component` or `system`, in the core and the general
+  systems. A view of the agents of a run, such as `AgentView.get_value`, is no component and keeps its dynamic reads,
+  and laws, which are dataclasses, keep theirs. The fields hold 18 such reads today (biology 6, physics 7, and one or
+  two in chemistry, economics, engineering and social), so the check covers them once the field agents fix them, by
+  adding `Path('systems')` to `COMPUTED_READ_FOLDERS`.
+- **General recipes.** `EquationInteraction`, `FlowInteraction`, `EncounterInteraction`, `EulerLagrangeInteraction`
+  and `GradientInteraction` take `params` last, passed to `Interaction`, as `ReactionInteraction` does.
+  `DynamicalSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` and `StockFlowSystem` give
+  `self._get_parameters()` to every interaction they build, through `_get_interaction_params` of `DynamicalSystem`
+  for the first three, and the element holds only the states or the stocks. Every equation reads a parameter as
+  `s.<name>`, and a coupling of `NetworkDynamicalSystem` as `s.<name>` beside `s.member` and `s.other`. A parameter
+  is thus a parameter of every interaction of the system, such as `x_rate__rho`, `y_rate__rho` and `z_rate__rho` of a
+  Lorenz system, and the system keeps one constructor parameter for it. Its compiled problem holds one parameter per
+  interaction, so `parameters_` lists `x_rate.rho` and the others.
+- **Observables.** The namespace of observables already holds the parameters of every interaction under its label, as
+  it holds the states under their element, so an observable reads `s.fishing.q`, and `Observable(..., element=label)`
+  reads the namespace of an interaction. A test shows an observable that reads the parameter of a one-off interaction
+  and follows `set_params`.
+- **Agent rules.** An agent rule reads a parameter of an interaction with `system.get_parameter(name)`, the route of
+  `_get_parameter_value`, and its constant arguments through `_get_law_params`. No other route remains in the core.
+- **Left in the core.** The probes of optional attributes with literal names, such as `getattr(problem, 'states',
+  None)` or `getattr(operator, 'name', ...)` on Sage operators, about 200 in the core and the general systems, are
+  untouched. Those on objects of other libraries stay, and those on our own components need declared attributes or
+  `isinstance` checks, a step of its own.
+- **What each field must change.**
+  - A system built on `DynamicalSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` or `StockFlowSystem`
+    reads every parameter its `_get_parameters` returns as `s.<name>` in its equations, noises, diffusivities, flows
+    and couplings, in place of `s.target.<name>` or `s.member.<name>`. States stay `s.target.<state>`. Its tests and
+    doctests that read `system_.elements[0].values['<name>']` read `system_.get_params()['<state>_rate__<name>']`, and
+    nested names change from `<element>__values` entries to `<interaction>__<name>`.
+  - A system whose element holds a model parameter that an interaction reads moves it onto that interaction, with
+    `params` of a one-off `Interaction` or of the general interactions above, or as an argument of its subclass, and
+    reads it as `s.<name>`, as phase 1 did. A parameter that an observable reads moves too, and the observable reads
+    `s.<interaction>.<name>`. An agent rule reads it with `system.get_parameter(name)`.
+  - The 18 reads by a computed name listed by `_computed_reads` read through `_get_law_params()` or `get_params`, or
+    through explicit attributes when the names are literal, and the check then covers `systems`.
+  - A subclass that stores a parameter under another name than its constructor argument stores it under the argument,
+    so `_get_law_params` finds it.
+- **Ring of the elementary automaton.** `ElementaryAutomatonSystem` takes `n_cells` in place of `size`, as the other
+  one-dimensional automata of the other-fields agent do, with the doctests of the automata analysis and the lattice
+  solver, their tests, the gallery and the trajectory analysis spec.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

@@ -330,7 +330,7 @@ class DynamicalSystem(BaseSystem):
         ]
 
     def _get_interaction_params(self) -> dict[str, object] | None:
-        """Return the model parameters every interaction of the system takes, or `None` for none."""
+        """Return the model parameters that every interaction takes, or `None`."""
         return dict(self._get_parameters()) or None
 
     def _get_element(self) -> BaseElement:

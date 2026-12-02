@@ -174,15 +174,18 @@ class Element(BaseElement):
         super()._check()
         n_members = self.n_members
         checks = {
-            'n_members': n_members is None
-            or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
-            'space': self.space is None or isinstance(self.space, BaseSpace),
-            'values': self.values is None or isinstance(self.values, Mapping),
+            'n_members': (
+                n_members,
+                n_members is None
+                or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
+            ),
+            'space': (self.space, self.space is None or isinstance(self.space, BaseSpace)),
+            'values': (self.values, self.values is None or isinstance(self.values, Mapping)),
         }
-        for name, valid in checks.items():
+        for name, (value, valid) in checks.items():
             if not valid:
                 error_msg = (
-                    f'Element {self.label!r} has {name} = {getattr(self, name)!r}, but {name} is the '
+                    f'Element {self.label!r} has {name} = {value!r}, but {name} is the '
                     f'{RESERVED_MEANINGS[name]}. The names {", ".join(RESERVED)} are reserved, so rename the value, '
                     f'such as half_side for the half side of a table.'
                 )

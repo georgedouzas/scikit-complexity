@@ -149,7 +149,7 @@ class RewritingCompiler(BaseCompiler):
         """
         bound = {}
         for name in interaction._get_roles():
-            value = getattr(interaction, name, None)
+            value = interaction._get_law_params().get(name)
             if not isinstance(value, str):
                 continue
             target = f'{scope}{value}'

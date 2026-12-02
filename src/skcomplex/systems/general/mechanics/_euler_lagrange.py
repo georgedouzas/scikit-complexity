@@ -118,8 +118,11 @@ class EulerLagrangeInteraction(Interaction):
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} reads the states {self.states!r}. Give names of states.'
             raise ValidationError(error_msg)
-        for name in ('lagrangian', 'dissipation', 'forcing'):
-            value = getattr(self, name)
+        for name, value in {
+            'lagrangian': self.lagrangian,
+            'dissipation': self.dissipation,
+            'forcing': self.forcing,
+        }.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace.'
                 raise ValidationError(error_msg)

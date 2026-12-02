@@ -257,7 +257,7 @@ class EvolutionInteraction(Interaction):
 
         It is the parameter of the system when the class declares it as one.
         """
-        value = getattr(self, self._get_parameter(name))
+        value = self._get_law_params()[self._get_parameter(name)]
         if self._declares(self._get_parameter(name)) or isinstance(value, int | float):
             return self._get_parameter_value(name, system)
         return 0.0

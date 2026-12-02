@@ -139,7 +139,7 @@ from skcomplex.systems.general.dynamics import DynamicalSystem
 
 pitchfork = DynamicalSystem(
     states={'m': 0.1},
-    equations={'m': lambda s: s.target.a * s.target.m - s.target.b * s.target.m**3},
+    equations={'m': lambda s: s.a * s.target.m - s.b * s.target.m**3},
     parameters={'a': 1.0, 'b': 1.0},
 )
 normal = stability(pitchfork)

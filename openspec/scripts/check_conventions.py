@@ -26,6 +26,11 @@ from typing import Any, cast, is_typeddict
 SCRIPT = Path('openspec') / 'scripts' / 'check_conventions.py'
 FOLDERS = ('src', 'tests', 'docs')
 SOURCE = Path('src') / 'skcomplex'
+COMPONENT_RECEIVERS = frozenset({'interaction', 'element', 'component', 'system'})
+COMPONENT_BASE = re.compile(
+    r'(Interaction|Element|Space|System|Law|Solver|Backend|Component|Config|Observer)(\[.*\])?$',
+)
+COMPUTED_READ_FOLDERS = ('core', Path('systems') / 'general')
 TESTS = Path('tests')
 README = 'README.md'
 USER_GUIDE = Path('docs') / 'overview' / 'user_guide'
@@ -1152,6 +1157,50 @@ def _learned_defaults(path: Path) -> list[tuple[int, str]]:
                 if DUNDER.fullmatch(target.id) is None
             ]
     return found
+
+
+def _computed_reads(path: Path) -> list[tuple[int, str]]:
+    """Return every `getattr` of a module that reads a component of the library by a computed name.
+
+    The receiver is `self` in a class derived from a component, a law, or an engine class, named by its suffix, or a
+    variable named for a component, `interaction`, `element`, `component`, or `system`. A literal name, such as
+    `getattr(problem, 'states', None)`, is no computed read, and a view of the agents of a run is no component.
+    """
+    found = []
+    for owner in ast.walk(_read_tree(path)):
+        if not isinstance(owner, ast.Module | ast.ClassDef):
+            continue
+        bases = [ast.unparse(base) for base in owner.bases] if isinstance(owner, ast.ClassDef) else []
+        component = any(COMPONENT_BASE.search(base) for base in bases)
+        nested = [item for item in owner.body if isinstance(item, ast.ClassDef)]
+        calls = [
+            node
+            for item in owner.body
+            if item not in nested
+            for node in ast.walk(item)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+        ]
+        for node in calls:
+            if len(node.args) < 2 or isinstance(node.args[1], ast.Constant) or not isinstance(node.args[0], ast.Name):
+                continue
+            receiver = node.args[0].id
+            if receiver in COMPONENT_RECEIVERS or (receiver == 'self' and component):
+                found.append((node.lineno, f'{receiver}.{ast.unparse(node.args[1])}'))
+    return found
+
+
+def check_no_component_parameter_is_read_by_a_computed_name(root: Path) -> list[str]:
+    """Return every read of a component of the core or the general systems by a computed attribute name.
+
+    The library reads the parameters of a component through `get_params` or `_get_law_params`, as scikit-learn reads
+    an estimator, never through `getattr` by a name it computes.
+    """
+    return [
+        f'{path.relative_to(root)}:{line}: reads {name} by a computed name, read it through get_params instead'
+        for folder in COMPUTED_READ_FOLDERS
+        for path in sorted((root / SOURCE / folder).rglob('*.py'))
+        for line, name in _computed_reads(path)
+    ]
 
 
 def check_no_class_gives_a_learned_attribute_a_default(root: Path) -> list[str]:
@@ -2804,6 +2853,27 @@ def check_foreign_private_reads_are_named(folder: Path) -> list[str]:
     return _expected('_foreign_private_reads', _foreign_private_reads(folder, ('skcomplex.core',)), expected)
 
 
+def check_computed_reads_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a read of a component by a computed name is named, and a literal name not."""
+    path = _write_module(
+        folder,
+        '_interaction',
+        """
+        class Decay(BaseInteraction):
+            def get_rate(self, name, interaction):
+                rate = getattr(self, name)
+                other = getattr(interaction, name, None)
+                return rate, other, getattr(self, 'k', 1.0), getattr(name, name)
+
+
+        class AgentView:
+            def get_value(self, name):
+                return getattr(self, name)
+        """,
+    )
+    return _expected('_computed_reads', _computed_reads(path), [(4, 'self.name'), (5, 'interaction.name')])
+
+
 def check_learned_defaults_are_named(folder: Path) -> list[str]:
     """Return a finding unless a learned attribute with a class default is named, and an annotation alone not."""
     path = _write_module(
@@ -2937,6 +3007,7 @@ SELF_CHECKS = (
     check_concept_faults_are_named,
     check_foreign_private_imports_are_named,
     check_foreign_private_reads_are_named,
+    check_computed_reads_are_named,
     check_learned_defaults_are_named,
 )
 CHECKS = (
@@ -2953,6 +3024,7 @@ CHECKS = (
     check_no_package_imports_a_private_name_of_another,
     check_no_package_reads_a_private_attribute_of_another,
     check_no_class_gives_a_learned_attribute_a_default,
+    check_no_component_parameter_is_read_by_a_computed_name,
     check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
     check_concept_packages_hold_only_their_concept,

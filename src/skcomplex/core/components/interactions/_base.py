@@ -34,7 +34,6 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3
-KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -167,25 +166,6 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             }
             declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
-
-    def _get_law_params(self) -> dict[str, object]:
-        """Return the arguments the laws may read as parameters, by name.
-
-        This is the one route through which the library reads the parameters of an interaction. They are the arguments
-        of the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes
-        on through keywords, as `get_params` reads the constructor of the class alone.
-        """
-        params = self.get_params(deep=False)
-        found = {name: params.get(name) for name in inspect.signature(type(self)).parameters}
-        stored = vars(self)
-        for klass in type(self).__mro__[1:]:
-            constructor = vars(klass).get('__init__')
-            if constructor is None or klass is object:
-                continue
-            for name, argument in inspect.signature(constructor).parameters.items():
-                if argument.kind in KEYWORD_KINDS and found.get(name) is None and name in stored:
-                    found[name] = stored[name]
-        return found
 
     @classmethod
     def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:

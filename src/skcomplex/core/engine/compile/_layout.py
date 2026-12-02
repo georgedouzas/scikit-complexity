@@ -16,6 +16,7 @@ from sage.all__sagemath_symbolics import CC, RR, ZZ, Expression, I, oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
+from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws.utils import coordinate
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -626,10 +627,8 @@ class LayoutPass(BasePass):
             declared = own_declarations(component)
             if variable in declared:
                 return declared_value(component, variable, declared[variable])
-            arguments = component._get_law_params()
-            if variable in arguments:
-                return arguments[variable]
-        return getattr(component, variable) if hasattr(component, variable) else default_of(component, variable)
+        arguments = component._get_law_params() if isinstance(component, BaseComponent) else {}
+        return arguments[variable] if variable in arguments else default_of(component, variable)
 
     @staticmethod
     def _get_value_of(node: _Node, variable: str) -> object:

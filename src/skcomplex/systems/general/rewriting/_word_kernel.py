@@ -338,7 +338,7 @@ class WordKernel(BaseKernel):
             self._get_weights(group, values, 0)
 
     def _prepare(self, context: object) -> None:
-        """Compile the word and its laws, which checks them, and start the word at generation 0, as `values_`.
+        """Compile and check the word, and start it at generation 0 as `values_`.
 
         Args:
             context:

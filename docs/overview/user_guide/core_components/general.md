@@ -746,7 +746,7 @@ economy = DynamicalSystem(
     states={'y': 1.0, 'previous': 1.0},
     equations={
         'y': lambda s: (
-            s.target.g + s.target.c * (1 + s.target.v) * s.target.y - s.target.c * s.target.v * s.target.previous
+            s.g + s.c * (1 + s.v) * s.target.y - s.c * s.v * s.target.previous
         ),
         'previous': lambda s: s.target.y,
     },
@@ -762,8 +762,8 @@ The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around 
 
 **How the engine runs it.** In continuous time the rates form an ordinary differential equation, or a stochastic one
 with `noises`, whose amplitudes are read in the Itô or Stratonovich convention. In discrete time the maps set the
-next values once per step. An equation is a function of a namespace whose `target` holds the states and parameters
-and whose `t` holds the time.
+next values once per step. An equation is a function of a namespace whose `target` holds the states, whose `t` holds
+the time, and which holds every parameter by name, since the parameters belong to every equation, as `s.r`.
 
 **How it combines.** It is a `BaseSystem`, so every workflow takes it. A subclass takes the parameters of its model
 under its own names and returns its data from the hooks `_get_states`, `_get_equations`, `_get_parameters`,
@@ -830,7 +830,7 @@ class LogisticSystem(DynamicalSystem):
         return {'n': 10.0}
 
     def _get_equations(self):
-        return {'n': lambda s: s.target.r * s.target.n * (1 - s.target.n / s.target.K)}
+        return {'n': lambda s: s.r * s.target.n * (1 - s.target.n / s.K)}
 
     def _get_parameters(self):
         return {'r': self.r, 'K': self.K}
@@ -856,8 +856,8 @@ from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
 cells = NetworkDynamicalSystem(
     graph=nx.cycle_graph(4),
     states={'v': [1.0, 0.0, 0.0, 0.0]},
-    equations={'v': lambda s: -s.target.v / s.target.tau},
-    coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
+    equations={'v': lambda s: -s.target.v / s.tau},
+    coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
     parameters={'tau': 10.0, 'g': 0.5},
     element='cells',
     until=5.0,
@@ -927,7 +927,7 @@ initial = np.zeros(50)
 initial[:5] = 1.0
 front = ReactionDiffusionSystem(
     states={'u': initial},
-    equations={'u': lambda s: s.target.r * s.target.u * (1 - s.target.u)},
+    equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
     diffusivities={'u': 1.0},
     shape=50,
     boundary='reflecting',
@@ -948,7 +948,7 @@ spill = np.zeros(20)
 spill[10] = 1.0
 channel = ReactionDiffusionSystem(
     states={'u': spill},
-    equations={'u': lambda s: -s.target.k * s.target.u},
+    equations={'u': lambda s: -s.k * s.target.u},
     diffusivities={'u': 0.5},
     shape=20,
     boundary='reflecting',
@@ -1003,8 +1003,8 @@ from skcomplex.systems.general.dynamics import StockFlowSystem
 race = StockFlowSystem(
     stocks={'a': 1.0, 'b': 1.0},
     flows={
-        'arming_a': (None, 'a', lambda s: s.target.k * s.target.b),
-        'arming_b': (None, 'b', lambda s: s.target.k * s.target.a),
+        'arming_a': (None, 'a', lambda s: s.k * s.target.b),
+        'arming_b': (None, 'b', lambda s: s.k * s.target.a),
     },
     parameters={'k': 0.1},
     element='nations',
@@ -1034,12 +1034,13 @@ tub.prepare().simulate().get_values('tub.water').round(3).tolist()
 
 The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 where the drain matches the tap.
 
-**How the engine runs it.** The stocks and parameters are the values of one [`AnnotatedElement`](#annotatedelement),
+**How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement),
 which holds the allowed values and quantities given by `allowed=` and `quantities=`. Every flow is a
 [`FlowInteraction`](#flowinteraction), the rate terms `-f` on the stock it leaves and `f` on the stock it enters, so a
 flow between two stocks keeps their total, and the trajectory reports it as `<element>.<flow>`. `None` stands for the
 outside of the system, which the flow matrix of the [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
-`'environment'`. The amounts read the stocks and parameters from `s.target` and the time from `s.t`.
+`'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every parameter by name, such as
+`s.k`, since the parameters belong to every flow.
 
 **How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_parameters`,
 `_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into this system.

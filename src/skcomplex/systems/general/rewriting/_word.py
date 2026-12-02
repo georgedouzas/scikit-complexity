@@ -159,7 +159,8 @@ class WordElement(Element):
                 is neither 2 nor 3.
         """
         if self.angle is None:
-            given = [name for name, default in GEOMETRY_DEFAULTS.items() if getattr(self, name) != default]
+            params = self.get_params(deep=False)
+            given = [name for name, default in GEOMETRY_DEFAULTS.items() if params[name] != default]
             if given:
                 error_msg = (
                     f'The word {self.label!r} sets {given[0]!r} but no angle, so it is not drawn. Give an angle to '

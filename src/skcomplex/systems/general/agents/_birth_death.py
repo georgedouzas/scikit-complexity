@@ -246,15 +246,22 @@ class BirthDeathInteraction(Interaction):
         if self.birth is not None and self.rate is not None:
             error_msg = f'{self.label!r} gives births by a probability and by a rate. Give one of them.'
             raise ValidationError(error_msg)
-        for name in ('birth', 'death', 'rate', 'offspring', 'keep', 'cull', 'arrival'):
-            value = getattr(self, name)
+        numbers = {
+            'birth': self.birth,
+            'death': self.death,
+            'rate': self.rate,
+            'offspring': self.offspring,
+            'keep': self.keep,
+            'cull': self.cull,
+            'arrival': self.arrival,
+        }.items()
+        for name, value in numbers:
             if value is not None and not callable(value) and not isinstance(value, int | float):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a number or a function.'
                 raise ValidationError(error_msg)
-        for name in ('mutate', 'values', 'kin'):
-            value = getattr(self, name)
-            if value is not None and not callable(value):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function, or None.'
+        for name, function in {'mutate': self.mutate, 'values': self.values, 'kin': self.kin}.items():
+            if function is not None and not callable(function):
+                error_msg = f'The {name} of {self.label!r} is {function!r}. Give a function, or None.'
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
