@@ -127,9 +127,9 @@ def test_active_passive_flocking_measures_distance_in_the_periodic_box():
 
 def test_active_passive_flocking_rejects_a_wrong_number_of_active_agents():
     """Test that a number of active agents outside the range raises an error naming it."""
-    with pytest.raises(ValidationError, match='The n_active of .* is 0'):
+    with pytest.raises(ValidationError, match=r'The n_active of .* is 0'):
         ActivePassiveFlockingSystem(n_agents=10, n_active=0).prepare()
-    with pytest.raises(ValidationError, match='The n_active of .* is 11'):
+    with pytest.raises(ValidationError, match=r'The n_active of .* is 11'):
         ActivePassiveFlockingSystem(n_agents=10, n_active=11).prepare()
 
 
