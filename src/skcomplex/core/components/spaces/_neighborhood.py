@@ -314,7 +314,10 @@ class Neighborhood(BaseNeighborhood):
         self.offsets_ = self._get_lattice_offsets()
 
     def _get_lattice_offsets(self) -> tuple[IntTuple, ...] | None:
-        """Return the lattice offsets as tuples of integers, or `None` for a kind other than `'lattice'`."""
+        """Return the lattice offsets as tuples of integers.
+
+        They are `None` for a kind other than `'lattice'`.
+        """
         offsets = cast(Sequence[IntTuple], self._get_setting('offsets')) if self.kind == 'lattice' else None
         return (
             None if offsets is None else tuple(tuple(int(step) for step in np.atleast_1d(offset)) for offset in offsets)
