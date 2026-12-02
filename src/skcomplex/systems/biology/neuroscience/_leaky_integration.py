@@ -6,7 +6,7 @@ A leaky integrator brings a potential or an activity towards its input over a me
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, vector
@@ -26,8 +26,9 @@ class LeakyIntegrationInteraction(Interaction):
     models. The rate is `(goal(ns) - x) / time(ns)` of a state `x` of a target, with optional noise. With a constant
     goal and time and an additive noise of amplitude `sigma`, the state follows the Ornstein-Uhlenbeck process `dx =
     (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. A goal or a time function takes
-    the namespace of the interaction, which reads the target as `ns.target` and the time as `ns.t`, and a number stands
-    for a constant. A goal that is a number applies to every component of a vector state.
+    the namespace of the interaction, which reads the target as `ns.target`, the time as `ns.t`, and the entries of
+    `params` by name, and a number stands for a constant. A goal that is a number applies to every component of a vector
+    state.
 
     Args:
         label:
@@ -47,6 +48,9 @@ class LeakyIntegrationInteraction(Interaction):
 
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
+
+        params:
+            The model parameters by name that the functions read as `ns.<name>`, or `None`.
 
     Raises:
         ValidationError:
@@ -75,8 +79,9 @@ class LeakyIntegrationInteraction(Interaction):
         goal: Callable[[SimpleNamespace], object] | float = 0.0,
         time: Callable[[SimpleNamespace], object] | float = 1.0,
         noise: Callable[[SimpleNamespace], object] | float | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.goal = goal

@@ -117,19 +117,10 @@ class SpikingNeuronElement(Element):
         s:
             The initial synaptic trace.
 
-        tau:
-            The membrane time constant.
-
-        mu:
-            The constant external drive, the potential the membrane relaxes to.
-
-        tau_s:
-            The decay time of the synaptic trace.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import SpikingNeuronElement
-        >>> SpikingNeuronElement('neuron').tau_s
-        2.0
+        >>> SpikingNeuronElement('neuron').v
+        0.0
     """
 
     def __init__(
@@ -138,16 +129,10 @@ class SpikingNeuronElement(Element):
         *,
         v: float = 0.0,
         s: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
-        mu: float = 25.0,
-        tau_s: Annotated[float, RealSet.open(0, oo)] = 2.0,
     ) -> None:
         super().__init__(label)
         self.v = v
         self.s = s
-        self.tau = tau
-        self.mu = mu
-        self.tau_s = tau_s
 
 
 class TermanWangElement(Element):
@@ -465,6 +450,9 @@ class DelayedLIFNetworkSystem(BaseSystem):
         mu:
             The constant drive in mV.
 
+        tau:
+            The membrane time constant.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -509,6 +497,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
         J: float = 0.5,
         D: float = 1.5,
         mu: float = 25.0,
+        tau: Annotated[float, RealSet.open(0, oo)] = 20.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
@@ -533,6 +522,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
         self.J = J
         self.D = D
         self.mu = mu
+        self.tau = tau
 
     @staticmethod
     def _get_random_connections(n_neurons: int, probability: float, rng: np.random.Generator) -> list[tuple[int, int]]:
@@ -550,16 +540,15 @@ class DelayedLIFNetworkSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         potentials = rng.uniform(10.0, 20.0, self.n_neurons)
         neurons = [
-            SpikingNeuronElement(f'neuron_{index}', v=float(potentials[index]), mu=self.mu, tau_s=TRACE_TIME)
-            for index in range(self.n_neurons)
+            SpikingNeuronElement(f'neuron_{index}', v=float(potentials[index])) for index in range(self.n_neurons)
         ]
         leaks = [
             LeakyIntegrationInteraction(
                 f'leak_{index}',
                 target=neuron.label,
                 state='v',
-                goal=lambda s: s.target.mu,
-                time=lambda s: s.target.tau,
+                goal=self.mu,
+                time=self.tau,
             )
             for index, neuron in enumerate(neurons)
         ]
@@ -567,7 +556,8 @@ class DelayedLIFNetworkSystem(BaseSystem):
             Interaction(
                 f'trace_decay_{index}',
                 roles={'target': neuron.label},
-                laws=lambda s: [RateLaw(s.target.s, -s.target.s / s.target.tau_s)],
+                params={'tau_s': TRACE_TIME},
+                laws=lambda s: [RateLaw(s.target.s, -s.target.s / s.tau_s)],
             )
             for index, neuron in enumerate(neurons)
         ]
