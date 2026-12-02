@@ -31,7 +31,8 @@ OBSERVABLES = (Observable('mean_wealth', group='agents', variable='W'),)
 class NetworkSaverElement(Element):
     """Saver of Bouchaud and Mezard, whose wealth earns random returns.
 
-    The wealth flows to and from its exchange partners.
+    The wealth flows to and from its exchange partners. The returns and the exchange of `BouchaudMezardWealthSystem`
+    hold the volatility and the exchange rate.
 
     Args:
         label:
@@ -39,16 +40,6 @@ class NetworkSaverElement(Element):
 
         W:
             The wealth.
-
-        J:
-            The exchange rate with the partners.
-
-        sigma:
-            The volatility of the returns.
-
-        degree:
-            The mean number of exchange partners `c`, which divides the exchange rate, `N - 1` for exchange with every
-            other saver.
 
         n_members:
             The number of savers, or `None` for one or one per node of the space.
@@ -67,17 +58,11 @@ class NetworkSaverElement(Element):
         label: str,
         *,
         W: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        J: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        degree: Annotated[object, RealSet.open(0, oo)] = 1.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.W = W
-        self.J = J
-        self.sigma = sigma
-        self.degree = degree
 
 
 class BouchaudMezardWealthSystem(BaseSystem):
@@ -90,7 +75,8 @@ class BouchaudMezardWealthSystem(BaseSystem):
     Exchange conserves the total wealth, and on the complete graph the relative wealth `W_i / <W>` approaches a
     stationary distribution with the Pareto tail `P(W_i / <W> > w) ~ w^-mu` of exponent `mu = 1 + 2 J / sigma^2`.
 
-    The system has the wealth `agents.W` and the mean wealth `mean_wealth`.
+    The system has the wealth `agents.W` and the mean wealth `mean_wealth`. The returns hold `sigma`, and the
+    exchange holds `J` and the mean degree `degree`.
 
     Args:
         n_agents:
@@ -138,7 +124,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
-        >>> BouchaudMezardWealthSystem(n_agents=10).prepare().system_.elements[0].J
+        >>> BouchaudMezardWealthSystem(n_agents=10).prepare().system_.get_params()['exchange__J']
         1.0
     """
 
@@ -178,50 +164,53 @@ class BouchaudMezardWealthSystem(BaseSystem):
         self.wealth = wealth
 
     @staticmethod
-    def _get_flow(member: SimpleNamespace, other: SimpleNamespace) -> Expression:
-        """Return the flow `(J / c) (W_j - W_i)` from saver `j` to saver `i`."""
-        return member.J / member.degree * (other.W - member.W)
+    def _get_flow(s: SimpleNamespace, member: SimpleNamespace, other: SimpleNamespace) -> Expression:
+        """Return the flow `(J / c) (W_j - W_i)` from saver `j` to saver `i`, at the rate and degree of `s`."""
+        return s.J / s.degree * (other.W - member.W)
 
     @staticmethod
     def _get_returns(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the random returns `sigma W dB` of every saver, in the Stratonovich sense."""
-        return [NoiseLaw(s.target.W, s.target.sigma * s.target.W, convention='stratonovich')]
+        return [NoiseLaw(s.target.W, s.sigma * s.target.W, convention='stratonovich')]
 
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the exchange of every saver with every other saver."""
         saver = s.target
-        return [RateLaw(saver.W, reduction(BouchaudMezardWealthSystem._get_flow(saver, saver.other), over=saver.other))]
+        flow = BouchaudMezardWealthSystem._get_flow(s, saver, saver.other)
+        return [RateLaw(saver.W, reduction(flow, over=saver.other))]
 
     @staticmethod
     def _get_edge_exchange(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the exchange of both ends of a link."""
         flow = BouchaudMezardWealthSystem._get_flow
-        return [RateLaw(s.target.W, flow(s.target, s.source)), RateLaw(s.source.W, flow(s.source, s.target))]
+        return [RateLaw(s.target.W, flow(s, s.target, s.source)), RateLaw(s.source.W, flow(s, s.source, s.target))]
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        returns = Interaction('returns', roles={'target': 'agents'}, laws=self._get_returns)
+        returns = Interaction(
+            'returns',
+            roles={'target': 'agents'},
+            params={'sigma': self.sigma},
+            laws=self._get_returns,
+        )
         if self.graph is None:
-            agents = NetworkSaverElement(
-                'agents',
-                W=self.wealth,
-                J=self.J,
-                sigma=self.sigma,
-                degree=self.n_agents - 1,
-                n_members=self.n_agents,
+            agents = NetworkSaverElement('agents', W=self.wealth, n_members=self.n_agents)
+            exchange = Interaction(
+                'exchange',
+                roles={'target': 'agents'},
+                params={'J': self.J, 'degree': self.n_agents - 1},
+                laws=self._get_exchange,
             )
-            exchange = Interaction('exchange', roles={'target': 'agents'}, laws=self._get_exchange)
         else:
             degree = 2 * nx.number_of_edges(self.graph) / nx.number_of_nodes(self.graph)
-            agents = NetworkSaverElement(
-                'agents',
-                W=self.wealth,
-                J=self.J,
-                sigma=self.sigma,
-                degree=degree,
-                space=NetworkSpace(self.graph),
+            agents = NetworkSaverElement('agents', W=self.wealth, space=NetworkSpace(self.graph))
+            exchange = Interaction(
+                'exchange',
+                among='agents',
+                along='edges',
+                params={'J': self.J, 'degree': degree},
+                laws=self._get_edge_exchange,
             )
-            exchange = Interaction('exchange', among='agents', along='edges', laws=self._get_edge_exchange)
         self.system_ = System(self.label, elements=[agents], interactions=[exchange, returns])

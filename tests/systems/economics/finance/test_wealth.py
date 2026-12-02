@@ -51,3 +51,13 @@ def test_bouchaud_mezard_exchanges_with_the_mean():
         atol=1e-12,
     )
     assert abs(exchange.sum()) < 1e-12
+
+
+def test_bouchaud_mezard_holds_its_rates_on_the_returns_and_the_exchange():
+    """Test that the volatility and the exchange rate are parameters of the interactions, not of the savers."""
+    built = BouchaudMezardWealthSystem(n_agents=5, J=2.0, sigma=0.0, random_state=0).prepare().system_
+    params = built.get_params()
+    assert (params['returns__sigma'], params['exchange__J'], params['exchange__degree']) == (0.0, 2.0, 4)
+    assert 'agents__J' not in params
+    still = built.set_params(exchange__J=0.0).prepare().simulate(until=1.0, dt=1.0).get_values('agents.W')
+    assert np.allclose(still[-1], still[0])

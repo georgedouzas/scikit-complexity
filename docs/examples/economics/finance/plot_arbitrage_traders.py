@@ -21,9 +21,9 @@ from skcomplex.systems.economics.finance import ArbitrageTradersSystem
 SYSTEM = 'arbitrage_traders'
 N_SITES, LENGTH, D, E, UNTIL = 200, 20.0, 0.5, 0.5, 3.5
 
-system = ArbitrageTradersSystem(n_sites=N_SITES, length=LENGTH, D=D, E=E)
+system = ArbitrageTradersSystem(n_sites=N_SITES, length=LENGTH, D=D, E=E, until=UNTIL, dt=0.02)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='rho history', interval=1)
-trajectory = system.prepare().simulate(until=UNTIL, dt=0.02, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Drift, spreading, and growth
