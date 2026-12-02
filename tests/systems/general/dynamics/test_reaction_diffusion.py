@@ -31,7 +31,7 @@ def test_reaction_diffusion_front_moves_at_the_fisher_speed():
     initial[:20] = 1.0
     system = ReactionDiffusionSystem(
         states={'u': initial},
-        equations={'u': lambda s: s.target.r * s.target.u * (1 - s.target.u)},
+        equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
         diffusivities={'u': D},
         shape=800,
         spacing=spacing,

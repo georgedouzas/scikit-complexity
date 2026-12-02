@@ -25,11 +25,11 @@ from .types import Equations, Noises
 class NetworkDynamicalSystem(DynamicalSystem):
     """A dynamical system with states on every node of a graph and coupled neighbours.
 
-    The states and parameters are the values of an element with one member on every node of the `NetworkSpace` of the
-    graph. The equations are the local rates of every node. For every state with a coupling `g`, the rate of node `i`
-    gains `sum_j g(x_i, x_j)` over its neighbours `j`, where `g` reads node `i` as `s.member` and its neighbour as
-    `s.other`. An initial value is one number for every node or an array with one value per node. The system runs in
-    continuous time.
+    The states are the values of an element with one member on every node of the `NetworkSpace` of the graph, and the
+    parameters belong to every interaction the system builds, read as `s.<name>`. The equations are the local rates of
+    every node. For every state with a coupling `g`, the rate of node `i` gains `sum_j g(x_i, x_j)` over its neighbours
+    `j`, where `g` reads node `i` as `s.member`, its neighbour as `s.other`, and a parameter as `s.<name>`. An initial
+    value is one number for every node or an array with one value per node. The system runs in continuous time.
 
     A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides the hooks of
     `DynamicalSystem`.
@@ -52,7 +52,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         >>> diffusion = NetworkDynamicalSystem(
         ...     graph=nx.path_graph(3),
         ...     states={'u': [1.0, 0.0, 0.0]},
-        ...     coupling={'u': lambda s: s.member.D * (s.other.u - s.member.u)},
+        ...     coupling={'u': lambda s: s.D * (s.other.u - s.member.u)},
         ...     parameters={'D': 1.0},
         ...     until=20.0,
         ...     dt=1.0,
@@ -66,8 +66,8 @@ class NetworkDynamicalSystem(DynamicalSystem):
         >>> cells = NetworkDynamicalSystem(
         ...     graph=nx.cycle_graph(4),
         ...     states={'v': [1.0, 0.0, 0.0, 0.0]},
-        ...     equations={'v': lambda s: -s.target.v / s.target.tau},
-        ...     coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
+        ...     equations={'v': lambda s: -s.target.v / s.tau},
+        ...     coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
         ...     parameters={'tau': 10.0, 'g': 0.5},
         ...     element='cells',
         ...     until=5.0,
@@ -117,7 +117,8 @@ class NetworkDynamicalSystem(DynamicalSystem):
                 whose `member` holds the node and `other` its neighbour, or `None`.
 
             parameters:
-                The value of every parameter by name, or `None` for none.
+                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
+                and its functions read them as `s.<name>`.
 
             noises:
                 The noise amplitude of every state that has one, by name, or `None` for none.
@@ -230,13 +231,24 @@ class NetworkDynamicalSystem(DynamicalSystem):
 
     def _get_element(self) -> BaseElement:
         """Return the element with one member on every node, which holds the values."""
-        values = {**self._get_states(), **self._get_parameters()}
-        return Element(self._get_element_label(), values=values, space=NetworkSpace(self._get_graph()))
+        return Element(
+            self._get_element_label(),
+            values=dict(self._get_states()),
+            space=NetworkSpace(self._get_graph()),
+        )
 
-    @staticmethod
-    def _get_neighbor_sum(coupling: Callable[[SimpleNamespace], object]) -> Callable[[SimpleNamespace], object]:
-        """Return the rate of a coupling, its term summed over the neighbours of a node."""
-        return lambda s: neighbors(coupling(SimpleNamespace(member=s.target, other=s.target.other, t=s.t)))
+    def _get_neighbor_sum(self, coupling: Callable[[SimpleNamespace], object]) -> Callable[[SimpleNamespace], object]:
+        """Return the rate of a coupling, its term summed over the neighbours of a node.
+
+        The coupling reads the node as `member`, a neighbour as `other`, and the model parameters by name.
+        """
+        names = list(self._get_parameters())
+
+        def rate(s: SimpleNamespace) -> object:
+            params = {name: vars(s)[name] for name in names}
+            return neighbors(coupling(SimpleNamespace(member=s.target, other=s.target.other, t=s.t, **params)))
+
+        return rate
 
     def _get_coupling_interactions(self) -> list[EquationInteraction]:
         """Return a coupling of neighbours for every coupled state.
@@ -250,6 +262,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
                 target=element,
                 state=state,
                 equation=self._get_neighbor_sum(coupling),
+                params=self._get_interaction_params(),
             )
             for state, coupling in self._get_coupling().items()
         ]

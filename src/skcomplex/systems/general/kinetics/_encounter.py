@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -76,6 +76,10 @@ class EncounterInteraction(Interaction):
             A function of the namespace that returns a factor of the collision frequency, such as a function of the
             density moment, or `None` for none.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             The outcome is unknown, the state is no name, a function is not callable, a conservative encounter has no
@@ -110,8 +114,9 @@ class EncounterInteraction(Interaction):
         state: str = 'x',
         cross_section: Callable[..., object] | None = None,
         factor: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.candidate = candidate
         self.field = field
         self.rate = rate

@@ -57,6 +57,10 @@ class EulerLagrangeInteraction(Interaction):
         forcing:
             A function of the namespace that returns the generalized forces, or `None` for none.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, or a function is not callable.
@@ -89,8 +93,9 @@ class EulerLagrangeInteraction(Interaction):
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.states = states
         self.lagrangian = lagrangian

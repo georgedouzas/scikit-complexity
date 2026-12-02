@@ -24,7 +24,8 @@ from .types import Equations, Noises
 class ReactionDiffusionSystem(DynamicalSystem):
     """A dynamical system of fields on a lattice, with local kinetics and diffusion.
 
-    The states and parameters are the values of an element with one member on every site of a `LatticeSpace`. The
+    The states are the values of an element with one member on every site of a `LatticeSpace`, and the parameters belong
+    to every interaction the system builds, read as `s.<name>`. The
     equations are the local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate
     `D laplacian(u)`, a separate `EquationInteraction`, so a split solver can treat it apart. A diffusivity is a number
     or a function of the namespace. An initial value is one number for every site or an array of the shape of the
@@ -54,7 +55,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
         >>> initial[:5] = 1.0
         >>> front = ReactionDiffusionSystem(
         ...     states={'u': initial},
-        ...     equations={'u': lambda s: s.target.r * s.target.u * (1 - s.target.u)},
+        ...     equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
         ...     diffusivities={'u': 1.0},
         ...     shape=50,
         ...     boundary='reflecting',
@@ -73,8 +74,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
         >>> gray_scott = ReactionDiffusionSystem(
         ...     states={'u': u, 'v': v},
         ...     equations={
-        ...         'u': lambda s: -s.target.u * s.target.v**2 + s.target.F * (1 - s.target.u),
-        ...         'v': lambda s: s.target.u * s.target.v**2 - (s.target.F + s.target.k) * s.target.v,
+        ...         'u': lambda s: -s.target.u * s.target.v**2 + s.F * (1 - s.target.u),
+        ...         'v': lambda s: s.target.u * s.target.v**2 - (s.F + s.k) * s.target.v,
         ...     },
         ...     diffusivities={'u': 0.2, 'v': 0.1},
         ...     shape=32,
@@ -138,7 +139,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
                 The discretization of the fields, `'finite-difference'` or `'spectral'`.
 
             parameters:
-                The value of every parameter by name, or `None` for none.
+                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
+                and its functions read them as `s.<name>`.
 
             noises:
                 The noise amplitude of every field that has one, by name, or `None` for none.
@@ -257,8 +259,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
 
         An initial value is one number for every site or an array of the shape of the lattice.
         """
-        values = {**self._get_states(), **self._get_parameters()}
-        return Element(self._get_element_label(), values=values, space=self._get_space())
+        return Element(self._get_element_label(), values=dict(self._get_states()), space=self._get_space())
 
     def _get_diffusion_interactions(self) -> list[EquationInteraction]:
         """Return the diffusion `D laplacian(u)` of every field that diffuses.
@@ -272,6 +273,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
                 target=element,
                 state=state,
                 equation=self._get_diffusion_rate(state, diffusivity),
+                params=self._get_interaction_params(),
             )
             for state, diffusivity in self._get_diffusivities().items()
         ]

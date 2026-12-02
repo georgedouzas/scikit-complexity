@@ -35,7 +35,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.general.reactions import ReactionInteraction
 
@@ -567,3 +567,30 @@ def test_tags_reject_elements_on_spaces_that_nothing_joins():
         'lattice',
         'network',
     }
+
+
+def _harvest(s):
+    """Return the harvest of a fishery, the catch rate of the interaction times the fish."""
+    return s.fishing.q * s.fish.n
+
+
+def test_observables_read_the_parameters_of_interactions():
+    """An observable reads a parameter of an interaction by its label, as it reads a state by its element."""
+    fishing = Interaction(
+        'fishing',
+        roles={'target': 'fish'},
+        laws=lambda s: [RateLaw(s.target.n.diff(s.t), -s.q * s.target.n)],
+        params={'q': 0.2},
+    )
+    system = System(
+        elements=[Element('fish', values={'n': 100.0})],
+        interactions=[fishing],
+        observables=[Observable('harvest', _harvest)],
+        until=1.0,
+        dt=1.0,
+    )
+    trajectory = system.prepare().simulate()
+    harvest = trajectory.get_values('harvest')
+    np.testing.assert_allclose(harvest, 0.2 * trajectory.get_values('fish.n'))
+    trajectory = system.set_params(fishing__q=0.5).prepare().simulate()
+    np.testing.assert_allclose(trajectory.get_values('harvest'), 0.5 * trajectory.get_values('fish.n'))

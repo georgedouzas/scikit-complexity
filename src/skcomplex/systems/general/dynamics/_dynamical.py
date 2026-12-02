@@ -27,12 +27,14 @@ STARTING = re.compile(r"(?P<name>\w+)('+|\[-\d+\])")
 class DynamicalSystem(BaseSystem):
     """A system of states and the equations that evolve them, as rates or as maps.
 
-    The states and parameters are the values of one element. In continuous time the equation of a state is its rate,
-    or the rate of its derivative when the state is named with primes, such as `"x''"` for an acceleration, and it may
-    carry a noise amplitude in the Itô or Stratonovich convention. In discrete time it is the next value of the state,
-    and every map reads the states at the start of the step. An equation is a function of a namespace whose `target`
-    holds the states and parameters as functions of the time `t`, which it also holds. A derivative or a past value
-    starts from the value named with primes or a past index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
+    The states are the values of one element, and the parameters of the model are parameters of every equation, as
+    scikit-learn keeps the data apart from the parameters of an estimator. In continuous time the equation of a state is
+    its rate, or the rate of its derivative when the state is named with primes, such as `"x''"` for an acceleration,
+    and it may carry a noise amplitude in the Itô or Stratonovich convention. In discrete time it is the next value of
+    the state, and every map reads the states at the start of the step. An equation is a function of a namespace whose
+    `target` holds the states as functions of the time `t`, and which holds the time and every parameter by name, such
+    as `lambda s: -s.k * s.target.x`. A derivative or a past value starts from the value named with primes or a past
+    index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
 
     A subclass takes the parameters of its model under its own names and returns the states, equations, parameters, and
     noises from `_get_states`, `_get_equations`, `_get_parameters`, and `_get_noises`, the allowed values and
@@ -62,8 +64,8 @@ class DynamicalSystem(BaseSystem):
         >>> populations = DynamicalSystem(
         ...     states={'e': 0.1, 'i': 0.05},
         ...     equations={
-        ...         'e': lambda s: -s.target.e + response(s.target.c_ee * s.target.e - s.target.c_ei * s.target.i),
-        ...         'i': lambda s: -s.target.i + response(s.target.c_ie * s.target.e - s.target.c_ii * s.target.i),
+        ...         'e': lambda s: -s.target.e + response(s.c_ee * s.target.e - s.c_ei * s.target.i),
+        ...         'i': lambda s: -s.target.i + response(s.c_ie * s.target.e - s.c_ii * s.target.i),
         ...     },
         ...     parameters={'c_ee': 2.0, 'c_ei': 3.0, 'c_ie': 2.0, 'c_ii': 1.0},
         ...     element='populations',
@@ -80,7 +82,7 @@ class DynamicalSystem(BaseSystem):
         >>> economy = DynamicalSystem(
         ...     states={'y': 1.0, 'previous': 1.0},
         ...     equations={
-        ...         'y': lambda s: s.target.g + s.target.c * (1 + s.target.v) * s.target.y - s.target.c * s.target.v
+        ...         'y': lambda s: s.g + s.c * (1 + s.v) * s.target.y - s.c * s.v
         ...         * s.target.previous,
         ...         'previous': lambda s: s.target.y,
         ...     },
@@ -126,7 +128,8 @@ class DynamicalSystem(BaseSystem):
                 The rate or the next value of every state, by name, as a function of the namespace, or `None`.
 
             parameters:
-                The value of every parameter the equations read, by name, or `None` for none.
+                The value of every model parameter by name, or `None`. Every interaction the system builds takes them,
+                and its functions read them as `s.<name>`.
 
             noises:
                 The noise amplitude of every state that has one, by name, as a function of the namespace or a
@@ -147,7 +150,7 @@ class DynamicalSystem(BaseSystem):
                 The stochastic calculus of the noises, `'ito'` or `'stratonovich'`.
 
             element:
-                The label of the element that holds the states and the parameters.
+                The label of the element that holds the states.
 
             label:
                 The label of the system, which names it when it is nested in another one.
@@ -253,7 +256,7 @@ class DynamicalSystem(BaseSystem):
         return self.time
 
     def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states and the parameters.
+        """Return the label of the element that holds the states.
 
         A subclass returns the label of its model.
         """
@@ -321,19 +324,24 @@ class DynamicalSystem(BaseSystem):
                 noise=noises.get(state),
                 convention=self.convention,
                 time=time,
+                params=self._get_interaction_params(),
             )
             for state in [*equations, *(state for state in noises if state not in equations)]
         ]
 
+    def _get_interaction_params(self) -> dict[str, object] | None:
+        """Return the model parameters every interaction of the system takes, or `None` for none."""
+        return dict(self._get_parameters()) or None
+
     def _get_element(self) -> BaseElement:
-        """Return the element that holds the states and the parameters.
+        """Return the element that holds the states.
 
         It is one element here, and a field on the sites of a space or a node of a graph in the subclasses that place
         the states.
         """
         return AnnotatedElement(
             self._get_element_label(),
-            values={**self._get_states(), **self._get_parameters()},
+            values=dict(self._get_states()),
             allowed=self._get_allowed(),
             quantities=self._get_quantities(),
         )
