@@ -26,9 +26,7 @@ NEIGHBOURS = 6
 PHASES = ('g1', 'es', 'sg2m')
 MOVES = ('Mr', 'My', 'Mg')
 STEADY_SHARES = (25.0, 5.9, 12.5)
-PHASE_OBSERVABLES = tuple(
-    Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES
-)
+PHASE_OBSERVABLES = tuple(Observable(f'{phase}_cells', group='cells', variable=phase, kind='sum') for phase in PHASES)
 
 
 class CellSiteElement(Element):

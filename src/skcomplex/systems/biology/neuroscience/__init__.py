@@ -10,6 +10,7 @@ from ._associative import (
     ReservoirInteraction,
 )
 from ._conductances import (
+    FitzHughNagumoInteraction,
     FitzHughNagumoNeuronElement,
     FitzhughNagumoSystem,
     HodgkinHuxleyElement,
@@ -83,6 +84,7 @@ __all__: list[str] = [
     'DelayedLIFNetworkSystem',
     'DelayedSynapseInteraction',
     'ExcitableElement',
+    'FitzHughNagumoInteraction',
     'FitzHughNagumoNeuronElement',
     'FitzhughNagumoSystem',
     'GlobalInhibitionInteraction',

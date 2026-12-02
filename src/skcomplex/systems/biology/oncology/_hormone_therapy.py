@@ -40,7 +40,6 @@ PATIENT_FACTORS = {
         'cells': (11.02, 0.976, 0.0),
     },
 }
-
 PROSTATE_ANDROGEN_RECEPTOR_SOLVER = ScipyODESolver(method='LSODA')
 TAMOXIFEN_CELL_CYCLE_SOLVER = ScipyODESolver(method='LSODA')
 
