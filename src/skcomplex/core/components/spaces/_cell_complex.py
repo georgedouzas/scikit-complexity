@@ -720,7 +720,7 @@ class CellComplexSpace(NetworkSpace):
 
         A link runs along its axis on a lattice, and an edge is that of a network.
         """
-        if isinstance(self.space, LatticeSpace):
+        if isinstance(self.space_, LatticeSpace):
             return self._get_lattice_links(self.space_)[:2]
         return super()._get_edges(graph)
 
