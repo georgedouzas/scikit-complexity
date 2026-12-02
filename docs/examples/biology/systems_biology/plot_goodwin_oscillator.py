@@ -31,7 +31,7 @@ trajectory = GoodwinOscillatorSystem(n=12.0).prepare().simulate(observers=[obser
 coefficients = np.arange(4.0, 15.0)
 amplitudes = []
 for n in coefficients:
-    late = GoodwinOscillatorSystem(n=float(n)).prepare().simulate(until=200)
+    late = GoodwinOscillatorSystem(n=float(n), until=200).prepare().simulate()
     product = late.get_values('x3.x')[late.times >= 150.0]
     amplitudes.append(product.max() - product.min())
 fig, (series, threshold) = plt.subplots(1, 2, figsize=(10, 4))

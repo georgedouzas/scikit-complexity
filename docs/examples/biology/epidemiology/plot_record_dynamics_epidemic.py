@@ -20,7 +20,7 @@ SYSTEM = 'record_dynamics_epidemic'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
 trajectory = (
-    RecordDynamicsEpidemicSystem(n_residents=2000, random_state=0).prepare().simulate(observers=[observer], until=300)
+    RecordDynamicsEpidemicSystem(n_residents=2000, random_state=0, until=300).prepare().simulate(observers=[observer])
 )
 
 # %%
@@ -32,7 +32,7 @@ trajectory = (
 years = np.arange(1, 301)
 counts = []
 for seed in range(20):
-    run = RecordDynamicsEpidemicSystem(n_residents=2000, random_state=seed).prepare().simulate(until=300)
+    run = RecordDynamicsEpidemicSystem(n_residents=2000, random_state=seed, until=300).prepare().simulate()
     counts.append(np.cumsum(run.get_values('residents.infected').sum(axis=1)[1:] > 0))
 fig, ax = plt.subplots(figsize=(7, 4.5))
 ax.plot(years, np.mean(counts, axis=0), label='mean of 20 runs')

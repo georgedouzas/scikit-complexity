@@ -30,9 +30,16 @@ trajectory = LotkaVolterraWithHarvestingSystem(prey=16.0, predators=8.0).prepare
 
 harvested = trajectory
 unharvested = (
-    LotkaVolterraWithHarvestingSystem(prey=16.0, predators=8.0, prey_harvest=0.0, predator_harvest=0.0)
+    LotkaVolterraWithHarvestingSystem(
+        prey=16.0,
+        predators=8.0,
+        prey_harvest=0.0,
+        predator_harvest=0.0,
+        until=50,
+        dt=0.1,
+    )
     .prepare()
-    .simulate(until=50, dt=0.1)
+    .simulate()
 )
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(

@@ -34,9 +34,9 @@ trajectory = (
 def final_climbers(k):
     """Return the final genomes and fitnesses of a run with `k` interactions."""
     trajectory = (
-        NKLandscapeSystem(climbers=50, n_bits=10, k=k, landscape_seed=0, random_state=0)
+        NKLandscapeSystem(climbers=50, n_bits=10, k=k, landscape_seed=0, random_state=0, until=150, dt=1)
         .prepare()
-        .simulate(until=150, dt=1)
+        .simulate()
     )
     climbers = trajectory.get_agents('climbers', len(trajectory.times) - 1)
     return climbers.values['genome'], climbers.values['fitness']

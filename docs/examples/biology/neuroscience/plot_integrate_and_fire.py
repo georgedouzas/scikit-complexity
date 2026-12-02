@@ -31,7 +31,7 @@ trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(observers=[observe
 currents = np.linspace(1.0, 5.0, 17)
 rates = []
 for current in currents:
-    events = IntegrateAndFireSystem(I=current).prepare().simulate(until=200).events
+    events = IntegrateAndFireSystem(I=current, until=200).prepare().simulate().events
     rates.append(1000 * sum(event.label == 'spike' for event in events) / 200)
 grid = np.linspace(1.51, 5.0, 200)
 fig, ax = plt.subplots(figsize=(7, 4))

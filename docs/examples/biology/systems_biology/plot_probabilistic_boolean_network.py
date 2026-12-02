@@ -33,10 +33,10 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    ProbabilisticBooleanNetworkSystem(active=('x1', 'x3'))
+    ProbabilisticBooleanNetworkSystem(active=('x1', 'x3'), until=30)
     .set_params(random_state=4)
     .prepare()
-    .simulate(observers=[observer], until=30)
+    .simulate(observers=[observer])
 )
 
 # %%

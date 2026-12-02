@@ -29,7 +29,7 @@ trajectory = NegativeAutoregulationSystem().set_params(random_state=0).prepare()
 
 fig, ax = plt.subplots(figsize=(8, 4))
 for label, K in [('with feedback', 50.0), ('without feedback', 1e9)]:
-    trajectory = NegativeAutoregulationSystem(K=K).set_params(random_state=1).prepare().simulate(until=1000)
+    trajectory = NegativeAutoregulationSystem(K=K, until=1000).set_params(random_state=1).prepare().simulate()
     protein = trajectory.get_values('gene.p')[trajectory.times > 100]
     fano = distribution(protein, kind='dispersion-index').index[0]
     ax.plot(

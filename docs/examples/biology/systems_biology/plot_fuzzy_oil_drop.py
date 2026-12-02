@@ -62,7 +62,7 @@ plt.show()
 # the chain somewhat more compact: the radius of gyration falls from 19.7 Å to 17.4 Å, far from the 7.3 Å of the first
 # NMR system.
 
-folded = FuzzyOilDropSystem(dynamics='folding').set_params(random_state=0).prepare().simulate(until=200)
+folded = FuzzyOilDropSystem(dynamics='folding', until=200).set_params(random_state=0).prepare().simulate()
 geometry = BackboneGeometry(structure).prepare()
 angles = folded.get_lattice('chain.angle').astype(float)[:, 0]
 chains = np.array([geometry.apply(row).read_effective_atoms() for row in angles[::20]])

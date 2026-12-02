@@ -21,7 +21,7 @@ from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem, fold_s
 SYSTEM = 'rna_neutral_networks'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RNANeutralNetworksSystem(random_state=0).prepare().simulate(observers=[observer], until=299)
+trajectory = RNANeutralNetworksSystem(random_state=0, until=299).prepare().simulate(observers=[observer])
 
 # %%
 # Drift, robustness, and evolvability

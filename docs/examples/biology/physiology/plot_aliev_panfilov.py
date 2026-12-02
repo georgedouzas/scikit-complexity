@@ -23,9 +23,9 @@ SYSTEM = 'aliev_panfilov'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    AlievPanfilovSystem(shape=(100, 100), solver=RungeKuttaSolver(dt=0.05))
+    AlievPanfilovSystem(shape=(100, 100), solver=RungeKuttaSolver(dt=0.05), until=300)
     .prepare()
-    .simulate(observers=[observer], until=300)
+    .simulate(observers=[observer])
 )
 
 # %%
