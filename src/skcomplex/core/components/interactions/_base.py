@@ -227,7 +227,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return allowed
 
     @staticmethod
-    def _get_domain_of(value: complex) -> object:
+    def _get_domain_of(value: object) -> object:
         """Return the domain of a numeric argument: integers, reals, or complex numbers."""
         if isinstance(value, int):
             return ZZ
@@ -540,7 +540,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one
         axis per role whose group has as many members, such as the interaction matrix of the species of a community.
         """
-        shape = np.shape(self._get_law_params()[name])
+        shape = np.shape(np.asarray(self._get_law_params()[name], dtype=object))
         error_msg = (
             f'{self.label}.{name} is an array of shape {shape}, which no group bound to a role of {self.label} shapes. '
             'Give a vector, a square matrix of 2 or 3 rows, or one axis per role whose group has as many members.'

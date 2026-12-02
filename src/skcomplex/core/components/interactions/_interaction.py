@@ -92,21 +92,9 @@ class Interaction(BaseInteraction):
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> birth = Interaction('birth', roles={'target': 'fish'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 1)])
-        >>> birth.roles
-        {'target': 'fish'}
-
-        The growth rate of the fish as a parameter of the interaction:
-
-        >>> growth = Interaction(
-        ...     'growth',
-        ...     roles={'target': 'fish'},
-        ...     params={'r': 0.5},
-        ...     laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.r * s.target.n)],
-        ... )
-        >>> growth.get_params()['r']
-        0.5
+        >>> growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5})
+        >>> growth.roles, growth.get_params()['r']
+        ({'target': 'fish'}, 0.5)
     """
 
     def __init__(
@@ -194,9 +182,9 @@ class Interaction(BaseInteraction):
         return {**super()._get_law_params(), **self._get_params_entries()}
 
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
-        """Return the numeric arguments and entries of `params` as parameters, and `roles` and `among` as roles.
+        """Return the numeric arguments and `params` as parameters, and the roles.
 
-        With `within`, `among` binds both members of a pair, `first` and `second`.
+        The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and `second`.
         """
         declared = dict(super()._get_declared())
         for name, binding in (self.roles or {}).items():
@@ -257,7 +245,7 @@ class Interaction(BaseInteraction):
         super()._check()
 
     def _check_params(self) -> None:
-        """Raise an error for `params` that is no mapping, a bad name, or a value the laws cannot read."""
+        """Raise an error for `params` that is no mapping, or a bad name or value."""
         if self.params is None:
             return
         if not isinstance(self.params, Mapping):
@@ -289,7 +277,7 @@ class Interaction(BaseInteraction):
 
     @staticmethod
     def _is_parameter_value(value: object) -> bool:
-        """Return whether a value is a number, a vector or a matrix of numbers, or a matrix with an axis per role."""
+        """Return whether a value is a number or an array of numbers."""
         if BaseInteraction._is_numeric(value):
             return True
         if not isinstance(value, list | np.ndarray):
