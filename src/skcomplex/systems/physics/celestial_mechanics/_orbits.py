@@ -49,6 +49,8 @@ INNER_SOLAR_SYSTEM: Preset = (
     ],
 )
 PRESETS = {'figure_eight': FIGURE_EIGHT, 'inner_solar_system': INNER_SOLAR_SYSTEM}
+TWO_BODY_ORBIT_SOLVER = SymplecticSolver(order=4)
+RESTRICTED_THREE_BODY_SOLVER = RungeKuttaSolver()
 
 
 def _get_star(**_: float) -> list[list[float]]:
@@ -174,8 +176,7 @@ class RotatingFrameBodyElement(Element):
 class SitnikovBodyElement(Element):
     """Light body at the height `z` on the axis of two equal primaries.
 
-    The axis runs through the centre of mass of the primaries, which orbit with the eccentricity `e`. The vertical
-    velocity is `z'`.
+    The axis runs through the centre of mass of the primaries. The vertical velocity is `z'`.
 
     Args:
         label:
@@ -184,16 +185,13 @@ class SitnikovBodyElement(Element):
         z:
             The initial height.
 
-        e:
-            The eccentricity of the primaries' orbits.
-
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovBodyElement
-        >>> SitnikovBodyElement('body', e=0.1).e
-        0.1
+        >>> SitnikovBodyElement('body', z=0.2).z
+        0.2
     """
 
     def __init__(
@@ -201,19 +199,17 @@ class SitnikovBodyElement(Element):
         label: str,
         *,
         z: float = 0.5,
-        e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.z = z
-        self.e = e
 
 
 class SitnikovGravityInteraction(Interaction):
     """Pull of two equal primaries on a light body on their axis, `z'' = -dV/dz`.
 
     The primaries of mass 1/2 sit at the distance `r(t) = (1 - e cos t) / 2` from the axis, with the eccentricity `e` of
-    the target, so the body at the height `z` has the potential `V = -1 / sqrt(z² + r(t)²)`.
+    their orbits, so the body at the height `z` has the potential `V = -1 / sqrt(z² + r(t)²)`.
 
     Args:
         label:
@@ -222,29 +218,33 @@ class SitnikovGravityInteraction(Interaction):
         target:
             The path of the body.
 
+        e:
+            The eccentricity of the primaries' orbits.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovGravityInteraction
-        >>> SitnikovGravityInteraction('gravity', target='body').target
-        'body'
+        >>> SitnikovGravityInteraction('gravity', target='body', e=0.1).e
+        0.1
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
         super().__init__(label)
         self.target = target
+        self.e = e
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the height of the body.
 
         Args:
             context:
-                The namespace of the body and the time `t`.
+                The namespace of the body, the time `t`, and the eccentricity.
         """
         super()._prepare(context)
         body, t = context.target, context.t
         height = SR.symbol('_z')
-        distance = (1 - body.e * cos(t)) / 2
+        distance = (1 - context.e * cos(t)) / 2
         potential = -1 / sqrt(height**2 + distance**2)
         self.laws_ = [RateLaw(body.z.diff(t, 2), -potential.diff(height).subs({height: body.z}))]
 
@@ -339,6 +339,21 @@ class TwoBodyOrbitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -356,23 +371,33 @@ class TwoBodyOrbitSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
-    until = 6.0
-    dt = 0.01
-    invariants: Mapping[str, float] | None = {'planet.energy': 1e-6}
-    observables = (Observable('energy', _get_kepler_energy, element='planet'),)
 
     def __init__(
         self,
-        eccentricity: float = 0.0,
         *,
+        eccentricity: float = 0.0,
         G: float = 1.0,
         mass: float = 1000.0,
         radius: float = 10.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (Observable('energy', _get_kepler_energy, element='planet'),),
+        invariants: Mapping[str, float] | None = {'planet.energy': 1e-06},
+        solver: BaseSolver | str = TWO_BODY_ORBIT_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.eccentricity = eccentricity
         self.G = G
         self.mass = mass
@@ -404,7 +429,6 @@ class TwoBodyOrbitSystem(BaseSystem):
                     hamiltonian=self._get_kepler_hamiltonian,
                 ),
             ],
-            solver=SymplecticSolver(order=4),
         )
 
 
@@ -435,6 +459,21 @@ class NBodySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -452,43 +491,58 @@ class NBodySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import NBodySystem
-        >>> len(NBodySystem('inner_solar_system').prepare().system_.interactions)
+        >>> len(NBodySystem(preset='inner_solar_system').prepare().system_.interactions)
         10
     """
 
     _topics = ('mechanics', 'ode', 'gravity', 'chaos')
-    until = 6.33
-    dt = 0.01
 
     def __init__(
         self,
-        preset: str = 'figure_eight',
         *,
+        preset: str = 'figure_eight',
         masses: Sequence[float] | None = None,
         positions: Sequence[Sequence[float]] | None = None,
         velocities: Sequence[Sequence[float]] | None = None,
         G: float | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 6.33,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.preset = preset
         self.masses = masses
         self.positions = positions
         self.velocities = velocities
         self.G = G
 
-    @staticmethod
-    def _get_preset(name: str) -> Preset:
-        """Return a preset's masses, positions, velocities, and gravitational constant.
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
 
-        The preset is a named configuration.
+        Raises:
+            ValidationError:
+                The preset is unknown, named in the message.
         """
-        if name not in PRESETS:
-            error_msg = f'Unknown preset {name!r}. Use one of {", ".join(sorted(PRESETS))}.'
+        super()._check()
+        if self.preset not in PRESETS:
+            error_msg = (
+                f'The preset of {self._get_owner()} is {self.preset!r}. Use one of {", ".join(sorted(PRESETS))}.'
+            )
             raise ValidationError(error_msg)
-        return PRESETS[name]
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of bodies in the plane that attract pairwise by Newtonian gravity.
@@ -498,7 +552,7 @@ class NBodySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        preset_G, preset_masses, preset_positions, preset_velocities = self._get_preset(self.preset)
+        preset_G, preset_masses, preset_positions, preset_velocities = PRESETS[self.preset]
         masses = preset_masses if self.masses is None else self.masses
         positions = preset_positions if self.positions is None else self.positions
         velocities = preset_velocities if self.velocities is None else self.velocities
@@ -612,6 +666,21 @@ class RestrictedThreeBodySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -629,24 +698,34 @@ class RestrictedThreeBodySystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
-    until = 20.0
-    dt = 0.02
-    invariants: Mapping[str, float] | None = {'body.energy': 1e-6}
-    observables = (Observable('energy', _get_rotating_frame_energy, element='body'),)
 
     def __init__(
         self,
+        *,
         x: float = 0.5,
         y: float = 0.0,
         vx: float = 0.0,
         vy: float = 1.15,
-        *,
         mu: float = 0.01215,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (Observable('energy', _get_rotating_frame_energy, element='body'),),
+        invariants: Mapping[str, float] | None = {'body.energy': 1e-06},
+        solver: BaseSolver | str = RESTRICTED_THREE_BODY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.vx = vx
@@ -670,7 +749,7 @@ class RestrictedThreeBodySystem(BaseSystem):
             mu=self.mu,
         )
         motion = RotatingFrameMotionInteraction('motion', target='body')
-        self.system_ = System(self.label, elements=[body], interactions=[motion], solver=RungeKuttaSolver())
+        self.system_ = System(self.label, elements=[body], interactions=[motion])
 
 
 class SitnikovSystem(BaseSystem):
@@ -697,6 +776,21 @@ class SitnikovSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -709,25 +803,37 @@ class SitnikovSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import SitnikovSystem
-        >>> SitnikovSystem(e=0.1).prepare().system_.elements[0].e
+        >>> SitnikovSystem(e=0.1).prepare().system_.interactions[0].e
         0.1
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         z: float = 0.5,
         vz: float = 0.0,
-        *,
         e: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.z = z
         self.vz = vz
         self.e = e
@@ -742,6 +848,6 @@ class SitnikovSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[SitnikovBodyElement('body', z=self.z, e=self.e, values={"z'": self.vz})],
-            interactions=[SitnikovGravityInteraction('gravity', target='body')],
+            elements=[SitnikovBodyElement('body', z=self.z, values={"z'": self.vz})],
+            interactions=[SitnikovGravityInteraction('gravity', target='body', e=self.e)],
         )

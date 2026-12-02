@@ -10,7 +10,7 @@ solver that keeps the conserved energy, angular momentum, and norm of a geodesic
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 import numpy.typing as npt
@@ -22,6 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.relativity import GeodesicInteraction, SpacetimeSpace
 
 R_INDEX = 1
@@ -253,6 +254,21 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -277,23 +293,59 @@ class SchwarzschildPrecessionSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
-    until = 20000.0
-    dt = 10.0
 
     def __init__(
         self,
+        *,
         semi_major_axis: float = 100.0,
         eccentricity: float = 0.5,
-        *,
         mass: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = GEODESIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.semi_major_axis = semi_major_axis
         self.eccentricity = eccentricity
         self.mass = mass
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The eccentricity is outside `[0, 1)`, or the orbit comes closer than the innermost stable circular
+                orbit, named in the message.
+        """
+        super()._check()
+        owner = self._get_owner()
+        if not 0 <= self.eccentricity < 1:
+            error_msg = (
+                f'The eccentricity of {owner} is {self.eccentricity!r}. Give a value in [0, 1) for a bound orbit.'
+            )
+            raise ValidationError(error_msg)
+        periapsis = self.semi_major_axis * (1 - self.eccentricity)
+        if periapsis <= 6 * self.mass:
+            error_msg = (
+                f'The semi_major_axis and eccentricity of {owner} put the periapsis {periapsis} inside the innermost '
+                f'stable circular orbit at 6 M = {6 * self.mass}. Give a larger semi-major axis or a smaller '
+                'eccentricity.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a massive particle on a bound orbit around a static mass.
@@ -303,18 +355,9 @@ class SchwarzschildPrecessionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if not 0 <= self.eccentricity < 1:
-            error_msg = f'The eccentricity is {self.eccentricity!r}. Give a value in [0, 1) for a bound orbit.'
-            raise ValidationError(error_msg)
         periapsis, apoapsis = self.semi_major_axis * (1 - self.eccentricity), self.semi_major_axis * (
             1 + self.eccentricity
         )
-        if periapsis <= 6 * self.mass:
-            error_msg = (
-                f'The periapsis {periapsis} lies inside the innermost stable circular orbit at 6 M = {6 * self.mass}. '
-                'Give a larger semi-major axis or a smaller eccentricity.'
-            )
-            raise ValidationError(error_msg)
         lapses = [1 - 2 * self.mass / radius for radius in (periapsis, apoapsis)]
         if self.eccentricity == 0:
             momentum_squared = self.mass * periapsis**2 / (periapsis - 3 * self.mass)
@@ -333,7 +376,6 @@ class SchwarzschildPrecessionSystem(BaseSystem):
             elements=[particle],
             interactions=[geodesic],
             space=space,
-            solver=GEODESIC_SOLVER,
         )
 
 
@@ -360,6 +402,21 @@ class LightBendingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -384,23 +441,58 @@ class LightBendingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
-    until = 4000.0
-    dt = 4.0
 
     def __init__(
         self,
+        *,
         impact_parameter: float = 20.0,
         distance: float = 2000.0,
-        *,
         mass: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 4000.0,
+        dt: float | None = 4.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = GEODESIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.impact_parameter = impact_parameter
         self.distance = distance
         self.mass = mass
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The impact parameter lets the mass capture the ray, or the distance is not larger than the impact
+                parameter, named in the message.
+        """
+        super()._check()
+        owner = self._get_owner()
+        if self.impact_parameter <= 3 * math.sqrt(3) * self.mass:
+            error_msg = (
+                f'The impact_parameter of {owner} is {self.impact_parameter!r}, at most 3 √3 M = '
+                f'{3 * math.sqrt(3) * self.mass}, so the mass captures the ray. Give a larger impact parameter.'
+            )
+            raise ValidationError(error_msg)
+        if self.distance <= self.impact_parameter:
+            error_msg = (
+                f'The distance of {owner} is {self.distance!r}, not larger than the impact parameter '
+                f'{self.impact_parameter}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a light ray that passes a static mass and is deflected towards it.
@@ -410,15 +502,6 @@ class LightBendingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.impact_parameter <= 3 * math.sqrt(3) * self.mass:
-            error_msg = (
-                f'The impact parameter {self.impact_parameter} is at most 3 √3 M = {3 * math.sqrt(3) * self.mass}, so '
-                'the mass captures the ray. Give a larger impact parameter.'
-            )
-            raise ValidationError(error_msg)
-        if self.distance <= self.impact_parameter:
-            error_msg = f'The distance {self.distance} is not larger than the impact parameter {self.impact_parameter}.'
-            raise ValidationError(error_msg)
         radius = math.hypot(self.distance, self.impact_parameter)
         lapse = 1 - 2 * self.mass / radius
         radial = -math.sqrt(1 - lapse * self.impact_parameter**2 / radius**2)
@@ -434,7 +517,6 @@ class LightBendingSystem(BaseSystem):
             elements=[photon],
             interactions=[geodesic],
             space=space,
-            solver=GEODESIC_SOLVER,
         )
 
 
@@ -463,6 +545,21 @@ class KerrFrameDraggingSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -485,23 +582,50 @@ class KerrFrameDraggingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
-    until = 33.0
-    dt = 0.1
 
     def __init__(
         self,
-        radius: float = 10.0,
         *,
+        radius: float = 10.0,
         mass: float = 1.0,
         spin: float = 0.9,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 33.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = GEODESIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.radius = radius
         self.mass = mass
         self.spin = spin
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The radius is inside the ergosphere, named in the message.
+        """
+        super()._check()
+        if self.radius <= 2 * self.mass:
+            error_msg = (
+                f'The radius of {self._get_owner()} is {self.radius!r}, inside the ergosphere at 2 M = '
+                f'{2 * self.mass}. Give a larger radius.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a particle without angular momentum that falls into a spinning mass.
@@ -511,11 +635,6 @@ class KerrFrameDraggingSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.radius <= 2 * self.mass:
-            error_msg = (
-                f'The radius {self.radius} is inside the ergosphere at 2 M = {2 * self.mass}. Give a larger radius.'
-            )
-            raise ValidationError(error_msg)
         space = KerrSpace(mass=self.mass, spin=self.spin)
         g_tt = -(1 - 2 * self.mass / self.radius)
         g_tphi = -2 * self.mass * self.spin / self.radius
@@ -533,5 +652,4 @@ class KerrFrameDraggingSystem(BaseSystem):
             elements=[particle],
             interactions=[geodesic],
             space=space,
-            solver=GEODESIC_SOLVER,
         )

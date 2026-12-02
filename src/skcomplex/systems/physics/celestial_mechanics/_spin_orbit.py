@@ -7,10 +7,11 @@ The module holds the spin-orbit coupling of a dumbbell and relativistic orbits.
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
@@ -24,6 +25,7 @@ from ....core.types import Observable, Role
 from ..common.mechanics import LagrangianInteraction
 
 COORDINATES = ('u', 'theta', 'v', 'phi', 'psi')
+KEPLERIAN_DUMBBELL_SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
 
 class DumbbellElement(Element):
@@ -263,6 +265,21 @@ class KeplerianDumbbellSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -280,21 +297,14 @@ class KeplerianDumbbellSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
-    until = 60.0
-    dt = 0.05
-    invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-6, 'dumbbell.angular_momentum': 1e-6}
-    observables = (
-        Observable('energy', _get_dumbbell_energy, element='dumbbell'),
-        Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
-    )
 
     def __init__(
         self,
+        *,
         u: float = 1.0,
         vu: float = 0.0,
         theta: float = 0.0,
         omega: float = 1.0,
-        *,
         phi: float = 0.0,
         spin: float = 3.0,
         v: float = 0.0,
@@ -305,10 +315,27 @@ class KeplerianDumbbellSystem(BaseSystem):
         epsilon: float = 0.1,
         mu: float = 0.9,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (
+            Observable('energy', _get_dumbbell_energy, element='dumbbell'),
+            Observable('angular_momentum', _get_dumbbell_momentum, element='dumbbell'),
+        ),
+        invariants: Mapping[str, float] | None = {'dumbbell.energy': 1e-06, 'dumbbell.angular_momentum': 1e-06},
+        solver: BaseSolver | str = KEPLERIAN_DUMBBELL_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.u = u
         self.vu = vu
         self.theta = theta
@@ -344,8 +371,7 @@ class KeplerianDumbbellSystem(BaseSystem):
             values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
         )
         motion = DumbbellMotionInteraction('motion', target='dumbbell')
-        solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
-        self.system_ = System(self.label, elements=[dumbbell], interactions=[motion], solver=solver)
+        self.system_ = System(self.label, elements=[dumbbell], interactions=[motion])
 
 
 class EinsteinOrbitInteraction(Interaction):
@@ -427,6 +453,21 @@ class RelativisticOrbitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -445,21 +486,33 @@ class RelativisticOrbitSystem(BaseSystem):
     """
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
-    until = 60.0
-    dt = 0.02
 
     def __init__(
         self,
+        *,
         u: float = 1.5,
         du: float = 0.0,
-        *,
         alpha: float = 1.0,
         epsilon: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.u = u
         self.du = du
         self.alpha = alpha
