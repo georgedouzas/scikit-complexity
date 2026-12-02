@@ -227,8 +227,8 @@ def rate_of(rate):
     values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
     line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
     interaction = Interaction('rate', roles={'target': 'line'}, laws=lambda s: [RateLaw(s.target.u, rate(s))])
-    system = System(elements=[line], interactions=[interaction])
-    return system.prepare().simulate(until=0.2, dt=0.05).get_values('line.u')
+    system = System(elements=[line], interactions=[interaction], until=0.2, dt=0.05)
+    return system.prepare().simulate().get_values('line.u')
 
 
 def smoothing(s):
@@ -313,7 +313,7 @@ def exchange_laws(s):
 
 cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))
 exchange = Interaction('exchange', roles={'target': 'cells'}, laws=exchange_laws)
-trajectory = System(elements=[cells], interactions=[exchange]).prepare().simulate(until=2.0, dt=0.5)
+trajectory = System(elements=[cells], interactions=[exchange], until=2.0, dt=0.5).prepare().simulate()
 trajectory.get_values('cells.u')[-1].sum().round(6)
 ```
 

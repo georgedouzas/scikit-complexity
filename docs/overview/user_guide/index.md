@@ -25,8 +25,8 @@ to it is a function.
 | `predict` | `simulate`, which returns a `TrajectoryResult` |
 | estimator tags | capability tags, from `get_tags()` |
 | `all_estimators()` | `all_systems()` |
-| `solver=` of `LogisticRegression` | `solver=` of a system, such as `GillespieSolver()` or `ScipyODESolver()` |
-| `n_jobs` | `backend=` |
+| `solver=` of `LogisticRegression`, `metric_params` | `solver=` of a system, a name such as `'gillespie'` or a solver such as `ScipyODESolver()`, with `solver_params` |
+| `n_jobs` | `backend=`, a name such as `'numba'` or a backend, with `backend_params` |
 | `sklearn.metrics` | the analysis functions, such as `lyapunov` and `entropy` |
 | `validation_curve` and repeated cross-validation | the experiment functions, such as `sweep` and `ensemble` |
 | `GridSearchCV` | `calibrate`, which returns the fitted system in its result |

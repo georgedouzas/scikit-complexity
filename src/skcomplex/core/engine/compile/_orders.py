@@ -79,18 +79,18 @@ class OrdersPass(BasePass):
         compilation = self.compilation_
         blocks = list(Compilation._get_required(compilation.layout, 'layout').blocks.values())
         orders = self._get_orders_of(blocks, self._get_program_variables(compilation))
-        specs = self._get_specs_of(compilation, orders)
+        scopes = self._get_scopes_of(compilation, orders)
         if compilation.is_static():
-            compilation.ordered = self._solve_static(specs)
+            compilation.ordered = self._solve_static(scopes)
         elif orders.algebraic:
-            relations, unknowns = self._get_unknowns_of(specs, blocks, orders)
+            relations, unknowns = self._get_unknowns_of(scopes, blocks, orders)
             lowering = EquationBlocksLowering(relations, unknowns).prepare(compilation)
-            compilation.ordered = lowering.apply(specs).lowered_
+            compilation.ordered = lowering.apply(scopes).lowered_
         else:
-            compilation.ordered = self._solve_equations(specs)
+            compilation.ordered = self._solve_equations(scopes)
 
     @staticmethod
-    def _get_specs_of(
+    def _get_scopes_of(
         compilation: Compilation,
         orders: _Orders,
     ) -> list[tuple[KernelScope, list[BaseLaw | _Relation]]]:
@@ -100,10 +100,10 @@ class OrdersPass(BasePass):
         """
         return [
             (
-                spec,
-                [*OrdersPass._copy_with_orders(spec, laws, block, orders)],
+                scope,
+                [*OrdersPass._copy_with_orders(scope, laws, block, orders)],
             )
-            for spec, laws, block in Compilation._get_required(compilation.lowered, 'lowered')
+            for scope, laws, block in Compilation._get_required(compilation.lowered, 'lowered')
         ]
 
     @staticmethod
@@ -114,10 +114,10 @@ class OrdersPass(BasePass):
         """
         return {
             reference.entry.name
-            for spec, laws in Compilation._get_required(compilation.programs, 'programs')
+            for scope, laws in Compilation._get_required(compilation.programs, 'programs')
             for law in laws
             for target in law._get_targets()
-            if (reference := spec.references.get(target)) is not None
+            if (reference := scope.references.get(target)) is not None
         }
 
     @staticmethod
@@ -141,7 +141,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _get_unknowns_of(
-        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
         blocks: list[_Block],
         orders: _Orders,
     ) -> tuple[list[_Relation], dict[Expression, Expression]]:
@@ -150,7 +150,7 @@ class OrdersPass(BasePass):
         It gives the state of every unknown they solve for.
         """
         relations = OrdersPass._get_summed(
-            [item for _, laws in specs for item in laws if isinstance(item, _Relation)],
+            [item for _, laws in scopes for item in laws if isinstance(item, _Relation)],
         )
         unknowns = {item: item for item in OrdersPass._get_algebraic_symbols(blocks, orders)}
         for relation in relations:
@@ -175,9 +175,9 @@ class OrdersPass(BasePass):
         orders = OrdersPass._get_orders_of(blocks, OrdersPass._get_program_variables(compilation))
         if not orders.algebraic:
             return []
-        specs = OrdersPass._get_specs_of(compilation, orders)
-        relations, unknowns = OrdersPass._get_unknowns_of(specs, blocks, orders)
-        references = {key: value for spec, _ in specs for key, value in spec.references.items()}
+        scopes = OrdersPass._get_scopes_of(compilation, orders)
+        relations, unknowns = OrdersPass._get_unknowns_of(scopes, blocks, orders)
+        references = {key: value for scope, _ in scopes for key, value in scope.references.items()}
         return EquationBlocksLowering._get_structure_issues(relations, unknowns, references, compilation.system.label)
 
     @staticmethod
@@ -204,16 +204,16 @@ class OrdersPass(BasePass):
         return _Orders(orders, lags, frozenset(algebraic), fractional)
 
     @staticmethod
-    def _get_companion_symbol(spec: KernelScope, item: Expression, suffix: str) -> Expression:
+    def _get_companion_symbol(scope: KernelScope, item: Expression, suffix: str) -> Expression:
         """Return the symbol of a companion state of the state a symbol reads.
 
         It is in the same namespace and column, and read under the same alias, such as the neighbour `other` or the
         second other member `others[1]` of a hyperedge.
         """
-        reference = spec.references[item]
+        reference = scope.references[item]
         name = f'{reference.entry.name}{suffix}'
         alias = str(item).rpartition('__')[2] if '__' in str(item) else ''
-        for other, candidate in spec.references.items():
+        for other, candidate in scope.references.items():
             if (
                 candidate.entry.name == name
                 and candidate.column == reference.column
@@ -221,13 +221,13 @@ class OrdersPass(BasePass):
                 and (str(other).rpartition('__')[2] if '__' in str(other) else '') == alias
             ):
                 return other
-        error_msg = f'A law of {spec.owner} reads {name}, which is not a state or parameter it can read.'
+        error_msg = f'A law of {scope.owner} reads {name}, which is not a state or parameter it can read.'
         raise ValidationError(error_msg)
 
     @staticmethod
     def _substitute(
         value: object,
-        spec: KernelScope,
+        scope: KernelScope,
         orders: _Orders,
         owner: str,
         highest: dict[Expression, Expression] | None = None,
@@ -239,19 +239,19 @@ class OrdersPass(BasePass):
         are zero, such as in `(m * v).diff(t)` for a constant mass `m`.
         """
         if isinstance(value, FreeModuleElement):
-            return vector(OrdersPass._substitute(item, spec, orders, owner, highest) for item in value)
+            return vector(OrdersPass._substitute(item, scope, orders, owner, highest) for item in value)
         if not isinstance(value, Expression):
             return value
         replacements = {}
         for call in BasePass._get_calls_of(value, 'derivative'):
             item, degree = call.operands()
-            reference = spec.references.get(item)
+            reference = scope.references.get(item)
             if reference is not None and not reference.is_state:
                 replacements[call] = SR(0)
                 continue
             order = orders.orders.get(reference.entry.name, 1) if reference is not None else 1
             if highest is not None and reference is not None and degree.is_integer() and int(degree) == order:
-                top = item if order == 1 else OrdersPass._get_companion_symbol(spec, item, f'_d{order - 1}')
+                top = item if order == 1 else OrdersPass._get_companion_symbol(scope, item, f'_d{order - 1}')
                 placeholder = symbol(f'_highest_{top}')
                 highest[placeholder] = top
                 replacements[call] = placeholder
@@ -263,10 +263,10 @@ class OrdersPass(BasePass):
                     'derivative, such as RateLaw(x.diff(t, 2), ...), or state the derivative with a ConstraintLaw.'
                 )
                 raise ValidationError(error_msg)
-            replacements[call] = OrdersPass._get_companion_symbol(spec, item, f'_d{int(degree)}')
+            replacements[call] = OrdersPass._get_companion_symbol(scope, item, f'_d{int(degree)}')
         for call in BasePass._get_calls_of(value, 'lag'):
             item, steps = call.operands()
-            reference = spec.references.get(item)
+            reference = scope.references.get(item)
             kept = orders.lags.get(reference.entry.name, 0) if reference is not None else 0
             if reference is None or not steps.is_integer() or not 0 < int(steps) <= kept:
                 error_msg = (
@@ -274,25 +274,25 @@ class OrdersPass(BasePass):
                     'with a whole number of steps `k` of at least 1.'
                 )
                 raise ValidationError(error_msg)
-            replacements[call] = OrdersPass._get_companion_symbol(spec, item, f'_lag{int(steps)}')
+            replacements[call] = OrdersPass._get_companion_symbol(scope, item, f'_lag{int(steps)}')
         return value.subs(replacements) if replacements else value
 
     @staticmethod
-    def _get_state_order(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> int:
+    def _get_state_order(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> int:
         """Return the declared order of the state of a rate or noise law."""
-        references = [spec.references.get(item) for item in components_of(law._get_targets()[0])]
+        references = [scope.references.get(item) for item in components_of(law._get_targets()[0])]
         declared = {orders.orders.get(reference.entry.name, 1) for reference in references if reference is not None}
         return max(declared, default=1)
 
     @staticmethod
-    def _check_order(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> None:
+    def _check_order(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> None:
         """Raise an error for a rate or noise law of another order than its state.
 
         Args:
             law:
                 The rate or noise law.
 
-            spec:
+            scope:
                 The kernel scope of the owner of the law.
 
             orders:
@@ -302,9 +302,9 @@ class OrdersPass(BasePass):
             ValidationError:
                 The law gives a derivative of another order than the order of its state.
         """
-        references = [spec.references.get(item) for item in components_of(law._get_targets()[0])]
+        references = [scope.references.get(item) for item in components_of(law._get_targets()[0])]
         names = ', '.join(sorted({reference.entry.name for reference in references if reference is not None}))
-        order: float = OrdersPass._get_state_order(law, spec, orders)
+        order: float = OrdersPass._get_state_order(law, scope, orders)
         given = law._get_order()
         if given is not None and not float(given).is_integer():
             declared = {
@@ -314,24 +314,24 @@ class OrdersPass(BasePass):
         if given is not None and given != order:
             stated = 'NoiseLaw' if isinstance(law, NoiseLaw) else 'RateLaw'
             error_msg = (
-                f'A {stated} of {spec.owner} on {names} gives the derivative of order {given}, but the '
+                f'A {stated} of {scope.owner} on {names} gives the derivative of order {given}, but the '
                 f'state has order {order}. Write the law on the derivative of that order, such as `x.diff(t, {order})`.'
             )
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _retarget(law: RateLaw | NoiseLaw, spec: KernelScope, orders: _Orders) -> RateLaw | NoiseLaw:
+    def _retarget(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> RateLaw | NoiseLaw:
         """Return a rate or noise law that targets the highest derivative of its state."""
         items = components_of(law._get_targets()[0])
-        order = OrdersPass._get_state_order(law, spec, orders)
+        order = OrdersPass._get_state_order(law, scope, orders)
         if order == 1:
             return law
-        tops = [OrdersPass._get_companion_symbol(spec, item, f'_d{order - 1}') for item in items]
+        tops = [OrdersPass._get_companion_symbol(scope, item, f'_d{order - 1}') for item in items]
         target = vector(tops) if isinstance(law._get_targets()[0], FreeModuleElement) else tops[0]
         return BasePass._get_replaced(law, target=target)
 
     @staticmethod
-    def _get_intrinsic_laws(spec: KernelScope, block: _Block, orders: _Orders) -> list[BaseLaw]:
+    def _get_intrinsic_laws(scope: KernelScope, block: _Block, orders: _Orders) -> list[BaseLaw]:
         """Return the chains of higher-order states and the shifts of lagged states.
 
         The chain of every higher-order state is `x' = x_d1, ...`.
@@ -340,31 +340,31 @@ class OrdersPass(BasePass):
         for variable, entry in block.entries.items():
             names = [variable, *(f'{variable}_d{index}' for index in range(1, orders.orders.get(entry.name, 1)))]
             laws += [
-                RateLaw(getattr(spec.namespace, lower), getattr(spec.namespace, upper))
+                RateLaw(getattr(scope.namespace, lower), getattr(scope.namespace, upper))
                 for lower, upper in itertools.pairwise(names)
             ]
             shifted = [variable, *(f'{variable}_lag{index}' for index in range(1, orders.lags.get(entry.name, 0) + 1))]
             laws += [
-                UpdateLaw(getattr(spec.namespace, older), getattr(spec.namespace, newer))
+                UpdateLaw(getattr(scope.namespace, older), getattr(scope.namespace, newer))
                 for newer, older in itertools.pairwise(shifted)
             ]
         return laws
 
     @staticmethod
-    def _get_relation(spec: KernelScope, law: ConstraintLaw, orders: _Orders) -> _Relation:
+    def _get_relation(scope: KernelScope, law: ConstraintLaw, orders: _Orders) -> _Relation:
         """Return an equation law as a relation in highest derivative placeholders.
 
         The placeholders stand for the highest derivatives it contains.
         """
         left, right = law._get_sides()
-        description = f'the equation {left} == {right} of {spec.owner}'
-        if spec.pairs is not None:
-            error_msg = f'Pair interaction {spec.owner} returns {description}. Pair interactions take only rate laws.'
+        description = f'the equation {left} == {right} of {scope.owner}'
+        if scope.pairs is not None:
+            error_msg = f'Pair interaction {scope.owner} returns {description}. Pair interactions take only rate laws.'
             raise ValidationError(error_msg)
         highest: dict[Expression, Expression] = {}
-        lhs = OrdersPass._substitute(SR(left), spec, orders, f'In {description}, it', highest)
-        rhs = OrdersPass._substitute(SR(right), spec, orders, f'In {description}, it', highest)
-        reference = spec.references.get(law.target) if isinstance(law.target, Expression) else None
+        lhs = OrdersPass._substitute(SR(left), scope, orders, f'In {description}, it', highest)
+        rhs = OrdersPass._substitute(SR(right), scope, orders, f'In {description}, it', highest)
+        reference = scope.references.get(law.target) if isinstance(law.target, Expression) else None
         key = None if reference is None else (reference.entry.name, reference.column)
         target = None if key is None else law.target
         expression = SR(lhs) - SR(rhs)
@@ -372,10 +372,10 @@ class OrdersPass(BasePass):
             {
                 item: item
                 for item in expression.variables()
-                if item in spec.references and spec.references[item].entry.name in orders.algebraic
+                if item in scope.references and scope.references[item].entry.name in orders.algebraic
             },
         )
-        return _Relation(spec, expression, highest, description, key, target)
+        return _Relation(scope, expression, highest, description, key, target)
 
     @staticmethod
     def _check_relation(relation: _Relation) -> None:
@@ -397,11 +397,11 @@ class OrdersPass(BasePass):
         for group in groups.values():
             first = group[0]
             if len(group) > 1:
-                references = {key: value for item in group for key, value in item.spec.references.items()}
-                owner = ', '.join(dict.fromkeys(item.spec.owner for item in group))
-                spec = KernelScope(owner, SimpleNamespace(), references, max(item.spec.rows for item in group))
+                references = {key: value for item in group for key, value in item.scope.references.items()}
+                owner = ', '.join(dict.fromkeys(item.scope.owner for item in group))
+                scope = KernelScope(owner, SimpleNamespace(), references, max(item.scope.rows for item in group))
                 first = _Relation(
-                    spec,
+                    scope,
                     sum((item.expression for item in group), SR(0)),
                     {key: value for item in group for key, value in item.highest.items()},
                     ' + '.join(item.description for item in group),
@@ -412,23 +412,23 @@ class OrdersPass(BasePass):
         return summed
 
     @staticmethod
-    def _get_ordered_law(spec: KernelScope, law: BaseLaw, orders: _Orders) -> BaseLaw:
+    def _get_ordered_law(scope: KernelScope, law: BaseLaw, orders: _Orders) -> BaseLaw:
         """Return a jump, event, renewal, or assignment law with orders lowered.
 
         Derivatives and lags are replaced and rates retargeted.
         """
-        owner = f'A {law._get_name()} of {spec.owner}'
+        owner = f'A {law._get_name()} of {scope.owner}'
         if isinstance(law, JumpLaw):
             return JumpLaw(
-                OrdersPass._substitute(law.rate, spec, orders, owner),
+                OrdersPass._substitute(law.rate, scope, orders, owner),
                 law.changes,
                 request=law.request,
                 request_params=law.request_params,
             )
         if isinstance(law, EventLaw | _RenewalLaw):
             reset = {
-                OrdersPass._substitute(SR(target), spec, orders, owner): (
-                    value if BaseLaw._is_function(value) else OrdersPass._substitute(SR(value), spec, orders, owner)
+                OrdersPass._substitute(SR(target), scope, orders, owner): (
+                    value if BaseLaw._is_function(value) else OrdersPass._substitute(SR(value), scope, orders, owner)
                 )
                 for target, value in (law.reset or {}).items()
             }
@@ -439,7 +439,7 @@ class OrdersPass(BasePass):
                     waiting=(
                         law.waiting
                         if BaseLaw._is_function(law.waiting)
-                        else OrdersPass._substitute(SR(law.waiting), spec, orders, owner)
+                        else OrdersPass._substitute(SR(law.waiting), scope, orders, owner)
                     ),
                     reset=reset_value,
                 )
@@ -448,15 +448,15 @@ class OrdersPass(BasePass):
                 guard=(
                     law.guard
                     if BaseLaw._is_function(law.guard)
-                    else OrdersPass._substitute(SR(law.guard), spec, orders, owner)
+                    else OrdersPass._substitute(SR(law.guard), scope, orders, owner)
                 ),
                 reset=reset_value,
             )
         if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
             return law
-        value = OrdersPass._substitute(law.value, spec, orders, owner)
+        value = OrdersPass._substitute(law.value, scope, orders, owner)
         if isinstance(law, RateLaw | NoiseLaw):
-            return OrdersPass._retarget(BasePass._get_replaced(law, value=value), spec, orders)
+            return OrdersPass._retarget(BasePass._get_replaced(law, value=value), scope, orders)
         return BasePass._get_replaced(law, value=value)
 
     @staticmethod
@@ -469,7 +469,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _copy_with_orders(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         block: _Block,
         orders: _Orders,
@@ -480,7 +480,7 @@ class OrdersPass(BasePass):
         """
         for law in laws:
             if isinstance(law, RateLaw | NoiseLaw):
-                OrdersPass._check_order(law, spec, orders)
+                OrdersPass._check_order(law, scope, orders)
         lowered = any(isinstance(law, ConstraintLaw) or OrdersPass._reads_derivatives(law) for law in laws)
         if not orders.orders and not orders.lags and not lowered:
             return list(laws)
@@ -489,17 +489,17 @@ class OrdersPass(BasePass):
             if isinstance(law, KERNEL_FREE_LAWS):
                 result.append(law)
             elif isinstance(law, ConstraintLaw):
-                result.append(OrdersPass._get_relation(spec, law, orders))
+                result.append(OrdersPass._get_relation(scope, law, orders))
             else:
-                result.append(OrdersPass._get_ordered_law(spec, law, orders))
+                result.append(OrdersPass._get_ordered_law(scope, law, orders))
         if not block.node.interaction:
             result += [
                 item
-                for law in OrdersPass._get_intrinsic_laws(spec, block, orders)
+                for law in OrdersPass._get_intrinsic_laws(scope, block, orders)
                 for item in LowerComplexPass._split_law(
                     law,
-                    spec.owner,
-                    spec._get_state_name,
+                    scope.owner,
+                    scope._get_state_name,
                 )
             ]
         return result
@@ -521,13 +521,13 @@ class OrdersPass(BasePass):
         return solve
 
     @staticmethod
-    def _get_checked_relations(specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]]) -> list[_Relation]:
+    def _get_checked_relations(scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]]) -> list[_Relation]:
         """Return the relations of scopes with those of one target added.
 
         Each is checked for a highest derivative.
         """
         relations = OrdersPass._get_summed(
-            [item for _, laws in specs for item in laws if isinstance(item, _Relation)],
+            [item for _, laws in scopes for item in laws if isinstance(item, _Relation)],
         )
         for relation in relations:
             OrdersPass._check_relation(relation)
@@ -535,14 +535,14 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_equations(
-        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return scopes whose equations are replaced by rate laws on highest derivatives.
 
         They are the highest derivatives the equations solve for jointly.
         """
-        relations = OrdersPass._get_checked_relations(specs)
-        kept = [(spec, [law for law in laws if not isinstance(law, _Relation)]) for spec, laws in specs]
+        relations = OrdersPass._get_checked_relations(scopes)
+        kept = [(scope, [law for law in laws if not isinstance(law, _Relation)]) for scope, laws in scopes]
         if not relations:
             return kept
         highest: dict[Expression, Expression] = {}
@@ -570,9 +570,9 @@ class OrdersPass(BasePass):
         zero = dict.fromkeys(unknowns, 0)
         coefficients = [[relation.expression.diff(item) for item in unknowns] for relation in relations]
         right = [-relation.expression.subs(zero) for relation in relations]
-        references = {key: value for relation in relations for key, value in relation.spec.references.items()}
-        rows = max(relation.spec.rows for relation in relations)
-        owner = ', '.join(dict.fromkeys(relation.spec.owner for relation in relations))
+        references = {key: value for relation in relations for key, value in relation.scope.references.items()}
+        rows = max(relation.scope.rows for relation in relations)
+        owner = ', '.join(dict.fromkeys(relation.scope.owner for relation in relations))
         merged = KernelScope(owner, SimpleNamespace(), references, rows)
         laws: list[BaseLaw]
         if len(unknowns) <= EQUATION_UNKNOWNS:
@@ -621,23 +621,23 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_static(
-        specs: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return scopes whose equations are replaced by updates or residual rates.
 
         The updates are those of an exact solution, and else the rates are those of their residuals. An equation without
         a state as its target is left out, since the compiler reports it.
         """
-        declared = [item for _, laws in specs for item in laws if isinstance(item, _Relation)]
+        declared = [item for _, laws in scopes for item in laws if isinstance(item, _Relation)]
         relations = OrdersPass._get_summed([item for item in declared if item.key is not None])
-        kept = [(spec, [law for law in laws if not isinstance(law, _Relation)]) for spec, laws in specs]
+        kept = [(scope, [law for law in laws if not isinstance(law, _Relation)]) for scope, laws in scopes]
         if not relations:
             return kept
         values = OrdersPass._get_exact_solution(relations)
         solved: list[tuple[KernelScope, list[BaseLaw]]]
         if values is None:
-            solved = [(item.spec, [RateLaw(item.target, item.expression)]) for item in relations]
+            solved = [(item.scope, [RateLaw(item.target, item.expression)]) for item in relations]
         else:
             pairs = zip(relations, values, strict=True)
-            solved = [(item.spec, [UpdateLaw(item.target, value)]) for item, value in pairs]
+            solved = [(item.scope, [UpdateLaw(item.target, value)]) for item, value in pairs]
         return [*kept, *solved]

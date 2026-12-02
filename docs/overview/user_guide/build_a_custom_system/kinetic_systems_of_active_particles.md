@@ -314,9 +314,14 @@ mass, with `n` particles for the largest initial density. It is the `solver` set
 from skcomplex.core.engine.solvers import KineticSolver
 
 particles = System(
-    elements=[wealth], interactions=[Exchange('exchange')], solver=KineticSolver(n=20_000), random_state=0
+    elements=[wealth],
+    interactions=[Exchange('exchange')],
+    solver=KineticSolver(n=20_000),
+    random_state=0,
+    until=100,
+    dt=10.0,
 )
-sampled = particles.prepare().simulate(until=100, dt=10.0)
+sampled = particles.prepare().simulate()
 round(float(np.abs(sampled.get_values('wealth.f')[-1] - densities[-1]).sum()), 2)
 ```
 
@@ -521,7 +526,8 @@ shift = cellular_automaton(ring, right, {(1,): 1}, rule='table')
 back = automaton(shift, kind='inverse').inverse
 composition = automaton(shift, kind='compose', kind_params={'second': back}).composition
 start = {'cells.alive': [1, 0, 1, 1, 0, 0, 0, 1]}
-composition.prepare().simulate(until=1, initial_state=start).get_values('cells.alive')[-1].astype(int).tolist()
+trajectory = composition.set_params(until=1).prepare().simulate(initial_state=start)
+trajectory.get_values('cells.alive')[-1].astype(int).tolist()
 ```
 
 The inverse and the composition are systems like the shift, so `prepare` and `simulate` run them. The composition
@@ -531,7 +537,7 @@ the system is one step of the map on configurations, so two steps of the shift m
 ```python continuation
 cells = [1, 0, 1, 1, 0, 0, 0, 0]
 started = cellular_automaton(ring, right, {(1,): 1}, alive=cells, rule='table')
-frames = started.prepare().simulate(until=2, dt=1).get_values('cells.alive')
+frames = started.set_params(until=2, dt=1).prepare().simulate().get_values('cells.alive')
 frames[-1].astype(int).tolist() == cells[2:] + cells[:2]
 ```
 
@@ -638,7 +644,8 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 ```python continuation
 forbidden = [1, 1, 0, 0, 0]
 keep = local_rule('keep', {(1,): 1}, Neighborhood('lattice', {'offsets': ((0,),)}), rule='table')
-held = System(elements=[GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))], interactions=[keep])
+golden_cells = GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))
+held = System(elements=[golden_cells], interactions=[keep], until=2, dt=1)
 automaton(held, kind='admissible', kind_params={'configuration': forbidden}).admissible
 ```
 
@@ -646,7 +653,7 @@ The configuration `[1, 1, 0, 0, 0]` is not admissible, so the block returns `Fal
 starts from it.
 
 ```python continuation
-held.prepare().simulate(until=2, dt=1).get_values('cells.alive')[-1].astype(int).tolist()
+held.prepare().simulate().get_values('cells.alive')[-1].astype(int).tolist()
 ```
 
 The run ends at `[1, 1, 0, 0, 0]`, the forbidden pattern included. The other kinds read configurations and runs.

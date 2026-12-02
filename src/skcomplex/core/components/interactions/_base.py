@@ -84,7 +84,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value:
                 The value of the argument, or `None` when the interaction has no such attribute.
         """
-        return getattr(self, self._get_parameter(name), None)
+        return self._get_law_params().get(self._get_parameter(name))
 
     def _get_variant_tags(
         self,
@@ -148,11 +148,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         from `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for
         a positive rate. The parameters keep the order of the arguments.
         """
-        specs = self._get_specs()
+        declarations = self._get_annotated_declarations()
         allowed = self._get_allowed()
         declared = {}
         for name, value in self._get_law_params().items():
-            if name in specs or name == 'label' or not self._is_numeric(value):
+            if name in declarations or name == 'label' or not self._is_numeric(value):
                 continue
             vector, n_dim, tensor = self._get_shape_of(value)
             first = np.asarray(value).ravel()[0].item() if vector or tensor else value
@@ -167,14 +167,6 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             declared[name] = (self._get_matrix_entries(value, tensor), fields)
         return declared
 
-    def _get_law_params(self) -> dict[str, object]:
-        """Return the arguments the laws may read as parameters, by name.
-
-        They are the arguments of the constructor, in their order.
-        """
-        params = self.get_params(deep=False)
-        return {name: params.get(name) for name in inspect.signature(type(self)).parameters}
-
     @classmethod
     def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:
         """Return the names of the arguments that bind elements.
@@ -186,8 +178,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         return tuple(
             name
-            for name, spec in cls._get_specs().items()
-            if isinstance(spec, _RoleBinding) and not (single and (spec.variadic or spec.noise))
+            for name, declaration in cls._get_annotated_declarations().items()
+            if isinstance(declaration, _RoleBinding) and not (single and (declaration.variadic or declaration.noise))
         )
 
     @staticmethod
@@ -640,10 +632,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return self
 
     def _prepare_on(self, space: BaseSpace | SimpleNamespace | None) -> None:
-        """Check the interaction on the space of its system, learning no laws."""
+        """Check the interaction on the space of its system.
+
+        It learns no laws and sets no attribute, since only a namespace of a binding prepares an interaction.
+        """
         self._check()
         self._check_space(space if isinstance(space, BaseSpace) else None)
-        self._prepared = True
 
     def _get_binding(self, role: str) -> object:
         """Return what a role binds, such as the label of an element.
@@ -658,7 +652,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             binding:
                 The label, labels, or entries the role binds, or `None` when it binds nothing.
         """
-        return getattr(self, role, None)
+        return self.get_params(deep=False).get(role)
 
     def _get_role(self, role: str) -> str:
         """Return the role a subclass binds in place of a role of its general interaction.
@@ -711,7 +705,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _declares(self, name: str) -> bool:
         """Return whether the class declares a name as a parameter."""
-        return isinstance(type(self)._get_specs().get(name), _Parameter)
+        return isinstance(type(self)._get_annotated_declarations().get(name), _Parameter)
 
     def _get_parameter_value(self, name: str, system: SystemViewProtocol) -> float:
         """Return the value of a parameter in an agent form.
@@ -732,7 +726,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         parameter = self._get_parameter(name)
         if self._declares(parameter):
             return system.get_parameter(parameter)
-        return float(getattr(self, parameter))
+        return float(cast('float', self._get_law_params()[parameter]))
 
     def _get_parameter_symbol(self, name: str, namespace: SimpleNamespace) -> object:
         """Return the symbol of a parameter in a symbolic form.
@@ -752,9 +746,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 declares it, or else the value of the attribute of the interaction.
         """
         parameter = self._get_parameter(name)
-        if self._declares(parameter) or hasattr(namespace, parameter):
-            return getattr(namespace, parameter)
-        return getattr(self, parameter)
+        if self._declares(parameter) or parameter in vars(namespace):
+            return vars(namespace)[parameter]
+        return self._get_law_params()[parameter]
 
     def _check_variant(
         self,
@@ -942,8 +936,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 A role of Wiener processes binds a value that is no tuple of three items, a label that is no string, or
                 a dimension that is no positive whole number.
         """
-        for name, spec in self._get_specs().items():
-            if not isinstance(spec, _RoleBinding) or not spec.noise:
+        for name, declaration in self._get_annotated_declarations().items():
+            if not isinstance(declaration, _RoleBinding) or not declaration.noise:
                 continue
             value = self._get_binding(name)
             if value is None:
@@ -974,12 +968,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         The type declares the states or the adaptive parameters.
         """
-        specs = self._get_specs()
-        states = [name for name, spec in specs.items() if isinstance(spec, _State)]
+        declarations = self._get_annotated_declarations()
+        states = [name for name, declaration in declarations.items() if isinstance(declaration, _State)]
         adaptive = [
             name
-            for name, spec in specs.items()
-            if isinstance(spec, _Parameter) and spec.adaptive and spec.shape is None
+            for name, declaration in declarations.items()
+            if isinstance(declaration, _Parameter) and declaration.adaptive and declaration.shape is None
         ]
         if adaptive:
             error_msg = (
@@ -1075,7 +1069,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         found: list[str] = []
         for name in names:
-            value = getattr(self, name, name)
+            value = self._get_law_params().get(name, name)
             if isinstance(value, str):
                 found.append(value)
             elif isinstance(value, Mapping | list | tuple):
@@ -1164,10 +1158,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return RequirementsResult(
             roles={
                 name: self._get_fields_of(
-                    replace(spec, states=self._get_state_names(spec.states or self._get_state_arguments(spec))),
+                    replace(
+                        declaration,
+                        states=self._get_state_names(declaration.states or self._get_state_arguments(declaration)),
+                    ),
                 )
-                for name, spec in self._get_component_specs().items()
-                if isinstance(spec, _RoleBinding)
+                for name, declaration in self._get_own_declarations().items()
+                if isinstance(declaration, _RoleBinding)
             },
             laws=laws,
         )

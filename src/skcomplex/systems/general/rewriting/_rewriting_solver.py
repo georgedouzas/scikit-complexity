@@ -75,7 +75,7 @@ class RewritingSolver(BaseSolver[RewritingProblem]):
         super()._prepare(problem)
         self.systems_ = problem.rewriting
         self.structures_: dict[str, WordStructure | PatchStructure] = {
-            item.path: item.prepare(problem).values_ for item in self.systems_
+            item.path: item.prepare(problem.initial_parameters).values_ for item in self.systems_
         }
         self._collect()
 

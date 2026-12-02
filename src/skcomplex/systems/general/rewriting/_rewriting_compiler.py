@@ -149,7 +149,7 @@ class RewritingCompiler(BaseCompiler):
         """
         bound = {}
         for name in interaction._get_roles():
-            value = getattr(interaction, name, None)
+            value = interaction._get_law_params().get(name)
             if not isinstance(value, str):
                 continue
             target = f'{scope}{value}'
@@ -265,7 +265,6 @@ class RewritingCompiler(BaseCompiler):
                 element,
                 [law for law in laws if isinstance(law, ProductionLaw)],
                 parameters,
-                values,
             )
         elif isinstance(element, _patch.PatchElement):
             kernel = PatchKernel(
@@ -277,8 +276,7 @@ class RewritingCompiler(BaseCompiler):
         else:
             error_msg = f'{path} holds no sequence or tiling that rewriting laws rewrite.'
             raise ValidationError(error_msg)
-        kernel._compile()
-        return kernel
+        return kernel.prepare(values)
 
     @staticmethod
     def _get_visual_of(element: Element, space: BaseSpace | None) -> Visual:
@@ -370,7 +368,7 @@ class RewritingCompiler(BaseCompiler):
         initial: list[float] = []
         compiled_elements = []
         for item in compiled:
-            names = [*item.counted, 'size']
+            names = [*item.counted_, 'size']
             component = item.word if isinstance(item, WordKernel) else item.patch
             compiled_elements.append(
                 CompiledElement(
@@ -384,9 +382,9 @@ class RewritingCompiler(BaseCompiler):
             for name in names:
                 states.append(Entry(f'{item.path}.{name}', len(states), (), NN))
             if isinstance(item, WordKernel):
-                initial += item.get_counts(item._get_initial(initial_parameters))
+                initial += item.get_counts(item.values_)
             else:
-                initial += item.get_counts(item._get_initial(initial_parameters))
+                initial += item.get_counts(item.values_)
         return RewritingProblem(
             form=FormKind.REWRITING,
             states=Layout(tuple(states)),

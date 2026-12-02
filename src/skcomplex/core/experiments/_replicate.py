@@ -56,7 +56,8 @@ def _member_settings(element: Element) -> dict[str, object]:
     if isinstance(element, DeclaredElement):
         settings = element.get_params(deep=False)
         return {name: value for name, value in settings.items() if name != 'label'}
-    return {name: getattr(element, name) for name in _value_names(element)}
+    values = {**element.get_params(deep=False), **{name: value for name, (value, _) in element._get_declared().items()}}
+    return {name: values[name] for name in _value_names(element)}
 
 
 def _declares(element: Element) -> bool:
@@ -151,7 +152,9 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
         interactions=[clone(interaction) for interaction in system.interactions],
         space=system.space,
         solver=system.solver,
+        solver_params=system.solver_params,
         backend=system.backend,
+        backend_params=system.backend_params,
     )
 
 

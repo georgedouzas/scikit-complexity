@@ -74,29 +74,29 @@ def _read_state(agent: AgentViewProtocol, name: str, setting: str) -> float:
     return float(getattr(agent, name))
 
 
-def _get_room(spec: _Partners, agent: AgentViewProtocol) -> float:
+def _get_room(settings: _Partners, agent: AgentViewProtocol) -> float:
     """Return the largest number of pairs of an agent by the capacity of a selection."""
-    if spec.capacity is None:
+    if settings.capacity is None:
         return np.inf
-    if not isinstance(spec.capacity, str):
-        return float(spec.capacity)
-    return _read_state(agent, spec.capacity, 'capacity')
+    if not isinstance(settings.capacity, str):
+        return float(settings.capacity)
+    return _read_state(agent, settings.capacity, 'capacity')
 
 
-def _has_room(spec: _Partners, agent: AgentViewProtocol, taken: dict[int, int]) -> bool:
+def _has_room(settings: _Partners, agent: AgentViewProtocol, taken: dict[int, int]) -> bool:
     """Return whether an agent holds fewer pairs of the step than its capacity."""
-    return taken.get(agent.id, 0) < _get_room(spec, agent)
+    return taken.get(agent.id, 0) < _get_room(settings, agent)
 
 
 def _is_free(
-    spec: _Partners,
+    settings: _Partners,
     agent: AgentViewProtocol,
     target: AgentViewProtocol,
     taken: dict[int, int],
     feasible: Feasibility | None,
 ) -> bool:
     """Return whether a target has room and the feasibility admits it for an agent."""
-    return _has_room(spec, target, taken) and (feasible is None or feasible(agent, target))
+    return _has_room(settings, target, taken) and (feasible is None or feasible(agent, target))
 
 
 def _locate(targets: Sequence[AgentViewProtocol]) -> dict[object, list[AgentViewProtocol]]:
@@ -108,49 +108,49 @@ def _locate(targets: Sequence[AgentViewProtocol]) -> dict[object, list[AgentView
 
 
 def _get_candidates(
-    spec: _Partners,
+    settings: _Partners,
     agent: AgentViewProtocol,
     targets: Sequence[AgentViewProtocol],
     located: dict[object, list[AgentViewProtocol]],
 ) -> list[AgentViewProtocol]:
     """Return the agents an agent considers, by the candidates of a selection."""
-    if spec.candidates == 'all':
+    if settings.candidates == 'all':
         return [target for target in targets if target is not agent]
-    if spec.candidates == 'local':
+    if settings.candidates == 'local':
         around = {agent.location_key, *agent.get_neighbor_cells()}
         return [target for target in targets if target is not agent and target.location_key in around]
-    if spec.candidates in ('cell', 'neighbors'):
-        keys = [agent.location_key] if spec.candidates == 'cell' else agent.get_neighbor_cells()
+    if settings.candidates in ('cell', 'neighbors'):
+        keys = [agent.location_key] if settings.candidates == 'cell' else agent.get_neighbor_cells()
         return [target for key in keys for target in located.get(key, []) if target is not agent]
-    radius = spec.candidates
+    radius = settings.candidates
     if isinstance(radius, str):
         radius = _read_state(agent, radius, 'radius')
     return [target for target in targets if target is not agent and agent.get_distance_to(target) <= radius]
 
 
 def _choose(
-    spec: _Partners,
+    settings: _Partners,
     agent: AgentViewProtocol,
     free: list[AgentViewProtocol],
     rng: np.random.Generator,
 ) -> list[AgentViewProtocol]:
     """Return the partners an agent picks among its candidates with room."""
-    if spec.choice == 'all':
+    if settings.choice == 'all':
         return free
-    if spec.choice == 'uniform':
+    if settings.choice == 'uniform':
         return [free[int(rng.integers(len(free)))]]
-    if spec.choice == 'nearest':
+    if settings.choice == 'nearest':
         return [min(free, key=agent.get_distance_to)]
-    if spec.score is None:
+    if settings.score is None:
         error_msg = "Partners with choice='score' need a score. Give a function of the agent and the candidate."
         raise ValidationError(error_msg)
-    scores = np.asarray([float(spec.score(agent, target)) for target in free], dtype=float)
+    scores = np.asarray([float(settings.score(agent, target)) for target in free], dtype=float)
     best = np.flatnonzero(scores == scores.max())
     return [free[int(best[int(rng.integers(len(best)))])]]
 
 
 def _get_free(
-    spec: _Partners,
+    settings: _Partners,
     agent: AgentViewProtocol,
     right: Sequence[AgentViewProtocol],
     located: dict[object, list[AgentViewProtocol]],
@@ -162,16 +162,16 @@ def _get_free(
 
     Without any, it returns the nearest such agent under the fallback.
     """
-    candidates = _get_candidates(spec, agent, right, located)
-    free = [item for item in candidates if _is_free(spec, agent, item, taken, feasible)]
-    if free or spec.fallback != 'nearest':
+    candidates = _get_candidates(settings, agent, right, located)
+    free = [item for item in candidates if _is_free(settings, agent, item, taken, feasible)]
+    if free or settings.fallback != 'nearest':
         return free
-    others = [item for item in right if item is not agent and _is_free(spec, agent, item, taken, feasible)]
+    others = [item for item in right if item is not agent and _is_free(settings, agent, item, taken, feasible)]
     return [min(others, key=agent.get_distance_to)] if others else []
 
 
 def _get_partners(
-    spec: _Partners,
+    settings: _Partners,
     left: Sequence[AgentViewProtocol],
     right: Sequence[AgentViewProtocol],
     rng: np.random.Generator,
@@ -179,16 +179,16 @@ def _get_partners(
 ) -> Iterator[tuple[AgentViewProtocol, AgentViewProtocol]]:
     """Yield the pairs of every agent of one side with the partners it picks."""
     within = left is right
-    order = range(len(left)) if spec.capacity is None and feasible is None else rng.permutation(len(left))
-    located = _locate(right) if spec.candidates in ('cell', 'neighbors') else {}
+    order = range(len(left)) if settings.capacity is None and feasible is None else rng.permutation(len(left))
+    located = _locate(right) if settings.candidates in ('cell', 'neighbors') else {}
     taken: dict[int, int] = {}
     for index in order:
         agent = left[int(index)]
-        if within and not _has_room(spec, agent, taken):
+        if within and not _has_room(settings, agent, taken):
             continue
-        free = _get_free(spec, agent, right, located, taken, feasible=feasible)
-        for target in _choose(spec, agent, free, rng) if free else []:
-            if within and not _has_room(spec, agent, taken):
+        free = _get_free(settings, agent, right, located, taken, feasible=feasible)
+        for target in _choose(settings, agent, free, rng) if free else []:
+            if within and not _has_room(settings, agent, taken):
                 break
             taken[target.id] = taken.get(target.id, 0) + 1
             if within:

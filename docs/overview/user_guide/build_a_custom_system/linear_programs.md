@@ -148,10 +148,10 @@ step = Interaction(
     roles={'store': 'store', 'routes': 'flows'},
     laws=lambda s: [UpdateLaw(s.store.stock, s.store.stock + s.routes.direct + s.routes.detour)],
 )
-filled = System(elements=[routes, store], interactions=[Routing('routing'), fill]).prepare()
-stepped = System(elements=[routes, store], interactions=[Routing('routing'), step]).prepare()
-flowing = filled.simulate(until=2.0, dt=1.0).get_values('store.stock')
-flowing.round(3).tolist(), stepped.simulate(until=2).get_values('store.stock').tolist()
+filled = System(elements=[routes, store], interactions=[Routing('routing'), fill], until=2.0, dt=1.0).prepare()
+stepped = System(elements=[routes, store], interactions=[Routing('routing'), step], until=2).prepare()
+flowing = filled.simulate().get_values('store.stock')
+flowing.round(3).tolist(), stepped.simulate().get_values('store.stock').tolist()
 ```
 
 Both stores hold 7 after one unit of time and 14 after two, since the roads carry 7 at every time.

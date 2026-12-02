@@ -250,7 +250,7 @@ def binding_of(component: object, role: str) -> object:
         'ball'
     """
     if not isinstance(component, BaseInteraction):
-        return getattr(component, role, None)
+        return component._get_law_params().get(role) if isinstance(component, BaseComponent) else None
     binding = component._get_binding(role)
     declaration = declarations_of(component, VariableKind.ROLE).get(role)
     if declaration is not None and declaration.noise and isinstance(binding, tuple) and len(binding) == WIENER_SIZE:

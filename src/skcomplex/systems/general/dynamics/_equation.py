@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -50,6 +50,10 @@ class EquationInteraction(Interaction):
         time:
             The time of the equation, `'continuous'` for a rate or `'discrete'` for a next value.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
@@ -74,8 +78,9 @@ class EquationInteraction(Interaction):
         noise: Callable[[SimpleNamespace], object] | float | None = None,
         convention: str = 'ito',
         time: str = 'continuous',
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.equation = equation

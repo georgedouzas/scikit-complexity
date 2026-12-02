@@ -259,9 +259,13 @@ class Gravity(Interaction):
 
 planet = Element('planet', values={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
 system = System(
-    elements=[planet], interactions=[Gravity('gravity')], solver=SymplecticSolver(order=4, dt=0.01)
+    elements=[planet],
+    interactions=[Gravity('gravity')],
+    solver=SymplecticSolver(order=4, dt=0.01),
+    until=6.2832,
+    dt=1.0,
 ).prepare()
-round(float(system.simulate(until=6.2832, dt=1.0).get_values('planet.x')[-1]), 6)
+round(float(system.simulate().get_values('planet.x')[-1]), 6)
 ```
 
 The planet returns to `x = 1.0` after one period `2 pi` of its circular orbit.
@@ -359,8 +363,8 @@ totals = {}
 for label, rate in rates.items():
     wave = Element('wave', values=values, space=space)
     interaction = EquationInteraction(label, target='wave', state='u', equation=rate)
-    system = System(elements=[wave], interactions=[interaction]).prepare()
-    total = system.simulate(until=0.5, dt=0.01).get_values('wave.u')[-1].sum()
+    system = System(elements=[wave], interactions=[interaction], until=0.5, dt=0.01).prepare()
+    total = system.simulate().get_values('wave.u')[-1].sum()
     totals[label] = round(float(total), 6)
 totals
 ```
@@ -436,8 +440,8 @@ parity = Interaction(
     laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=nearest, rule='totalistic')],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
-system = System(elements=[cells], interactions=[parity], random_state=0).prepare()
-system.simulate(until=1, dt=1).states[-1].tolist()
+system = System(elements=[cells], interactions=[parity], random_state=0, until=1, dt=1).prepare()
+system.simulate().states[-1].tolist()
 ```
 
 The rule turns on a cell whose neighbourhood holds exactly one live cell. The single live cell in the middle gives
@@ -480,8 +484,8 @@ rng = np.random.default_rng(0)
 values = {'theta': rng.uniform(-np.pi, np.pi, 50), 'omega': rng.normal(0.0, 0.5, 50)}
 oscillators = Element('oscillators', values=values, n_members=50)
 coupling = Interaction('kuramoto', roles={'target': 'oscillators'}, laws=kuramoto)
-system = System(elements=[oscillators], interactions=[coupling]).prepare()
-phases = system.simulate(until=10, dt=1.0).get_values('oscillators.theta')[-1]
+system = System(elements=[oscillators], interactions=[coupling], until=10, dt=1.0).prepare()
+phases = system.simulate().get_values('oscillators.theta')[-1]
 round(float(np.abs(np.exp(1j * phases).mean())), 2)
 ```
 
@@ -523,8 +527,8 @@ pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, n_membe
 bond = Interaction(
     'morse', roles={'first': 'pair', 'second': 'pair'}, within=Neighborhood('radius', {'radius': 3.0}), laws=morse
 )
-system = System(elements=[pair], interactions=[bond], space=plane).prepare()
-positions = system.simulate(until=5, dt=0.1).get_values('pair.x')
+system = System(elements=[pair], interactions=[bond], space=plane, until=5, dt=0.1).prepare()
+positions = system.simulate().get_values('pair.x')
 distances = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
 round(float(distances.min()), 2), round(float(distances.max()), 2)
 ```
@@ -575,8 +579,10 @@ from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.systems import System
 
 arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
-queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0).prepare()
-counts = queue.simulate(until=5, dt=1.0).get_values('queue.x')
+queue = System(
+    elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0, until=5, dt=1.0
+).prepare()
+counts = queue.simulate().get_values('queue.x')
 all(count == round(count) for count in counts)
 ```
 
@@ -612,9 +618,12 @@ def leave(s):
 
 holders = Element('holders', values={'state': 1}, n_members=1000)
 system = System(
-    elements=[holders], interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)], random_state=0
+    elements=[holders],
+    interactions=[Interaction('move', roles={'target': 'holders'}, laws=leave)],
+    random_state=0,
+    until=3,
 )
-values = system.prepare().simulate(until=3).get_values('holders.state')
+values = system.prepare().simulate().get_values('holders.state')
 round(float((values[-1] == 1).mean()), 1)
 ```
 
@@ -632,9 +641,13 @@ def spread(s):
 
 sites = Element('sites', values={'state': 1}, space=LatticeSpace((20, 20)))
 system = System(
-    elements=[sites], interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)], random_state=0
+    elements=[sites],
+    interactions=[Interaction('spread', roles={'target': 'sites'}, laws=spread)],
+    random_state=0,
+    until=10,
+    dt=1.0,
 )
-values = system.prepare().simulate(until=10, dt=1.0).get_values('sites.state')
+values = system.prepare().simulate().get_values('sites.state')
 values[-1].mean() > 0.3
 ```
 
@@ -663,8 +676,8 @@ def tick(s):
 
 
 ticking = Interaction('ticking', roles={'target': 'clock'}, laws=tick)
-system = System(elements=[Element('clock', values={'x': 0.0})], interactions=[ticking]).prepare()
-events = system.simulate(until=2.2, dt=0.5).events
+system = System(elements=[Element('clock', values={'x': 0.0})], interactions=[ticking], until=2.2, dt=0.5).prepare()
+events = system.simulate().events
 [(event.label, round(event.time, 3)) for event in events]
 ```
 
@@ -702,9 +715,13 @@ def ising(s):
 spins = Element('spins', values={'s': np.ones(64), 'T': 1.0}, space=LatticeSpace((8, 8)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
 system = System(
-    elements=[spins], interactions=[magnet], solver=MetropolisSolver(moves={'spins.s': 'flip'}), random_state=0
+    elements=[spins],
+    interactions=[magnet],
+    solver=MetropolisSolver(moves={'spins.s': 'flip'}),
+    random_state=0,
+    until=20,
 )
-abs(system.prepare().simulate(until=20).states[-1].mean()) > 0.9
+abs(system.prepare().simulate().states[-1].mean()) > 0.9
 ```
 
 The mean spin stays above 0.9 in absolute value after 20 sweeps.
@@ -1066,8 +1083,10 @@ x, y = np.meshgrid(np.arange(size) * spacing, np.arange(size) * spacing, indexin
 start = np.stack([0.1 * np.cos(x).ravel(), 0.1 * np.sin(y).ravel()], axis=1)
 lattice = LatticeSpace((size, size), spacing=spacing, discretization='spectral')
 film = Film('film', Q=start, space=lattice)
-system = System(elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)]).prepare()
-trajectory = system.simulate(until=0.2, dt=0.01)
+system = System(
+    elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)], until=0.2, dt=0.01
+).prepare()
+trajectory = system.simulate()
 bool(np.max(np.abs(trajectory.get_values('film.Q')[-1])) < np.max(np.abs(start)))
 ```
 

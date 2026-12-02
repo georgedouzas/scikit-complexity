@@ -274,7 +274,7 @@ triangles = [list(nodes) for nodes in itertools.combinations(range(5), 3)]
 space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
 oscillators = Element('oscillators', values={'theta': np.linspace(0, 1, 5)}, space=space)
 coupling = Interaction('triads', roles={'target': 'oscillators'}, laws=triads)
-problem = System(elements=[oscillators], interactions=[coupling]).prepare().simulate(until=0.0).problem
+problem = System(elements=[oscillators], interactions=[coupling], until=0.0).prepare().simulate().problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
 np.round(problem.states.read(drift, 'oscillators.theta'), 3).tolist()
 ```
@@ -295,7 +295,7 @@ def goods(s):
 groups = NetworkSpace(nx.complete_graph(5), hyperedges=[[0, 1, 2], [1, 2, 3, 4], [0, 4]])
 players = Element('players', values={'s': [1.0, 0.0, 1.0, 1.0, 0.0], 'payoff': 0.0}, space=groups)
 game = Interaction('goods', roles={'target': 'players'}, laws=goods)
-run = System(elements=[players], interactions=[game]).prepare().simulate(until=1)
+run = System(elements=[players], interactions=[game], until=1).prepare().simulate()
 run.get_values('players.payoff')[-1].round(2).tolist()
 ```
 
@@ -359,8 +359,10 @@ plane = ContinuousSpace(extent=(10.0, 10.0))
 x = np.array([[5.0, 5.0], [4.5, 5.0], [5.5, 5.0], [8.0, 8.0]])
 u = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]])
 gliders = Element('gliders', values={'x': x, 'u': u}, n_members=4, space=plane)
-system = System(elements=[gliders], interactions=[Interaction('glide', roles={'target': 'gliders'}, laws=glide)])
-problem = system.prepare().simulate(until=0.0).problem
+system = System(
+    elements=[gliders], interactions=[Interaction('glide', roles={'target': 'gliders'}, laws=glide)], until=0.0
+)
+problem = system.prepare().simulate().problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
 problem.states.read(drift, 'gliders.u').round(3).tolist()
 ```
@@ -412,7 +414,7 @@ interactions = [
     Interaction('play', among='players', along='neighborhoods', laws=play),
     Interaction('imitation', roles={'target': 'players'}, laws=imitate),
 ]
-run = System(elements=[players], interactions=interactions, random_state=0).prepare().simulate(until=30)
+run = System(elements=[players], interactions=interactions, random_state=0, until=30).prepare().simulate()
 round(float(run.get_values('players.s')[0].mean()), 2), round(float(run.get_values('players.s')[-1].mean()), 2)
 ```
 
@@ -512,8 +514,10 @@ def clusters(s):
 
 occupied = [1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
 sites = Element('sites', values={'occupied': occupied}, space=NetworkSpace(nx.path_graph(6)))
-system = System(elements=[sites], interactions=[Interaction('clusters', roles={'target': 'sites'}, laws=clusters)])
-problem = system.prepare().simulate(until=0.0).problem
+system = System(
+    elements=[sites], interactions=[Interaction('clusters', roles={'target': 'sites'}, laws=clusters)], until=0.0
+)
+problem = system.prepare().simulate().problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
 problem.states.read(drift, 'sites.occupied').tolist()
 ```
@@ -567,7 +571,7 @@ space = NetworkSpace(graph)
 nodes = Element('nodes', values={'capacity': capacity}, space=space)
 links = Element('links', space=space, on='edges')
 cascade = Interaction('overload', roles={'target': 'nodes'}, laws=overload)
-trajectory = System(elements=[nodes, links], interactions=[cascade], space=space).prepare().simulate(until=10)
+trajectory = System(elements=[nodes, links], interactions=[cascade], space=space, until=10).prepare().simulate()
 [len(trajectory.get_network(frame).nodes) for frame in range(4)]
 ```
 
@@ -620,8 +624,8 @@ ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [Update
 growth = Interaction(
     'growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})]
 )
-system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1)
-trajectory = system.prepare().simulate(until=200, dt=50.0)
+system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1, until=200, dt=50.0)
+trajectory = system.prepare().simulate()
 snapshot = trajectory.get_network(-1)
 degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
 snapshot.nodes.size, snapshot.sources.size, int(degrees.max()) > 10
@@ -774,8 +778,8 @@ interactions = [
         for size in (2, 3, 4)
     ),
 ]
-system = System(elements=elements, interactions=interactions, space=space, random_state=0)
-trajectory = system.prepare().simulate(until=10)
+system = System(elements=elements, interactions=interactions, space=space, random_state=0, until=10)
+trajectory = system.prepare().simulate()
 trajectory.get_network(-1).hyperedges[:3].tolist()
 ```
 
@@ -826,8 +830,8 @@ size = Interaction(
 linking = Interaction(
     'linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})]
 )
-system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0)
-trajectory = system.prepare().simulate(until=400)
+system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0, until=400)
+trajectory = system.prepare().simulate()
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
 largest < 100
 ```
@@ -877,8 +881,8 @@ interactions = [
     Interaction('turnover', roles={'target': 'nodes'}, laws=turnover),
 ]
 elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
-system = System(elements=elements, interactions=interactions, space=space, random_state=0)
-trajectory = system.prepare().simulate(until=500)
+system = System(elements=elements, interactions=interactions, space=space, random_state=0, until=500)
+trajectory = system.prepare().simulate()
 len(trajectory.get_network(-1).nodes)
 ```
 

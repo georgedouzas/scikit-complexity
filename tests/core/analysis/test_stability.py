@@ -259,6 +259,21 @@ def test_dispersion_relation_of_a_system_of_a_plain_element():
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
+def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
+    """Test that Fisher's equation written as a one-off interaction with `params` has the same dispersion relation."""
+    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    fisher = Interaction(
+        'fisher',
+        roles={'target': 'plate'},
+        laws=lambda s: [
+            RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u)),
+        ],
+        params={'D': 1.0, 'r': 0.5},
+    )
+    relation = stability(System(elements=[plate], interactions=[fisher]), kind='dispersion')
+    assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
 def test_stability_gives_exact_multipliers_of_float_parameters():
     """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
     result = stability(LogisticMapSystem(r=3.2))
@@ -270,11 +285,11 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
     """Test that the pitchfork normal form gives two stable branches around an unstable origin, in order."""
     pitchfork = DynamicalSystem(
         states={'m': 0.1},
-        equations={'m': lambda s: s.target.a * s.target.m - s.target.b * s.target.m**3},
+        equations={'m': lambda s: s.a * s.target.m - s.b * s.target.m**3},
         parameters={'a': 1.0, 'b': 4.0},
     )
     result = stability(pitchfork)
-    assert [float(SR(point['state.m']).subs(a_state=1.0, b_state=4.0)) for point in result.fixed_points] == [
+    assert [float(SR(point['state.m']).subs(a_m_rate=1.0, b_m_rate=4.0)) for point in result.fixed_points] == [
         -0.5,
         0.0,
         0.5,

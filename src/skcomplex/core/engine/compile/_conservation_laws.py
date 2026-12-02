@@ -49,17 +49,17 @@ class ConservationLawsPass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         compilation.collected = [
-            (spec, [item for law in laws for item in self._split(spec, law, declarations)], block)
-            for spec, laws, block in Compilation._get_required(compilation.collected, 'collected')
+            (scope, [item for law in laws for item in self._split(scope, law, declarations)], block)
+            for scope, laws, block in Compilation._get_required(compilation.collected, 'collected')
         ]
 
     @staticmethod
-    def _get_field(spec: KernelScope, law: RateLaw, declarations: _Declarations) -> FieldElement | None:
+    def _get_field(scope: KernelScope, law: RateLaw, declarations: _Declarations) -> FieldElement | None:
         """Return the finite-volume field whose scalar state a rate law targets, or `None`."""
         scalar = isinstance(law.target, Expression) and isinstance(law.value, Expression)
         if law._get_order() not in (None, 1) or not scalar:
             return None
-        references = [item for item in spec._get_target_references(law.target) if item is not None]
+        references = [item for item in scope._get_target_references(law.target) if item is not None]
         if len(references) != 1:
             return None
         owner = references[0].entry.name.rpartition('.')[0]
@@ -86,13 +86,13 @@ class ConservationLawsPass(BasePass):
         return coefficient, operand, int(axis)
 
     @staticmethod
-    def _split(spec: KernelScope, law: BaseLaw, declarations: _Declarations) -> list[BaseLaw]:
+    def _split(scope: KernelScope, law: BaseLaw, declarations: _Declarations) -> list[BaseLaw]:
         """Return a rate law as a flux law and a rate law of its sources.
 
         Any other law, and a rate law that is no conservation law, stays as it is.
 
         Args:
-            spec:
+            scope:
                 The kernel scope that holds the law.
 
             law:
@@ -111,7 +111,7 @@ class ConservationLawsPass(BasePass):
         """
         if not isinstance(law, RateLaw):
             return [law]
-        place = ConservationLawsPass._get_field(spec, law, declarations)
+        place = ConservationLawsPass._get_field(scope, law, declarations)
         if place is None or place.space is None or not BasePass._get_calls_of(law.value, 'partial'):
             return [law]
         value = SR(law.value)
@@ -124,7 +124,7 @@ class ConservationLawsPass(BasePass):
             if found is None:
                 if BasePass._get_calls_of(term, 'partial'):
                     error_msg = (
-                        f'A rate law of {spec.owner} on the finite-volume field {place.label} reads {term}. Write the '
+                        f'A rate law of {scope.owner} on the finite-volume field {place.label} reads {term}. Write the '
                         'transport as `-divergence(flux)` plus sources.'
                     )
                     raise ValidationError(error_msg)

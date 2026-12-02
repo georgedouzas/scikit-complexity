@@ -463,7 +463,7 @@ class _DelayedState:
         minimum:
             The smallest value of the delay.
 
-        spec:
+        scope:
             The kernel scope of the law that reads the delayed state.
 
         symbol:
@@ -477,7 +477,7 @@ class _DelayedState:
     states: npt.NDArray[np.intp]
     tau: Expression
     minimum: float
-    spec: KernelScope
+    scope: KernelScope
     symbol: Expression
     state: Expression
 
@@ -694,7 +694,7 @@ class _BoundRenewal:
     """Renewal law with the group it renews and the hidden state that counts it.
 
     Args:
-        spec:
+        scope:
             The kernel scope of the component.
 
         law:
@@ -713,7 +713,7 @@ class _BoundRenewal:
             The symbol of the count.
     """
 
-    spec: KernelScope
+    scope: KernelScope
     law: _RenewalLaw
     label: str
     group: str
@@ -725,7 +725,7 @@ class _BoundRenewal:
 class _Born:
     """Transfer of a scope with the amount it moves and its compiled holders."""
 
-    spec: KernelScope
+    scope: KernelScope
     flow: _CompiledFlow
     amount: Expression
     sign: int
@@ -738,7 +738,7 @@ class _FlowTerm:
     It becomes a node of the feedback graph.
 
     Args:
-        spec:
+        scope:
             The scope whose references the expression reads.
 
         kind:
@@ -757,7 +757,7 @@ class _FlowTerm:
             The state a flow fills, or `None`.
     """
 
-    spec: KernelScope
+    scope: KernelScope
     kind: str
     path: str
     expression: Expression
@@ -774,7 +774,7 @@ class _Record:
 
     path: str
     expression: Expression
-    spec: KernelScope
+    scope: KernelScope
 
 
 @dataclass(frozen=True)
@@ -819,26 +819,26 @@ class _TransferState:
     delays: tuple[_CompiledDelay, ...]
     terms: tuple[_FlowTerm, ...]
 
-    def get_replaced(self, specs: Mapping[int, KernelScope]) -> Self:
+    def get_replaced(self, scopes: Mapping[int, KernelScope]) -> Self:
         """Return the state with replaced kernel scopes.
 
         An example is scopes whose rows are settled.
 
         Args:
-            specs:
+            scopes:
                 The new scope of every replaced scope, by the identity of the replaced scope.
 
         Returns:
             state:
                 The state that holds the new scopes.
         """
-        born = {id(item): replace(item, spec=specs.get(id(item.spec), item.spec)) for item in self.flows}
+        born = {id(item): replace(item, scope=scopes.get(id(item.scope), item.scope)) for item in self.flows}
         return replace(
             self,
             born={key: born[id(item)] for key, item in self.born.items()},
             flows=tuple(born[id(item)] for item in self.flows),
-            records=tuple(replace(record, spec=specs.get(id(record.spec), record.spec)) for record in self.records),
-            terms=tuple(replace(term, spec=specs.get(id(term.spec), term.spec)) for term in self.terms),
+            records=tuple(replace(record, scope=scopes.get(id(record.scope), record.scope)) for record in self.records),
+            terms=tuple(replace(term, scope=scopes.get(id(term.scope), term.scope)) for term in self.terms),
         )
 
 
@@ -886,7 +886,7 @@ class Compilation:
         layout:
             The states and parameters of every component, with the blocks of their symbols.
 
-        specs:
+        scopes:
             The kernel scope of every component with its block.
 
         collected:
@@ -1023,7 +1023,7 @@ class Compilation:
     census: _Census | None = None
     plan: tuple[tuple[_PlannedPartition, ...], tuple[Issue, ...]] | None = None
     layout: _Declarations | None = None
-    specs: list[tuple[KernelScope, _Block]] | None = None
+    scopes: list[tuple[KernelScope, _Block]] | None = None
     collected: BlockLaws | None = None
     apart: Laws | None = None
     programs: Laws | None = None
@@ -1081,7 +1081,7 @@ class Compilation:
         self.held = held
         self.trained = trained
 
-    def _replace_specs(self, replaced: Mapping[int, KernelScope]) -> None:
+    def _replace_scopes(self, replaced: Mapping[int, KernelScope]) -> None:
         """Replace kernel scopes by their copies in every field that holds them.
 
         The fields keep their lists, so a pass that loops over a field reads the copies.
@@ -1092,7 +1092,7 @@ class Compilation:
         """
         if not replaced:
             return
-        self._replace_in(self.specs or [], replaced)
+        self._replace_in(self.scopes or [], replaced)
         self._replace_in(self.events or [], replaced)
         self._replace_in(self.rules or [], replaced)
         for block_laws in (self.collected, self.lowered):
@@ -1112,14 +1112,14 @@ class Compilation:
         for items in laws:
             self._replace_in(items or [], replaced)
         if self.delays is not None:
-            self.delays[:] = [replace(delay, spec=replaced.get(id(delay.spec), delay.spec)) for delay in self.delays]
+            self.delays[:] = [replace(delay, scope=replaced.get(id(delay.scope), delay.scope)) for delay in self.delays]
         if self.renewals is not None:
             self.renewals[:] = [
-                replace(renewal, spec=replaced.get(id(renewal.spec), renewal.spec)) for renewal in self.renewals
+                replace(renewal, scope=replaced.get(id(renewal.scope), renewal.scope)) for renewal in self.renewals
             ]
         if self.request_jumps is not None:
-            for key, (spec, request) in self.request_jumps.items():
-                self.request_jumps[key] = (replaced.get(id(spec), spec), request)
+            for key, (scope, request) in self.request_jumps.items():
+                self.request_jumps[key] = (replaced.get(id(scope), scope), request)
         if self.transfer is not None:
             self.transfer = self.transfer.get_replaced(replaced)
 
@@ -1135,8 +1135,8 @@ class Compilation:
                 The copy of every replaced scope, by the identity of the replaced scope.
         """
         for index, item in enumerate(items):
-            spec = item[0]
-            items[index] = (replaced.get(id(spec), spec), *item[1:])
+            scope = item[0]
+            items[index] = (replaced.get(id(scope), scope), *item[1:])
 
     @staticmethod
     def _get_required[T](value: T | None, name: str) -> T:

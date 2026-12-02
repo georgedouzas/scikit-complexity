@@ -1683,6 +1683,77 @@ future cases.
   `backend_params` exist, so the analogy with `LogisticRegression(solver=...)` is not yet true. It needs the names and
   the parameters in the core, which this part did not add.
 
+### Wave 4, phase 2: core leftovers (7.3.4)
+
+- **Solvers and backends by name (D1, accepted by the user on 2026-11-29).** `BaseSystem` and `System` take `solver`
+  as `'auto'`, a name, or a solver, and `backend` as `'auto'`, a name, or a backend, with `solver_params` right after
+  `solver` and `backend_params` right after `backend`, as `LogisticRegression(solver=...)` and `metric_params` in
+  scikit-learn. The names are the snake case of the class without its suffix, held in the module constants `SOLVERS`
+  and `BACKENDS` of `core/systems/_base.py`, such as `'runge_kutta'`, `'scipy_ode'`, `'gillespie'`, `'metropolis'`,
+  `'numpy'`, `'numba'` and `'jax'`. The abstract bases `BaseSolver`, `Solver` and `ExternalSolver` have no name.
+  `_check` refuses a name no class has, listing the names, `*_params` that is no mapping or that comes without a name,
+  and arguments the named class does not take, each message naming the system and the parameter, and it checks the
+  options of the built solver or backend as for an object. A solver or a backend given by name is built from its
+  arguments where the system needs it, by the private hooks `_get_chosen_solver` and `_get_chosen_backend`, which the
+  composite, the compile, the replicate builder of the experiments and the tag check read. `System._get_backend_of`
+  reads `BACKENDS`. A ready-made system passes the name and its arguments to the `System` it builds, as it passed the
+  object, so a named solver replaces the tuned one of the recipe. The general recipes `DynamicalSystem`,
+  `ReactionNetworkSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` and `StockFlowSystem`, the custom
+  systems of the guide and the share page built on `BaseSystem`, the README and the analogy table of the guide take
+  and pass them. `VaccinatedSIRSystem` of the page of system classes subclasses `SIRSystem`, so it passes them once
+  biology adds them.
+- **What each field system must add (for the field agents).** Every system class of a field package, ready-made or
+  built on a general recipe, adds two keyword arguments to its constructor and forwards them:
+  - `solver_params: Mapping[str, object] | None = None` right after `solver`, and
+    `backend_params: Mapping[str, object] | None = None` right after `backend`, so the order stays
+    `..., solver, solver_params, backend, backend_params`.
+  - `solver_params=solver_params` and `backend_params=backend_params` in its call of `super().__init__`, right after
+    `solver=solver` and `backend=backend`.
+  - In the docstring, after the entry of `solver`, `solver_params: The arguments of the solver a name gives, or None
+    for its defaults.`, and after the entry of `backend`, `backend_params: The arguments of the backend a name gives,
+    or None for its defaults.` The entries of `solver` and `backend` say that they take `'auto'`, a name, or an object.
+  - `Mapping` comes from `collections.abc`. Until a field adds them, its systems take a solver by name without
+    arguments, and `get_params`, `set_params` and `clone` do not see the two parameters, since scikit-learn reads the
+    signature of the subclass. A convention check that every `BaseSystem` subclass takes both can follow once the
+    fields have them.
+- **Learned attributes of `BaseSystem.prepare` (S2), left for the user.** `prepare` copies the learned attributes of
+  the built `System` onto the ready-made system after `_prepare`, since every subclass sets `system_` after
+  `super()._prepare`. A build hook that `_prepare` calls last cannot run after the code of the subclass without
+  renaming the `_prepare` of every system class of every field to the hook, so it is not simple and stays.
+- **`BaseInteraction._prepare_on` (S2).** Checking an interaction on the space of its system no longer sets
+  `_prepared`, which nothing read for a component. Only a namespace of a binding prepares an interaction.
+- **Word and patch kernels (S2).** `WordKernel` and `PatchKernel` set their compiled tables, such as `names_`,
+  `counted_`, `codes_` and `table_`, as learned attributes in `_prepare`, which compiles and checks the structure. The
+  context of their `prepare` is the vector of initial parameter values, not the problem, so the rewriting compiler
+  prepares each kernel before the problem exists and reads `counted_` and the counts of `values_`, and the solver
+  prepares them with `problem.initial_parameters`. `WordKernel` no longer takes `values`, since its `prepare` gets them.
+- **`GeodesicInteraction` (S2), left for the physics agent.** It lives in `physics/common/relativity/_spacetime.py`,
+  outside the core, so this part did not touch it. The fix: `_prepare` sets `space_` to a prepared clone of the
+  space, `clone(self.space).prepare()`, and the EinsteinPy cache moves from the instance to a module cache, a dict keyed
+  by the metric, the coordinates and the curvature flag that `_is_derived` compares, so a clone derives once per
+  metric.
+- **Spec words in code.** The private names and variables of the core that said spec say what they hold, with their
+  docstrings. In the engine a `KernelScope` is a scope: `spec` and `specs` became `scope` and `scopes`,
+  `compilation.specs` became `compilation.scopes` with the field name `'scopes'` that passes require, `_replace_specs`
+  became `_replace_scopes`, and the builders `_get_*_spec(s)` of the scope pass became `_get_*_scope(s)`. A string path
+  that was named `scope` beside a kernel scope became `holder`, the path of the system that holds it, in the census, the
+  collect pass and the extension of the problem. In the components a `_Declaration` is a declaration: `_get_specs`
+  became `_get_annotated_declarations`, `_get_declared_specs` `_get_data_declarations`, `_get_component_specs`
+  `_get_own_declarations`, `_get_spec_of` `_get_declaration_of`, `_check_specs` `_check_declarations`, and
+  `_get_member_specs` of the group element `_get_member_declarations`. In the state inference `_get_spec` became
+  `_get_declared_value` and `_get_rule_derivative_specs` `_get_rule_derivative_declarations`. A compiled group of
+  agents is `compiled` in the Mesa solver, the pass compiler and the analyses, whose lookup `_get_spec_of` became
+  `_get_compiled_of`, the settings of a choice of partners are `settings`, and the observable lines the translator
+  writes are `written`. No field package read these names.
+- **Random state of matrix groups.** `MatrixGroup.get_near_identity_of` and `get_uniform_of` take `random_state`, a
+  seed, a generator or `None`, normalised by `check_random_state`, in place of `rng`. The callers of the fields pass it
+  by position, so they need no change.
+- **Run settings of the one-off interaction pages.** The blocks of `build_a_custom_system/` and `extend_the_library.md`
+  give `until` and `dt` to the system they build, and a script moved them where every run of a system in a block used
+  the same settings. A system that a function returns, such as a cellular automaton or a composition, takes
+  `set_params(until=..., dt=...)`. A system whose settings an earlier block set runs with `simulate()` and its other
+  arguments, such as `schedule` or `observers`. The run settings section of the systems page keeps its per-run `until`,
+  which shows that a call wins over the parameter.
 ### Wave 4 phase 2: computer science, engineering, mathematics, physics and social (7.3.4)
 
 - **Parameters of one-off interactions (7.3.4.1).** The pattern of phase 1 moved the model parameters that the laws of
@@ -1839,6 +1910,65 @@ future cases.
   class or rule to take the parameter, read by an agent rule with `system.get_parameter(name)`.
 - **Doctests.** A doctest that read a moved parameter from the first element reads it from the built system by its
   nested name, such as `get_params()['kill__km']`.
+
+### Parameters on interactions everywhere: the core (7.3.4.2)
+
+- **One route.** `BaseComponent._get_law_params()` is the one way the library reads the parameters of a component,
+  as scikit-learn consumers call `get_params`. It gives the arguments of the constructor in their order, and the
+  arguments of the constructors of the bases that a subclass passes on through keywords, which `get_params` misses
+  since it reads the constructor of the class alone. `Interaction` adds the entries of `params`. The hooks of
+  `BaseInteraction` (`_get_argument`, `_get_binding`, `_get_parameter_value`, `_get_parameter_symbol`,
+  `_get_state_names`), the dispersion relation of `stability`, the replicate builder of the experiments, the binding
+  helper and the plain values of the engine layout, the numbers of the pass compiler, the bound roles of
+  `ReactionInteraction`, the rewriting compiler and the evolution of agents read through it. The checks of the
+  solvers and of the general interactions that looped over literal names read their attributes explicitly, and
+  `BaseSystem` reads its solver, backend and their arguments as attributes and copies the learned attributes of the
+  built system one by one.
+- **Dispersion relation.** It reads the parameters of every interaction through `_get_law_params`, so a one-off
+  `Interaction(params=...)` has a dispersion relation, which a test of Fisher's equation shows.
+- **Convention check.** `check_no_component_parameter_is_read_by_a_computed_name`, with a self-check, reports
+  `getattr` with a computed name on `self` in a class derived from a component, a law, or an engine class (named by
+  its suffix), or on a variable named `interaction`, `element`, `component` or `system`, in the core and the general
+  systems. A view of the agents of a run, such as `AgentView.get_value`, is no component and keeps its dynamic reads,
+  and laws, which are dataclasses, keep theirs. The fields hold 18 such reads today (biology 6, physics 7, and one or
+  two in chemistry, economics, engineering and social), so the check covers them once the field agents fix them, by
+  adding `Path('systems')` to `COMPUTED_READ_FOLDERS`.
+- **General recipes.** `EquationInteraction`, `FlowInteraction`, `EncounterInteraction`, `EulerLagrangeInteraction`
+  and `GradientInteraction` take `params` last, passed to `Interaction`, as `ReactionInteraction` does.
+  `DynamicalSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` and `StockFlowSystem` give
+  `self._get_parameters()` to every interaction they build, through `_get_interaction_params` of `DynamicalSystem`
+  for the first three, and the element holds only the states or the stocks. Every equation reads a parameter as
+  `s.<name>`, and a coupling of `NetworkDynamicalSystem` as `s.<name>` beside `s.member` and `s.other`. A parameter
+  is thus a parameter of every interaction of the system, such as `x_rate__rho`, `y_rate__rho` and `z_rate__rho` of a
+  Lorenz system, and the system keeps one constructor parameter for it. Its compiled problem holds one parameter per
+  interaction, so `parameters_` lists `x_rate.rho` and the others.
+- **Observables.** The namespace of observables already holds the parameters of every interaction under its label, as
+  it holds the states under their element, so an observable reads `s.fishing.q`, and `Observable(..., element=label)`
+  reads the namespace of an interaction. A test shows an observable that reads the parameter of a one-off interaction
+  and follows `set_params`.
+- **Agent rules.** An agent rule reads a parameter of an interaction with `system.get_parameter(name)`, the route of
+  `_get_parameter_value`, and its constant arguments through `_get_law_params`. No other route remains in the core.
+- **Left in the core.** The probes of optional attributes with literal names, such as `getattr(problem, 'states',
+  None)` or `getattr(operator, 'name', ...)` on Sage operators, about 200 in the core and the general systems, are
+  untouched. Those on objects of other libraries stay, and those on our own components need declared attributes or
+  `isinstance` checks, a step of its own.
+- **What each field must change.**
+  - A system built on `DynamicalSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem` or `StockFlowSystem`
+    reads every parameter its `_get_parameters` returns as `s.<name>` in its equations, noises, diffusivities, flows
+    and couplings, in place of `s.target.<name>` or `s.member.<name>`. States stay `s.target.<state>`. Its tests and
+    doctests that read `system_.elements[0].values['<name>']` read `system_.get_params()['<state>_rate__<name>']`, and
+    nested names change from `<element>__values` entries to `<interaction>__<name>`.
+  - A system whose element holds a model parameter that an interaction reads moves it onto that interaction, with
+    `params` of a one-off `Interaction` or of the general interactions above, or as an argument of its subclass, and
+    reads it as `s.<name>`, as phase 1 did. A parameter that an observable reads moves too, and the observable reads
+    `s.<interaction>.<name>`. An agent rule reads it with `system.get_parameter(name)`.
+  - The 18 reads by a computed name listed by `_computed_reads` read through `_get_law_params()` or `get_params`, or
+    through explicit attributes when the names are literal, and the check then covers `systems`.
+  - A subclass that stores a parameter under another name than its constructor argument stores it under the argument,
+    so `_get_law_params` finds it.
+- **Ring of the elementary automaton.** `ElementaryAutomatonSystem` takes `n_cells` in place of `size`, as the other
+  one-dimensional automata of the other-fields agent do, with the doctests of the automata analysis and the lattice
+  solver, their tests, the gallery and the trajectory analysis spec.
 
 ## Audit for the scikit-learn way (task 7.1)
 

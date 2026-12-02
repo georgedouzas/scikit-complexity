@@ -14,7 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ....core.engine.problems import BaseKernel, BaseProblem, ExpressionPrinter, RunState
+from ....core.engine.problems import BaseKernel, ExpressionPrinter, RunState
 from ....core.engine.types import Arrays
 from ....core.errors import RewritingError
 from . import _word
@@ -114,15 +114,19 @@ class WordKernel(BaseKernel):
         parameters:
             The parameter symbols of the system.
 
-        values:
-            The initial parameter values, used to check the probabilities.
-
-    `prepare(problem)` compiles the productions and starts the word at its axiom, and `apply(state)` rewrites it
-    once with the parameters and the random stream of the state.
+    `prepare(values)` compiles the productions, checks the probabilities of stochastic productions at the initial
+    parameter values, and starts the word at its axiom, and `apply(state)` rewrites it once with the parameters and the
+    random stream of the state.
 
     Attributes:
         values_:
             The current word with its geometry, set by `prepare` and rewritten by `apply`.
+
+        names_:
+            The symbols of the alphabet, whose positions are their codes.
+
+        counted_:
+            The symbols whose counts are states, in the order of the states.
     """
 
     values_: WordStructure
@@ -133,15 +137,13 @@ class WordKernel(BaseKernel):
         word: _word.WordElement,
         productions: Sequence[ProductionLaw],
         parameters: _Parameters,
-        values: npt.NDArray[np.float64],
     ) -> None:
         self.path = path
         self.word = word
         self.productions = productions
         self.parameters = parameters
-        self.values = values
 
-    def _compile(self) -> None:
+    def _compile(self, values: npt.NDArray[np.float64]) -> None:
         """Compile the alphabet, the axiom, and the productions.
 
         They are checked, with the probabilities of stochastic productions.
@@ -151,27 +153,27 @@ class WordKernel(BaseKernel):
                 A module does not fit the alphabet, a predecessor has repeated or non-symbol parameters, or the
                 probabilities of stochastic productions do not sum to one.
         """
-        word, productions, values = self.word, self.productions, self.values
-        self.max_size = int(word.max_size)
+        word, productions = self.word, self.productions
+        self.max_size_ = int(word.max_size)
         arities = self._get_alphabet_of(word, productions)
-        self.names = tuple(arities)
-        self.arities = arities
-        self.width = max(arities.values(), default=0)
-        self.counted = tuple(name for name in self.names if IDENTIFIER.match(name))
-        self.codes, self.table = self._encode(self._parse_word(word.axiom, self.names), 'the axiom')
-        ignored = self._parse_word(word.ignore, self.names) if word.ignore else []
-        self.ignored = np.zeros(len(self.names) + 1, dtype=np.bool_)
-        self.ignored[[self.names.index(name) for name, _ in ignored]] = True
-        self.opening = self.names.index('[') if '[' in self.names else -2
-        self.closing = self.names.index(']') if ']' in self.names else -2
+        self.names_ = tuple(arities)
+        self.arities_ = arities
+        self.width_ = max(arities.values(), default=0)
+        self.counted_ = tuple(name for name in self.names_ if IDENTIFIER.match(name))
+        self.codes_, self.table_ = self._encode(self._parse_word(word.axiom, self.names_), 'the axiom')
+        ignored = self._parse_word(word.ignore, self.names_) if word.ignore else []
+        self.ignored_ = np.zeros(len(self.names_) + 1, dtype=np.bool_)
+        self.ignored_[[self.names_.index(name) for name, _ in ignored]] = True
+        self.opening_ = self.names_.index('[') if '[' in self.names_ else -2
+        self.closing_ = self.names_.index(']') if ']' in self.names_ else -2
         if word.angle is not None:
             meanings = {**_word.TURTLE_SYMBOLS, **(word.symbols or {})}
-            self.actions = np.array(
-                [ACTION_CODES.get(meanings.get(name, ''), 0) for name in self.names],
+            self.actions_ = np.array(
+                [ACTION_CODES.get(meanings.get(name, ''), 0) for name in self.names_],
                 dtype=np.int64,
             )
-        self.successors: list[_Successor] = []
-        self.groups = self._get_groups(productions)
+        self.successors_: list[_Successor] = []
+        self.groups_ = self._get_groups(productions)
         self._check_probabilities(values)
 
     def _encode(
@@ -181,7 +183,7 @@ class WordKernel(BaseKernel):
     ) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.float64]]:
         """Return the codes and the parameter table of numeric modules."""
         codes = np.array([self._get_code(module, where) for module in modules], dtype=np.int64)
-        table = np.full((len(modules), self.width), np.nan)
+        table = np.full((len(modules), self.width_), np.nan)
         for row, (_, parameters) in enumerate(modules):
             table[row, : len(parameters)] = [float(item) for item in parameters]
         return codes, table
@@ -189,26 +191,26 @@ class WordKernel(BaseKernel):
     def _get_code(self, module: Module, where: str) -> int:
         """Return the code of a module after checking its number of parameters."""
         name, parameters = module
-        arity = self.arities.get(name)
+        arity = self.arities_.get(name)
         if arity is None or len(parameters) > arity:
             error_msg = (
                 f'{self._get_written(module)} in {where} of word {self.path!r} does not fit the alphabet, whose '
                 'symbols '
-                f'and numbers of parameters are {self.arities}.'
+                f'and numbers of parameters are {self.arities_}.'
             )
             raise RewritingError(error_msg)
-        return self.names.index(name)
+        return self.names_.index(name)
 
     def _get_successor(self, production: ProductionLaw, variables: list[Expression]) -> int:
         """Compile the successor of a production and return its index."""
-        modules = self._parse_word(production.successor, self.names)
+        modules = self._parse_word(production.successor, self.names_)
         text = self._get_production_text(production)
         codes = np.array([self._get_code(module, text) for module in modules], dtype=np.int64)
         slots = [(row, column) for row, (_, parameters) in enumerate(modules) for column in range(len(parameters))]
         expressions = [modules[row][1][column] for row, column in slots]
         values = self._get_function(variables, expressions, text) if slots else None
-        self.successors.append(_Successor(codes, tuple(slots), values, len(variables)))
-        return len(self.successors) - 1
+        self.successors_.append(_Successor(codes, tuple(slots), values, len(variables)))
+        return len(self.successors_) - 1
 
     def _get_function(
         self,
@@ -276,8 +278,8 @@ class WordKernel(BaseKernel):
                 error_msg = f'The predecessor of {text} must have distinct symbols as parameters.'
                 raise RewritingError(error_msg)
             code = self._get_code(module, text)
-            left = self._parse_word(production.left, self.names) if production.left is not None else []
-            right = self._parse_word(production.right, self.names) if production.right is not None else []
+            left = self._parse_word(production.left, self.names_) if production.left is not None else []
+            right = self._parse_word(production.right, self.names_) if production.right is not None else []
             condition = production.condition
             key: tuple[str, ...] | int = (
                 (
@@ -324,7 +326,7 @@ class WordKernel(BaseKernel):
         )
         if len(weights) > 1 and abs(weights.sum() - 1.0) > PROBABILITY_TOLERANCE:
             error_msg = (
-                f'The stochastic productions of {self.names[group.code]!r} in word {self.path!r} have probabilities '
+                f'The stochastic productions of {self.names_[group.code]!r} in word {self.path!r} have probabilities '
                 f'that sum to {weights.sum():.6g}, not 1.'
             )
             raise RewritingError(error_msg)
@@ -332,24 +334,21 @@ class WordKernel(BaseKernel):
 
     def _check_probabilities(self, values: npt.NDArray[np.float64]) -> None:
         """Raise an error when the probabilities of a stochastic group do not sum to one."""
-        for group in self.groups:
+        for group in self.groups_:
             self._get_weights(group, values, 0)
 
     def _prepare(self, context: object) -> None:
-        """Start the word at generation 0 for a run of the problem, as `values_`.
-
-        It first compiles the word and its laws, which checks them, so the compiler that reads the compiled tables
-        before any run calls `_compile` alone.
+        """Compile and check the word, and start it at generation 0 as `values_`.
 
         Args:
             context:
-                The problem whose initial parameters the run starts from.
+                The initial parameter values of the run.
         """
-        self._compile()
-        if not isinstance(context, BaseProblem):
-            error_msg = f'Word {self.path!r} starts from the initial parameters of a problem, but got none.'
+        if not isinstance(context, np.ndarray):
+            error_msg = f'Word {self.path!r} starts from the initial parameter values of a run, but got {context!r}.'
             raise RewritingError(error_msg)
-        self.values_ = self._get_initial(context.initial_parameters)
+        self._compile(context)
+        self.values_ = self._get_initial(context)
 
     def _apply(self, inputs: RunState | None) -> None:
         """Rewrite the current word once, every module in parallel.
@@ -364,7 +363,7 @@ class WordKernel(BaseKernel):
     def _get_initial(self, values: npt.NDArray[np.float64]) -> WordStructure:
         """Return the word at generation 0, the axiom with its geometry."""
         del values
-        return self._get_structure(self.codes, self.table, 0)
+        return self._get_structure(self.codes_, self.table_, 0)
 
     def get_counts(self, word: WordStructure) -> list[float]:
         """Return the count of every counted symbol and the size of a word.
@@ -377,8 +376,8 @@ class WordKernel(BaseKernel):
             counts:
                 The counts, in the order of the states.
         """
-        totals = np.bincount(word.codes, minlength=len(self.names))
-        return [float(totals[self.names.index(name)]) for name in self.counted] + [float(word.parts)]
+        totals = np.bincount(word.codes, minlength=len(self.names_))
+        return [float(totals[self.names_.index(name)]) for name in self.counted_] + [float(word.parts)]
 
     def _get_context(
         self,
@@ -408,10 +407,10 @@ class WordKernel(BaseKernel):
         codes, table, generation = word.codes, word.parameters, word.generation
         chosen = np.full(len(codes), -1, dtype=np.int64)
         links = None
-        if any(group.left or group.right for group in self.groups):
-            links = _neighbors(codes, self.ignored, self.opening, self.closing)
-        draws = rng.random(len(codes)) if any(len(group.successors) > 1 for group in self.groups) else None
-        for group in self.groups:
+        if any(group.left or group.right for group in self.groups_):
+            links = _neighbors(codes, self.ignored_, self.opening_, self.closing_)
+        draws = rng.random(len(codes)) if any(len(group.successors) > 1 for group in self.groups_) else None
+        for group in self.groups_:
             rows = np.flatnonzero((codes == group.code) & (chosen < 0))
             if not len(rows):
                 continue
@@ -461,21 +460,21 @@ class WordKernel(BaseKernel):
         """
         codes, table, generation = word.codes, word.parameters, word.generation
         chosen = self._choose(word, values, rng)
-        lengths = np.array([len(item.codes) for item in self.successors] + [1], dtype=np.int64)[chosen]
+        lengths = np.array([len(item.codes) for item in self.successors_] + [1], dtype=np.int64)[chosen]
         size = int(lengths.sum())
-        if size > self.max_size:
+        if size > self.max_size_:
             error_msg = (
                 f'Word {self.path!r} would reach {size} symbols at generation {generation + 1}, above its maximum size '
-                f'{self.max_size}. Raise max_size or run fewer generations.'
+                f'{self.max_size_}. Raise max_size or run fewer generations.'
             )
             raise RewritingError(error_msg)
         offsets = np.cumsum(lengths) - lengths
         new_codes = np.empty(size, dtype=np.int64)
-        new_table = np.full((size, self.width), np.nan)
+        new_table = np.full((size, self.width_), np.nan)
         kept = np.flatnonzero(chosen < 0)
         new_codes[offsets[kept]] = codes[kept]
         new_table[offsets[kept]] = table[kept]
-        for index, successor in enumerate(self.successors):
+        for index, successor in enumerate(self.successors_):
             rows = np.flatnonzero(chosen == index)
             if not len(rows):
                 continue
@@ -500,12 +499,12 @@ class WordKernel(BaseKernel):
         frozen_codes = BaseStructure._get_frozen(codes, np.int64)
         frozen_table = BaseStructure._get_frozen(table, np.float64)
         if self.word.angle is None:
-            return WordStructure(self.names, frozen_codes, frozen_table, generation)
-        segments, depths = self._interpret(self.word, self.actions[codes], table, generation)
+            return WordStructure(self.names_, frozen_codes, frozen_table, generation)
+        segments, depths = self._interpret(self.word, self.actions_[codes], table, generation)
         strokes = BaseStructure._get_frozen(segments, np.float64)
         frozen_depths = BaseStructure._get_frozen(depths, np.int64)
         return WordStructure(
-            self.names,
+            self.names_,
             frozen_codes,
             frozen_table,
             generation,

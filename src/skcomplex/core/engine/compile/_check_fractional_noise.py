@@ -53,13 +53,13 @@ class CheckFractionalNoisePass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         compilation.lowered = [
-            (spec, self._get_checked_fractional(spec, laws, declarations), block)
-            for spec, laws, block in Compilation._get_required(compilation.lowered, 'lowered')
+            (scope, self._get_checked_fractional(scope, laws, declarations), block)
+            for scope, laws, block in Compilation._get_required(compilation.lowered, 'lowered')
         ]
 
     @staticmethod
     def _get_checked_hurst(
-        spec: KernelScope,
+        scope: KernelScope,
         law: NoiseLaw,
         declarations: _Declarations,
         description: str,
@@ -72,23 +72,23 @@ class CheckFractionalNoisePass(BasePass):
         if hurst.is_numeric():
             values = np.asarray([float(hurst)])
         else:
-            reference = spec.references.get(hurst)
+            reference = scope.references.get(hurst)
             if reference is None or reference.is_state:
                 error_msg = (
-                    f'The {description} of {spec.owner} has the Hurst index {hurst}. Give a number or a parameter.'
+                    f'The {description} of {scope.owner} has the Hurst index {hurst}. Give a number or a parameter.'
                 )
                 raise ValidationError(error_msg)
             parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
             values = np.asarray(reference.get_column_of(np.zeros(0), parameters), dtype=float)
         if not np.all((values > 0) & (values < 1)):
             error_msg = (
-                f'The {description} of {spec.owner} has the Hurst index {hurst} = {values[0]}, outside the open '
+                f'The {description} of {scope.owner} has the Hurst index {hurst} = {values[0]}, outside the open '
                 'interval (0, 1). Give a Hurst index between 0 and 1.'
             )
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_checked_fractional(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_checked_fractional(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return laws with every noise law of Hurst index 1/2 as a noise law without one.
 
         The others are checked first.
@@ -98,8 +98,8 @@ class CheckFractionalNoisePass(BasePass):
             if not isinstance(law, NoiseLaw) or law.hurst is None:
                 result.append(law)
                 continue
-            description = CheckFractionalNoisePass._get_fractional_description(spec, law)
-            CheckFractionalNoisePass._get_checked_hurst(spec, law, declarations, description)
+            description = CheckFractionalNoisePass._get_fractional_description(scope, law)
+            CheckFractionalNoisePass._get_checked_hurst(scope, law, declarations, description)
             if SR(law.hurst).is_numeric() and float(SR(law.hurst)) == BROWNIAN_HURST:
                 result.append(
                     _OrderedNoiseLaw(law._get_targets()[0], law.value, law._get_order(), convention=law.convention),
@@ -108,18 +108,18 @@ class CheckFractionalNoisePass(BasePass):
             values = [item for item in components_of(law.value) if isinstance(item, Expression)]
             if not isinstance(law.value, Expression | FreeModuleElement) and not SR(law.value).is_numeric():
                 error_msg = (
-                    f'The {description} of {spec.owner} has an amplitude that is not symbolic. Give an expression.'
+                    f'The {description} of {scope.owner} has an amplitude that is not symbolic. Give an expression.'
                 )
                 raise ValidationError(error_msg)
             read = [
                 item
                 for item in sorted(symbols_of(values), key=str)
-                if (reference := spec.references.get(item)) is not None and reference.is_state
+                if (reference := scope.references.get(item)) is not None and reference.is_state
             ]
             if read:
                 error_msg = (
-                    f'The {description} of {spec.owner} has an amplitude that depends on the state '
-                    f'{spec._get_state_name(read[0])}. Only state-independent amplitudes are supported for a '
+                    f'The {description} of {scope.owner} has an amplitude that depends on the state '
+                    f'{scope._get_state_name(read[0])}. Only state-independent amplitudes are supported for a '
                     'Hurst index other than 1/2.'
                 )
                 raise ValidationError(error_msg)
@@ -127,7 +127,7 @@ class CheckFractionalNoisePass(BasePass):
         return result
 
     @staticmethod
-    def _get_fractional_description(spec: KernelScope, law: NoiseLaw) -> str:
+    def _get_fractional_description(scope: KernelScope, law: NoiseLaw) -> str:
         """Describe a noise law with a Hurst index by the states it drives."""
-        states = dict.fromkeys(spec._get_state_name(item) for item in components_of(law._get_targets()[0]))
+        states = dict.fromkeys(scope._get_state_name(item) for item in components_of(law._get_targets()[0]))
         return f'fractional noise law of {", ".join(states)}'

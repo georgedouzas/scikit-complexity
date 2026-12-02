@@ -174,15 +174,18 @@ class Element(BaseElement):
         super()._check()
         n_members = self.n_members
         checks = {
-            'n_members': n_members is None
-            or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
-            'space': self.space is None or isinstance(self.space, BaseSpace),
-            'values': self.values is None or isinstance(self.values, Mapping),
+            'n_members': (
+                n_members,
+                n_members is None
+                or (isinstance(n_members, numbers.Integral) and not isinstance(n_members, bool) and n_members >= 1),
+            ),
+            'space': (self.space, self.space is None or isinstance(self.space, BaseSpace)),
+            'values': (self.values, self.values is None or isinstance(self.values, Mapping)),
         }
-        for name, valid in checks.items():
+        for name, (value, valid) in checks.items():
             if not valid:
                 error_msg = (
-                    f'Element {self.label!r} has {name} = {getattr(self, name)!r}, but {name} is the '
+                    f'Element {self.label!r} has {name} = {value!r}, but {name} is the '
                     f'{RESERVED_MEANINGS[name]}. The names {", ".join(RESERVED)} are reserved, so rename the value, '
                     f'such as half_side for the half side of a table.'
                 )
@@ -220,7 +223,7 @@ class Element(BaseElement):
         A value named `on` that the element declares as its own state or parameter names no place. The space is the
         element's own, or else that of its system.
         """
-        if isinstance(type(self)._get_specs().get('on'), _State | _Parameter):
+        if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Parameter):
             return
         on = getattr(self, 'on', None)
         if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
@@ -269,7 +272,7 @@ class Element(BaseElement):
         An element that declares no states has the domains of all its numeric values, since the laws of the system
         decide which of them are states, such as `boolean` for `opinion: Annotated[int, {0, 1}] = 0`.
         """
-        if self._get_component_specs():
+        if self._get_own_declarations():
             return super()._get_domain_tags()
         params = self.get_params(deep=False)
         values = {name: params.get(name) for name in self._get_hints()}

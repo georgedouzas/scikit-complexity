@@ -56,7 +56,7 @@ class ProblemPass(BasePass):
         """Return the fields of the compilation the pass reads."""
         return (
             'layout',
-            'specs',
+            'scopes',
             'reduced',
             'form',
             'functions',
@@ -146,14 +146,14 @@ class ProblemPass(BasePass):
     @staticmethod
     def _get_compiled_interactions(
         blocks: list[_Block],
-        specs: list[tuple[KernelScope, _Block]],
+        scopes: list[tuple[KernelScope, _Block]],
     ) -> tuple[_CompiledInteraction, ...]:
         """Return the interactions with the paths their roles bind to."""
         return tuple(
             _CompiledInteraction(
                 path=block.node.path,
                 interaction=block.node.as_interaction,
-                roles=next(spec.roles for spec, _ in specs if spec.owner == block.node.path),
+                roles=next(scope.roles for scope, _ in scopes if scope.owner == block.node.path),
             )
             for block in blocks
             if block.node.interaction
@@ -241,7 +241,7 @@ class ProblemPass(BasePass):
             elements=ProblemPass._get_compiled_elements(blocks),
             interactions=ProblemPass._get_compiled_interactions(
                 blocks,
-                Compilation._get_required(compilation.specs, 'specs'),
+                Compilation._get_required(compilation.scopes, 'scopes'),
             ),
             system=compilation.system,
             companions=ProblemPass._get_companions(blocks),
@@ -393,21 +393,21 @@ class ProblemPass(BasePass):
         return evaluate
 
     @staticmethod
-    def _reset_places(spec: KernelScope, targets: Sequence[Expression]) -> list[npt.NDArray[np.intp]]:
+    def _reset_places(scope: KernelScope, targets: Sequence[Expression]) -> list[npt.NDArray[np.intp]]:
         """Return the flat indices every target of a reset writes.
 
         It first checks that each target is a state.
         """
         places = []
         for item in targets:
-            reference = spec.references.get(item)
+            reference = scope.references.get(item)
             if (
                 reference is None
                 or not reference.is_state
                 or reference.source not in {ReadKind.SINGLE, ReadKind.MEMBER}
             ):
                 error_msg = (
-                    f'An event of {spec.owner} resets a symbol that is not a state of an element or a group member.'
+                    f'An event of {scope.owner} resets a symbol that is not a state of an element or a group member.'
                 )
                 raise ValidationError(error_msg)
             places.append(ProblemPass._reset_indices(reference))
@@ -415,7 +415,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _reset_function(
-        spec: KernelScope,
+        scope: KernelScope,
         event: EventLaw,
         time: Expression,
         reductions: _ReductionSchedule,
@@ -438,27 +438,27 @@ class ProblemPass(BasePass):
                 components_of(value) if isinstance(value, FreeModuleElement) else [value] * len(components_of(target))
             )
         ]
-        places = ProblemPass._reset_places(spec, targets)
+        places = ProblemPass._reset_places(scope, targets)
         arguments = sorted(symbols_of(values) - {time}, key=str)
-        unknown = [item for item in arguments if spec.references.get(item) is None]
+        unknown = [item for item in arguments if scope.references.get(item) is None]
         if unknown:
             error_msg = (
-                f'An event of {spec.owner} uses {", ".join(map(str, unknown))}, which are not values it can read.'
+                f'An event of {scope.owner} uses {", ".join(map(str, unknown))}, which are not values it can read.'
             )
             raise ValidationError(error_msg)
         reads = [
-            (spec.references[item].is_state, ProblemPass._reset_indices(spec.references[item])) for item in arguments
+            (scope.references[item].is_state, ProblemPass._reset_indices(scope.references[item])) for item in arguments
         ]
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply(values).code_
         if not callable(function):
-            error_msg = f'The printer returns no function of the resets of an event of {spec.owner}.'
+            error_msg = f'The printer returns no function of the resets of an event of {scope.owner}.'
             raise TypeError(error_msg)
 
         def evaluate(t: float, x: Array, p: Array) -> Sequence[object]:
             q = reductions.extend(t, x, p)
             results = function(t, *((x if is_state else q)[index] for is_state, index in reads))
             if not isinstance(results, list):
-                error_msg = f'The function of the resets of an event of {spec.owner} returns no list of values.'
+                error_msg = f'The function of the resets of an event of {scope.owner} returns no list of values.'
                 raise TypeError(error_msg)
             return results
 
@@ -479,44 +479,44 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_member_guard(
-        spec: KernelScope,
+        scope: KernelScope,
         guard: Expression,
         time: Expression,
         reductions: _ReductionSchedule,
     ) -> Callable[[float, Array, Array], Array]:
         """Return a function that gives the value of a guard for every member of a group."""
         arguments = sorted(symbols_of([guard]) - {time}, key=str)
-        unknown = [item for item in arguments if spec.references.get(item) is None]
+        unknown = [item for item in arguments if scope.references.get(item) is None]
         if unknown:
             error_msg = (
-                f'An event of {spec.owner} uses {", ".join(map(str, unknown))}, which are not values it can read.'
+                f'An event of {scope.owner} uses {", ".join(map(str, unknown))}, which are not values it can read.'
             )
             raise ValidationError(error_msg)
         reads = [
-            (spec.references[item].is_state, ProblemPass._reset_indices(spec.references[item])) for item in arguments
+            (scope.references[item].is_state, ProblemPass._reset_indices(scope.references[item])) for item in arguments
         ]
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([guard]).code_
         if not callable(function):
-            error_msg = f'The printer returns no function of the guard of an event of {spec.owner}.'
+            error_msg = f'The printer returns no function of the guard of an event of {scope.owner}.'
             raise TypeError(error_msg)
-        rows = spec.rows
+        rows = scope.rows
 
         def evaluate(t: float, x: Array, p: Array) -> Array:
             q = reductions.extend(t, x, p)
             results = function(t, *((x if is_state else q)[index] for is_state, index in reads))
             if not isinstance(results, list):
-                error_msg = f'The function of the guard of an event of {spec.owner} returns no list of values.'
+                error_msg = f'The function of the guard of an event of {scope.owner} returns no list of values.'
                 raise TypeError(error_msg)
             return np.broadcast_to(np.asarray(results[0], dtype=float), (rows,))
 
         return evaluate
 
     @staticmethod
-    def _reads_members(spec: KernelScope, guard: Expression) -> bool:
+    def _reads_members(scope: KernelScope, guard: Expression) -> bool:
         """Check whether a guard reads the states or parameters of the members of a group."""
         return any(
             reference is not None and reference.source is ReadKind.MEMBER
-            for reference in (spec.references.get(item) for item in symbols_of([guard]))
+            for reference in (scope.references.get(item) for item in symbols_of([guard]))
         )
 
     @staticmethod
@@ -587,14 +587,14 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_breakpoints_in(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         events: list[tuple[KernelScope, EventLaw]],
         time: Expression,
     ) -> _Breakpoints:
         """Return the breakpoints of time-dependent inputs in every law and event guard.
 
         Args:
-            specs:
+            scopes:
                 The laws of every kernel scope.
 
             events:
@@ -608,7 +608,7 @@ class ProblemPass(BasePass):
                 The breakpoints.
         """
         expressions: list[object] = []
-        for _, laws in specs:
+        for _, laws in scopes:
             for law in laws:
                 value = law.rate if isinstance(law, JumpLaw) else getattr(law, 'value', None)
                 expressions += (
@@ -634,12 +634,12 @@ class ProblemPass(BasePass):
         """
         compiled = []
         for item in delays:
-            spec, hidden = item.spec, item.entry
+            scope, hidden = item.scope, item.entry
             tau = ProblemPass._get_scalar_function(
                 [item.tau],
-                ProblemPass._get_flat_sources(spec.references, spec.owner),
+                ProblemPass._get_flat_sources(scope.references, scope.owner),
                 time,
-                spec.owner,
+                scope.owner,
             )
             compiled.append(
                 _Delay(
@@ -656,7 +656,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_symbolic_value(
-        spec: KernelScope,
+        scope: KernelScope,
         value: object,
         reductions: _ReductionSchedule,
         time: Expression,
@@ -669,17 +669,17 @@ class ProblemPass(BasePass):
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
-            error_msg = f'The printer returns no function of an event of {spec.owner}.'
+            error_msg = f'The printer returns no function of an event of {scope.owner}.'
             raise TypeError(error_msg)
         reads = [
-            (spec.references[item].is_state, ProblemPass._reset_indices(spec.references[item])) for item in arguments
+            (scope.references[item].is_state, ProblemPass._reset_indices(scope.references[item])) for item in arguments
         ]
 
         def evaluate(t: float, x: Array, p: Array) -> object:
             q = reductions.extend(t, x, p)
             results = function(t, *((x if is_state else q)[index] for is_state, index in reads))
             if not isinstance(results, list):
-                error_msg = f'The function of an event of {spec.owner} returns no list of values.'
+                error_msg = f'The function of an event of {scope.owner} returns no list of values.'
                 raise TypeError(error_msg)
             return results[0]
 
@@ -687,7 +687,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_value_function(
-        spec: KernelScope,
+        scope: KernelScope,
         value: object,
         reductions: _ReductionSchedule,
         declarations: _Declarations,
@@ -697,10 +697,10 @@ class ProblemPass(BasePass):
         The value is one of an event.
         """
         if not BaseLaw._is_function(value):
-            return ProblemPass._get_symbolic_value(spec, value, reductions, declarations.time)
+            return ProblemPass._get_symbolic_value(scope, value, reductions, declarations.time)
         if isinstance(value, Call) and (value.arguments or value.random or value.vectorized):
             error_msg = (
-                f'An event of {spec.owner} has the guard or reset {value!r}. An event takes `f(t, values)` or '
+                f'An event of {scope.owner} has the guard or reset {value!r}. An event takes `f(t, values)` or '
                 '`Call(f, relative=True)`, because it reads its values by name and draws nothing.'
             )
             raise ValidationError(error_msg)
@@ -708,9 +708,9 @@ class ProblemPass(BasePass):
         relative = isinstance(value, Call) and value.relative
         function = value.function if isinstance(value, Call) else value
         if not callable(function):
-            error_msg = f'An event of {spec.owner} calls {function!r}, which is not a function.'
+            error_msg = f'An event of {scope.owner} calls {function!r}, which is not a function.'
             raise ValidationError(error_msg)
-        names = spec._get_relative_names((*states.names, *parameters.names))
+        names = scope._get_relative_names((*states.names, *parameters.names))
 
         def evaluate(t: float, x: Array, p: Array) -> object:
             values = {**states.get_values(x), **parameters.get_values(p)}
@@ -720,7 +720,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_function_event(
-        spec: KernelScope,
+        scope: KernelScope,
         event: EventLaw,
         label: str,
         reductions: _ReductionSchedule,
@@ -730,12 +730,12 @@ class ProblemPass(BasePass):
 
         Over a group, there is one guard value per member.
         """
-        guard = ProblemPass._get_value_function(spec, event.guard, reductions, declarations)
+        guard = ProblemPass._get_value_function(scope, event.guard, reductions, declarations)
         reset = event.reset or {}
         targets = list(reset)
-        places = ProblemPass._reset_places(spec, targets)
-        values = [ProblemPass._get_value_function(spec, reset[item], reductions, declarations) for item in targets]
-        rows = spec.rows if spec.rows > 1 else 0
+        places = ProblemPass._reset_places(scope, targets)
+        values = [ProblemPass._get_value_function(scope, reset[item], reductions, declarations) for item in targets]
+        rows = scope.rows if scope.rows > 1 else 0
 
         def guard_values(t: float, x: Array, p: Array) -> Array | float:
             found = np.asarray(guard(t, x, p), dtype=float)
@@ -789,34 +789,34 @@ class ProblemPass(BasePass):
                 The compiled events.
         """
         compiled = []
-        counts = Counter(spec.owner for spec, _ in events)
+        counts = Counter(scope.owner for scope, _ in events)
         positions: Counter[str] = Counter()
-        for spec, event in events:
-            position = positions[spec.owner]
-            positions[spec.owner] += 1
-            label = event.label or (spec.owner if counts[spec.owner] == 1 else f'{spec.owner}:{position}')
+        for scope, event in events:
+            position = positions[scope.owner]
+            positions[scope.owner] += 1
+            label = event.label or (scope.owner if counts[scope.owner] == 1 else f'{scope.owner}:{position}')
             if BaseLaw._is_function(event.guard) or any(map(BaseLaw._is_function, (event.reset or {}).values())):
-                compiled.append(ProblemPass._get_function_event(spec, event, label, reductions, declarations))
+                compiled.append(ProblemPass._get_function_event(scope, event, label, reductions, declarations))
                 continue
-            if ProblemPass._reads_members(spec, SR(event.guard)):
+            if ProblemPass._reads_members(scope, SR(event.guard)):
                 compiled.append(
                     EventKernel(
                         label,
-                        ProblemPass._get_member_guard(spec, SR(event.guard), time, reductions),
-                        ProblemPass._reset_function(spec, event, time, reductions, members=True),
+                        ProblemPass._get_member_guard(scope, SR(event.guard), time, reductions),
+                        ProblemPass._reset_function(scope, event, time, reductions, members=True),
                         int(event.direction),
                         bool(event.terminal),
-                        members=spec.rows,
+                        members=scope.rows,
                     ).prepare(),
                 )
                 continue
-            sources = ProblemPass._get_flat_sources(spec.references, spec.owner)
-            guard = ProblemPass._get_scalar_function([event.guard], sources, time, spec.owner)
+            sources = ProblemPass._get_flat_sources(scope.references, scope.owner)
+            guard = ProblemPass._get_scalar_function([event.guard], sources, time, scope.owner)
             compiled.append(
                 EventKernel(
                     label,
                     ProblemPass._get_reduced_guard(guard, reductions),
-                    ProblemPass._reset_function(spec, event, time, reductions),
+                    ProblemPass._reset_function(scope, event, time, reductions),
                     int(event.direction),
                     bool(event.terminal),
                 ).prepare(),
@@ -825,7 +825,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_hidden_events(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         time: Expression,
         reductions: _ReductionSchedule,
     ) -> tuple[EventKernel, ...]:
@@ -834,7 +834,7 @@ class ProblemPass(BasePass):
         The condition is on the states of single components and switches a law of a flow.
 
         Args:
-            specs:
+            scopes:
                 The laws of every kernel scope.
 
             time:
@@ -848,8 +848,8 @@ class ProblemPass(BasePass):
                 The hidden events.
         """
         compiled = []
-        for spec, laws in specs:
-            sources = ProblemPass._get_flat_sources(spec.references, spec.owner)
+        for scope, laws in scopes:
+            sources = ProblemPass._get_flat_sources(scope.references, scope.owner)
             values = [
                 value
                 for law in laws
@@ -860,8 +860,8 @@ class ProblemPass(BasePass):
             for index, condition in enumerate(ProblemPass._get_state_conditions_of(values, time)):
                 if not set(condition.variables()) - {time} <= set(sources):
                     continue
-                guard = ProblemPass._get_scalar_function([condition], sources, time, spec.owner)
-                label = f'{spec.owner}:switch:{index}'
+                guard = ProblemPass._get_scalar_function([condition], sources, time, scope.owner)
+                label = f'{scope.owner}:switch:{index}'
                 compiled.append(
                     EventKernel(
                         label,

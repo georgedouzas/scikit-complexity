@@ -189,7 +189,7 @@ class AutomatonResult:
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=170, size=8)).injective
+        >>> automaton(ElementaryAutomatonSystem(rule=170, n_cells=8)).injective
         True
     """
 
@@ -307,7 +307,7 @@ def automaton(
     """Return a decision or a measure of a cellular automaton or subshift of a system.
 
     An automaton is a group of cells on a grid with one rule that updates every cell at once from its neighbours, such
-    as `ElementaryAutomatonSystem(rule=170, size=8)`, which shifts every cell left. A subshift is a group whose value
+    as `ElementaryAutomatonSystem(rule=170, n_cells=8)`, which shifts every cell left. A subshift is a group whose value
     lists forbidden patterns. A finite network is a system whose states take finitely many values and change by update
     laws, such as a Boolean network of genes. The function decides whether the rule loses information, finds a grid no
     grid leads to, builds the rule that undoes it, counts or samples the allowed grids, and maps every configuration to
@@ -370,7 +370,7 @@ def automaton(
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=30, size=8), kind='injective').injective
+        >>> automaton(ElementaryAutomatonSystem(rule=30, n_cells=8), kind='injective').injective
         False
     """
     _validate_source(automaton, source)
@@ -662,8 +662,8 @@ def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | N
     for element in system.elements:
         if not isinstance(element, GroupElement):
             continue
-        for spec in element._get_member_specs().values():
-            domain = spec.get('domain')
+        for declaration in element._get_member_declarations().values():
+            domain = declaration.get('domain')
             if isinstance(domain, Subshift):
                 domain._check()
                 return element, domain
@@ -1270,16 +1270,16 @@ def _read_network(system: CompositeSystem) -> _Network:
     for element in system.elements:
         size = element._get_size_of(system.space) if isinstance(element, GroupElement) else 1
         symbols = {}
-        for name, spec in element.get_states().items():
+        for name, declaration in element.get_states().items():
             symbol = SR.var(f'value_{len(columns)}')
             start = sum(item.size for item in columns.values())
             columns[str(symbol)] = np.arange(start, start + size)
             symbols[name] = symbol
-            count = _get_states(spec['domain'], None)
+            count = _get_states(declaration['domain'], None)
             if count is None:
                 error_msg = (
                     f'A finite network has states of finitely many values, but {element.label}.{name} has the domain '
-                    f'{spec["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
+                    f'{declaration["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
                 )
                 raise AnalysisError(error_msg)
             counts.add(count)
@@ -1308,8 +1308,8 @@ def _get_parameters(element: object) -> dict[str, object]:
         return {}
     values = element.values or {}
     parameters = {}
-    for name, spec in element._get_member_specs().items():
-        if spec['kind'] == 'parameter' and name in values:
+    for name, declaration in element._get_member_declarations().items():
+        if declaration['kind'] == 'parameter' and name in values:
             array = np.asarray(values[name])
             parameters[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
     return parameters

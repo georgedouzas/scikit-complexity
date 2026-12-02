@@ -28,7 +28,7 @@ from ._compilation import Compilation, _Declarations
 class _NoiseTerm:
     """Amplitude of a noise law on one state component, with the process it draws."""
 
-    spec: KernelScope
+    scope: KernelScope
     law: NoiseLaw
     target: Expression
     state: tuple[str, int]
@@ -78,7 +78,7 @@ class NoisePass(BasePass):
         return any(
             (reference.entry.name, reference.column) == state and not amplitude.diff(item).is_zero()
             for item in amplitude.variables()
-            if (reference := term.spec.references.get(item)) is not None and reference.is_state
+            if (reference := term.scope.references.get(item)) is not None and reference.is_state
         )
 
     @staticmethod
@@ -96,7 +96,7 @@ class NoisePass(BasePass):
             return None
         if not isinstance(term.amplitude, Expression | Number):
             error_msg = (
-                f'The {term.law.convention} noise law of {term.spec.owner} has an amplitude that is not symbolic, so '
+                f'The {term.law.convention} noise law of {term.scope.owner} has an amplitude that is not symbolic, so '
                 'the drift correction of its convention, which needs the derivative of the amplitude, is unknown. '
                 "Write the amplitude as an expression, or use convention='ito' and add the correction "
                 '`alpha g dg/dx` as a rate law.'
@@ -108,11 +108,11 @@ class NoisePass(BasePass):
             covariance = NoisePass._get_process_covariance(term.process, other.process, wieners)
             if not covariance:
                 continue
-            if other.spec is not term.spec:
+            if other.scope is not term.scope:
                 if NoisePass._reads_state(term, other.state):
                     error_msg = (
-                        f'The {term.law.convention} noise law of {term.spec.owner} depends on {other.state[0]}, which '
-                        f'a noise law of {other.spec.owner} drives through a shared process, so its drift correction '
+                        f'The {term.law.convention} noise law of {term.scope.owner} depends on {other.state[0]}, which '
+                        f'a noise law of {other.scope.owner} drives through a shared process, so its drift correction '
                         'is out of scope. Use the Itô convention, or write both laws in one component.'
                     )
                     raise ValidationError(error_msg)
@@ -122,8 +122,8 @@ class NoisePass(BasePass):
                 continue
             if not isinstance(other.amplitude, Expression | int | float):
                 error_msg = (
-                    f'The {term.law.convention} noise law of {term.spec.owner} shares a process with a noise law whose '
-                    'amplitude is not symbolic, so its drift correction is unknown. Write the amplitude as an '
+                    f'The {term.law.convention} noise law of {term.scope.owner} shares a process with a noise law '
+                    'whose amplitude is not symbolic, so its drift correction is unknown. Write the amplitude as an '
                     'expression.'
                 )
                 raise ValidationError(error_msg)
@@ -135,19 +135,19 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _copy_with_noise_corrections(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return laws with the drift correction of every noise law of a convention.
 
         The correction follows the law, in the Itô form.
         """
-        terms = NoisePass._get_noise_terms(specs, declarations)
+        terms = NoisePass._get_noise_terms(scopes, declarations)
         by_law: dict[int, list[_NoiseTerm]] = defaultdict(list)
         for term in terms:
             by_law[id(term.law)].append(term)
         result = []
-        for spec, laws in specs:
+        for scope, laws in scopes:
             corrected: list[BaseLaw] = []
             for law in laws:
                 corrected.append(law)
@@ -155,12 +155,12 @@ class NoisePass(BasePass):
                     correction = NoisePass._get_noise_correction(term, terms, declarations.wieners)
                     if correction is not None:
                         corrected.append(correction)
-            result.append((spec, corrected))
+            result.append((scope, corrected))
         return result
 
     @staticmethod
     def _get_noise_terms(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[_NoiseTerm]:
         """Return every component of every noise law.
@@ -168,7 +168,7 @@ class NoisePass(BasePass):
         An independent process stands for itself alone.
         """
         terms = []
-        for spec, laws in specs:
+        for scope, laws in scopes:
             for law in laws:
                 if not isinstance(law, NoiseLaw):
                     continue
@@ -178,34 +178,34 @@ class NoisePass(BasePass):
                     if isinstance(law.value, FreeModuleElement | list | tuple)
                     else [law.value] * len(targets)
                 )
-                keys = NoisePass._get_process_keys(spec, law, declarations)
+                keys = NoisePass._get_process_keys(scope, law, declarations)
                 for index, (target, value, key) in enumerate(zip(targets, values, keys, strict=True)):
-                    reference = spec.references[target]
+                    reference = scope.references[target]
                     process = key if key is not None else ('independent', id(law), index)
                     terms.append(
-                        _NoiseTerm(spec, law, target, (reference.entry.name, reference.column), value, process),
+                        _NoiseTerm(scope, law, target, (reference.entry.name, reference.column), value, process),
                     )
         return terms
 
     @staticmethod
-    def _get_process_key(spec: KernelScope, item: object, declarations: _Declarations) -> ProcessKey:
+    def _get_process_key(scope: KernelScope, item: object, declarations: _Declarations) -> ProcessKey:
         """Return the process a label or a handle of a noise law names.
 
         It is a local label or a Wiener process.
         """
         if isinstance(item, str):
-            return ('local', spec.owner, item)
+            return ('local', scope.owner, item)
         found = declarations.handles.get(item) if isinstance(item, Expression) else None
         if found is None:
             error_msg = (
-                f'A noise law of {spec.owner} names the process {item!r}, which is not a label or the handle `dW` of a '
-                'Wiener processes bound to a role.'
+                f'A noise law of {scope.owner} names the process {item!r}, which is not a label or the handle `dW` of '
+                'a Wiener processes bound to a role.'
             )
             raise ValidationError(error_msg)
         return ('wiener', *found)
 
     @staticmethod
-    def _get_process_keys(spec: KernelScope, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
+    def _get_process_keys(scope: KernelScope, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
         """Return the process of every component of the target of a noise law.
 
         It is `None` for an independent process.
@@ -219,11 +219,11 @@ class NoisePass(BasePass):
             items = items * count
         if len(items) != count:
             error_msg = (
-                f'A noise law of {spec.owner} names {len(items)} processes for a target of {count} components. Name '
+                f'A noise law of {scope.owner} names {len(items)} processes for a target of {count} components. Name '
                 'one process, or one per component.'
             )
             raise ValidationError(error_msg)
-        return [NoisePass._get_process_key(spec, item, declarations) for item in items]
+        return [NoisePass._get_process_key(scope, item, declarations) for item in items]
 
     @staticmethod
     def _get_process_covariance(first: object, second: object, wieners: Mapping[str, _WienerProcess]) -> float:

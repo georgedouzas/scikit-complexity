@@ -77,7 +77,7 @@ class ExtendProblemPass(BasePass):
             'encounters': ('encounters',),
             'flows': ('transfer_network',),
             'topology': ('topology',),
-            'fields': ('limits', 'volume_limits', 'linear', 'volumes', 'constrained', 'layout', 'specs'),
+            'fields': ('limits', 'volume_limits', 'linear', 'volumes', 'constrained', 'layout', 'scopes'),
             'fractional': ('kernels', 'nodes', 'layout'),
         }
         return ('problem', *reads[self.form])
@@ -89,7 +89,7 @@ class ExtendProblemPass(BasePass):
     @staticmethod
     def _get_observed_kernel(
         compilation: Compilation,
-        spec: KernelScope,
+        scope: KernelScope,
         path: str,
         observable: Observable,
     ) -> LawKernel | None:
@@ -97,10 +97,12 @@ class ExtendProblemPass(BasePass):
 
         It is `None` when its expression applies no field operator.
         """
-        expression = observable.expression(spec.namespace) if callable(observable.expression) else observable.expression
+        expression = (
+            observable.expression(scope.namespace) if callable(observable.expression) else observable.expression
+        )
         if not isinstance(expression, Expression) or not FieldLowering._has_operators(expression):
             return None
-        observed = replace(spec, owner=f'observable {path}')
+        observed = replace(scope, owner=f'observable {path}')
         lowering = FieldLowering(observed).prepare(compilation)
         lowered = lowering._lower(expression)
         _, added = lowering.added_.get(id(observed), (observed, {}))
@@ -109,7 +111,7 @@ class ExtendProblemPass(BasePass):
             path,
             declarations.time,
             {**observed.references, **added},
-            spec.rows,
+            scope.rows,
             Layout(tuple(declarations.states)),
             layout_parameters=Layout(tuple(declarations.parameters)),
             outputs=[_Output(None, SR(lowered))],
@@ -121,18 +123,18 @@ class ExtendProblemPass(BasePass):
 
         The kernels are given by path.
         """
-        specs = {
-            spec.owner: spec
-            for spec, block in Compilation._get_required(compilation.specs, 'specs')
-            if spec.owner == block.node.path and isinstance(block.node.component, FieldElement)
+        scopes = {
+            scope.owner: scope
+            for scope, block in Compilation._get_required(compilation.scopes, 'scopes')
+            if scope.owner == block.node.path and isinstance(block.node.component, FieldElement)
         }
         kernels = {}
-        for scope, observable in BaseCompiler._get_observables_of(compilation.system):
-            path = f'{scope}/{observable.label}' if scope else observable.label
-            group = f'{scope}/{observable.group}' if scope else observable.group
-            spec = specs.get(group or '')
-            if spec is not None:
-                kernel = ExtendProblemPass._get_observed_kernel(compilation, spec, path, observable)
+        for holder, observable in BaseCompiler._get_observables_of(compilation.system):
+            path = f'{holder}/{observable.label}' if holder else observable.label
+            group = f'{holder}/{observable.group}' if holder else observable.group
+            scope = scopes.get(group or '')
+            if scope is not None:
+                kernel = ExtendProblemPass._get_observed_kernel(compilation, scope, path, observable)
                 if kernel is not None:
                     kernels[path] = kernel
         return kernels
@@ -160,13 +162,13 @@ class ExtendProblemPass(BasePass):
         rows, position = [], 0
         for kernel in lowered.kernels[NoiseLaw]:
             for item in kernel.outputs:
-                spec, law = lowered.laws[id(item)]
+                scope, law = lowered.laws[id(item)]
                 if isinstance(law, NoiseLaw) and law.hurst is not None:
-                    if not isinstance(spec, KernelScope):
+                    if not isinstance(scope, KernelScope):
                         error_msg = f'The fractional noise law of output {id(item)} has no kernel scope.'
                         raise TypeError(error_msg)
                     positions = position + np.arange(kernel.rows, dtype=np.intp)
-                    description = CheckFractionalNoisePass._get_fractional_description(spec, law)
+                    description = CheckFractionalNoisePass._get_fractional_description(scope, law)
                     rows.append(
                         _FractionalRows(
                             description,

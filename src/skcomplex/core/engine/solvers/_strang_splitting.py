@@ -99,8 +99,7 @@ class StrangSplittingSolver(Solver):
                 The transport or the collision solver does not advance rate laws, or one of its options is invalid.
         """
         super()._check()
-        for name in ('transport', 'collision'):
-            inner = getattr(self, name)
+        for name, inner in {'transport': self.transport, 'collision': self.collision}.items():
             if inner is None:
                 continue
             held = inner.get_tags().solver_tags

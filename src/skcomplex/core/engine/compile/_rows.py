@@ -43,7 +43,7 @@ class RowsPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
         >>> compilation = PassCompiler().prepare(KuramotoSystem()).compilation_
-        >>> [(spec.owner, spec.rows) for spec, _, _ in compilation.lowered]
+        >>> [(scope.owner, scope.rows) for scope, _, _ in compilation.lowered]
         [('oscillators', 50), ('rotation', 50), ('coupling', 50)]
     """
 
@@ -72,13 +72,13 @@ class RowsPass(BasePass):
         lowered = Compilation._get_required(compilation.lowered, 'lowered')
         stepped = self._get_stepped_flows(compilation, [laws for _, laws, _ in lowered])
         settled: dict[int, KernelScope] = {}
-        for spec, laws, _ in lowered:
-            self._check_draw_placement(spec.owner, [law for law in laws if id(law) not in stepped])
-            every = [*laws, *(law for other, items in apart if other is spec for law in items)]
-            new = self._get_settled(self._get_broadcast(spec, every, declarations), every)
-            if new is not spec:
-                settled[id(spec)] = new
-        compilation._replace_specs(settled)
+        for scope, laws, _ in lowered:
+            self._check_draw_placement(scope.owner, [law for law in laws if id(law) not in stepped])
+            every = [*laws, *(law for other, items in apart if other is scope for law in items)]
+            new = self._get_settled(self._get_broadcast(scope, every, declarations), every)
+            if new is not scope:
+                settled[id(scope)] = new
+        compilation._replace_scopes(settled)
 
     @staticmethod
     def _get_stepped_flows(compilation: Compilation, laws: list[list[BaseLaw]]) -> set[int]:
@@ -98,7 +98,7 @@ class RowsPass(BasePass):
         return {id(law) for items in laws for law in items if id(law) in born and isinstance(law, RateLaw)}
 
     @staticmethod
-    def _get_broadcast(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
+    def _get_broadcast(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
         """Return a scope that reads a field over position at every class of a phase space.
 
         The phase space is that of the field its laws change.
@@ -111,7 +111,7 @@ class RowsPass(BasePass):
             for law in laws
             for target in law._get_targets()
             for item in components_of(target)
-            if (reference := spec.references.get(item)) is not None
+            if (reference := scope.references.get(item)) is not None
         }
         phases = [
             space
@@ -120,10 +120,10 @@ class RowsPass(BasePass):
             and isinstance(space := getattr(declarations.blocks[path].node.component, 'space', None), PhaseSpace)
         ]
         if not phases:
-            return spec
+            return scope
         phase = phases[0]
-        references = dict(spec.references)
-        for item, reference in spec.references.items():
+        references = dict(scope.references)
+        for item, reference in scope.references.items():
             owner = reference.entry.name.rpartition('.')[0]
             block = declarations.blocks.get(owner)
             if reference.source is not ReadKind.MEMBER or owner in targets or block is None:
@@ -136,20 +136,20 @@ class RowsPass(BasePass):
             table = np.repeat(np.arange(block.rows), phase.size_ // phase.position_size_)
             read = _NeighborRead(table, None, None, None, 0)
             references[item] = replace(reference, source=ReadKind.NEIGHBOR, neighbor=read)
-        return replace(spec, references=references) if references != spec.references else spec
+        return replace(scope, references=references) if references != scope.references else scope
 
     @staticmethod
-    def _check_aligned(spec: KernelScope, groups: list[str]) -> None:
+    def _check_aligned(scope: KernelScope, groups: list[str]) -> None:
         """Raise an error for groups of unequal size an interaction reads member-wise.
 
         The groups an interaction reads member by member must have one size.
         """
-        sizes = {group: spec.groups[group] for group in groups}
+        sizes = {group: scope.groups[group] for group in groups}
         if len(set(sizes.values())) <= 1:
             return
         described = ', '.join(f'{group} of {size} members' for group, size in sizes.items())
         error_msg = (
-            f'Interaction {spec.owner} reads the groups {described} member by member, which needs groups of one size. '
+            f'Interaction {scope.owner} reads the groups {described} member by member, which needs groups of one size. '
             'Read the other groups through reductions, or couple every pair of members with an interaction over '
             "'pairs'."
         )
@@ -194,7 +194,7 @@ class RowsPass(BasePass):
         return [getattr(law, 'value', None)]
 
     @staticmethod
-    def _get_settled(spec: KernelScope, laws: list[BaseLaw]) -> KernelScope:
+    def _get_settled(scope: KernelScope, laws: list[BaseLaw]) -> KernelScope:
         """Return a scope with the groups it is evaluated over.
 
         They are set from the member symbols its laws read. Only the symbols outside reductions count.
@@ -204,8 +204,8 @@ class RowsPass(BasePass):
         member, row `i` of each together.
         """
         values = [value for law in laws for value in RowsPass._get_read_values(law)]
-        if not spec.groups or (len(spec.groups) == 1 and not any(_Reduction._get_all_in(value) for value in values)):
-            return spec
+        if not scope.groups or (len(scope.groups) == 1 and not any(_Reduction._get_all_in(value) for value in values)):
+            return scope
         read: set[Expression] = set()
         for value in values:
             read |= RowsPass._get_outside_reductions(value)
@@ -214,13 +214,13 @@ class RowsPass(BasePass):
         owners = {
             reference.entry.name.rpartition('.')[0]
             for item in read
-            if (reference := spec.references.get(item)) is not None and reference.source is ReadKind.MEMBER
+            if (reference := scope.references.get(item)) is not None and reference.source is ReadKind.MEMBER
         }
-        groups = sorted(owners & set(spec.groups))
-        RowsPass._check_aligned(spec, groups)
+        groups = sorted(owners & set(scope.groups))
+        RowsPass._check_aligned(scope, groups)
         group = next(iter(groups), None)
-        rows = spec.groups[group] if group is not None else 1
-        return replace(spec, group=group, aligned=tuple(groups), rows=rows)
+        rows = scope.groups[group] if group is not None else 1
+        return replace(scope, group=group, aligned=tuple(groups), rows=rows)
 
     @staticmethod
     def _check_draw_placement(owner: str, laws: list[BaseLaw]) -> None:

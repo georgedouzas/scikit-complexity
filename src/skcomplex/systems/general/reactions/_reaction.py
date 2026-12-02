@@ -233,12 +233,14 @@ class ReactionInteraction(Interaction):
 
     def _get_bound(self, namespace: SimpleNamespace) -> dict[str, SimpleNamespace]:
         """Return the namespace of every path the plain roles of the reaction bind."""
-        roles = self._get_roles(single=True)
-        return {
-            getattr(self, name): getattr(namespace, name)
-            for name in roles
-            if isinstance(getattr(self, name), str) and hasattr(namespace, name)
-        }
+        params = self._get_law_params()
+        bound = vars(namespace)
+        paths = {}
+        for name in self._get_roles(single=True):
+            path = params[name]
+            if isinstance(path, str) and name in bound:
+                paths[path] = bound[name]
+        return paths
 
     def _get_terms(
         self,

@@ -204,7 +204,7 @@ class ElementaryAutomatonSystem(BaseSystem):
         rule:
             The Wolfram number from 0 to 255.
 
-        size:
+        n_cells:
             The number of cells of the ring.
 
         initial:
@@ -240,7 +240,7 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> trajectory = ElementaryAutomatonSystem(rule=90, size=7, until=2).prepare().simulate()
+        >>> trajectory = ElementaryAutomatonSystem(rule=90, n_cells=7, until=2).prepare().simulate()
         >>> trajectory.get_values('cells.alive')[-1].astype(int).tolist()
         [0, 1, 0, 0, 0, 1, 0]
     """
@@ -251,7 +251,7 @@ class ElementaryAutomatonSystem(BaseSystem):
         self,
         *,
         rule: int = 30,
-        size: int = 101,
+        n_cells: int = 101,
         initial: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -273,18 +273,18 @@ class ElementaryAutomatonSystem(BaseSystem):
             backend=backend,
         )
         self.rule = rule
-        self.size = size
+        self.n_cells = n_cells
         self.initial = initial
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ring of cells and its elementary rule."""
         super()._prepare(context)
-        values = np.zeros(self.size) if self.initial is None else np.asarray(self.initial, dtype=float)
+        values = np.zeros(self.n_cells) if self.initial is None else np.asarray(self.initial, dtype=float)
         if self.initial is None:
-            values[self.size // 2] = 1.0
+            values[self.n_cells // 2] = 1.0
         self.system_ = System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.size))],
+            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
             interactions=[ElementaryRuleInteraction('rule', target='cells', rule=self.rule)],
         )
 

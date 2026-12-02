@@ -57,6 +57,10 @@ class EulerLagrangeInteraction(Interaction):
         forcing:
             A function of the namespace that returns the generalized forces, or `None` for none.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, or a function is not callable.
@@ -89,8 +93,9 @@ class EulerLagrangeInteraction(Interaction):
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.states = states
         self.lagrangian = lagrangian
@@ -113,8 +118,11 @@ class EulerLagrangeInteraction(Interaction):
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
             error_msg = f'{type(self).__name__} {self.label!r} reads the states {self.states!r}. Give names of states.'
             raise ValidationError(error_msg)
-        for name in ('lagrangian', 'dissipation', 'forcing'):
-            value = getattr(self, name)
+        for name, value in {
+            'lagrangian': self.lagrangian,
+            'dissipation': self.dissipation,
+            'forcing': self.forcing,
+        }.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace.'
                 raise ValidationError(error_msg)

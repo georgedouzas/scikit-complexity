@@ -149,7 +149,9 @@ class OutbreakSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -159,7 +161,9 @@ class OutbreakSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.beta = beta
         self.population = population
@@ -200,7 +204,9 @@ class CoolingSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -210,7 +216,9 @@ class CoolingSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.k = k
         self.room = room
@@ -306,7 +314,9 @@ class OutbreakSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -316,7 +326,9 @@ class OutbreakSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.beta = beta
 
@@ -359,7 +371,9 @@ class PendulumSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver=PENDULUM_SOLVER,
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -369,7 +383,9 @@ class PendulumSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.length = length
 
@@ -436,7 +452,9 @@ class SeasonSystem(OutbreakSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             beta=beta,
@@ -447,7 +465,9 @@ class SeasonSystem(OutbreakSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
 
 

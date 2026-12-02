@@ -92,9 +92,13 @@ def regulate(s):
 
 regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
 plant = System(
-    elements=[PlantElement('plant')], interactions=[regulator], solver=OptimalControlSolver(method='pontryagin')
+    elements=[PlantElement('plant')],
+    interactions=[regulator],
+    solver=OptimalControlSolver(method='pontryagin'),
+    until=1.0,
+    dt=0.1,
 )
-optimal = plant.prepare().simulate(until=1.0, dt=0.1)
+optimal = plant.prepare().simulate()
 solution = OptimalControlSolver(method='pontryagin').prepare(optimal.problem).solution_
 round(float(optimal.get_values('plant.u')[0]), 3), round(float(solution.cost), 4)
 ```
@@ -153,8 +157,11 @@ from skcomplex.core.errors import SolverError
 drift = Interaction('drift', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.u)])
 try:
     System(
-        elements=[PlantElement('plant')], interactions=[drift], solver=OptimalControlSolver(method='pontryagin')
-    ).prepare().simulate(until=1.0)
+        elements=[PlantElement('plant')],
+        interactions=[drift],
+        solver=OptimalControlSolver(method='pontryagin'),
+        until=1.0,
+    ).prepare().simulate()
 except SolverError as error:
     message = str(error)
 message

@@ -66,7 +66,7 @@ class ScopesPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
-        >>> [spec.owner for spec, _ in compilation.specs]
+        >>> [scope.owner for scope, _ in compilation.scopes]
         ['prey', 'predators', 'growth', 'predation', 'death']
     """
 
@@ -76,7 +76,7 @@ class ScopesPass(BasePass):
 
     def _get_writes(self) -> tuple[str, ...]:
         """Return the fields of the compilation the pass writes."""
-        return ('specs',)
+        return ('scopes',)
 
     def _apply(self, inputs: object = None) -> None:
         """Build the kernel scopes of the declared components."""
@@ -88,10 +88,10 @@ class ScopesPass(BasePass):
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
         live = ObservableEvaluator._get_lowerable_observables(compilation.system, nodes)
         observer = Observer(declarations, live).prepare()
-        compilation.specs = []
+        compilation.scopes = []
         for block in blocks:
-            specs, declarations = self._get_specs_of(block, elements, declarations, observer)
-            compilation.specs += [(spec, block) for spec in specs]
+            scopes, declarations = self._get_scopes_of(block, elements, declarations, observer)
+            compilation.scopes += [(scope, block) for scope in scopes]
         compilation.layout = declarations
 
     @staticmethod
@@ -647,7 +647,7 @@ class ScopesPass(BasePass):
                 and block.node.component.on == part
                 and block.node.space is nodes[0].node.space
                 and block.node.component.layer == layer
-                and block.node.component._get_member_specs()
+                and block.node.component._get_member_declarations()
             ]
             if len(found) > 1:
                 error_msg = (
@@ -790,7 +790,7 @@ class ScopesPass(BasePass):
         return declarations, references
 
     @staticmethod
-    def _get_end_spec(edge: KernelScope, nodes: _Block) -> KernelScope:
+    def _get_end_scope(edge: KernelScope, nodes: _Block) -> KernelScope:
         """Return the scope of the laws of a neighbour interaction that read one edge end.
 
         The interaction is an interaction over neighbours. The scope reads the laws in the namespace of an edge, and
@@ -805,7 +805,7 @@ class ScopesPass(BasePass):
                 The block of the group on the nodes.
 
         Returns:
-            spec:
+            scope:
                 The scope of the laws of the members.
         """
         references = {
@@ -847,7 +847,7 @@ class ScopesPass(BasePass):
         return symbol(name, domain_of(item)), symbol(f'{name}__other', domain_of(item))
 
     @staticmethod
-    def _get_ends_spec(
+    def _get_ends_scope(
         block: _Block,
         nodes: _Block,
         parameters: SimpleNamespace,
@@ -887,7 +887,7 @@ class ScopesPass(BasePass):
                 The field on the nodes, whose ends on a lattice have the degree of the nearest neighbours, or `None`.
 
         Returns:
-            spec:
+            scope:
                 The scope of the laws of one end.
         """
         namespaces = {}
@@ -909,10 +909,10 @@ class ScopesPass(BasePass):
         namespace = SimpleNamespace(t=time, **vars(parameters), **namespaces)
         paths: dict[str, str | tuple[str, ...]] = {names[0]: ends[0].node.path, names[1]: nodes.node.path}
         edge = KernelScope(block.node.path, namespace, references, 0, roles=paths, place=place)
-        return ScopesPass._get_end_spec(edge, nodes)
+        return ScopesPass._get_end_scope(edge, nodes)
 
     @staticmethod
-    def _get_edge_specs(
+    def _get_edge_scopes(
         block: _Block,
         elements: dict[str, _Block],
         declarations: _Declarations,
@@ -933,7 +933,7 @@ class ScopesPass(BasePass):
                 The declarations, which the degrees of the ends extend.
 
         Returns:
-            specs:
+            scopes:
                 The scope of the edges, if any, and the scope of the laws of one end, with the extended declarations.
 
         Raises:
@@ -964,7 +964,7 @@ class ScopesPass(BasePass):
         group_space = ScopesPass._get_group_space(nodes)
         sites = group_space is not None and group_space._has_sites()
         if others is not None or spread or (edges is None and not sites):
-            spec = ScopesPass._get_ends_spec(
+            scope = ScopesPass._get_ends_scope(
                 block,
                 nodes,
                 parameters,
@@ -973,7 +973,7 @@ class ScopesPass(BasePass):
                 others=others,
                 place=place,
             )
-            return [spec], declarations
+            return [scope], declarations
         search = ScopesPass._get_edge_search(node, nodes, edges, elements)
         declarations, degrees = ScopesPass._declare_degrees(node, nodes, search, declarations)
         namespaces: dict[str, SimpleNamespace] = {}
@@ -1000,7 +1000,7 @@ class ScopesPass(BasePass):
             paths[names[2]] = changing.node.path
         namespace = SimpleNamespace(t=declarations.time, **vars(parameters), **namespaces)
         group = edges.node.path if edges is not None else None
-        spec = KernelScope(
+        scope = KernelScope(
             node.path,
             namespace,
             references,
@@ -1011,7 +1011,7 @@ class ScopesPass(BasePass):
             groups=groups,
             place=place if search.source is None else None,
         )
-        return [spec, ScopesPass._get_end_spec(spec, nodes)], declarations
+        return [scope, ScopesPass._get_end_scope(scope, nodes)], declarations
 
     @staticmethod
     def _get_hyperedge_roles(node: _Node, elements: dict[str, _Block]) -> tuple[_Block, _Block | None]:
@@ -1064,7 +1064,7 @@ class ScopesPass(BasePass):
         return namespace, {item: replace(reference, neighbor=read) for item, reference in references.items()}
 
     @staticmethod
-    def _get_hyperedge_spec(
+    def _get_hyperedge_scope(
         block: _Block,
         roles: tuple[_Block, _Block | None],
         tables: tuple[str, Tables],
@@ -1116,7 +1116,7 @@ class ScopesPass(BasePass):
         )
 
     @staticmethod
-    def _get_hyperedge_specs(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
+    def _get_hyperedge_scopes(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
         """Return the scopes of a hyperedge interaction.
 
         They are the scopes of the laws of the focal member and of the hyperedge per size.
@@ -1132,7 +1132,7 @@ class ScopesPass(BasePass):
                 The time symbol.
 
         Returns:
-            specs:
+            scopes:
                 Two scopes per size of hyperedge, the laws of the focal member first.
 
         Raises:
@@ -1154,11 +1154,11 @@ class ScopesPass(BasePass):
         )
         if growing is None:
             return [
-                ScopesPass._get_hyperedge_spec(block, roles, tables, time)
+                ScopesPass._get_hyperedge_scope(block, roles, tables, time)
                 for tables in HyperedgeTables._get_tables_of(node, *roles)
             ]
         return [
-            ScopesPass._get_hyperedge_spec(block, roles, tables, time, growing=growing)
+            ScopesPass._get_hyperedge_scope(block, roles, tables, time, growing=growing)
             for tables in HyperedgeTables._get_growing_tables_of(node, *roles, growing)
         ]
 
@@ -1184,7 +1184,7 @@ class ScopesPass(BasePass):
             raise LabelError(error_msg)
 
     @staticmethod
-    def _get_grouping_specs(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
+    def _get_grouping_scopes(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
         """Return the scopes of an interaction along groups, one per size of its groups.
 
         Their rows are the members of a group. Random groups read the members at positions of an order drawn at every
@@ -1201,7 +1201,7 @@ class ScopesPass(BasePass):
                 The time symbol.
 
         Returns:
-            specs:
+            scopes:
                 One scope per size of group, whose update laws reduce over the groups that hold a member.
 
         Raises:
@@ -1221,17 +1221,17 @@ class ScopesPass(BasePass):
         members_of = HyperedgeTables._get_groups_of(node, nodes, kind, size)
         order = None if kind == 'neighborhood' else np.arange(nodes.rows, dtype=np.intp)
         counts = np.bincount(np.concatenate([members.ravel() for members in members_of]), minlength=nodes.rows)
-        specs = []
+        scopes = []
         for members in members_of:
             ids = np.arange(members.shape[0], dtype=np.intp)
             focal, others, hyperedges, _ = HyperedgeTables._get_tables(members, ids, MEMBER_LAWS)
             tables = (MEMBER_LAWS, (focal, others, hyperedges, None))
-            spec = ScopesPass._get_hyperedge_spec(block, (nodes, None), tables, time, order=order)
-            specs.append(replace(spec, reduce=reduce, counts=counts[focal]))
-        return specs
+            scope = ScopesPass._get_hyperedge_scope(block, (nodes, None), tables, time, order=order)
+            scopes.append(replace(scope, reduce=reduce, counts=counts[focal]))
+        return scopes
 
     @staticmethod
-    def _get_member_spec(block: _Block, time: Expression) -> KernelScope:
+    def _get_member_scope(block: _Block, time: Expression) -> KernelScope:
         """Return the kernel scope of the intrinsic laws of an element or group."""
         namespace, references = ScopesPass._get_namespace(block, ReadKind.MEMBER)
         namespace = ScopesPass._copy_with_other(block, namespace, references)
@@ -1245,7 +1245,7 @@ class ScopesPass(BasePass):
         )
 
     @staticmethod
-    def _get_pair_spec(block: _Block, elements: dict[str, _Block], time: Expression) -> KernelScope:
+    def _get_pair_scope(block: _Block, elements: dict[str, _Block], time: Expression) -> KernelScope:
         """Return the kernel scope of a pair interaction.
 
         It is evaluated once per pair within its cutoff.
@@ -1285,7 +1285,7 @@ class ScopesPass(BasePass):
         return KernelScope(node.path, namespace, references, 0, pairs, roles=paths)
 
     @staticmethod
-    def _get_interaction_specs(
+    def _get_interaction_scopes(
         block: _Block,
         elements: dict[str, _Block],
         time: Expression,
@@ -1348,7 +1348,7 @@ class ScopesPass(BasePass):
             },
         )
         paths.update({role: ScopesPass._get_entry_path(*member) for role, member in single_members.items()})
-        specs = []
+        scopes = []
         for index in range(next(iter(sizes), 1)):
             parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
             namespaces: dict[str, SimpleNamespace | tuple[SimpleNamespace, ...]] = {}
@@ -1375,7 +1375,7 @@ class ScopesPass(BasePass):
                 )
                 namespaces[role] = ScopesPass._copy_with_other(item, role_namespace, role_references)
                 references.update(role_references)
-            specs.append(
+            scopes.append(
                 KernelScope(
                     node.path,
                     SimpleNamespace(t=time, **vars(parameters), **namespaces),
@@ -1388,7 +1388,7 @@ class ScopesPass(BasePass):
                     set_index=index,
                 ),
             )
-        return specs
+        return scopes
 
     @staticmethod
     def _binds_separate(block: _Block, bound: list[str], elements: dict[str, _Block]) -> bool:
@@ -1408,7 +1408,7 @@ class ScopesPass(BasePass):
         return False
 
     @staticmethod
-    def _separate_specs(
+    def _separate_scopes(
         block: _Block,
         bound: list[str],
         elements: dict[str, _Block],
@@ -1427,23 +1427,23 @@ class ScopesPass(BasePass):
         first, second = bound[0], next(iter(bound[1:]), None)
         sources = getattr(node.component, second or first)
         separate = second is None or ScopesPass._binds_separate(block, [second], elements)
-        specs = []
-        for spec in ScopesPass._get_interaction_specs(block, elements, time, observer):
-            namespace = dict(vars(spec.namespace))
+        scopes = []
+        for scope in ScopesPass._get_interaction_scopes(block, elements, time, observer):
+            namespace = dict(vars(scope.namespace))
             namespace[target_name] = namespace.pop(first)
             if second is not None:
                 namespace[source_name] = namespace.pop(second)
-            references = dict(spec.references)
+            references = dict(scope.references)
             if separate:
                 others = [sources] if isinstance(sources, str) else list(sources)
                 if second is None:
-                    others = [label for index, label in enumerate(others) if index != spec.set_index]
+                    others = [label for index, label in enumerate(others) if index != scope.set_index]
                 namespace[source_name] = tuple(
                     ScopesPass._get_other_namespace(node, second or first, label, elements, references)
                     for label in others
                 )
-            specs.append(replace(spec, namespace=SimpleNamespace(**namespace), references=references))
-        return specs
+            scopes.append(replace(scope, namespace=SimpleNamespace(**namespace), references=references))
+        return scopes
 
     @staticmethod
     def _get_other_namespace(
@@ -1465,7 +1465,7 @@ class ScopesPass(BasePass):
         return other
 
     @staticmethod
-    def _get_specs_of(
+    def _get_scopes_of(
         block: _Block,
         elements: dict[str, _Block],
         declarations: _Declarations,
@@ -1489,27 +1489,27 @@ class ScopesPass(BasePass):
                 The prepared observer of the observables that roles may bind to.
 
         Returns:
-            specs:
+            scopes:
                 The kernel scopes, with the extended declarations.
         """
         time = declarations.time
         if not block.node.interaction:
-            return [ScopesPass._get_member_spec(block, time)], declarations
+            return [ScopesPass._get_member_scope(block, time)], declarations
         component = block.node.component
         bound = [
             role for role in declarations_of(component, VariableKind.ROLE) if binding_of(component, role) is not None
         ]
         edges = isinstance(component, BaseInteraction) and component._runs_on_edges()
         if edges and ScopesPass._binds_separate(block, bound, elements):
-            return ScopesPass._separate_specs(block, bound, elements, time, observer), declarations
+            return ScopesPass._separate_scopes(block, bound, elements, time, observer), declarations
         if edges and bound:
-            return ScopesPass._get_edge_specs(block, elements, declarations)
+            return ScopesPass._get_edge_scopes(block, elements, declarations)
         grouped = isinstance(component, BaseInteraction) and component._get_grouping() is not None
         hyperedges = isinstance(component, BaseInteraction) and component._runs_on_hyperedges()
         if (hyperedges and bound) or grouped:
-            gathered = ScopesPass._get_grouping_specs if grouped else ScopesPass._get_hyperedge_specs
+            gathered = ScopesPass._get_grouping_scopes if grouped else ScopesPass._get_hyperedge_scopes
             return gathered(block, elements, time), declarations
         paired = isinstance(component, BaseInteraction) and component._get_within() is not None
         if paired:
-            return [ScopesPass._get_pair_spec(block, elements, time)], declarations
-        return ScopesPass._get_interaction_specs(block, elements, time, observer), declarations
+            return [ScopesPass._get_pair_scope(block, elements, time)], declarations
+        return ScopesPass._get_interaction_scopes(block, elements, time, observer), declarations

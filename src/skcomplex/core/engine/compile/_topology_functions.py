@@ -85,7 +85,7 @@ class TopologyFunctionsPass(BasePass):
         compilation.topology = topology
 
     @staticmethod
-    def _request_kernel(spec: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
+    def _request_kernel(scope: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
         """Return the kernel of the probability or the weight of a request.
 
         It is evaluated for every row of its scope.
@@ -93,19 +93,19 @@ class TopologyFunctionsPass(BasePass):
         states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         expression = SR(value)
         return LawKernel(
-            spec.owner,
+            scope.owner,
             declarations.time,
-            spec.references,
-            spec.rows,
+            scope.references,
+            scope.rows,
             states,
             layout_parameters=parameters,
-            pairs=spec.pairs,
+            pairs=scope.pairs,
             outputs=[_Output(None, expression)],
         ).prepare()
 
     @staticmethod
     def _get_compiled_request(
-        spec: KernelScope,
+        scope: KernelScope,
         request: _TopologyRequest,
         networks: dict[int, _NetworkRows],
         weights: dict[tuple[int, bool, int], LawKernel],
@@ -115,25 +115,25 @@ class TopologyFunctionsPass(BasePass):
 
         The kernels are those of its weights and its score.
         """
-        space, rows = TopologyFunctionsPass._request_network(spec, declarations)
+        space, rows = TopologyFunctionsPass._request_network(scope, declarations)
         network = networks.get(id(space))
         if network is None:
-            error_msg = f'{spec.owner} requests {request!r} on a network without variable groups on its nodes.'
+            error_msg = f'{scope.owner} requests {request!r} on a network without variable groups on its nodes.'
             raise ValidationError(error_msg)
         if TopologyKernel._changes_edges(request) and request.layer not in network.edges:
             error_msg = (
-                f'{spec.owner} requests {request!r}, which changes the edges of the layer {request.layer!r}, but the '
+                f'{scope.owner} requests {request!r}, which changes the edges of the layer {request.layer!r}, but the '
                 'layer has no variable edge group. Add `Element(..., on="edges")` on the layer.'
             )
             raise ValidationError(error_msg)
         if request.hyperedge is not None and network.hyperedges is None:
             error_msg = (
-                f'{spec.owner} requests {request!r}, which forms a hyperedge, but the network has no variable group '
+                f'{scope.owner} requests {request!r}, which forms a hyperedge, but the network has no variable group '
                 'on its hyperedges. Add `Element(..., on="hyperedges")`.'
             )
             raise ValidationError(error_msg)
         if request.hyperedge is not None and network.hyperedges is not None:
-            TopologyFunctionsPass._check_hyperedge_size(spec, request, network.hyperedges, declarations)
+            TopologyFunctionsPass._check_hyperedge_size(scope, request, network.hyperedges, declarations)
         needs = {
             'remove-edge': 'edge',
             'rewire': 'edge',
@@ -148,14 +148,14 @@ class TopologyFunctionsPass(BasePass):
         }.get(request.kind)
         joins = request.kind == 'add-edge' and rows in {'single', 'edge'}
         if needs is not None and needs != rows and not joins:
-            error_msg = f'{spec.owner} requests {request!r}, which runs for every {needs}, from laws of every {rows}.'
+            error_msg = f'{scope.owner} requests {request!r}, which runs for every {needs}, from laws of every {rows}.'
             raise ValidationError(error_msg)
         if request.kind == 'remove-hyperedge' and network.hyperedges is None:
-            error_msg = f'{spec.owner} removes hyperedges of a network without a variable group on its hyperedges.'
+            error_msg = f'{scope.owner} removes hyperedges of a network without a variable group on its hyperedges.'
             raise ValidationError(error_msg)
         return _CompiledRequest(
             request,
-            spec.owner,
+            scope.owner,
             network,
             rows,
             toward=weights.get((id(request.toward), False, id(space))),
@@ -164,7 +164,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _check_hyperedge_size(
-        spec: KernelScope,
+        scope: KernelScope,
         request: _TopologyRequest,
         hyperedges: _CapacityRows,
         declarations: _Declarations,
@@ -176,7 +176,7 @@ class TopologyFunctionsPass(BasePass):
         hyperedges.
 
         Args:
-            spec:
+            scope:
                 The scope of the requesting laws.
 
             request:
@@ -199,7 +199,7 @@ class TopologyFunctionsPass(BasePass):
             return
         limit = f'at most {width} members, the rank of the group' if ranked else f'size {width}'
         error_msg = (
-            f'{spec.owner} requests {request!r}, which forms hyperedges of size {size}, but the hyperedges of the '
+            f'{scope.owner} requests {request!r}, which forms hyperedges of size {size}, but the hyperedges of the '
             f'network have {limit}. Give the request such a size, or give the group a larger rank.'
         )
         raise ValidationError(error_msg)
@@ -224,30 +224,30 @@ class TopologyFunctionsPass(BasePass):
         networks = TopologyFunctionsPass._get_networks(declarations)
         if not networks:
             return None
-        towards = [(spec, laws) for spec, laws in apart if all(TopologyFunctionsPass._is_weight(law) for law in laws)]
+        towards = [(scope, laws) for scope, laws in apart if all(TopologyFunctionsPass._is_weight(law) for law in laws)]
         updates = [
-            (spec, laws) for spec, laws in apart if not all(TopologyFunctionsPass._is_weight(law) for law in laws)
+            (scope, laws) for scope, laws in apart if not all(TopologyFunctionsPass._is_weight(law) for law in laws)
         ]
         weights = {
             (
                 id(target.request.score if target.score else target.request.toward),
                 target.score,
                 target.network,
-            ): TopologyFunctionsPass._request_kernel(spec, law.value, declarations)
-            for spec, laws in towards
+            ): TopologyFunctionsPass._request_kernel(scope, law.value, declarations)
+            for scope, laws in towards
             for law in laws
             if isinstance(law, UpdateLaw) and isinstance(target := law._get_targets()[0], _Weight)
         }
         requests = []
-        for spec, laws in updates:
+        for scope, laws in updates:
             for law in laws:
                 request = TopologyKernel._request_of(law)
                 if request is None or not isinstance(law, UpdateLaw):
-                    error_msg = f'A law of {spec.owner} set apart as a change of a network requests no change.'
+                    error_msg = f'A law of {scope.owner} set apart as a change of a network requests no change.'
                     raise PipelineError(error_msg)
-                item = TopologyFunctionsPass._get_compiled_request(spec, request, networks, weights, declarations)
+                item = TopologyFunctionsPass._get_compiled_request(scope, request, networks, weights, declarations)
                 requests.append(
-                    replace(item, condition=TopologyFunctionsPass._request_kernel(spec, law.value, declarations)),
+                    replace(item, condition=TopologyFunctionsPass._request_kernel(scope, law.value, declarations)),
                 )
         channels = {}
         index = 0
@@ -341,25 +341,25 @@ class TopologyFunctionsPass(BasePass):
         return networks
 
     @staticmethod
-    def _request_network(spec: KernelScope, declarations: _Declarations) -> tuple[object, str]:
+    def _request_network(scope: KernelScope, declarations: _Declarations) -> tuple[object, str]:
         """Return the network a request of a scope changes and the rows the scope runs on."""
-        if spec.pairs is not None and spec.pairs.method == 'edges':
-            source = spec.roles[declarations.blocks[spec.owner].node.as_interaction._get_role('source')]
+        if scope.pairs is not None and scope.pairs.method == 'edges':
+            source = scope.roles[declarations.blocks[scope.owner].node.as_interaction._get_role('source')]
             if not isinstance(source, str):
-                error_msg = f'The source role of {spec.owner} binds several groups, not the nodes of one network.'
+                error_msg = f'The source role of {scope.owner} binds several groups, not the nodes of one network.'
                 raise ValidationError(error_msg)
             nodes = declarations.blocks[source]
             return ScopesPass._get_group_space(nodes), 'edge'
-        if spec.group in declarations.capacity:
-            block = declarations.capacity[spec.group]
+        if scope.group in declarations.capacity:
+            block = declarations.capacity[scope.group]
             on = getattr(block.node.component, 'on', None)
             return ScopesPass._get_group_space(block), 'hyperedge' if on == 'hyperedges' else 'node'
-        if spec.rows == 1:
+        if scope.rows == 1:
             spaces = {id(block.node.space): block.node.space for block in declarations.capacity.values()}
             if len(spaces) == 1:
                 return next(iter(spaces.values())), 'single'
         error_msg = (
-            f'{spec.owner} requests topology changes, but it runs on neither the members of a variable group on the '
+            f'{scope.owner} requests topology changes, but it runs on neither the members of a variable group on the '
             'nodes or edges of a network nor once for the one network whose groups are variable. Give the groups of '
             'the network `variable=True`.'
         )

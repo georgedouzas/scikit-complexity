@@ -48,7 +48,7 @@ class _Relation:
     `None` for a relation of its own. The target is the symbol of that state.
     """
 
-    spec: KernelScope
+    scope: KernelScope
     expression: Expression
     highest: dict[Expression, Expression]
     description: str
@@ -72,7 +72,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
     """A lowering that solves the equations of a system for its algebraic states.
 
     An algebraic state is fixed at every moment by equations, such as the currents of a circuit that Kirchhoff's laws
-    fix. `apply(specs)` matches every equation to the unknown it solves, orders the matched pairs into blocks that can
+    fix. `apply(scopes)` matches every equation to the unknown it solves, orders the matched pairs into blocks that can
     be solved one after the other, and solves every block: a small linear block by hand, a large linear block by a
     linear solve, and any other block numerically by `scipy.optimize.root`. The laws that read algebraic states then
     read their solutions, and `lowered_` holds a rate law per highest derivative and an algebraic law per algebraic
@@ -175,7 +175,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
     @staticmethod
     def _get_state_names(relation: _Relation, items: Sequence[Expression]) -> list[str]:
         """Return the dotted names of the states that symbols of a relation stand for."""
-        references = relation.spec.references
+        references = relation.scope.references
         return [references[item].entry.name for item in items if item in references and references[item].is_state]
 
     @staticmethod
@@ -232,7 +232,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             'Add a compliant element, such as a resistance, between the constrained states, and give every unknown one '
             'equation.'
         )
-        path = constraining[0].spec.owner if constraining else label
+        path = constraining[0].scope.owner if constraining else label
         return [Issue('structural-singularity', path, message, fix)]
 
     @staticmethod
@@ -269,7 +269,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
 
     def _get_guesses_of(
         self,
-        specs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> dict[Expression, float]:
         """Return the initial value of every algebraic unknown.
 
@@ -277,7 +277,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         """
         layout = Compilation._get_required(self.compilation_.layout, 'layout')
         initial = np.concatenate([np.zeros(0), *layout.initial_states])
-        references = {key: value for spec, _ in specs for key, value in spec.references.items()}
+        references = {key: value for scope, _ in scopes for key, value in scope.references.items()}
         return {
             item: float(initial[references[item].entry.start + references[item].column])
             for item in self.unknowns
@@ -509,9 +509,9 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             }
         return BasePass._get_replaced(law, **changes) if changes else law
 
-    def _get_kept_spec(
+    def _get_kept_scope(
         self,
-        spec: KernelScope,
+        scope: KernelScope,
         laws: Sequence[BaseLaw],
         references: Mapping[Expression, Reference],
         time: Expression,
@@ -520,10 +520,10 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
 
         The scope has the references of the symbols they now read.
         """
-        kept = [self._copy_with_solutions(law, spec.owner, time) for law in laws]
+        kept = [self._copy_with_solutions(law, scope.owner, time) for law in laws]
         if all(new is old for new, old in zip(kept, laws, strict=True)):
-            return spec, kept
-        return replace(spec, references={**references, **spec.references}), kept
+            return scope, kept
+        return replace(scope, references={**references, **scope.references}), kept
 
     def _solve_blocks(
         self,
@@ -556,8 +556,8 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         A constraint of an interaction on a group, such as `y == a x^2` for every point of a group, holds for every
         member, so its solution reads the values of each member in its own row.
         """
-        groups = list(dict.fromkeys(relation.spec.group for relation in relations if relation.spec.group is not None))
-        aligned = dict.fromkeys(item for relation in relations for item in relation.spec.aligned)
+        groups = list(dict.fromkeys(relation.scope.group for relation in relations if relation.scope.group is not None))
+        aligned = dict.fromkeys(item for relation in relations for item in relation.scope.aligned)
         if not groups:
             return None, ()
         return groups[0], tuple(dict.fromkeys([*groups[1:], *aligned]))
@@ -571,10 +571,10 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             inputs:
                 The laws and relations of every scope.
         """
-        specs = list(inputs or [])
+        scopes = list(inputs or [])
         time = Compilation._get_required(self.compilation_.layout, 'layout').time
         relations = self.relations
-        self.guesses_ = self._get_guesses_of(specs)
+        self.guesses_ = self._get_guesses_of(scopes)
         matching = self._get_matching(relations, self.unknowns)
         solutions, numeric = self._solve_blocks(
             relations,
@@ -583,12 +583,12 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         )
         self.numeric_ = [item for block in numeric for item in block.unknowns]
         self._get_chained_solution(numeric, time)
-        references = {key: value for relation in relations for key, value in relation.spec.references.items()}
+        references = {key: value for relation in relations for key, value in relation.scope.references.items()}
         self.algebraic_ = {
             item: solutions.get(item, item) for item, state in self.unknowns.items() if item.is_trivially_equal(state)
         }
-        owner = ', '.join(dict.fromkeys(relation.spec.owner for relation in relations))
-        rows = max((relation.spec.rows for relation in relations), default=1)
+        owner = ', '.join(dict.fromkeys(relation.scope.owner for relation in relations))
+        rows = max((relation.scope.rows for relation in relations), default=1)
         group, aligned = self._get_member_groups(relations)
         merged = KernelScope(owner, SimpleNamespace(), references, rows, group=group, aligned=aligned)
         laws: list[BaseLaw] = []
@@ -596,7 +596,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             value = self._get_value_of(SR(solutions.get(item, item)), time)
             laws.append(_AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateLaw(state, value))
         kept = [
-            self._get_kept_spec(spec, [law for law in items if not isinstance(law, _Relation)], references, time)
-            for spec, items in specs
+            self._get_kept_scope(scope, [law for law in items if not isinstance(law, _Relation)], references, time)
+            for scope, items in scopes
         ]
         self.lowered_ = [*kept, (merged, laws)]

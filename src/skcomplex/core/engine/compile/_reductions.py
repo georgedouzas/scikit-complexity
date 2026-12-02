@@ -46,19 +46,19 @@ class ReductionsPass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         reductions = ReductionLowering().prepare(compilation)
-        specs = Compilation._get_required(compilation.drawn, 'drawn')
+        scopes = Compilation._get_required(compilation.drawn, 'drawn')
         apart = Compilation._get_required(compilation.drawn_apart, 'drawn_apart')
         crossings = Compilation._get_required(compilation.events, 'events')
-        lowered = reductions.apply([*specs, *apart]).lowered_
-        events = reductions.apply([(spec, [event]) for spec, event in crossings]).lowered_
-        compilation.reduced = lowered[: len(specs)]
-        compilation.reduced_apart = lowered[len(specs) :]
-        compilation.events = [(spec, law) for spec, (law, *_) in events if isinstance(law, EventLaw)]
+        lowered = reductions.apply([*scopes, *apart]).lowered_
+        events = reductions.apply([(scope, [event]) for scope, event in crossings]).lowered_
+        compilation.reduced = lowered[: len(scopes)]
+        compilation.reduced_apart = lowered[len(scopes) :]
+        compilation.events = [(scope, law) for scope, (law, *_) in events if isinstance(law, EventLaw)]
         reductions._apply_references()
-        compilation._replace_specs(
+        compilation._replace_scopes(
             {
-                id(spec): self._get_pruned(spec, declarations)
-                for spec, _ in [*compilation.reduced, *compilation.reduced_apart]
+                id(scope): self._get_pruned(scope, declarations)
+                for scope, _ in [*compilation.reduced, *compilation.reduced_apart]
             },
         )
         compilation.reductions = _ReductionSchedule(
@@ -69,34 +69,34 @@ class ReductionsPass(BasePass):
         )
 
     @staticmethod
-    def _get_pruned(spec: KernelScope, declarations: _Declarations) -> KernelScope:
+    def _get_pruned(scope: KernelScope, declarations: _Declarations) -> KernelScope:
         """Return a scope without the references of the groups read only in reductions.
 
         Operands are kept. Kernels then loop over its own group.
 
         A scope without such references is returned itself.
         """
-        if spec.pairs is not None:
-            return spec
+        if scope.pairs is not None:
+            return scope
         owners = {
             reference.entry.name.rpartition('.')[0]
-            for reference in spec.references.values()
+            for reference in scope.references.values()
             if reference.source is ReadKind.MEMBER
         }
-        foreign = (owners & declarations.groups) - {spec.group, *spec.aligned}
+        foreign = (owners & declarations.groups) - {scope.group, *scope.aligned}
         if not foreign:
-            return spec
+            return scope
         operands = {
             symbol
-            for reference in spec.references.values()
+            for reference in scope.references.values()
             if reference.source is ReadKind.DERIVED
             for symbol in reference.derived.symbols
         }
         references = {
             item: reference
-            for item, reference in spec.references.items()
+            for item, reference in scope.references.items()
             if reference.source is not ReadKind.MEMBER
             or reference.entry.name.rpartition('.')[0] not in foreign
             or item in operands
         }
-        return replace(spec, references=references)
+        return replace(scope, references=references)

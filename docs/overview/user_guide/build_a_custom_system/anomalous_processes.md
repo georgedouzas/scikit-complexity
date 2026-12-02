@@ -30,9 +30,13 @@ def fly(s):
 
 fliers = Element('fliers', values={'x': 0.0}, n_members=100)
 system = System(
-    elements=[fliers], interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)], random_state=0
+    elements=[fliers],
+    interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
+    random_state=0,
+    until=20,
+    dt=1.0,
 )
-flight = system.prepare().simulate(until=20, dt=1.0)
+flight = system.prepare().simulate()
 flight.get_values('fliers.x').shape
 ```
 
@@ -133,9 +137,14 @@ from skcomplex.core.systems import System
 walkers = Element('walkers', values={'x': 0.0}, n_members=500)
 roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
 system = System(
-    elements=[walkers], interactions=[roughness], solver=FractionalEulerMaruyamaSolver(dt=0.01), random_state=0
+    elements=[walkers],
+    interactions=[roughness],
+    solver=FractionalEulerMaruyamaSolver(dt=0.01),
+    random_state=0,
+    until=1,
+    dt=0.1,
 )
-rough = system.prepare().simulate(until=1, dt=0.1)
+rough = system.prepare().simulate()
 round(float(rough.get_values('walkers.x')[-1].var()), 1)
 ```
 
@@ -181,8 +190,8 @@ def relax(s):
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
-system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
-relaxing = system.prepare().simulate(until=20, dt=1.0)
+system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver, until=20, dt=1.0)
+relaxing = system.prepare().simulate()
 solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})
 system.form_, abs(float(relaxing.get_values('a.x')[-1]) - float(exact)) < 1e-3

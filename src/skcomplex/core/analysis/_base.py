@@ -445,8 +445,8 @@ def _refuse_objects(trajectory: TrajectoryResult, group: str, names: Sequence[st
 
     An analysis reads the state as numbers.
     """
-    for spec in trajectory.problem.agents:
-        found = [name for name in names if spec.path == group and name in spec.objects]
+    for compiled in trajectory.problem.agents:
+        found = [name for name in names if compiled.path == group and name in compiled.objects]
         if found:
             error_msg = (
                 f'The state {found[0]} of the agents of {group} holds objects, and this analysis needs numbers. '
@@ -575,9 +575,9 @@ def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _Ser
     columns, labels = [], []
     reported = source.reporters[0] if source.reporters else {}
     for name in chosen:
-        for spec in source.problem.agents:
-            if name.rpartition('.')[0] == spec.path:
-                _refuse_objects(source, spec.path, [name.rpartition('.')[2]])
+        for compiled in source.problem.agents:
+            if name.rpartition('.')[0] == compiled.path:
+                _refuse_objects(source, compiled.path, [name.rpartition('.')[2]])
         series = [frame[name] for frame in source.reporters] if name in reported else source.get_values(name)
         values = np.asarray(series, dtype=float).reshape(len(source.times), -1)
         columns.append(values)

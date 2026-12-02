@@ -35,7 +35,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.general.reactions import ReactionInteraction
 
@@ -153,7 +153,7 @@ def test_prepare_compiles_for_the_named_backend() -> None:
 
 
 def test_prepare_rejects_bad_solver() -> None:
-    """A solver that is neither 'auto' nor a solver raises an error."""
+    """A solver that is neither 'auto', a name, nor a solver raises an error."""
     with pytest.raises(ValidationError, match="solver of the system 'ecology' must be 'auto'"):
         meadow_system(solver='fast').prepare()
 
@@ -167,6 +167,19 @@ def test_prepare_checks_the_options_of_its_solver_and_backend() -> None:
     system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend(parallel='yes'))
     with pytest.raises(ValidationError, match='parallel of NumbaBackend'):
         system.prepare()
+
+
+def test_prepare_compiles_for_a_backend_given_by_name() -> None:
+    """A backend given by name is the one the problem is compiled for, and a solver by name runs it."""
+    system = System(
+        'ecology',
+        systems=[LotkaVolterraSystem(label='meadow')],
+        solver='runge_kutta',
+        solver_params={'dt': 0.01},
+        backend='numba',
+    ).prepare()
+    assert system._problem.backend == 'numba'
+    assert isinstance(system.solver_, RungeKuttaSolver)
 
 
 def test_nested_system_runs_in_parent() -> None:
@@ -554,3 +567,30 @@ def test_tags_reject_elements_on_spaces_that_nothing_joins():
         'lattice',
         'network',
     }
+
+
+def _harvest(s):
+    """Return the harvest of a fishery, the catch rate of the interaction times the fish."""
+    return s.fishing.q * s.fish.n
+
+
+def test_observables_read_the_parameters_of_interactions():
+    """An observable reads a parameter of an interaction by its label, as it reads a state by its element."""
+    fishing = Interaction(
+        'fishing',
+        roles={'target': 'fish'},
+        laws=lambda s: [RateLaw(s.target.n.diff(s.t), -s.q * s.target.n)],
+        params={'q': 0.2},
+    )
+    system = System(
+        elements=[Element('fish', values={'n': 100.0})],
+        interactions=[fishing],
+        observables=[Observable('harvest', _harvest)],
+        until=1.0,
+        dt=1.0,
+    )
+    trajectory = system.prepare().simulate()
+    harvest = trajectory.get_values('harvest')
+    np.testing.assert_allclose(harvest, 0.2 * trajectory.get_values('fish.n'))
+    trajectory = system.set_params(fishing__q=0.5).prepare().simulate()
+    np.testing.assert_allclose(trajectory.get_values('harvest'), 0.5 * trajectory.get_values('fish.n'))

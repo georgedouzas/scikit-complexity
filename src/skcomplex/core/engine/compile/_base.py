@@ -733,20 +733,20 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.compilation_ = context
         self.added_ = {}
 
-    def _add_reference(self, spec: KernelScope, item: Expression, reference: Reference) -> None:
+    def _add_reference(self, scope: KernelScope, item: Expression, reference: Reference) -> None:
         """Note the reference of a symbol the lowering adds to a scope.
 
         `_apply_references` gives the scope the references noted.
         """
-        self.added_.setdefault(id(spec), (spec, {}))[1][item] = reference
+        self.added_.setdefault(id(scope), (scope, {}))[1][item] = reference
 
-    def _get_reference_of(self, item: object, spec: KernelScope) -> Reference | None:
+    def _get_reference_of(self, item: object, scope: KernelScope) -> Reference | None:
         """Return the reference of a symbol of a scope, or `None`.
 
         The references the lowering added are included.
         """
-        _, added = self.added_.get(id(spec), (spec, {}))
-        return added[item] if item in added else spec.references.get(item)
+        _, added = self.added_.get(id(scope), (scope, {}))
+        return added[item] if item in added else scope.references.get(item)
 
     def _apply_references(self) -> None:
         """Replace every scope the lowering added references to by a copy with them.
@@ -754,21 +754,21 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         The copies replace the scopes in the compilation.
         """
         replaced = {
-            key: dataclasses.replace(spec, references={**spec.references, **added})
-            for key, (spec, added) in self.added_.items()
+            key: dataclasses.replace(scope, references={**scope.references, **added})
+            for key, (scope, added) in self.added_.items()
         }
         self.added_ = {}
-        self._replace_specs(replaced)
-        self.compilation_._replace_specs(replaced)
+        self._replace_scopes(replaced)
+        self.compilation_._replace_scopes(replaced)
 
-    def _replace_specs(self, specs: Mapping[int, KernelScope]) -> None:
+    def _replace_scopes(self, scopes: Mapping[int, KernelScope]) -> None:
         """Replace the kernel scopes the lowering holds, none here.
 
         Args:
-            specs:
+            scopes:
                 The new scope of every replaced scope, by the identity of the replaced scope.
         """
-        del specs
+        del scopes
 
     def _apply(self, inputs: InputT | None) -> None:
         """Lower laws into `lowered_`, in the shape of the input.

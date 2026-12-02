@@ -41,8 +41,8 @@ solver = GradientDescentSolver(
     optimizer_params={'learning_rate': 0.05},
     batch_size=1,
 )
-fitting = System('fitting', systems=[system], solver=solver, random_state=0)
-trajectory = fitting.prepare().simulate(until=300)
+fitting = System('fitting', systems=[system], solver=solver, random_state=0, until=300)
+trajectory = fitting.prepare().simulate()
 round(float(trajectory.get_values('decay/unit.a')[-1]), 3), bool(trajectory.get_values('solver/loss')[-1] < 1e-6)
 ```
 

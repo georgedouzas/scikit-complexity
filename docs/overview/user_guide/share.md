@@ -107,7 +107,9 @@ class HareLynxSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -117,7 +119,9 @@ class HareLynxSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.hares = hares
         self.lynx = lynx

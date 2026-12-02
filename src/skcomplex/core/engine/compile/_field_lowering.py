@@ -80,7 +80,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     Read more in the user guide, under Extend the library.
 
     Args:
-        spec:
+        scope:
             The kernel scope of the component, which `_apply_references` replaces by a copy with the neighbour reads
             and the derived values.
 
@@ -125,7 +125,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).compilation_
-        >>> list(FieldLowering(compilation.specs[0][0]).prepare(compilation).fields_)
+        >>> list(FieldLowering(compilation.scopes[0][0]).prepare(compilation).fields_)
         ['plate.u']
     """
 
@@ -140,8 +140,8 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     solution_boundaries_: dict[Expression, tuple[str, object]]
     applied_: dict[tuple[object, ...], Expression]
 
-    def __init__(self, spec: KernelScope) -> None:
-        self.spec = spec
+    def __init__(self, scope: KernelScope) -> None:
+        self.scope = scope
 
     def _prepare(self, context: Compilation | None) -> None:
         """Read the fields and the initial values of the compilation, with no stencil yet.
@@ -160,7 +160,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             error_msg = 'The compilation has no layout yet. Run the layout pass before rewriting operators.'
             raise ValidationError(error_msg)
         self.fields_ = self._get_field_entries(declarations)
-        self.initial_ = self._get_initial_values(self.spec, declarations)
+        self.initial_ = self._get_initial_values(self.scope, declarations)
         self.shifted_, self.derived_, self.tables_, self.solution_boundaries_, self.applied_ = {}, {}, {}, {}, {}
         self.limits_, self.volume_limits_ = [], []
         self.written_ = defaultdict(list)
@@ -188,7 +188,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 self._note_limit(law.value)
             lowered = self._lower(law.value)
             if isinstance(law.value, Expression):
-                for reference in self.spec._get_target_references(law._get_targets()[0]):
+                for reference in self.scope._get_target_references(law._get_targets()[0]):
                     self.written_[(reference.entry.name, reference.column)].append((lowered, law.value))
             result.append(BasePass._get_replaced(law, value=lowered))
         self.lowered_ = result
@@ -204,7 +204,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         }
 
     @staticmethod
-    def _get_initial_values(spec: KernelScope, declarations: _Declarations) -> dict[Expression, float]:
+    def _get_initial_values(scope: KernelScope, declarations: _Declarations) -> dict[Expression, float]:
         """Return the initial value of every symbol of a component.
 
         For groups, it is the value of the first member.
@@ -213,7 +213,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
         return {
             item: float((states if reference.is_state else parameters)[reference.entry.start + reference.column])
-            for item, reference in spec.references.items()
+            for item, reference in scope.references.items()
             if reference.entry.start + reference.column < (states if reference.is_state else parameters).size
         }
 
@@ -234,9 +234,9 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             ValidationError:
                 The scope does not read the symbol.
         """
-        reference = self._get_reference_of(item, self.spec)
+        reference = self._get_reference_of(item, self.scope)
         if reference is None:
-            error_msg = f'A law of {self.spec.owner} reads {item}, which is not a state or parameter it can read.'
+            error_msg = f'A law of {self.scope.owner} reads {item}, which is not a state or parameter it can read.'
             raise ValidationError(error_msg)
         return reference
 
@@ -248,7 +248,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         found = self.fields_.get(reference.entry.name)
         if found is None:
             error_msg = (
-                f'A law of {self.spec.owner} applies a differential operator to {item}, which is not a state or '
+                f'A law of {self.scope.owner} applies a differential operator to {item}, which is not a state or '
                 'parameter of a field. Give the element a lattice or a mesh as its space.'
             )
             raise ValidationError(error_msg)
@@ -284,7 +284,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             else:
                 if not isinstance(space, LatticeSpace) or isinstance(offset, int) or not isinstance(value, float):
                     error_msg = (
-                        f'A law of {self.spec.owner} reads {item} at a lattice offset, which needs a field on a '
+                        f'A law of {self.scope.owner} reads {item} at a lattice offset, which needs a field on a '
                         'lattice with a number outside fixed edges.'
                     )
                     raise ValidationError(error_msg)
@@ -315,12 +315,12 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             if base in self.derived_:
                 replacements[item] = self._get_shifted_derived(base, self._get_total_offset(current, offset))
                 continue
-            reference = self._get_reference_of(base, self.spec)
+            reference = self._get_reference_of(base, self.scope)
             if reference is None:
                 continue
             if reference.source is ReadKind.NEIGHBOR and base == item and base not in self.shifted_:
                 error_msg = (
-                    f'A law of {self.spec.owner} differentiates {base}, a field over position read on a phase space, '
+                    f'A law of {self.scope.owner} differentiates {base}, a field over position read on a phase space, '
                     'by a stencil. Use the finite-volume discretization, whose fluxes read it cell by cell.'
                 )
                 raise ValidationError(error_msg)
@@ -333,7 +333,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 continue
             name = f'{base}__{self._tag(total)}'
             target = symbol(name, domain_of(base))
-            if self._get_reference_of(target, self.spec) is None:
+            if self._get_reference_of(target, self.scope) is None:
                 reference = self._get_known_reference(base)
                 table, ghost, mode = self._get_table(base, place, total)
                 space = place.space
@@ -346,7 +346,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                     mode or 0,
                 )
                 self._add_reference(
-                    self.spec,
+                    self.scope,
                     target,
                     Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
                 )
@@ -372,7 +372,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """Return the offset of a read at an offset from a read that is already shifted."""
         if isinstance(offset, int) or isinstance(current, int):
             if current is not None:
-                error_msg = f'A law of {self.spec.owner} nests operators on a network, which only take one step.'
+                error_msg = f'A law of {self.scope.owner} nests operators on a network, which only take one step.'
                 raise ValidationError(error_msg)
             return offset
         return tuple(a + b for a, b in zip(current or (0,) * len(offset), offset, strict=True))
@@ -391,7 +391,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 found += self._get_boundaries(self.derived_[item][1].operand)
                 continue
             base = self.shifted_.get(item, (item, None))[0]
-            reference = self._get_reference_of(base, self.spec)
+            reference = self._get_reference_of(base, self.scope)
             if reference is None or not reference.is_state or reference.source is not ReadKind.MEMBER:
                 continue
             place = self._get_field_of(base)
@@ -407,7 +407,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         found = set(self._get_boundaries(expression))
         if len(found) > 1:
             error_msg = (
-                f'A law of {self.spec.owner} applies a nonlocal operator to {expression}, whose states have different '
+                f'A law of {self.scope.owner} applies a nonlocal operator to {expression}, whose states have different '
                 'boundary conditions. Give the states of the operand one boundary condition, or give an inversion '
                 'the boundary of its solution.'
             )
@@ -426,7 +426,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return np.asarray(np.where(table == table.shape[0], sites, table)[:, offset], dtype=np.intp)
         if not isinstance(space, LatticeSpace) or isinstance(offset, int) or not isinstance(value, float):
             error_msg = (
-                f'A law of {self.spec.owner} reads a nonlocal value at a neighbour, which needs a field on a lattice '
+                f'A law of {self.scope.owner} reads a nonlocal value at a neighbour, which needs a field on a lattice '
                 'or a network with a number outside fixed edges.'
             )
             raise ValidationError(error_msg)
@@ -484,7 +484,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 place = self.derived_[item][0]
             else:
                 base = self.shifted_.get(item, (item, None))[0]
-                place = self._get_field_of(base) if self._get_reference_of(base, self.spec) is not None else None
+                place = self._get_field_of(base) if self._get_reference_of(base, self.scope) is not None else None
             if place is not None:
                 places[id(place)] = place
         return places
@@ -496,8 +496,8 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         spaces = {id(place.space) for place in places.values()}
         if len(spaces) != 1 or len(discretizations) != 1:
             error_msg = (
-                f'A law of {self.spec.owner} applies an operator to {expression}, which reads {len(spaces)} fields. An '
-                'operator acts on the states of fields of one space and one discretization.'
+                f'A law of {self.scope.owner} applies an operator to {expression}, which reads {len(spaces)} fields. '
+                'An operator acts on the states of fields of one space and one discretization.'
             )
             raise ValidationError(error_msg)
         return next(iter(places.values()))
@@ -507,8 +507,8 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         spaces = {id(place.space): place.space for place in self._get_places(expression).values()}
         if len(spaces) != 1:
             error_msg = (
-                f'A law of {self.spec.owner} applies an operator to {expression}, which reads {len(spaces)} fields. An '
-                'operator acts on the states of fields of one space.'
+                f'A law of {self.scope.owner} applies an operator to {expression}, which reads {len(spaces)} fields. '
+                'An operator acts on the states of fields of one space.'
             )
             raise ValidationError(error_msg)
         space = next(iter(spaces.values()))
@@ -516,7 +516,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             isinstance(space, CellComplexSpace) and space._is_mesh()
         ):
             error_msg = (
-                f'A law of {self.spec.owner} applies a finite difference operator to {expression}, which lives on a '
+                f'A law of {self.scope.owner} applies a finite difference operator to {expression}, which lives on a '
                 'mesh. Use the finite-element discretization.'
             )
             raise ValidationError(error_msg)
@@ -542,7 +542,8 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         space = self._get_space(expression)
         if not isinstance(space, LatticeSpace) or not 0 <= axis < space.n_dim_:
             error_msg = (
-                f'A law of {self.spec.owner} takes the {name} of {expression} along axis {axis}, which needs a lattice.'
+                f'A law of {self.scope.owner} takes the {name} of {expression} along axis {axis}, which needs a '
+                'lattice.'
             )
             raise ValidationError(error_msg)
         step = tuple(int(axis == other) for other in range(space.n_dim_))
@@ -606,7 +607,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         if not isinstance(place.space, PhaseSpace):
             error_msg = (
-                f'A law of {self.spec.owner} reduces {operand} over class axes, but its field lives on '
+                f'A law of {self.scope.owner} reduces {operand} over class axes, but its field lives on '
                 f'{type(place.space).__name__}. Give the field a `PhaseSpace`.'
             )
             raise ValidationError(error_msg)
@@ -621,7 +622,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         missing = [name for name in names if name not in space.class_axes_]
         if missing:
             error_msg = (
-                f'A law of {self.spec.owner} reads the class axes {missing}, but the phase space holds the axes '
+                f'A law of {self.scope.owner} reads the class axes {missing}, but the phase space holds the axes '
                 f'{list(space.class_axes_)}.'
             )
             raise ValidationError(error_msg)
@@ -637,7 +638,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         width = float(np.prod([space.spacings_[axis] for axis in axes]))
         dimensions = space.shape_
 
-        over_positions = self.spec.rows == space.position_size_ != space.size_
+        over_positions = self.scope.rows == space.position_size_ != space.size_
 
         volumes = self._get_volumes(space)
 
@@ -690,7 +691,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         space = place.space
         if not isinstance(space, LatticeSpace) or not 0 <= axis < space.n_dim_:
             error_msg = (
-                f'A law of {self.spec.owner} integrates {operand} along axis {axis}, which needs a lattice with that '
+                f'A law of {self.scope.owner} integrates {operand} along axis {axis}, which needs a lattice with that '
                 'axis. Give the field a lattice space, or integrate along one of its axes.'
             )
             raise ValidationError(error_msg)
@@ -729,7 +730,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         A kernel that reads a state or a parameter raises an error, since the weights are assembled once.
         """
         arguments = [COLLISION_SPEED, COLLISION_COSINE]
-        references = self.spec.references
+        references = self.scope.references
         read = sorted(
             references[item].entry.name if item in references else str(item)
             for item in kernel.variables()
@@ -737,7 +738,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         )
         if read:
             error_msg = (
-                f'The collision integral of a law of {self.spec.owner} has a kernel that reads {", ".join(read)}, but '
+                f'The collision integral of a law of {self.scope.owner} has a kernel that reads {", ".join(read)}, but '
                 'its weights are assembled once. Write the kernel with the speed, the cosine, and numbers.'
             )
             raise ValidationError(error_msg)
@@ -766,7 +767,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """Return a local operator or inversion lowered for its field's discretization."""
         if place.space is not None and not place.space._supports_operator(name):
             error_msg = (
-                f'A law of {self.spec.owner} applies {name} to a field on {type(place.space).__name__}, whose cells '
+                f'A law of {self.scope.owner} applies {name} to a field on {type(place.space).__name__}, whose cells '
                 'only take finite-volume fluxes, reductions, and integrals. Write the transport as `-divergence(flux)` '
                 'on a finite-volume field.'
             )
@@ -811,7 +812,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             for reference in references
             if reference.source in {ReadKind.MEMBER, ReadKind.NEIGHBOR, ReadKind.DERIVED}
         )
-        self._add_reference(self.spec, target, Reference(entry, True, 0, ReadKind.DERIVED, read))
+        self._add_reference(self.scope, target, Reference(entry, True, 0, ReadKind.DERIVED, read))
         self.derived_[target] = (place, read)
         return target
 
@@ -822,25 +823,27 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         space = place.space
         if not isinstance(space, LatticeSpace) or space._get_edges() != 'periodic':
-            error_msg = f'A law of {self.spec.owner} uses a spectral field, which needs a periodic lattice.'
+            error_msg = f'A law of {self.scope.owner} uses a spectral field, which needs a periodic lattice.'
             raise ValidationError(error_msg)
         if name == 'upwind':
             velocity = SR(operands[2])
             return velocity * self._get_spectral('partial', [operands[0], operands[1]], place)
         if name == 'inverse_helmholtz' and self._get_given_boundary(operands[2:]) not in {None, ('periodic', 0.0)}:
             error_msg = (
-                f'A law of {self.spec.owner} inverts on a spectral field with a boundary that is not periodic. Give '
+                f'A law of {self.scope.owner} inverts on a spectral field with a boundary that is not periodic. Give '
                 'the inversion no boundary, or use the finite-difference discretization.'
             )
             raise ValidationError(error_msg)
         axis = int(SR(operands[1])) if name == 'partial' else 0
         if name == 'partial' and not 0 <= axis < space.n_dim_:
-            error_msg = f'A law of {self.spec.owner} takes a derivative along axis {axis} of a {space.n_dim_}D lattice.'
+            error_msg = (
+                f'A law of {self.scope.owner} takes a derivative along axis {axis} of a {space.n_dim_}D lattice.'
+            )
             raise ValidationError(error_msg)
         screening = self._get_screening(SR(operands[1])) if name == 'inverse_helmholtz' else 0.0
         if isinstance(space, PhaseSpace) and name == 'partial' and space._get_axis_boundary(axis) != 'periodic':
             error_msg = (
-                f'A law of {self.spec.owner} takes a spectral derivative along axis {axis}, which is an interval. Use '
+                f'A law of {self.scope.owner} takes a spectral derivative along axis {axis}, which is an interval. Use '
                 'a periodic class axis or the finite-volume discretization.'
             )
             raise ValidationError(error_msg)
@@ -869,7 +872,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         if inner is not None and inner[1].multiplier is not None:
             operand, multiplier = inner[1].operand, multiplier * inner[1].multiplier
         symbols = sorted(
-            (item for item in operand.variables() if self._get_reference_of(item, self.spec) is not None),
+            (item for item in operand.variables() if self._get_reference_of(item, self.scope) is not None),
             key=str,
         )
         read = FieldOperatorKernel(
@@ -884,7 +887,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     def _get_symbols(self, expression: Expression) -> list[Expression]:
         """Return the symbols of an expression that the scope reads, sorted by name."""
         return sorted(
-            (item for item in SR(expression).variables() if self._get_reference_of(item, self.spec) is not None),
+            (item for item in SR(expression).variables() if self._get_reference_of(item, self.scope) is not None),
             key=str,
         )
 
@@ -896,7 +899,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         value = SR(screening).subs(self.initial_)
         if value.variables() or not value.is_real() or float(value) < 0:
             error_msg = (
-                f'A law of {self.spec.owner} inverts with the screening {screening}, which is not a non-negative '
+                f'A law of {self.scope.owner} inverts with the screening {screening}, which is not a non-negative '
                 'number of the parameters. Use a screening whose square is non-negative and that reads no state.'
             )
             raise ValidationError(error_msg)
@@ -912,7 +915,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         code, value = SR(operands[0]), SR(operands[1])
         if code.variables() or value.variables() or not 0 <= int(code) < len(INVERSION_BOUNDARIES):
             error_msg = (
-                f'A law of {self.spec.owner} inverts with the boundary code {code} and value {value}. Give '
+                f'A law of {self.scope.owner} inverts with the boundary code {code} and value {value}. Give '
                 '`inverse_helmholtz` its boundary as `boundary=`, with a number as the fixed value.'
             )
             raise ValidationError(error_msg)
@@ -954,7 +957,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         kind, value = self._get_boundary(operand, place) if given is None else given
         apply: Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]
         if isinstance(space, NetworkSpace) and given is not None:
-            error_msg = f'A law of {self.spec.owner} inverts on a network with a boundary. Give the inversion none.'
+            error_msg = f'A law of {self.scope.owner} inverts on a network with a boundary. Give the inversion none.'
             raise ValidationError(error_msg)
         if isinstance(space, CellComplexSpace) and space._is_mesh():
             apply = self._get_mesh_inverse(space, screening, kind, value)
@@ -967,7 +970,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             apply = self._get_lattice_inverse(space, screening, kind, float(value) if isinstance(value, float) else 0.0)
         else:
             error_msg = (
-                f'A law of {self.spec.owner} inverts {operand} on a {type(space).__name__} with the boundary {kind}, '
+                f'A law of {self.scope.owner} inverts {operand} on a {type(space).__name__} with the boundary {kind}, '
                 'which needs a lattice, a network, or a mesh, with a number outside fixed lattice edges.'
             )
             raise ValidationError(error_msg)
@@ -982,7 +985,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return {
             key: item
             for key, item in self.initial_.items()
-            if not getattr(self._get_reference_of(key, self.spec), 'is_state', True)
+            if not getattr(self._get_reference_of(key, self.scope), 'is_state', True)
         }
 
     def _get_sampled_kernel(
@@ -1020,8 +1023,9 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         unknown = sorted(set(value.variables()) - set(symbols), key=str)
         if unknown:
             error_msg = (
-                f'A law of {self.spec.owner} {action} the kernel {kernel}, which reads {", ".join(map(str, unknown))}. '
-                f'Write the kernel in {", ".join(map(str, symbols))} and the parameters.'
+                f'A law of {self.scope.owner} {action} the kernel {kernel}, which reads '
+                f'{", ".join(map(str, unknown))}. Write the kernel in {", ".join(map(str, symbols))} and the '
+                'parameters.'
             )
             raise ValidationError(error_msg)
         printer = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols)
@@ -1091,7 +1095,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         space = place.space
         if not isinstance(space, LatticeSpace):
             error_msg = (
-                f'A law of {self.spec.owner} convolves {operand} on a {type(space).__name__}, which needs a lattice '
+                f'A law of {self.scope.owner} convolves {operand} on a {type(space).__name__}, which needs a lattice '
                 'space. Give the field a lattice space.'
             )
             raise ValidationError(error_msg)
@@ -1101,7 +1105,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return self._get_multiplied(operand, np.fft.rfftn(weights).astype(complex), place)
         kind, value = self._get_boundary(operand, place)
         if kind == 'fixed' and not isinstance(value, float):
-            error_msg = f'A law of {self.spec.owner} convolves {operand}, which needs a number outside fixed edges.'
+            error_msg = f'A law of {self.scope.owner} convolves {operand}, which needs a number outside fixed edges.'
             raise ValidationError(error_msg)
         lattice = space.position_ if isinstance(space, PhaseSpace) else space
         window = self._get_kernel_weights(kernel, lattice, radius, wrapped=False)
@@ -1170,7 +1174,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         offset, orders = operands[:dimensions], operands[dimensions:]
         if not isinstance(space, LatticeSpace) or len(offset) != space.n_dim_ or len(orders) > 1:
             error_msg = (
-                f'A law of {self.spec.owner} reads {operand} at a shifted position, which needs a field on a lattice '
+                f'A law of {self.scope.owner} reads {operand} at a shifted position, which needs a field on a lattice '
                 'space and one displacement per axis. Give the field a lattice space.'
             )
             raise ValidationError(error_msg)
@@ -1179,7 +1183,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             return self._shift(operand, sites)
         kind, value = self._get_boundary(operand, place)
         if kind == 'fixed' and not isinstance(value, float):
-            error_msg = f'A law of {self.spec.owner} reads {operand} beyond fixed edges, which needs a number there.'
+            error_msg = f'A law of {self.scope.owner} reads {operand} beyond fixed edges, which needs a number there.'
             raise ValidationError(error_msg)
         symbols = sorted(set(self._get_symbols(operand)).union(*[self._get_symbols(item) for item in offset]), key=str)
         apply = self._get_interpolated_apply(
@@ -1201,15 +1205,15 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """Return the symbol of the finite element Laplacian of an expression."""
         if name != 'laplacian':
             error_msg = (
-                f'A law of {self.spec.owner} takes the {name} of a finite element field, which takes Laplacians only.'
+                f'A law of {self.scope.owner} takes the {name} of a finite element field, which takes Laplacians only.'
             )
             raise ValidationError(error_msg)
         if not isinstance(place.space, CellComplexSpace) or not place.space._is_mesh():
-            error_msg = f'A law of {self.spec.owner} uses a finite element field, which needs a mesh.'
+            error_msg = f'A law of {self.scope.owner} uses a finite element field, which needs a mesh.'
             raise ValidationError(error_msg)
         matrix = self._get_mesh_laplacian(place.space)
         symbols = sorted(
-            (item for item in operand.variables() if self._get_reference_of(item, self.spec) is not None),
+            (item for item in operand.variables() if self._get_reference_of(item, self.scope) is not None),
             key=str,
         )
         read = FieldOperatorKernel(
@@ -1226,7 +1230,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         The limit is a function of the parameters it reads.
         """
         symbols = sorted(set(coefficient.variables()) - {TIME}, key=str)
-        found = [self._get_reference_of(item, self.spec) for item in symbols]
+        found = [self._get_reference_of(item, self.scope) for item in symbols]
         references = [reference for reference in found if reference is not None]
         if len(references) < len(symbols) or any(reference.is_state for reference in references):
             return

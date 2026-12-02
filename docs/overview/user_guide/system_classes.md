@@ -76,7 +76,9 @@ class DrainingTankSystem(BaseSystem):
         observables=(),
         invariants=None,
         solver='auto',
+        solver_params=None,
         backend='auto',
+        backend_params=None,
     ):
         super().__init__(
             label,
@@ -86,7 +88,9 @@ class DrainingTankSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.level = level
         self.k = k

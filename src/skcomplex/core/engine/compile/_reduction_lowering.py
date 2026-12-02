@@ -149,7 +149,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         if inputs is None:
             error_msg = 'The reductions are rewritten in the laws of every component. Pass them to `apply`.'
             raise PipelineError(error_msg)
-        self.lowered_ = [(spec, [self._lower_law(law, spec) for law in laws]) for spec, laws in inputs]
+        self.lowered_ = [(scope, [self._lower_law(law, scope) for law in laws]) for scope, laws in inputs]
 
     @property
     def parameters_(self) -> int:
@@ -164,21 +164,21 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """Size of the extended parameter vector."""
         return max((item.entry.start + item.entry.size for item in self.sequence_), default=self.parameters_)
 
-    def _lower_law(self, law: BaseLaw, spec: KernelScope) -> BaseLaw:
+    def _lower_law(self, law: BaseLaw, scope: KernelScope) -> BaseLaw:
         """Return a law with every reduction replaced by its placeholder.
 
         The reductions are those in its values, its guard, and its reset.
         """
         if isinstance(law, EventLaw):
             reset = {
-                target: value if BaseLaw._is_function(value) else self._lower(SR(value), spec)
+                target: value if BaseLaw._is_function(value) else self._lower(SR(value), scope)
                 for target, value in (law.reset or {}).items()
             }
-            guard = law.guard if BaseLaw._is_function(law.guard) else self._lower(SR(law.guard), spec)
+            guard = law.guard if BaseLaw._is_function(law.guard) else self._lower(SR(law.guard), scope)
             return BasePass._get_replaced(law, guard=guard, reset=reset if law.reset is not None else None)
         if isinstance(law, JumpLaw):
             return JumpLaw(
-                self._lower(law.rate, spec),
+                self._lower(law.rate, scope),
                 law.changes,
                 request=law.request,
                 request_params=law.request_params,
@@ -187,19 +187,19 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             return law
         value = law.value
         if isinstance(value, Call):
-            arguments = None if value.arguments is None else tuple(self._lower(item, spec) for item in value.arguments)
+            arguments = None if value.arguments is None else tuple(self._lower(item, scope) for item in value.arguments)
             value = replace(value, arguments=arguments)
         else:
-            value = self._lower(value, spec)
+            value = self._lower(value, scope)
         return BasePass._get_replaced(law, value=value)
 
-    def _lower(self, value: object, spec: KernelScope) -> object:
+    def _lower(self, value: object, scope: KernelScope) -> object:
         """Return a law value with every reduction replaced by its placeholder.
 
         Kernels read the placeholder.
         """
         if isinstance(value, FreeModuleElement):
-            return vector(self._lower(item, spec) for item in value)
+            return vector(self._lower(item, scope) for item in value)
         if not isinstance(value, Expression):
             return value
         found = _Reduction._get_all_in(value)
@@ -209,41 +209,41 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         cells = cell_operations_in(value)
         if not found and not local and not around and not contracted and not cells:
             return value
-        placeholders = {call: self._get_contraction(call, spec) for call in contracted}
-        placeholders.update({call: self._get_cell_operation(call, spec) for call in cells})
-        placeholders.update({item.call: self._get_placeholder(item, spec) for item in found})
-        placeholders.update({item.call: self._get_neighborhood(item, spec) for item in local})
-        placeholders.update({item.call: self._get_hyperedges(item, spec) for item in around})
+        placeholders = {call: self._get_contraction(call, scope) for call in contracted}
+        placeholders.update({call: self._get_cell_operation(call, scope) for call in cells})
+        placeholders.update({item.call: self._get_placeholder(item, scope) for item in found})
+        placeholders.update({item.call: self._get_neighborhood(item, scope) for item in local})
+        placeholders.update({item.call: self._get_hyperedges(item, scope) for item in around})
         lowered: Expression = value
         for call in sorted(placeholders, key=lambda item: -len(str(item))):
             lowered = lowered.subs({call: placeholders[call]})
         return LowerComplexPass._get_modulus_form(lowered)
 
-    def _get_group_of(self, item: Expression, spec: KernelScope) -> str | None:
+    def _get_group_of(self, item: Expression, scope: KernelScope) -> str | None:
         """Return the group, element set, or element a reduction symbol stands for.
 
         The symbol stands for its members.
         """
-        if item in spec.sets:
-            return spec.sets[item].label
+        if item in scope.sets:
+            return scope.sets[item].label
         if item in self.by_symbol_ or item in self.local_:
             return self.readers_[item]
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.OTHER}:
             return None
         owner = reference.entry.name.rpartition('.')[0]
         return owner if owner in self.declarations_.blocks else None
 
-    def _get_group(self, reduction: _Reduction, spec: KernelScope, symbols: set[Expression]) -> str | None:
+    def _get_group(self, reduction: _Reduction, scope: KernelScope, symbols: set[Expression]) -> str | None:
         """Return the one group a reduction reduces over.
 
         It first checks that it reads no second group.
         """
-        groups = {group for item in symbols if (group := self._get_group_of(item, spec)) is not None}
+        groups = {group for item in symbols if (group := self._get_group_of(item, scope)) is not None}
         over = None
         if reduction.over is not None:
-            over = self._get_group_of(reduction.over, spec)
-            reference = self._get_reference_of(reduction.over, spec)
+            over = self._get_group_of(reduction.over, scope)
+            reference = self._get_reference_of(reduction.over, scope)
             if over is None and reference is not None:
                 over = reference.entry.name.rpartition('.')[0]
             if over is not None:
@@ -251,20 +251,20 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         if len(groups) > 1:
             names = ' and '.join(sorted(groups))
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads the groups {names}. A reduction reduces over '
+                f'The reduction {reduction.call} of {scope.owner} reads the groups {names}. A reduction reduces over '
                 'one group, so write one reduction per group.'
             )
             raise RoleError(error_msg)
         if groups:
             return next(iter(groups))
-        if spec.group is not None:
-            return spec.group
-        return next((item.label for item in spec.sets.values()), None)
+        if scope.group is not None:
+            return scope.group
+        return next((item.label for item in scope.sets.values()), None)
 
-    def _read(self, item: Expression, spec: KernelScope, group: str | None) -> _Read:
+    def _read(self, item: Expression, scope: KernelScope, group: str | None) -> _Read:
         """Return how the reduction pass reads one symbol of a reduction."""
-        if item in spec.sets:
-            references = spec.sets[item].references
+        if item in scope.sets:
+            references = scope.sets[item].references
             indices = np.asarray([reference.entry.start + reference.column for reference in references], dtype=np.intp)
             return _Read(references[0].is_state, indices)
         if item in self.by_symbol_:
@@ -273,7 +273,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 return _Read(False, nested.entry.start, nested.entry)
             if self.readers_[item] != group:
                 error_msg = (
-                    f'A reduction of {spec.owner} over {group} reads the weighted reduction {nested.symbol} of the '
+                    f'A reduction of {scope.owner} over {group} reads the weighted reduction {nested.symbol} of the '
                     f'members of {self.readers_[item]}. Read a weighted reduction inside reductions over its readers.'
                 )
                 raise ValidationError(error_msg)
@@ -282,15 +282,15 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             local = self.local_[item]
             if local.group != group:
                 error_msg = (
-                    f'A reduction of {spec.owner} over {group} reads the neighbourhood reduction {local.symbol} of the '
-                    f'members of {local.group}. Read a neighbourhood reduction inside reductions over its members.'
+                    f'A reduction of {scope.owner} over {group} reads the neighbourhood reduction {local.symbol} of '
+                    f'the members of {local.group}. Read a neighbourhood reduction inside reductions over its members.'
                 )
                 raise ValidationError(error_msg)
             return _Read(False, (local.entry.start + np.arange(local.entry.size)).astype(np.intp), local.entry)
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'A reduction of {spec.owner} reads {item}, which is not a state or parameter of an element, a group '
+                f'A reduction of {scope.owner} reads {item}, which is not a state or parameter of an element, a group '
                 'member, or another reduction. Reductions read the values that the law reaches through `s`.'
             )
             raise ValidationError(error_msg)
@@ -300,7 +300,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             return _Read(reference.is_state, indices.astype(np.intp), entry, reference.column, entry.columns)
         return _Read(reference.is_state, entry.start + reference.column, entry, reference.column)
 
-    def _get_members(self, group: str | None, spec: KernelScope) -> tuple[int, Entry | None]:
+    def _get_members(self, group: str | None, scope: KernelScope) -> tuple[int, Entry | None]:
         """Return the size of a group and an entry that gives its size.
 
         It is `None` for an element set.
@@ -311,13 +311,13 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         if block is not None:
             entry = next(iter(block.entries.values()), None)
             return block.rows, entry
-        references = next(item.references for item in spec.sets.values() if item.label == group)
+        references = next(item.references for item in scope.sets.values() if item.label == group)
         return len(references), None
 
     def _get_weights(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         group: str | None,
         size: int,
     ) -> scipy.sparse.csr_array | _Read | None:
@@ -327,10 +327,10 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         if reduction.weights is None:
             return None
-        readers = len(next(iter(spec.sets.values())).references) if spec.sets else spec.rows
+        readers = len(next(iter(scope.sets.values())).references) if scope.sets else scope.rows
         weights = reduction.weights
         if isinstance(weights, Expression):
-            return self._get_weights_read(reduction, spec, weights, (readers, size))
+            return self._get_weights_read(reduction, scope, weights, (readers, size))
         if not isinstance(weights, scipy.sparse.sparray | scipy.sparse.spmatrix):
             weights = np.asarray(weights, dtype=float)
             if weights.ndim == 1 and len(weights) == size:
@@ -338,7 +338,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         shape = tuple(weights.shape)
         if shape != (readers, size):
             error_msg = (
-                f'The weights of the reduction {reduction.call} of {spec.owner} over {group or "no group"} have the '
+                f'The weights of the reduction {reduction.call} of {scope.owner} over {group or "no group"} have the '
                 f'shape {shape}, but the reduction needs the shape {(readers, size)}, one row per reading member and '
                 'one column per reduced member.'
             )
@@ -348,7 +348,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_weights_read(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         weights: Expression,
         shape: tuple[int, int],
     ) -> _Read:
@@ -356,12 +356,12 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
 
         It first checks its shape.
         """
-        reference = self._get_reference_of(weights, spec)
+        reference = self._get_reference_of(weights, scope)
         entry = reference.entry if reference is not None else None
         if entry is None or entry.shape != shape:
             given = 'not a shaped parameter' if entry is None else f'of the shape {entry.shape}'
             error_msg = (
-                f'The weights {weights} of the reduction {reduction.call} of {spec.owner} are {given}, but the '
+                f'The weights {weights} of the reduction {reduction.call} of {scope.owner} are {given}, but the '
                 f'reduction needs a shaped parameter of the shape {shape}, one row per reading member and one column '
                 'per reduced member.'
             )
@@ -436,12 +436,12 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             None if reduction.condition is None else SR(reduction.condition),
         )
 
-    def _get_held(self, reduction: _Reduction, spec: KernelScope) -> Expression | None:
+    def _get_held(self, reduction: _Reduction, scope: KernelScope) -> Expression | None:
         """Return the state of the element that holds a reduction of agents.
 
         It is `None` for a reduction of elements.
         """
-        held = self._get_held_reduction(reduction, self.declarations_.agents, self.declarations_.time, spec.owner)
+        held = self._get_held_reduction(reduction, self.declarations_.agents, self.declarations_.time, scope.owner)
         if held is None:
             return None
         block = next(
@@ -456,91 +456,91 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         )
         if block is None:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reduces the agents of {held.group}, which only a '
+                f'The reduction {reduction.call} of {scope.owner} reduces the agents of {held.group}, which only a '
                 'co-simulation computes, at its synchronisation points. Compile the system with `PassCompiler`.'
             )
             raise ValidationError(error_msg)
         value = block.symbols['value']
         if not isinstance(value, Expression):
-            error_msg = f'The reduction {reduction.call} of {spec.owner} reads a vector of agents, not one value.'
+            error_msg = f'The reduction {reduction.call} of {scope.owner} reads a vector of agents, not one value.'
             raise ValidationError(error_msg)
-        self._add_reference(spec, value, Reference(block.entries['value'], True, 0, ReadKind.SINGLE))
+        self._add_reference(scope, value, Reference(block.entries['value'], True, 0, ReadKind.SINGLE))
         return value
 
-    def _get_placeholder(self, reduction: _Reduction, spec: KernelScope) -> Expression:
+    def _get_placeholder(self, reduction: _Reduction, scope: KernelScope) -> Expression:
         """Return the placeholder of a reduction.
 
         It is the state that holds a reduction of agents, or its complex parts.
         """
-        held = self._get_held(reduction, spec)
+        held = self._get_held(reduction, scope)
         if held is not None:
             return held
         if not SR(reduction.argument).has(I):
-            return self._get_compiled(reduction, spec)
+            return self._get_compiled(reduction, scope)
         if reduction.kind not in {'sum', 'mean'}:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reduces a complex expression, which only total and '
+                f'The reduction {reduction.call} of {scope.owner} reduces a complex expression, which only total and '
                 'mean reduce. Reduce its real or imaginary part.'
             )
             raise ValidationError(error_msg)
         argument = SR(reduction.argument)
-        real = self._get_compiled(replace(reduction, argument=argument.real_part()), spec)
-        imaginary = self._get_compiled(replace(reduction, argument=argument.imag_part()), spec)
+        real = self._get_compiled(replace(reduction, argument=argument.real_part()), scope)
+        imaginary = self._get_compiled(replace(reduction, argument=argument.imag_part()), scope)
         return real + I * imaginary
 
-    def _get_reduced_group(self, reduction: _Reduction, spec: KernelScope, others: set[Expression]) -> str:
+    def _get_reduced_group(self, reduction: _Reduction, scope: KernelScope, others: set[Expression]) -> str:
         """Return the one group whose members the `other` symbols of a reduction stand for."""
-        groups = {self._get_owner_of(item, spec) for item in others}
+        groups = {self._get_owner_of(item, scope) for item in others}
         if reduction.over is not None:
-            groups.add(self._get_group_of(reduction.over, spec) or self._get_owner_of(reduction.over, spec))
+            groups.add(self._get_group_of(reduction.over, scope) or self._get_owner_of(reduction.over, scope))
         if len(groups) != 1 or None in groups:
             names = ' and '.join(sorted(group or 'no group' for group in groups))
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads the other members of {names}. A reduction reads '
-                'the other members of the one group it reduces over.'
+                f'The reduction {reduction.call} of {scope.owner} reads the other members of {names}. A reduction '
+                'reads the other members of the one group it reduces over.'
             )
             raise RoleError(error_msg)
         return str(next(iter(groups)))
 
-    def _get_owner_of(self, item: Expression, spec: KernelScope) -> str | None:
+    def _get_owner_of(self, item: Expression, scope: KernelScope) -> str | None:
         """Return the path of the element or group a symbol of a scope reads.
 
         It is `None` for an unknown symbol.
         """
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         return None if reference is None else reference.entry.name.rpartition('.')[0]
 
-    def _reads_reader(self, item: Expression, spec: KernelScope) -> bool:
+    def _reads_reader(self, item: Expression, scope: KernelScope) -> bool:
         """Check whether a symbol of a reduction holds one value per reading member.
 
         The reading member is a member of a group.
         """
         if item in self.local_ or item in self.by_symbol_:
             return self.readers_[item] is not None
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         return reference is not None and reference.source is ReadKind.MEMBER
 
-    def _get_pairwise_read(self, item: Expression, spec: KernelScope, readers: str | None) -> _PairRead:
+    def _get_pairwise_read(self, item: Expression, scope: KernelScope, readers: str | None) -> _PairRead:
         """Return how a reduction that reads `other` reads one symbol.
 
         It reads it shared, of the reader, or of the other member.
         """
         if item in self.local_ or (item in self.by_symbol_ and self.readers_[item] is not None):
-            return _PairRead(self._read(item, spec, readers), 'reader')
+            return _PairRead(self._read(item, scope, readers), 'reader')
         if item in self.by_symbol_:
-            return _PairRead(self._read(item, spec, None), 'shared')
-        reference = self._get_reference_of(item, spec)
+            return _PairRead(self._read(item, scope, None), 'shared')
+        reference = self._get_reference_of(item, scope)
         if reference is not None and reference.source is ReadKind.SINGLE:
             return _PairRead(
                 _Read(reference.is_state, reference.index, reference.entry, reference.column),
                 'shared',
             )
-        owner = self._get_owner_of(item, spec)
+        owner = self._get_owner_of(item, scope)
         sides = {ReadKind.OTHER: 'other', ReadKind.MEMBER: 'reader'}
         side = sides.get(reference.source) if reference is not None else None
         if reference is None or side is None or (side == 'reader' and owner != readers):
             error_msg = (
-                f'A reduction of {spec.owner} reads {item}, which is not a state or parameter of an element, of the '
+                f'A reduction of {scope.owner} reads {item}, which is not a state or parameter of an element, of the '
                 f'reading member of {readers or "no group"}, or of the other member. Reductions read the values that '
                 'the law reaches through `s` and `s.other`.'
             )
@@ -552,7 +552,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_weighted_pairwise_form(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         argument: Expression,
         selected: Expression,
         condition: Expression | None,
@@ -568,7 +568,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             or (reduction.kind == 'mean' and condition is not None)
         ):
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads `other` with weights, which only a sum, or a '
+                f'The reduction {reduction.call} of {scope.owner} reads `other` with weights, which only a sum, or a '
                 'mean that selects no members, reads from a shaped parameter. Give the weights as a shaped parameter, '
                 'or write the term so that it factors into a part of the member and a part of the other member.'
             )
@@ -578,7 +578,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_pair_weights_read(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         group: str,
     ) -> dict[Expression, _PairRead]:
         """Return the read of the shaped parameter that weights the pairs of a reduction.
@@ -588,14 +588,14 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         weights = reduction.weights
         if not isinstance(weights, Expression):
             return {}
-        readers = self.declarations_.blocks[spec.group].rows if spec.group is not None else 1
-        read = self._get_weights_read(reduction, spec, weights, (readers, self.declarations_.blocks[group].rows))
+        readers = self.declarations_.blocks[scope.group].rows if scope.group is not None else 1
+        read = self._get_weights_read(reduction, scope, weights, (readers, self.declarations_.blocks[group].rows))
         return {weights: _PairRead(read, 'pair')}
 
     def _get_pairwise_form(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         argument: Expression,
         condition: Expression | None,
     ) -> tuple[str, Expression, Expression]:
@@ -605,20 +605,20 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         if reduction.kind not in PAIRWISE_KINDS:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads `other`, which the reductions '
+                f'The reduction {reduction.call} of {scope.owner} reads `other`, which the reductions '
                 f'{", ".join(PAIRWISE_KINDS)} read. Write it as one of them.'
             )
             raise ValidationError(error_msg)
         selected = SR(1) if condition is None else SR(condition)
         if reduction.weights is not None:
-            return self._get_weighted_pairwise_form(reduction, spec, argument, selected, condition)
+            return self._get_weighted_pairwise_form(reduction, scope, argument, selected, condition)
         if reduction.kind == 'count':
             return 'sum', selected, SR(1)
         if reduction.kind == 'mean' and condition is not None:
             return 'normalized-mean', argument, selected
         if reduction.kind in {'max', 'min'} and condition is not None:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads `other` and selects members, which the largest '
+                f'The reduction {reduction.call} of {scope.owner} reads `other` and selects members, which the largest '
                 'and smallest values of pairs do not. Select the members inside the argument instead.'
             )
             raise ValidationError(error_msg)
@@ -627,7 +627,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_pairwise(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         argument: Expression,
         condition: Expression | None,
         others: set[Expression],
@@ -638,24 +638,26 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         the other symbols of the reading group for the reading member, so the reduction runs over every pair of a
         reading member and a member of the reduced group.
         """
-        group = self._get_reduced_group(reduction, spec, others)
+        group = self._get_reduced_group(reduction, scope, others)
         if group in self.declarations_.capacity:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} reads `other` over the variable group {group}, whose '
+                f'The reduction {reduction.call} of {scope.owner} reads `other` over the variable group {group}, whose '
                 'members come and go. Reduce over a group of fixed members.'
             )
             raise ValidationError(error_msg)
-        kind, argument, weight = self._get_pairwise_form(reduction, spec, argument, condition)
-        weighted = self._get_pair_weights_read(reduction, spec, group)
+        kind, argument, weight = self._get_pairwise_form(reduction, scope, argument, condition)
+        weighted = self._get_pair_weights_read(reduction, scope, group)
         symbols = symbols_of([argument, weight]) - {self.declarations_.time, *weighted}
-        readers = spec.group
+        readers = scope.group
         rows = self.declarations_.blocks[readers].rows if readers is not None else 1
         size = self.declarations_.blocks[group].rows
         key = ('pairwise', kind, str(argument), str(weight), group, readers)
         if key not in self.neighbourhoods_:
             indptr = (np.arange(rows + 1) * size).astype(np.intp)
             search = NeighborSearch(indptr=indptr, indices=np.tile(np.arange(size, dtype=np.intp), rows)).prepare()
-            reads = {item: self._get_pairwise_read(item, spec, readers) for item in sorted(symbols, key=str)} | weighted
+            reads = {
+                item: self._get_pairwise_read(item, scope, readers) for item in sorted(symbols, key=str)
+            } | weighted
             index = len(self.neighbourhoods_)
             shape, members = ((rows,), rows) if readers is not None else ((), None)
             entry = Entry(f'__neighbours_{index}', self.extent_, shape, RR, members)
@@ -675,13 +677,13 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             self.local_[compiled.symbol] = compiled
             self.readers_[compiled.symbol] = readers
         compiled = self.neighbourhoods_[key]
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
         return compiled.symbol
 
     def _get_separated(
         self,
         reduction: _Reduction,
-        spec: KernelScope,
+        scope: KernelScope,
         argument: Expression,
         others: set[Expression],
     ) -> Expression | None:
@@ -704,47 +706,47 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 symbols = symbols_of([factor]) - {self.declarations_.time}
                 if not symbols & others:
                     reader = reader * factor
-                elif any(self._reads_reader(item, spec) for item in symbols - others):
+                elif any(self._reads_reader(item, scope) for item in symbols - others):
                     return None
                 else:
                     other = other * factor
             key = str(other)
             total = parts.get(key, (other, SR(0)))[1]
             parts[key] = (other, total + reader)
-        if len(parts) >= self.declarations_.blocks[self._get_reduced_group(reduction, spec, others)].rows:
+        if len(parts) >= self.declarations_.blocks[self._get_reduced_group(reduction, scope, others)].rows:
             return None
         reduced = [
-            reader * self._get_compiled(replace(reduction, argument=other), spec) for other, reader in parts.values()
+            reader * self._get_compiled(replace(reduction, argument=other), scope) for other, reader in parts.values()
         ]
         return SR(sum(reduced, SR(0)))
 
-    def _get_compiled(self, reduction: _Reduction, spec: KernelScope) -> Expression:
+    def _get_compiled(self, reduction: _Reduction, scope: KernelScope) -> Expression:
         """Return the placeholder of a reduction of a real expression.
 
         It is compiled the first time it is found.
         """
-        argument = SR(self._lower(reduction.argument, spec))
-        condition = None if reduction.condition is None else SR(self._lower(reduction.condition, spec))
+        argument = SR(self._lower(reduction.argument, scope))
+        condition = None if reduction.condition is None else SR(self._lower(reduction.condition, scope))
         symbols = symbols_of([argument, *([condition] if condition is not None else [])]) - {self.declarations_.time}
         others = {
             item
             for item in symbols
-            if (reference := self._get_reference_of(item, spec)) is not None and reference.source is ReadKind.OTHER
+            if (reference := self._get_reference_of(item, scope)) is not None and reference.source is ReadKind.OTHER
         }
-        if any(self._reads_reader(item, spec) for item in symbols - others) and others:
-            separated = self._get_separated(reduction, spec, argument, others) if condition is None else None
+        if any(self._reads_reader(item, scope) for item in symbols - others) and others:
+            separated = self._get_separated(reduction, scope, argument, others) if condition is None else None
             if separated is not None:
                 return separated
-            return self._get_pairwise(reduction, spec, argument, condition, others)
-        group = self._get_group(reduction, spec, symbols)
-        activity = MaskRequestsPass._get_activity_symbol(spec, group) if group in self.declarations_.capacity else None
+            return self._get_pairwise(reduction, scope, argument, condition, others)
+        group = self._get_group(reduction, scope, symbols)
+        activity = MaskRequestsPass._get_activity_symbol(scope, group) if group in self.declarations_.capacity else None
         if activity is not None:
             present = SR(activity) > ACTIVE_THRESHOLD
             condition = present if condition is None else both(condition, present)
             symbols.add(activity)
-        size, members = self._get_members(group, spec)
-        weights = self._get_weights(reduction, spec, group, size)
-        canonical = {item: spec.sets[item].canonical for item in symbols if item in spec.sets}
+        size, members = self._get_members(group, scope)
+        weights = self._get_weights(reduction, scope, group, size)
+        canonical = {item: scope.sets[item].canonical for item in symbols if item in scope.sets}
         argument_key = argument.subs(canonical) if canonical else argument
         condition_key = condition.subs(canonical) if canonical and condition is not None else condition
         key = (reduction.kind, str(argument_key), str(condition_key), str(reduction.call.operands()[2]), group)
@@ -752,10 +754,10 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             index = len(self.found_)
             readers = weights.shape[0] if weights is not None else None
             shape = (readers,) if readers is not None else ()
-            members_of = readers if readers is not None and not spec.sets else None
+            members_of = readers if readers is not None and not scope.sets else None
             entry = Entry(f'__reduced_{index}', self.extent_, shape, RR, members_of)
             placeholder = symbol(f'_reduced_{index}')
-            reads = {canonical.get(item, item): self._read(item, spec, group) for item in sorted(symbols, key=str)}
+            reads = {canonical.get(item, item): self._read(item, scope, group) for item in sorted(symbols, key=str)}
             compiled = ReductionKernel(
                 placeholder,
                 reduction.kind,
@@ -773,27 +775,27 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             self.found_[key] = compiled
             self.sequence_.append(compiled)
             self.by_symbol_[placeholder] = compiled
-            reading = spec.group or next((item.label for item in spec.sets.values()), None)
+            reading = scope.group or next((item.label for item in scope.sets.values()), None)
             self.readers_[placeholder] = reading if weights is not None else None
         compiled = self.found_[key]
-        column = spec.set_index if compiled.weights is not None and spec.sets else 0
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, column, ReadKind.REDUCED))
+        column = scope.set_index if compiled.weights is not None and scope.sets else 0
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, column, ReadKind.REDUCED))
         return compiled.symbol
 
-    def _get_tensor_entry(self, call: Expression, spec: KernelScope) -> tuple[Reference, Entry]:
+    def _get_tensor_entry(self, call: Expression, scope: KernelScope) -> tuple[Reference, Entry]:
         """Return the reference and the entry of the tensor of a contraction.
 
         It first checks its order and readers.
         """
         tensor, *factors = call.operands()
-        reference = self._get_reference_of(tensor, spec)
-        block = self.declarations_.blocks.get(spec.group) if spec.group is not None else None
+        reference = self._get_reference_of(tensor, scope)
+        block = self.declarations_.blocks.get(scope.group) if scope.group is not None else None
         rows = block.rows if block is not None else None
         entry = reference.entry if reference is not None else None
         if entry is None or len(entry.shape) != len(factors) + 1 or entry.shape[0] != rows:
             given = 'not a shaped parameter' if entry is None else f'of the shape {entry.shape}'
             error_msg = (
-                f'The tensor {tensor} of the contraction {call} of {spec.owner} is {given}, but the contraction needs '
+                f'The tensor {tensor} of the contraction {call} of {scope.owner} is {given}, but the contraction needs '
                 f'a shaped parameter of order {len(factors) + 1} whose first index runs over the {rows or "no"} '
                 'members of the reading group. Give it one row per member of the group its role binds.'
             )
@@ -805,7 +807,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         factor: Expression,
         axis: int,
         sizes: tuple[int, ...],
-        spec: KernelScope,
+        scope: KernelScope,
     ) -> tuple[Expression, dict[Expression, _Read]]:
         """Return the expression of one index of a contraction, with its reads.
 
@@ -813,20 +815,20 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         of the index `axis` of every combination of members.
         """
         symbols = sorted(symbols_of([factor]) - {self.declarations_.time}, key=str)
-        group = self._get_group(_Reduction(factor, 'sum', factor, None, None, None), spec, set(symbols))
+        group = self._get_group(_Reduction(factor, 'sum', factor, None, None, None), scope, set(symbols))
         if group is not None and group in self.declarations_.capacity:
             error_msg = (
-                f'A contraction of {spec.owner} reads the variable group {group}, whose members come and go. '
+                f'A contraction of {scope.owner} reads the variable group {group}, whose members come and go. '
                 'Contract over a group of fixed members.'
             )
             raise ValidationError(error_msg)
         renamed: dict[Expression, Expression] = {}
         reads: dict[Expression, _Read] = {}
         for item in symbols:
-            read = self._read(item, spec, group)
+            read = self._read(item, scope, group)
             if read.per_member and len(cast(Indices, read.index)) != sizes[axis]:
                 error_msg = (
-                    f'The expression {factor} of index {axis + 1} of a contraction of {spec.owner} reads '
+                    f'The expression {factor} of index {axis + 1} of a contraction of {scope.owner} reads '
                     f'{len(cast(Indices, read.index))} members, but the tensor has {sizes[axis]} along that index.'
                 )
                 raise ValidationError(error_msg)
@@ -841,19 +843,19 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             reads[name] = _Read(read.is_state, np.ascontiguousarray(index))
         return SR(factor).subs(renamed), reads
 
-    def _get_contraction(self, call: Expression, spec: KernelScope) -> Expression:
+    def _get_contraction(self, call: Expression, scope: KernelScope) -> Expression:
         """Return the placeholder of a contraction.
 
         It is a sum over every combination of members weighted by the tensor.
         """
-        reference, entry = self._get_tensor_entry(call, spec)
-        key = ('contraction', str(call), spec.group)
+        reference, entry = self._get_tensor_entry(call, scope)
+        key = ('contraction', str(call), scope.group)
         if key not in self.found_:
-            factors = [SR(self._lower(item, spec)) for item in call.operands()[1:]]
+            factors = [SR(self._lower(item, scope)) for item in call.operands()[1:]]
             rows, sizes = entry.shape[0], tuple(entry.shape[1:])
             argument, reads = SR(1), dict[Expression, _Read]()
             for axis, factor in enumerate(factors):
-                expression, axis_reads = self._get_axis_reads(factor, axis, sizes, spec)
+                expression, axis_reads = self._get_axis_reads(factor, axis, sizes, scope)
                 argument, reads = argument * expression, reads | axis_reads
             size = math.prod(sizes)
             matrix = replace(entry, shape=(rows, size))
@@ -868,22 +870,22 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 weights,
                 entry=Entry(f'__reduced_{index}', self.extent_, (rows,), RR, rows),
                 size=size,
-                group=spec.group,
+                group=scope.group,
                 reads=reads,
                 time=self.declarations_.time,
             ).prepare()
             self.found_[key] = compiled
             self.sequence_.append(compiled)
             self.by_symbol_[placeholder] = compiled
-            self.readers_[placeholder] = spec.group
+            self.readers_[placeholder] = scope.group
         compiled = self.found_[key]
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
         return compiled.symbol
 
     def _get_neighbor_group(
         self,
         reduction: _NeighborReduction | _HyperedgeReduction,
-        spec: KernelScope,
+        scope: KernelScope,
         symbols: set[Expression],
     ) -> str:
         """Return the group whose members read a neighbourhood reduction.
@@ -892,7 +894,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         groups = set()
         for item in symbols:
-            reference = self._get_reference_of(item, spec)
+            reference = self._get_reference_of(item, scope)
             if item in self.local_:
                 groups.add(self.local_[item].group)
             elif item in self.by_symbol_ and self.readers_[item] is not None:
@@ -901,11 +903,11 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 groups.add(reference.entry.name.rpartition('.')[0])
         groups = {
             group for group in groups if group in self.declarations_.groups and not self._get_on_edges(group)
-        } or ({spec.group} if spec.group is not None else set())
+        } or ({scope.group} if scope.group is not None else set())
         if len(groups) != 1:
             names = ' and '.join(sorted(groups)) or 'no group'
             error_msg = (
-                f'The neighbourhood reduction {reduction.call} of {spec.owner} reads {names}. A neighbourhood '
+                f'The neighbourhood reduction {reduction.call} of {scope.owner} reads {names}. A neighbourhood '
                 "reduction runs over the members of one group, which are each other's neighbours."
             )
             raise RoleError(error_msg)
@@ -915,7 +917,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """Check whether a group lives on the edges of a network."""
         return getattr(self.declarations_.blocks[group].node.component, 'on', None) == 'edges'
 
-    def _get_edge_read(self, reference: Reference, spec: KernelScope, group: str, over: object) -> _PairRead:
+    def _get_edge_read(self, reference: Reference, scope: KernelScope, group: str, over: object) -> _PairRead:
         """Return how a neighbourhood reduction reads a state of its edge group.
 
         The edge group is that of its layer, and it reads it per pair of neighbours.
@@ -936,7 +938,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         )
         if not same or getattr(edges.node.component, 'layer', None) != layer:
             error_msg = (
-                f'A neighbourhood reduction of {spec.owner} over {over!r} reads {entry.name} of the edge group '
+                f'A neighbourhood reduction of {scope.owner} over {over!r} reads {entry.name} of the edge group '
                 f'{edges.node.path}, which lives on other edges. Reduce over the layer of the edge group.'
             )
             raise RoleError(error_msg)
@@ -946,7 +948,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_pair_read(
         self,
         item: Expression,
-        spec: KernelScope,
+        scope: KernelScope,
         group: str,
         search: object,
         over: object = None,
@@ -955,14 +957,14 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
 
         It reads it shared, of the reading member, or of the neighbour.
         """
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         if item in self.local_ or (item in self.by_symbol_ and self.readers_[item] is not None):
-            return _PairRead(self._read(item, spec, group), 'reader')
+            return _PairRead(self._read(item, scope, group), 'reader')
         if item in self.by_symbol_:
-            return _PairRead(self._read(item, spec, None), 'shared')
+            return _PairRead(self._read(item, scope, None), 'shared')
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'A neighbourhood reduction of {spec.owner} reads {item}, which is not a state or parameter of a '
+                f'A neighbourhood reduction of {scope.owner} reads {item}, which is not a state or parameter of a '
                 'member, of its neighbour, or of an element. Neighbourhood reductions read the values that the law '
                 'reaches through `s` and `s.other`.'
             )
@@ -973,11 +975,11 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         entry = reference.entry
         owner = entry.name.rpartition('.')[0]
         if owner != group and owner in self.declarations_.blocks and self._get_on_edges(owner):
-            return self._get_edge_read(reference, spec, group, over)
+            return self._get_edge_read(reference, scope, group, over)
         if owner != group:
             error_msg = (
-                f'A neighbourhood reduction of {spec.owner} over the members of {group} reads {item} of another group. '
-                'Read the other group through a reduction over its members.'
+                f'A neighbourhood reduction of {scope.owner} over the members of {group} reads {item} of another '
+                'group. Read the other group through a reduction over its members.'
             )
             raise RoleError(error_msg)
         indices = (entry.start + np.arange(entry.rows) * entry.columns + reference.column).astype(np.intp)
@@ -1015,14 +1017,14 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         table = space._copy_with_edges(LATTICE_BOUNDARIES[kind], value)._get_index_table(over)
         return np.ravel(table).astype(np.intp), value
 
-    def _get_cell_place(self, item: Expression, spec: KernelScope) -> tuple[int, CellComplexSpace] | None:
+    def _get_cell_place(self, item: Expression, scope: KernelScope) -> tuple[int, CellComplexSpace] | None:
         """Return the degree and the cell complex of a symbol.
 
         It is `None` for a value shared by every cell.
         """
         if item in self.cells_:
             return self.cells_[item]
-        reference = self._get_reference_of(item, spec)
+        reference = self._get_reference_of(item, scope)
         if reference is None or reference.source is ReadKind.SINGLE:
             return None
         block = self.declarations_.blocks.get(reference.entry.name.rpartition('.')[0])
@@ -1030,28 +1032,28 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         part = getattr(block.node.component, 'on', None) if block is not None else None
         if not isinstance(space, CellComplexSpace) or part not in DEGREES:
             error_msg = (
-                f'A law of {spec.owner} applies the exterior calculus to {item}, which lives on no part of a cell '
+                f'A law of {scope.owner} applies the exterior calculus to {item}, which lives on no part of a cell '
                 'complex. Place its group on the sites, edges, or hyperedges of a `CellComplexSpace`.'
             )
             raise ValidationError(error_msg)
         return DEGREES[part], space
 
-    def _get_cell_argument(self, argument: Expression, spec: KernelScope) -> tuple[int, CellComplexSpace]:
+    def _get_cell_argument(self, argument: Expression, scope: KernelScope) -> tuple[int, CellComplexSpace]:
         """Return the one degree and cell complex of an exterior calculus argument.
 
         They are those of the symbols of the argument.
         """
         symbols = symbols_of([argument]) - {self.declarations_.time}
-        places = {place for place in (self._get_cell_place(item, spec) for item in symbols) if place is not None}
+        places = {place for place in (self._get_cell_place(item, scope) for item in symbols) if place is not None}
         if len({(degree, id(space)) for degree, space in places}) != 1:
             error_msg = (
-                f'A law of {spec.owner} applies the exterior calculus to {argument}, which needs the states of cells '
+                f'A law of {scope.owner} applies the exterior calculus to {argument}, which needs the states of cells '
                 f'of one degree of one complex, but it reads {len(places)}.'
             )
             raise ValidationError(error_msg)
         return next(iter(places))
 
-    def _get_cell_read(self, item: Expression, spec: KernelScope, reader: str | None = None) -> _PairRead:
+    def _get_cell_read(self, item: Expression, scope: KernelScope, reader: str | None = None) -> _PairRead:
         """Return how a kernel over the cells of a matrix reads one symbol.
 
         It reads it shared, of the cell, or of the reader.
@@ -1061,12 +1063,12 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             indices = (local.entry.start + np.arange(local.entry.size)).astype(np.intp)
             return _PairRead(_Read(False, indices, local.entry), 'reader' if local.group == reader else 'other')
         if item in self.by_symbol_:
-            return _PairRead(self._read(item, spec, None), 'shared')
-        reference = self._get_reference_of(item, spec)
+            return _PairRead(self._read(item, scope, None), 'shared')
+        reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'The exterior calculus of {spec.owner} reads {item}, which is not a state or parameter of a member of '
-                'a group on a cell complex or of an element.'
+                f'The exterior calculus of {scope.owner} reads {item}, which is not a state or parameter of a member '
+                'of a group on a cell complex or of an element.'
             )
             raise ValidationError(error_msg)
         if reference.source is ReadKind.SINGLE:
@@ -1080,7 +1082,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_cell_kernel(
         self,
         key: tuple[object, ...],
-        spec: KernelScope,
+        scope: KernelScope,
         terms: tuple[str, Expression, Expression, str],
         matrix: scipy.sparse.csr_array,
         *,
@@ -1094,7 +1096,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             key:
                 The key of the kernel, unique among the neighbourhood reductions.
 
-            spec:
+            scope:
                 The kernel scope that reads it.
 
             terms:
@@ -1114,7 +1116,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         if key not in self.neighbourhoods_:
             symbols = symbols_of([argument, weight]) - {self.declarations_.time}
             reads = {
-                item: self._get_cell_read(item, spec, group if not signed else None)
+                item: self._get_cell_read(item, scope, group if not signed else None)
                 for item in sorted(symbols, key=str)
             }
             indptr = matrix.indptr.astype(np.intp)
@@ -1138,10 +1140,10 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             self.local_[compiled.symbol] = compiled
             self.readers_[compiled.symbol] = group
         compiled = self.neighbourhoods_[key]
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
         return compiled.symbol
 
-    def _get_cell_operation(self, call: Expression, spec: KernelScope) -> Expression:
+    def _get_cell_operation(self, call: Expression, scope: KernelScope) -> Expression:
         """Return the placeholder of a call of the exterior calculus.
 
         It is 0 for an exterior derivative applied twice.
@@ -1149,8 +1151,8 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         name = call.operator().name()
         inner = SR(call.operands()[0])
         twice = name == 'exterior_derivative' and getattr(inner.operator(), 'name', lambda: '')() == name
-        argument = SR(self._lower(inner.operands()[0] if twice else inner, spec))
-        degree, space = self._get_cell_argument(argument, spec)
+        argument = SR(self._lower(inner.operands()[0] if twice else inner, scope))
+        degree, space = self._get_cell_argument(argument, scope)
         if twice:
             CellTables.get_exterior_derivative_of(space, degree + 1)
             return SR(0)
@@ -1162,48 +1164,48 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             matrix, reached = CellTables.get_hodge_star_of(space, degree, self.declarations_), degree
         group = CellTables.get_group_at(space, reached, self.declarations_)
         key = ('cell', name, str(argument), degree, id(space))
-        placeholder = self._get_cell_kernel(key, spec, ('sum', argument, SR(1), group), matrix)
+        placeholder = self._get_cell_kernel(key, scope, ('sum', argument, SR(1), group), matrix)
         self.cells_[placeholder] = (reached, space)
         return placeholder
 
-    def _get_coface(self, reduction: _NeighborReduction, spec: KernelScope) -> Expression:
+    def _get_coface(self, reduction: _NeighborReduction, scope: KernelScope) -> Expression:
         """Return the placeholder of a reduction over the cofaces of every member.
 
         The members are those of a group on a cell complex.
         """
-        group = spec.group
+        group = scope.group
         block = self.declarations_.blocks.get(group) if group is not None else None
         space = block.node.space if block is not None else None
         part = getattr(block.node.component, 'on', None) if block is not None else None
         if group is None or not isinstance(space, CellComplexSpace) or part not in DEGREES:
             error_msg = (
-                f'The reduction {reduction.call} of {spec.owner} runs over cofaces, which needs a group on the sites, '
+                f'The reduction {reduction.call} of {scope.owner} runs over cofaces, which needs a group on the sites, '
                 'edges, or hyperedges of a `CellComplexSpace`.'
             )
             raise ValidationError(error_msg)
-        argument = SR(self._lower(reduction.argument, spec))
-        weight = SR(1) if reduction.weight is None else SR(self._lower(reduction.weight, spec))
+        argument = SR(self._lower(reduction.argument, scope))
+        weight = SR(1) if reduction.weight is None else SR(self._lower(reduction.weight, scope))
         matrix = abs(CellTables.get_exterior_derivative_of(space, DEGREES[part])).T.tocsr()
         key = ('coface', reduction.kind, str(argument), str(weight), group)
-        return self._get_cell_kernel(key, spec, (reduction.kind, argument, weight, group), matrix, signed=False)
+        return self._get_cell_kernel(key, scope, (reduction.kind, argument, weight, group), matrix, signed=False)
 
-    def _get_neighborhood(self, reduction: _NeighborReduction, spec: KernelScope) -> Expression:
+    def _get_neighborhood(self, reduction: _NeighborReduction, scope: KernelScope) -> Expression:
         """Return the placeholder of a neighbourhood reduction.
 
         It is compiled the first time it is found.
         """
         if isinstance(reduction.over, Neighborhood) and reduction.over.kind == 'coface':
-            return self._get_coface(reduction, spec)
-        argument = SR(self._lower(reduction.argument, spec))
-        weight = SR(1) if reduction.weight is None else SR(self._lower(reduction.weight, spec))
+            return self._get_coface(reduction, scope)
+        argument = SR(self._lower(reduction.argument, scope))
+        weight = SR(1) if reduction.weight is None else SR(self._lower(reduction.weight, scope))
         if argument.has(I) or weight.has(I):
             error_msg = (
-                f'The neighbourhood reduction {reduction.call} of {spec.owner} reduces a complex expression. Reduce '
+                f'The neighbourhood reduction {reduction.call} of {scope.owner} reduces a complex expression. Reduce '
                 'its real and imaginary parts.'
             )
             raise ValidationError(error_msg)
         symbols = symbols_of([argument, weight]) - {self.declarations_.time}
-        group = self._get_neighbor_group(reduction, spec, symbols)
+        group = self._get_neighbor_group(reduction, scope, symbols)
         block = self.declarations_.blocks[group]
         over = (
             reduction.over
@@ -1241,7 +1243,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 states,
                 changing=changing,
             )
-            reads = {item: self._get_pair_read(item, spec, group, search, over) for item in sorted(symbols, key=str)}
+            reads = {item: self._get_pair_read(item, scope, group, search, over) for item in sorted(symbols, key=str)}
             index = len(self.neighbourhoods_)
             entry = Entry(f'__neighbours_{index}', self.extent_, (block.rows,), RR, block.rows)
             compiled = NeighborhoodKernel(
@@ -1260,10 +1262,10 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             self.local_[compiled.symbol] = compiled
             self.readers_[compiled.symbol] = group
         compiled = self.neighbourhoods_[key]
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
         return compiled.symbol
 
-    def _get_hyperedges(self, reduction: _HyperedgeReduction, spec: KernelScope) -> Expression:
+    def _get_hyperedges(self, reduction: _HyperedgeReduction, scope: KernelScope) -> Expression:
         """Return the placeholder of a reduction over the hyperedges around every member.
 
         It is the sum of one reduction per size. Over a neighbourhood, the hyperedges are the sets of current neighbours
@@ -1275,7 +1277,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             reduction:
                 The reduction over the hyperedges around every member.
 
-            spec:
+            scope:
                 The kernel the reduction is read in.
 
         Returns:
@@ -1293,39 +1295,39 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         argument = SR(reduction.argument)
         weight = SR(1) if reduction.weight is None else SR(reduction.weight)
-        group = self._get_neighbor_group(reduction, spec, symbols_of([argument, weight]) - {self.declarations_.time})
+        group = self._get_neighbor_group(reduction, scope, symbols_of([argument, weight]) - {self.declarations_.time})
         space = self.declarations_.blocks[group].node.space
         if reduction.over is not None and reduction.size is not None:
             if not isinstance(space, ContinuousSpace) or group in self.declarations_.capacity:
                 error_msg = (
-                    f'The hyperedge reduction {reduction.call} of {spec.owner} reads {group}, which lives on '
+                    f'The hyperedge reduction {reduction.call} of {scope.owner} reads {group}, which lives on '
                     f'{space!r}. A reduction over the hyperedges of current neighbours needs a group of fixed members '
                     'in a continuous space.'
                 )
                 raise ValidationError(error_msg)
             return self._get_hyperedge_kernel(
                 reduction,
-                spec,
+                scope,
                 group,
                 (reduction.kind, argument, weight),
                 reduction.size,
             )
         if not isinstance(space, NetworkSpace) or not space.hyperedges_:
             error_msg = (
-                f'The hyperedge reduction {reduction.call} of {spec.owner} reads {group}, which lives on {space!r}. '
+                f'The hyperedge reduction {reduction.call} of {scope.owner} reads {group}, which lives on {space!r}. '
                 'Give the group a network space with hyperedges.'
             )
             raise ValidationError(error_msg)
         if group in self.declarations_.capacity:
             error_msg = (
-                f'The hyperedge reduction {reduction.call} of {spec.owner} reads the variable group {group}, whose '
+                f'The hyperedge reduction {reduction.call} of {scope.owner} reads the variable group {group}, whose '
                 'members come and go. Reduce over the hyperedges of a group of fixed members.'
             )
             raise ValidationError(error_msg)
         sizes = sorted({len(item) for item in space.hyperedges_})
         if reduction.size is not None and reduction.size not in sizes:
             error_msg = (
-                f'The hyperedge reduction {reduction.call} of {spec.owner} runs on hyperedges of size '
+                f'The hyperedge reduction {reduction.call} of {scope.owner} runs on hyperedges of size '
                 f'{reduction.size}, but the hyperedges of the network of {group} have the sizes '
                 f'{", ".join(map(str, sizes))}.'
             )
@@ -1333,26 +1335,26 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         if reduction.size is not None:
             sizes = [reduction.size]
         if len(sizes) == 1:
-            return self._get_hyperedge_kernel(reduction, spec, group, (reduction.kind, argument, weight), sizes[0])
+            return self._get_hyperedge_kernel(reduction, scope, group, (reduction.kind, argument, weight), sizes[0])
         if reduction.kind not in {'sum', 'mean', 'count'}:
             error_msg = (
-                f'The hyperedge reduction {reduction.call} of {spec.owner} runs on the hyperedges of the sizes '
+                f'The hyperedge reduction {reduction.call} of {scope.owner} runs on the hyperedges of the sizes '
                 f'{", ".join(map(str, sizes))}, which only the sum, the mean, and the count reduce together. Give a '
                 'size.'
             )
             raise ValidationError(error_msg)
         kind = 'sum' if reduction.kind == 'mean' else reduction.kind
-        parts = [self._get_hyperedge_kernel(reduction, spec, group, (kind, argument, weight), size) for size in sizes]
+        parts = [self._get_hyperedge_kernel(reduction, scope, group, (kind, argument, weight), size) for size in sizes]
         combined = SR(sum(parts, SR(0)))
         if reduction.kind != 'mean':
             return combined
-        numbers = [self._get_hyperedge_kernel(reduction, spec, group, ('sum', SR(1), SR(1)), size) for size in sizes]
+        numbers = [self._get_hyperedge_kernel(reduction, scope, group, ('sum', SR(1), SR(1)), size) for size in sizes]
         return combined / maximum(SR(sum(numbers, SR(0))), 1)
 
     def _get_hyperedge_kernel(
         self,
         reduction: _HyperedgeReduction,
-        spec: KernelScope,
+        scope: KernelScope,
         group: str,
         terms: tuple[str, Expression, Expression],
         size: int,
@@ -1367,7 +1369,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             reduction:
                 The reduction over the hyperedges around every member.
 
-            spec:
+            scope:
                 The kernel the reduction is read in.
 
             group:
@@ -1389,18 +1391,18 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 reduction over them, the neighbour `other`, or a complex expression.
         """
         kind, argument, weight = terms
-        columns, positions = HyperedgeTables._get_around(spec, ReadKind.OTHER)
+        columns, positions = HyperedgeTables._get_around(scope, ReadKind.OTHER)
         focal = {item: symbol(f'{item}__focal', domain_of(item)) for item in columns}
         slots = {item: [focal[item], *others[: size - 1]] for item, others in columns.items()}
         expansions = HyperedgeTables._get_expansions_over(slots, [argument, weight])
         argument, weight = SR(argument).subs(expansions), SR(weight).subs(expansions)
-        argument, weight = SR(self._lower(argument, spec)), SR(self._lower(weight, spec))
+        argument, weight = SR(self._lower(argument, scope)), SR(self._lower(weight, scope))
         symbols = symbols_of([argument, weight]) - {self.declarations_.time}
         beyond = sorted(str(item) for item in symbols if positions.get(item, -1) >= size - 1)
         outside = sorted(str(item) for item in symbols if item in columns)
         if beyond or outside or argument.has(I) or weight.has(I):
             error_msg = (
-                f'The hyperedge reduction {reduction.call} of {spec.owner} reads '
+                f'The hyperedge reduction {reduction.call} of {scope.owner} reads '
                 f'{", ".join([*beyond, *outside]) or "a complex expression"}. A reduction over hyperedges of size '
                 f'{size} reads the {size - 1} other members `others`, and `members` inside reductions over them, of '
                 'real expressions.'
@@ -1412,7 +1414,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             search, tables = self._get_hyperedge_search(reduction, block, size)
             sources = {value: item for item, value in focal.items()}
             reads = {
-                item: self._get_hyperedge_read(item, spec, group, search, (sources, positions, tables))
+                item: self._get_hyperedge_read(item, scope, group, search, (sources, positions, tables))
                 for item in sorted(symbols, key=str)
             }
             index = len(self.neighbourhoods_)
@@ -1434,7 +1436,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             self.local_[compiled.symbol] = compiled
             self.readers_[compiled.symbol] = group
         compiled = self.neighbourhoods_[key]
-        self._add_reference(spec, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
+        self._add_reference(scope, compiled.symbol, Reference(compiled.entry, False, 0, ReadKind.REDUCED))
         return compiled.symbol
 
     @staticmethod
@@ -1488,7 +1490,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_hyperedge_read(
         self,
         item: Expression,
-        spec: KernelScope,
+        scope: KernelScope,
         group: str,
         search: NeighborSearch,
         slots: tuple[dict[Expression, Expression], dict[Expression, int], list[Indices] | None],
@@ -1502,7 +1504,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             item:
                 The symbol the reduction reads.
 
-            spec:
+            scope:
                 The kernel the reduction is read in.
 
             group:
@@ -1525,15 +1527,15 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """
         sources, positions, tables = slots
         if item not in sources and item not in positions:
-            reference = self._get_reference_of(item, spec)
+            reference = self._get_reference_of(item, scope)
             if reference is not None and reference.source is ReadKind.OTHER:
                 error_msg = (
-                    f'The hyperedge reduction of {spec.owner} reads {item}, the neighbour `other` of the member. Read '
+                    f'The hyperedge reduction of {scope.owner} reads {item}, the neighbour `other` of the member. Read '
                     'the other members of a hyperedge with `others`.'
                 )
                 raise ValidationError(error_msg)
-            return self._get_pair_read(item, spec, group, search)
-        reference = spec.references[sources.get(item, item)]
+            return self._get_pair_read(item, scope, group, search)
+        reference = scope.references[sources.get(item, item)]
         entry = reference.entry
         indices = (entry.start + np.arange(entry.rows) * entry.columns + reference.column).astype(np.intp)
         read = _Read(reference.is_state, indices, entry, reference.column, entry.columns)

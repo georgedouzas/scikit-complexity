@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from math import prod
 from types import SimpleNamespace
 from typing import ClassVar
@@ -66,6 +66,10 @@ class GradientInteraction(Interaction):
             Whether the force moves the second derivative of every state, divided by the mass `m` of the member when it
             has one.
 
+        params:
+            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+            lists them as `<label>__<name>`.
+
     Raises:
         ValidationError:
             A state is not a name, or the potential is not callable.
@@ -94,8 +98,9 @@ class GradientInteraction(Interaction):
         variational: bool = False,
         conserved: bool = False,
         inertia: bool = False,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.states = states
         self.potential = potential

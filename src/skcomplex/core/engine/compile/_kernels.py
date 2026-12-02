@@ -139,7 +139,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _check_assignments(
-        spec: KernelScope,
+        scope: KernelScope,
         law: BaseLaw,
         targets: list[Reference],
         assigned: dict[tuple[object, ...], list[BaseLaw]],
@@ -157,18 +157,20 @@ class KernelsPass(BasePass):
         for position, target in enumerate(targets):
             if target.source in {ReadKind.FIRST, ReadKind.SECOND}:
                 error_msg = (
-                    f'A {kind} law of {spec.owner} sets {target.entry.name} at an end of every edge, which several '
+                    f'A {kind} law of {scope.owner} sets {target.entry.name} at an end of every edge, which several '
                     'edges share. Set the edge member, or reduce over the neighbours in the laws of the nodes.'
                 )
                 raise ValidationError(error_msg)
-            if target.source is ReadKind.SINGLE and spec.rows > 1 and not once:
-                error_msg = f'A {kind} law of {spec.owner} targets a single element from a group, which has no meaning.'
+            if target.source is ReadKind.SINGLE and scope.rows > 1 and not once:
+                error_msg = (
+                    f'A {kind} law of {scope.owner} targets a single element from a group, which has no meaning.'
+                )
                 raise ValidationError(error_msg)
             keys = KernelsPass._get_assignment_keys(target)
             laws = assigned[keys[0]] + assigned[keys[1]]
             if laws and not KernelsPass._combines([*laws, law]):
                 error_msg = (
-                    f'A {kind} law of {spec.owner} sets {target.entry.name} a second time. Each takes one law, unless '
+                    f'A {kind} law of {scope.owner} sets {target.entry.name} a second time. Each takes one law, unless '
                     'every update law of the state is an increment or moves the state from its own source value.'
                 )
                 raise ValidationError(error_msg)
@@ -193,40 +195,40 @@ class KernelsPass(BasePass):
         return ((name, column), (name, column, member), (name, column, 'one'))
 
     @staticmethod
-    def _is_once(spec: KernelScope, law: BaseLaw) -> bool:
+    def _is_once(scope: KernelScope, law: BaseLaw) -> bool:
         """Check whether a group interaction law sets single elements once.
 
         It sets them from reductions alone, so it runs once.
         """
         if (
-            spec.rows <= 1
-            or spec.pairs is not None
+            scope.rows <= 1
+            or scope.pairs is not None
             or not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw)
         ):
             return False
         if not all(
-            reference.source is ReadKind.SINGLE for reference in spec._get_target_references(law._get_targets()[0])
+            reference.source is ReadKind.SINGLE for reference in scope._get_target_references(law._get_targets()[0])
         ):
             return False
         expressions = [item for item in components_of(law.value) if isinstance(item, Expression)]
-        sources = {spec.references[item].source for item in symbols_of(expressions) if item in spec.references}
+        sources = {scope.references[item].source for item in symbols_of(expressions) if item in scope.references}
         return ReadKind.REDUCED in sources and ReadKind.MEMBER not in sources
 
     @staticmethod
-    def _get_single_references(spec: KernelScope) -> dict[Expression, Reference]:
+    def _get_single_references(scope: KernelScope) -> dict[Expression, Reference]:
         """Return the references of a scope without its group members.
 
         They serve laws that run once.
         """
         return {
             item: reference
-            for item, reference in spec.references.items()
+            for item, reference in scope.references.items()
             if reference.source is not ReadKind.MEMBER and reference.entry.members is None
         }
 
     @staticmethod
     def _get_law_outputs(
-        spec: KernelScope,
+        scope: KernelScope,
         law: RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw,
         targets: list[Reference],
         declarations: _Declarations,
@@ -241,13 +243,13 @@ class KernelsPass(BasePass):
             return lowered[id(law)]
         if isinstance(law, NoiseLaw) and law.conserved:
             error_msg = (
-                f'A conserved noise law of {spec.owner} drives a state that is not on a lattice. Declare the state on '
+                f'A conserved noise law of {scope.owner} drives a state that is not on a lattice. Declare the state on '
                 'an element whose space is a `LatticeSpace`, or remove `conserved=True`.'
             )
             raise ValidationError(error_msg)
-        outputs = KernelsPass._get_outputs_of(law.value, targets, f'{law._get_name()} of {spec.owner}')
+        outputs = KernelsPass._get_outputs_of(law.value, targets, f'{law._get_name()} of {scope.owner}')
         if isinstance(law, NoiseLaw) and law.process is not None:
-            keys = NoisePass._get_process_keys(spec, law, declarations)
+            keys = NoisePass._get_process_keys(scope, law, declarations)
             outputs = [
                 replace(item, process=KernelsPass._get_noise_process(key, declarations.wieners))
                 for item, key in zip(outputs, keys, strict=True)
@@ -256,7 +258,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _lower_laws(
-        specs: Laws,
+        scopes: Laws,
         declarations: _Declarations,
         lowered_outputs: dict[int, list[_Output]],
     ) -> LoweredKernels:
@@ -273,33 +275,33 @@ class KernelsPass(BasePass):
         assigned: dict[tuple[type, str | None], defaultdict[tuple[object, ...], list[BaseLaw]]] = defaultdict(
             lambda: defaultdict(list),
         )
-        for spec, laws in specs:
+        for scope, laws in scopes:
             outputs: dict[tuple[type, bool, str | None], list[_Output]] = defaultdict(list)
             for law in laws:
                 if isinstance(law, KERNEL_FREE_LAWS):
                     continue
                 if isinstance(law, JumpLaw):
-                    output = KernelsPass._get_outputs_of(law.rate, [None], f'JumpLaw of {spec.owner}')[0]
+                    output = KernelsPass._get_outputs_of(law.rate, [None], f'JumpLaw of {scope.owner}')[0]
                     jump_changes[id(output)] = [
                         (
-                            spec._get_target_references(target)[0],
+                            scope._get_target_references(target)[0],
                             increment if BaseLaw._is_function(increment) else float(SR(increment)),
                         )
                         for target, increment in law._get_changes().items()
                     ]
-                    laws_of[id(output)] = (spec, law)
+                    laws_of[id(output)] = (scope, law)
                     outputs[(JumpLaw, False, None)].append(output)
                     continue
                 if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
-                    error_msg = f'A {law._get_name()} of {spec.owner} reached lowering before it was rewritten.'
+                    error_msg = f'A {law._get_name()} of {scope.owner} reached lowering before it was rewritten.'
                     raise ValidationError(error_msg)
-                targets = spec._get_target_references(law._get_targets()[0])
-                once = KernelsPass._is_once(spec, law)
-                reduced = isinstance(law, UpdateLaw) and spec.reduce is not None
+                targets = scope._get_target_references(law._get_targets()[0])
+                once = KernelsPass._is_once(scope, law)
+                reduced = isinstance(law, UpdateLaw) and scope.reduce is not None
                 phase = law.phase if isinstance(law, UpdateLaw) else None
                 combined = (
                     KernelsPass._check_assignments(
-                        spec,
+                        scope,
                         law,
                         targets,
                         assigned[(KernelsPass._get_kind_of(law), phase)],
@@ -308,27 +310,27 @@ class KernelsPass(BasePass):
                     if isinstance(law, ASSIGNED_KINDS) and not reduced
                     else set()
                 )
-                law_outputs = KernelsPass._get_law_outputs(spec, law, targets, declarations, lowered_outputs)
+                law_outputs = KernelsPass._get_law_outputs(scope, law, targets, declarations, lowered_outputs)
                 law_outputs = [
                     replace(item, combined=True) if position in combined else item
                     for position, item in enumerate(law_outputs)
                 ]
                 if reduced:
-                    law_outputs = [replace(item, reduce=spec.reduce, counts=spec.counts) for item in law_outputs]
-                laws_of.update({id(item): (spec, law) for item in law_outputs})
+                    law_outputs = [replace(item, reduce=scope.reduce, counts=scope.counts) for item in law_outputs]
+                laws_of.update({id(item): (scope, law) for item in law_outputs})
                 outputs[(KernelsPass._get_kind_of(law), once, phase)].extend(law_outputs)
             for (kind, once, _), kind_outputs in outputs.items():
                 kernels[kind].append(
                     LawKernel(
-                        spec.owner,
+                        scope.owner,
                         declarations.time,
-                        KernelsPass._get_single_references(spec) if once else spec.references,
-                        1 if once else spec.rows,
+                        KernelsPass._get_single_references(scope) if once else scope.references,
+                        1 if once else scope.rows,
                         states,
                         layout_parameters=parameters,
-                        pairs=spec.pairs,
+                        pairs=scope.pairs,
                         outputs=kind_outputs,
-                        names=spec._get_relative_names(names),
+                        names=scope._get_relative_names(names),
                         stream=stream,
                     ).prepare(),
                 )

@@ -37,7 +37,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     Read more in the user guide, under Extend the library.
 
     Args:
-        spec:
+        scope:
             The kernel scope of the component, which `_apply_references` replaces by a copy with the offset reads.
 
     Attributes:
@@ -56,15 +56,15 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
-        >>> MemberLowering(compilation.specs[0][0]).prepare(compilation).time_
+        >>> MemberLowering(compilation.scopes[0][0]).prepare(compilation).time_
         t
     """
 
     time_: Expression
     shifted_: dict[Expression, tuple[Expression, int, str, float]]
 
-    def __init__(self, spec: KernelScope) -> None:
-        self.spec = spec
+    def __init__(self, scope: KernelScope) -> None:
+        self.scope = scope
 
     def _prepare(self, context: Compilation | None) -> None:
         """Read the time of the compilation and start with no offset reads.
@@ -120,7 +120,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
         Such a symbol is alike for all members.
         """
-        reference = self.spec.references.get(item)
+        reference = self.scope.references.get(item)
         single = reference is not None and reference.source is ReadKind.SINGLE and not reference.is_state
         return item == self.time_ or single
 
@@ -132,7 +132,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         draws = _Draw._get_all_in(expression)
         if draws and BasePass._get_calls_of(expression, SHIFT):
             error_msg = (
-                f'A law of {self.spec.owner} nests member offsets around a draw. Read a draw at one member offset.'
+                f'A law of {self.scope.owner} nests member offsets around a draw. Read a draw at one member offset.'
             )
             raise ValidationError(error_msg)
         calls = {draw.call: shift_member(draw.call, offset, boundary=boundary, fill=fill) for draw in draws}
@@ -145,11 +145,11 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """
         if item in self.shifted_:
             return self.shifted_[item]
-        reference = self.spec.references.get(item)
+        reference = self.scope.references.get(item)
         if reference is None or reference.source is not ReadKind.MEMBER:
             name = reference.entry.name if reference is not None else str(item)
             error_msg = (
-                f'A law of {self.spec.owner} reads {name} at a member offset, but shift_member reads only states and '
+                f'A law of {self.scope.owner} reads {name} at a member offset, but shift_member reads only states and '
                 'parameters of group members, bound through a role.'
             )
             raise ValidationError(error_msg)
@@ -166,11 +166,11 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         for item, value in self.shifted_.items():
             if value == key:
                 return item
-        reference = self.spec.references[base]
+        reference = self.scope.references[base]
         target = symbol(f'{base}__shift{len(self.shifted_)}', domain_of(base))
         read = self._get_neighbor_read(reference.entry.rows, offset, boundary, fill)
         self._add_reference(
-            self.spec,
+            self.scope,
             target,
             Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
         )
@@ -210,10 +210,10 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         values = [item for item in expression.variables() if item != self.time_]
         if offset and values and not members:
             self._get_member(values[0])
-        groups = {self.spec.references[base].entry.name.rpartition('.')[0] for base, *_ in members.values()}
+        groups = {self.scope.references[base].entry.name.rpartition('.')[0] for base, *_ in members.values()}
         if len(groups) > 1:
             error_msg = (
-                f'A law of {self.spec.owner} reads the groups {", ".join(sorted(groups))} at one member offset. '
+                f'A law of {self.scope.owner} reads the groups {", ".join(sorted(groups))} at one member offset. '
                 'shift_member reads the members of one group.'
             )
             raise ValidationError(error_msg)
@@ -221,7 +221,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         for item, (base, current, inner, inner_fill) in members.items():
             if inner is not None and (inner, inner_fill) != (boundary, fill):
                 error_msg = (
-                    f'A law of {self.spec.owner} nests member offsets with the boundaries {inner!r} and {boundary!r}. '
+                    f'A law of {self.scope.owner} nests member offsets with the boundaries {inner!r} and {boundary!r}. '
                     'Nested offsets add and take one boundary.'
                 )
                 raise ValidationError(error_msg)
@@ -312,7 +312,7 @@ class MemberShiftPass(BasePass):
         """Lower the member offset reads of the corrected laws."""
         compilation = self.compilation_
         compilation.shifted = []
-        for spec, laws in Compilation._get_required(compilation.corrected, 'corrected'):
-            lowering = MemberLowering(spec).prepare(compilation)
-            compilation.shifted.append((spec, lowering.apply(laws).lowered_))
+        for scope, laws in Compilation._get_required(compilation.corrected, 'corrected'):
+            lowering = MemberLowering(scope).prepare(compilation)
+            compilation.shifted.append((scope, lowering.apply(laws).lowered_))
             lowering._apply_references()

@@ -771,7 +771,7 @@ class AgentView:
     @property
     def group(self) -> str:
         """Path of the agent's group."""
-        return self._stepper._get_spec_of(self._agent).path
+        return self._stepper._get_compiled_of(self._agent).path
 
     @property
     def group_label(self) -> str:
@@ -932,7 +932,7 @@ class AgentView:
         return [
             MesaSolver._get_view_of(agent)
             for agent in agents
-            if path is None or stepper._get_spec_of(agent).path == path
+            if path is None or stepper._get_compiled_of(agent).path == path
         ]
 
     def get_agents_here(self, group: str | None = None) -> list['AgentView']:
@@ -953,7 +953,7 @@ class AgentView:
         return [
             MesaSolver._get_view_of(agent)
             for agent in self._agent.cell.agents
-            if agent is not self._agent and (path is None or stepper._get_spec_of(agent).path == path)
+            if agent is not self._agent and (path is None or stepper._get_compiled_of(agent).path == path)
         ]
 
     def get_regions_here(self, layer: str) -> list[int]:
@@ -995,7 +995,7 @@ class AgentView:
             self._agent.position = stepper._get_position_of(location, space)
         else:
             self._agent.cell = stepper._get_cell_at(location)
-        positions = stepper._positions[stepper._get_spec_of(self._agent).path]
+        positions = stepper._positions[stepper._get_compiled_of(self._agent).path]
         if positions:
             stepper._set_positions(self._agent, positions)
 
@@ -1012,17 +1012,17 @@ class AgentView:
             SimulationError:
                 The agent's group is not variable, so its size cannot change.
         """
-        spec = self._stepper._get_spec_of(self._agent)
-        MesaSolver._check_variable(spec, 'remove')
+        compiled = self._stepper._get_compiled_of(self._agent)
+        MesaSolver._check_variable(compiled, 'remove')
         held = {
             name: value
-            for name in self._stepper._quantities[spec.path]
+            for name in self._stepper._quantities[compiled.path]
             if (value := float(getattr(self._agent, name))) != 0.0
         }
         if self.alive and held:
             error_msg = (
-                f'Agent {self.id} of {spec.path} is removed while holding {held}. Settle its holdings with transfers '
-                'to other agents before removing it, so conserved quantities are not destroyed.'
+                f'Agent {self.id} of {compiled.path} is removed while holding {held}. Settle its holdings with '
+                'transfers to other agents before removing it, so conserved quantities are not destroyed.'
             )
             raise ConservationError(error_msg)
         if self.alive:
@@ -1078,12 +1078,12 @@ class AgentView:
                 The state of the agent names no member of a group.
         """
         stepper = self._stepper
-        path = stepper._get_reference_of(stepper._get_spec_of(self._agent), state)
+        path = stepper._get_reference_of(stepper._get_compiled_of(self._agent), state)
         value = float(getattr(self._agent, state))
         if value < 0 or path is None:
             return None
         agent = stepper.members_.get(int(value))
-        if agent is None or getattr(agent, 'removed_', False) or stepper._get_spec_of(agent).path != path:
+        if agent is None or getattr(agent, 'removed_', False) or stepper._get_compiled_of(agent).path != path:
             return None
         return MesaSolver._get_view_of(agent)
 
@@ -1110,11 +1110,11 @@ class AgentView:
             KeyError:
                 The state of the agent keeps no lags.
         """
-        spec = self._stepper._get_spec_of(self._agent)
-        declaration = declarations_of(MesaSolver._get_declaring(spec), VariableKind.STATE).get(state)
+        compiled = self._stepper._get_compiled_of(self._agent)
+        declaration = declarations_of(MesaSolver._get_declaring(compiled), VariableKind.STATE).get(state)
         if declaration is None or not declaration.lags:
             error_msg = (
-                f'The agents of {spec.path} do not remember {state!r}. Give the state a past value, such as '
+                f'The agents of {compiled.path} do not remember {state!r}. Give the state a past value, such as '
                 '`{"x[-3]": 0.0}` among the values of its element, to keep its last values.'
             )
             raise KeyError(error_msg)
@@ -1245,25 +1245,27 @@ class MesaSolver(ExternalSolver):
         self._state: Array = problem.initial_state
         self._evaluator: ObservableEvaluator | None = None
         self._populating = True
-        self._specs = {spec.path: spec for spec in problem.agents}
+        self._compiled = {compiled.path: compiled for compiled in problem.agents}
         self._lags = {
-            spec.path: {
+            compiled.path: {
                 name: declaration.lags
-                for name, declaration in declarations_of(self._get_declaring(spec), VariableKind.STATE).items()
+                for name, declaration in declarations_of(self._get_declaring(compiled), VariableKind.STATE).items()
                 if declaration.lags
             }
-            for spec in problem.agents
+            for compiled in problem.agents
         }
         self._quantities = {
-            spec.path: [
+            compiled.path: [
                 name
-                for name, declaration in declarations_of(self._get_declaring(spec), VariableKind.STATE).items()
+                for name, declaration in declarations_of(self._get_declaring(compiled), VariableKind.STATE).items()
                 if declaration.quantity is not None
             ]
-            for spec in problem.agents
+            for compiled in problem.agents
         }
-        self._positions = {spec.path: self._get_positions_of(spec, problem.agent_space) for spec in problem.agents}
-        self._defaults = {spec.path: self._get_defaults_of(spec) for spec in problem.agents}
+        self._positions = {
+            compiled.path: self._get_positions_of(compiled, problem.agent_space) for compiled in problem.agents
+        }
+        self._defaults = {compiled.path: self._get_defaults_of(compiled) for compiled in problem.agents}
         self._classes: dict[type, _CompiledAgents] = {}
         self._view_classes: dict[type, type[AgentView]] = {}
         self.members_: dict[int, mesa.Agent] = {}
@@ -1271,10 +1273,10 @@ class MesaSolver(ExternalSolver):
         self.space_ = self._build_space(
             problem.agent_space,
             self.system_,
-            sum(spec.n_members for spec in problem.agents),
+            sum(compiled.n_members for compiled in problem.agents),
         )
         roles = {item.path: item.roles for item in problem.interactions}
-        self._views = {spec.path: SystemView(self, spec.path) for spec in problem.agents}
+        self._views = {compiled.path: SystemView(self, compiled.path) for compiled in problem.agents}
         self._rules: list[tuple[SystemView, _RuleLaw]] = []
         self._member_rules: dict[str, list[tuple[SystemView, _RuleLaw]]] = {}
         for owner, rule in problem.system_rules:
@@ -1288,17 +1290,20 @@ class MesaSolver(ExternalSolver):
                 self._member_rules.setdefault(path, []).append((view, rule))
         self._phases = self._get_phase_plan(self._get_phases(problem), problem)
         owners = [(item.path, type(item.interaction)) for item in problem.interactions] + [
-            (spec.path, spec.element.element if isinstance(spec.element, GroupElement) else type(spec.element))
-            for spec in problem.agents
+            (
+                compiled.path,
+                compiled.element.element if isinstance(compiled.element, GroupElement) else type(compiled.element),
+            )
+            for compiled in problem.agents
         ]
         for path, component in owners:
             for name in getattr(component, '_reports', ()):
                 self.reports_[f'{path}.{name}'] = math.nan
-        for spec in problem.agents:
-            self._populate(spec)
+        for compiled in problem.agents:
+            self._populate(compiled)
         self._links: dict[str, list[tuple[str, str]]] = {}
-        for spec in problem.agents:
-            self._resolve_references(spec)
+        for compiled in problem.agents:
+            self._resolve_references(compiled)
         self._populating = False
         self._collect()
 
@@ -1336,10 +1341,10 @@ class MesaSolver(ExternalSolver):
             declared = [_Phase(DEFAULT_PHASE, activation=self.activation), *declared]
         return declared
 
-    def _get_agent_class(self, spec: _CompiledAgents) -> type:
+    def _get_agent_class(self, compiled: _CompiledAgents) -> type:
         """Return the Mesa agent class of a group, created on first use."""
         for agent_class, known in self._classes.items():
-            if known is spec:
+            if known is compiled:
                 return agent_class
         space = self.problem_.agent_space
         base = (
@@ -1354,23 +1359,23 @@ class MesaSolver(ExternalSolver):
             They do not run if the agent was removed earlier.
             """
             view = self._get_view_of(agent)
-            for system, rule in self._get_agent_rules(spec):
+            for system, rule in self._get_agent_rules(compiled):
                 if getattr(agent, 'removed_', False):
                     return
                 rule.function(view, system)
 
-        agent_class = type(f'{spec.path.replace("/", "_")}_agent', (base,), {'step': step})
-        self._classes[agent_class] = spec
-        self._view_classes[agent_class] = self._get_view_class(spec)
+        agent_class = type(f'{compiled.path.replace("/", "_")}_agent', (base,), {'step': step})
+        self._classes[agent_class] = compiled
+        self._view_classes[agent_class] = self._get_view_class(compiled)
         return agent_class
 
-    def _get_agent_rules(self, spec: _CompiledAgents) -> list[tuple[SystemView, _RuleLaw]]:
+    def _get_agent_rules(self, compiled: _CompiledAgents) -> list[tuple[SystemView, _RuleLaw]]:
         """Return the rules of an agent with their views.
 
         Those of its element come first, then its member rules.
         """
-        own = [(self._views[spec.path], rule) for rule in self._get_rules_of(spec.rules)]
-        return own + self._member_rules.get(spec.path, [])
+        own = [(self._views[compiled.path], rule) for rule in self._get_rules_of(compiled.rules)]
+        return own + self._member_rules.get(compiled.path, [])
 
     def _place(self, agent: mesa.Agent, location: object) -> None:
         """Place a new agent at a location.
@@ -1542,9 +1547,9 @@ class MesaSolver(ExternalSolver):
         """
         prefix = scope.rpartition('/')[0]
         for candidate in (f'{prefix}/{group}' if prefix else group, group):
-            if candidate in self._specs:
+            if candidate in self._compiled:
                 return candidate
-        error_msg = f'No agent group {group!r}. Available groups are: {", ".join(self._specs)}.'
+        error_msg = f'No agent group {group!r}. Available groups are: {", ".join(self._compiled)}.'
         raise SimulationError(error_msg)
 
     def _create_agent(self, group: str, location: object, values: Mapping[str, object]) -> mesa.Agent:
@@ -1571,14 +1576,18 @@ class MesaSolver(ExternalSolver):
                 The group does not exist, or it is not variable, so its size cannot change. The values lack some that
                 the group gives per member and its element class gives no default of.
         """
-        spec = self._specs[self._resolve_group(group)]
+        compiled = self._compiled[self._resolve_group(group)]
         if not self._populating:
-            self._check_variable(spec, 'create')
-        positions = self._positions[spec.path]
+            self._check_variable(compiled, 'create')
+        positions = self._positions[compiled.path]
         missing = [name for name in positions if name not in values]
-        defaults = self._defaults[spec.path]
-        self._check_given(spec, [name for name in spec.states if name not in values and name not in missing], defaults)
-        agent_class = self._get_agent_class(spec)
+        defaults = self._defaults[compiled.path]
+        self._check_given(
+            compiled,
+            [name for name in compiled.states if name not in values and name not in missing],
+            defaults,
+        )
+        agent_class = self._get_agent_class(compiled)
         agent = (
             agent_class(self.space_, self.system_)
             if agent_class.__mro__[1] is ContinuousSpaceAgent
@@ -1586,7 +1595,7 @@ class MesaSolver(ExternalSolver):
         )
         vars(agent)['view_'] = self._view_classes[agent_class](agent, self)
         self.members_[int(agent.unique_id)] = agent
-        for name in spec.states:
+        for name in compiled.states:
             if name in missing:
                 continue
             setattr(agent, name, values[name] if name in values else defaults[name])
@@ -1601,26 +1610,34 @@ class MesaSolver(ExternalSolver):
         self._recount(agent, 1)
         return agent
 
-    def _populate(self, spec: _CompiledAgents) -> None:
+    def _populate(self, compiled: _CompiledAgents) -> None:
         """Create the initial agents of a group.
 
         They take their per-agent or shared initial values.
         """
         space = self.problem_.agent_space
         network_nodes = list(space.graph.nodes) if isinstance(space, NetworkSpace) else []
-        group = spec.element if isinstance(spec.element, GroupElement) and spec.element.location is not None else None
-        for index in range(spec.n_members):
-            values = {name: self._get_member_of(spec, name, value, index) for name, value in spec.values.items()}
-            location = None if group is None else self._get_cell_key(group._get_member_location(index, spec.n_members))
-            if location is None and not self._positions[spec.path] and spec.n_members <= len(network_nodes):
+        group = (
+            compiled.element
+            if isinstance(compiled.element, GroupElement) and compiled.element.location is not None
+            else None
+        )
+        for index in range(compiled.n_members):
+            values = {
+                name: self._get_member_of(compiled, name, value, index) for name, value in compiled.values.items()
+            }
+            location = (
+                None if group is None else self._get_cell_key(group._get_member_location(index, compiled.n_members))
+            )
+            if location is None and not self._positions[compiled.path] and compiled.n_members <= len(network_nodes):
                 location = network_nodes[index]
-            self._create_agent(spec.path, location, values)
+            self._create_agent(compiled.path, location, values)
 
-    def _get_reference_of(self, spec: _CompiledAgents, state: str) -> str | None:
+    def _get_reference_of(self, compiled: _CompiledAgents, state: str) -> str | None:
         """Return the path of the group a reference state of a group names members of.
 
         Args:
-            spec:
+            compiled:
                 The compiled agent group.
 
             state:
@@ -1635,45 +1652,45 @@ class MesaSolver(ExternalSolver):
             KeyError:
                 The state names no member of a group.
         """
-        declaration = self._get_declarations(spec).get(state)
+        declaration = self._get_declarations(compiled).get(state)
         if declaration is None or declaration.reference is None:
             error_msg = (
-                f'The state {state!r} of {spec.path} names no member of a group. Annotate it with the group, such as '
-                "`employer: Annotated[int, Member('firms')] = -1`, to read the member it names."
+                f'The state {state!r} of {compiled.path} names no member of a group. Annotate it with the group, '
+                "such as `employer: Annotated[int, Member('firms')] = -1`, to read the member it names."
             )
             raise KeyError(error_msg)
         try:
-            return self._resolve_group(declaration.reference, spec.path)
+            return self._resolve_group(declaration.reference, compiled.path)
         except SimulationError:
             return None
 
-    def _resolve_references(self, spec: _CompiledAgents) -> None:
+    def _resolve_references(self, compiled: _CompiledAgents) -> None:
         """Turn the initial positions of the reference states of a group into ids.
 
         The ids are those of the members they name.
 
         Args:
-            spec:
+            compiled:
                 The compiled agent group.
 
         Raises:
             SimulationError:
                 An initial position is beyond the initial members of the referenced group.
         """
-        declarations = self._get_declarations(spec)
+        declarations = self._get_declarations(compiled)
         for name, declaration in declarations.items():
             if declaration.reference is None:
                 continue
-            path = self._get_reference_of(spec, name)
+            path = self._get_reference_of(compiled, name)
             if path is not None:
-                self._links.setdefault(path, []).append((spec.path, name))
+                self._links.setdefault(path, []).append((compiled.path, name))
             members = sorted(self._get_group_agents(path), key=lambda agent: agent.unique_id) if path else []
             ids = [agent.unique_id for agent in members]
-            for agent in self._get_group_agents(spec.path):
+            for agent in self._get_group_agents(compiled.path):
                 position = int(float(getattr(agent, name)))
                 if position >= len(ids):
                     error_msg = (
-                        f'The state {name!r} of {spec.path} names the member at position {position} of '
+                        f'The state {name!r} of {compiled.path} names the member at position {position} of '
                         f'{path or declaration.reference}, which has {len(ids)} members.'
                     )
                     raise SimulationError(error_msg)
@@ -1684,12 +1701,12 @@ class MesaSolver(ExternalSolver):
 
         A worker whose firm is removed then has no employer, as `employer = -1` says.
         """
-        for path, name in self._links.get(self._get_spec_of(agent).path, []):
+        for path, name in self._links.get(self._get_compiled_of(agent).path, []):
             for other in self._get_group_agents(path):
                 if float(getattr(other, name)) == agent.unique_id:
                     setattr(other, name, -1.0)
 
-    def _get_spec_of(self, agent: mesa.Agent) -> _CompiledAgents:
+    def _get_compiled_of(self, agent: mesa.Agent) -> _CompiledAgents:
         """Return the group of a Mesa agent created by the stepper.
 
         Args:
@@ -1697,7 +1714,7 @@ class MesaSolver(ExternalSolver):
                 The Mesa agent.
 
         Returns:
-            spec:
+            compiled:
                 The compiled agent group.
         """
         return self._classes[type(agent)]
@@ -1707,7 +1724,7 @@ class MesaSolver(ExternalSolver):
 
         It returns `None` when the system has no such group.
         """
-        if group not in self._specs:
+        if group not in self._compiled:
             return None
         return [self._get_view_of(agent) for agent in self._get_group_agents(group)]
 
@@ -1767,8 +1784,8 @@ class MesaSolver(ExternalSolver):
             agents:
                 The Mesa agents.
         """
-        for agent_class, spec in self._classes.items():
-            if spec.path == group:
+        for agent_class, compiled in self._classes.items():
+            if compiled.path == group:
                 return list(self.system_.agents_by_type.get(agent_class, []))
         return []
 
@@ -1796,7 +1813,7 @@ class MesaSolver(ExternalSolver):
             SimulationError:
                 The agents of the group have no such state.
         """
-        states = self._specs[path].states
+        states = self._compiled[path].states
         if state not in states:
             error_msg = f'The agents of {path} have no state {state!r}. Count one of: {", ".join(states)}.'
             raise SimulationError(error_msg)
@@ -1816,7 +1833,7 @@ class MesaSolver(ExternalSolver):
         """
         if not self._compositions:
             return
-        path = self._get_spec_of(agent).path
+        path = self._get_compiled_of(agent).path
         for (group, state), counts in self._compositions.items():
             if group == path and (names is None or state in names):
                 value = MesaSolver._get_counted(getattr(agent, state))
@@ -1830,13 +1847,13 @@ class MesaSolver(ExternalSolver):
         self._recount(agent, -1, (name,))
         setattr(agent, name, value)
         self._recount(agent, 1, (name,))
-        positions = self._positions[self._get_spec_of(agent).path]
+        positions = self._positions[self._get_compiled_of(agent).path]
         if name in positions:
             self._place(agent, self._get_place_of(agent, positions))
             self._set_positions(agent, positions)
 
     @staticmethod
-    def _get_positions_of(spec: _CompiledAgents, space: BaseSpace | None) -> tuple[str, ...]:
+    def _get_positions_of(compiled: _CompiledAgents, space: BaseSpace | None) -> tuple[str, ...]:
         """Return the states that place the agents of a group, or none.
 
         They are named after the axes of its space and inferred as positions, such as `x` and `y` of an agent on a
@@ -1845,7 +1862,7 @@ class MesaSolver(ExternalSolver):
         if not isinstance(space, ContinuousSpace | LatticeSpace | NetworkSpace):
             return ()
         axes = space.prepare().axes_
-        element = spec.element
+        element = compiled.element
         declaring = element.get_declaring_element() if isinstance(element, GroupElement) else element
         states = declarations_of(declaring, VariableKind.STATE)
         placed = [
@@ -1937,7 +1954,9 @@ class MesaSolver(ExternalSolver):
 
     def _get_phase_paths(self, phase: _Phase) -> list[str]:
         """Return the paths of the groups a phase activates, those it names or every group."""
-        return [self._resolve_group(group) for group in phase.groups or [spec.path for spec in self.problem_.agents]]
+        return [
+            self._resolve_group(group) for group in phase.groups or [compiled.path for compiled in self.problem_.agents]
+        ]
 
     def _get_ordered_agents(self, phase: _Phase) -> list[mesa.Agent]:
         """Return the agents of a phase in the order of its activation policy."""
@@ -1959,7 +1978,7 @@ class MesaSolver(ExternalSolver):
         Those of its element run first, then its member rules.
         """
         view = self._get_view_of(agent)
-        for system, rule in self._get_agent_rules(self._get_spec_of(agent)):
+        for system, rule in self._get_agent_rules(self._get_compiled_of(agent)):
             if getattr(agent, 'removed_', False):
                 return
             if self._get_phase_of(rule) == phase.name:
@@ -2009,7 +2028,7 @@ class MesaSolver(ExternalSolver):
         This happens at the end of a step.
         """
         for agent in self.system_.agents:
-            for name, lags in self._lags[self._get_spec_of(agent).path].items():
+            for name, lags in self._lags[self._get_compiled_of(agent).path].items():
                 for index in range(lags, 1, -1):
                     setattr(agent, f'{name}_lag{index}', getattr(agent, f'{name}_lag{index - 1}'))
                 setattr(agent, f'{name}_lag1', getattr(agent, name))
@@ -2037,8 +2056,8 @@ class MesaSolver(ExternalSolver):
         The value is named by its group, such as `savers.rate`, and the rules read it at once.
         """
         path, _, state = name.rpartition('.')
-        spec = self._specs.get(path)
-        if spec is None or state not in spec.states:
+        compiled = self._compiled.get(path)
+        if compiled is None or state not in compiled.states:
             return False
         for agent in self._get_group_agents(path):
             self._write(agent, state, value)
@@ -2098,12 +2117,12 @@ class MesaSolver(ExternalSolver):
     def _collect(self) -> None:
         """Set the agents of every group and the reporters at the current step."""
         groups, agents = {}, {}
-        for spec in self.problem_.agents:
-            agents[spec.path] = self._get_group_agents(spec.path)
-            groups[spec.path] = self._get_snapshot_of(
-                agents[spec.path],
-                {name: self._get_attribute(name) for name in spec.states},
-                spec,
+        for compiled in self.problem_.agents:
+            agents[compiled.path] = self._get_group_agents(compiled.path)
+            groups[compiled.path] = self._get_snapshot_of(
+                agents[compiled.path],
+                {name: self._get_attribute(name) for name in compiled.states},
+                compiled,
             )
         reporters = {f'{path}.count': float(len(snapshot.ids)) for path, snapshot in groups.items()}
         super()._collect()
@@ -2160,7 +2179,10 @@ class MesaSolver(ExternalSolver):
         It returns `None` when no phase is declared or named.
         """
         rules = MesaSolver._get_rules_of(
-            [*(rule for spec in problem.agents for rule in spec.rules), *(rule for _, rule in problem.system_rules)],
+            [
+                *(rule for compiled in problem.agents for rule in compiled.rules),
+                *(rule for _, rule in problem.system_rules),
+            ],
         )
         if not phases and all(rule.phase is None for rule in rules):
             return None
@@ -2184,7 +2206,7 @@ class MesaSolver(ExternalSolver):
     def _get_snapshot_of(
         agents: list[mesa.Agent],
         reporters: Mapping[str, Callable[[mesa.Agent], object]],
-        spec: _CompiledAgents,
+        compiled: _CompiledAgents,
     ) -> AgentSnapshotResult:
         """Return the ids, reported values, and locations of agents.
 
@@ -2195,18 +2217,18 @@ class MesaSolver(ExternalSolver):
         values = {
             Layout.get_display_name(name): (
                 np.fromiter(map(reporter, agents), dtype=object, count=len(agents))
-                if name in spec.objects
+                if name in compiled.objects
                 else np.asarray([reporter(agent) for agent in agents])
             )
             for name, reporter in reporters.items()
         }
-        roles = {Layout.get_display_name(name): role for name, role in spec.roles.items()}
+        roles = {Layout.get_display_name(name): role for name, role in compiled.roles.items()}
         locations = [MesaSolver._get_location_of(agent) for agent in agents]
         has_locations = any(location is not None for location in locations)
         return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles)
 
     @staticmethod
-    def _get_defaults_of(spec: _CompiledAgents) -> dict[str, object]:
+    def _get_defaults_of(compiled: _CompiledAgents) -> dict[str, object]:
         """Return the state values a new agent takes when none is given, by name.
 
         An agent takes the value its group shares, such as the `innovation` of
@@ -2214,23 +2236,25 @@ class MesaSolver(ExternalSolver):
         member, it takes the default of that argument of its element class, such as the `energy` of a subclass of
         `Element` that takes `energy=5.0`. A plain element has no class default, so such a value has none.
         """
-        element_type = MesaSolver._get_agent_type(spec)
+        element_type = MesaSolver._get_agent_type(compiled)
         if not issubclass(element_type, DeclaredElement):
-            return {name: default_of(element_type, name) for name in spec.states}
-        element = spec.element.get_declaring_element() if isinstance(spec.element, GroupElement) else spec.element
+            return {name: default_of(element_type, name) for name in compiled.states}
+        element = (
+            compiled.element.get_declaring_element() if isinstance(compiled.element, GroupElement) else compiled.element
+        )
         defaults = dict((element.defaults or {}) if isinstance(element, DeclaredElement) else {})
-        for name in spec.states:
-            shared = spec.values.get(name)
-            if shared is not None and (name in spec.objects or np.ndim(np.asarray(shared, dtype=object)) == 0):
+        for name in compiled.states:
+            shared = compiled.values.get(name)
+            if shared is not None and (name in compiled.objects or np.ndim(np.asarray(shared, dtype=object)) == 0):
                 defaults[name] = shared
         return defaults
 
     @staticmethod
-    def _check_given(spec: _CompiledAgents, names: Sequence[str], defaults: Mapping[str, object]) -> None:
+    def _check_given(compiled: _CompiledAgents, names: Sequence[str], defaults: Mapping[str, object]) -> None:
         """Raise an error for the states a new agent is not given and has no default of.
 
         Args:
-            spec:
+            compiled:
                 The compiled group of the agents.
 
             names:
@@ -2246,9 +2270,9 @@ class MesaSolver(ExternalSolver):
         lacking = [name for name in names if name not in defaults]
         if lacking:
             error_msg = (
-                f'A new agent of {spec.path} needs a value of {", ".join(map(repr, lacking))}, which its group gives '
-                'per member and its element class gives no default of. Give them when the agent is created, such as '
-                f'create({", ".join(f"{name}=..." for name in lacking)}).'
+                f'A new agent of {compiled.path} needs a value of {", ".join(map(repr, lacking))}, which its group '
+                'gives per member and its element class gives no default of. Give them when the agent is created, such '
+                f'as create({", ".join(f"{name}=..." for name in lacking)}).'
             )
             raise SimulationError(error_msg)
 
@@ -2278,7 +2302,7 @@ class MesaSolver(ExternalSolver):
         return property(read, doc=f'Parameter {name} of the group of the agent.')
 
     @staticmethod
-    def _get_view_class(spec: _CompiledAgents) -> type[AgentView]:
+    def _get_view_class(compiled: _CompiledAgents) -> type[AgentView]:
         """Return the class of the views of a group's agents.
 
         The class has a property per parameter and per state that is not primed. It reads and sets every state by the
@@ -2286,18 +2310,18 @@ class MesaSolver(ExternalSolver):
         """
         names: dict[str, object] = {
             name: MesaSolver._get_parameter_property(name, entry)
-            for name, entry in spec.parameters.items()
-            if name not in spec.states
+            for name, entry in compiled.parameters.items()
+            if name not in compiled.states
         }
-        states = {Layout.get_display_name(name): name for name in spec.states}
+        states = {Layout.get_display_name(name): name for name in compiled.states}
         names.update({name: MesaSolver._get_state_property(name) for shown, name in states.items() if "'" not in shown})
         names['_states'] = states
         names['__slots__'] = ()
-        base = MesaSolver._get_declared_view(spec) or MesaSolver._get_agent_type(spec)._get_view() or AgentView
+        base = MesaSolver._get_declared_view(compiled) or MesaSolver._get_agent_type(compiled)._get_view() or AgentView
         if not issubclass(base, AgentView):
-            error_msg = f'The view of {spec.path} is {base.__name__}, which does not derive from AgentView.'
+            error_msg = f'The view of {compiled.path} is {base.__name__}, which does not derive from AgentView.'
             raise ValidationError(error_msg)
-        return type(f'{spec.path.replace("/", "_")}_view', (base,), names)
+        return type(f'{compiled.path.replace("/", "_")}_view', (base,), names)
 
     @staticmethod
     def _get_counted(value: object) -> Hashable:
@@ -2313,14 +2337,14 @@ class MesaSolver(ExternalSolver):
         return value
 
     @staticmethod
-    def _get_member_of(spec: _CompiledAgents, name: str, value: object, index: int) -> object:
+    def _get_member_of(compiled: _CompiledAgents, name: str, value: object, index: int) -> object:
         """Return the initial value of one agent.
 
         It comes from a list of one object per agent, or from one shared value.
         """
-        if name not in spec.objects:
-            return MesaSolver._get_member_value(value, index, spec.n_members)
-        return value[index] if isinstance(value, list | np.ndarray) and len(value) == spec.n_members else value
+        if name not in compiled.objects:
+            return MesaSolver._get_member_value(value, index, compiled.n_members)
+        return value[index] if isinstance(value, list | np.ndarray) and len(value) == compiled.n_members else value
 
     @staticmethod
     def _get_member_value(value: object, index: int, size: int) -> object:
@@ -2332,37 +2356,39 @@ class MesaSolver(ExternalSolver):
         return value
 
     @staticmethod
-    def _get_declared_view(spec: _CompiledAgents) -> type | None:
+    def _get_declared_view(compiled: _CompiledAgents) -> type | None:
         """Return the view class of a declared element, or `None`."""
-        element = spec.element
+        element = compiled.element
         if isinstance(element, GroupElement):
             view = (element.values or {}).get('view')
             return view if isinstance(view, type) else None
         return element.view if isinstance(element, DeclaredElement) else None
 
     @staticmethod
-    def _get_declarations(spec: _CompiledAgents) -> dict[str, _Variable]:
+    def _get_declarations(compiled: _CompiledAgents) -> dict[str, _Variable]:
         """Return the declared states of the members of a compiled agent element or group.
 
         A group of plain elements declares them on its members as data, such as the firm a worker names.
         """
-        element = spec.element
+        element = compiled.element
         declaring = element.get_declaring_element() if isinstance(element, GroupElement) else type(element)
         return declarations_of(declaring, VariableKind.STATE)
 
     @staticmethod
-    def _get_declaring(spec: _CompiledAgents) -> type[BaseElement] | BaseElement:
+    def _get_declaring(compiled: _CompiledAgents) -> type[BaseElement] | BaseElement:
         """Return what declares the states of a compiled agent element or group.
 
         It is the element class, or for an element declared from a plain element, a member with its declarations, such
         as the quantity `money` of `Annotated[float, Quantity('money')]`.
         """
-        return spec.element.get_declaring_element() if isinstance(spec.element, GroupElement) else spec.element
+        return (
+            compiled.element.get_declaring_element() if isinstance(compiled.element, GroupElement) else compiled.element
+        )
 
     @staticmethod
-    def _get_agent_type(spec: _CompiledAgents) -> type[BaseElement]:
+    def _get_agent_type(compiled: _CompiledAgents) -> type[BaseElement]:
         """Return the element type of a compiled agent element or group."""
-        return spec.element.element if isinstance(spec.element, GroupElement) else type(spec.element)
+        return compiled.element.element if isinstance(compiled.element, GroupElement) else type(compiled.element)
 
     @staticmethod
     def _get_cell_key(location: object) -> object:
@@ -2376,15 +2402,15 @@ class MesaSolver(ExternalSolver):
         return location.item() if isinstance(location, np.generic) else location
 
     @staticmethod
-    def _check_variable(spec: _CompiledAgents, action: str) -> None:
+    def _check_variable(compiled: _CompiledAgents, action: str) -> None:
         """Raise an error when a rule changes the size of a fixed agent element or group.
 
         Groups that are not variable have a fixed size.
         """
-        if isinstance(spec.element, GroupElement) and spec.element.variable:
+        if isinstance(compiled.element, GroupElement) and compiled.element.variable:
             return
         error_msg = (
-            f'A rule tries to {action} an agent of {spec.path}, whose size is fixed. Only an element whose rules '
+            f'A rule tries to {action} an agent of {compiled.path}, whose size is fixed. Only an element whose rules '
             'add or remove members changes its size during a run.'
         )
         raise SimulationError(error_msg)

@@ -83,7 +83,9 @@ class AgentsProblemPass(BasePass):
         compilation.problem = replace(
             Compilation._get_required(compilation.problem, 'problem'),
             agents=self._get_compiled_agents(blocks, rules),
-            system_rules=tuple((spec.owner, law) for spec, items in rules for law in items if spec.owner not in agents),
+            system_rules=tuple(
+                (scope.owner, law) for scope, items in rules for law in items if scope.owner not in agents
+            ),
             agent_space=self._get_agent_space(blocks),
         )
 
@@ -135,7 +137,7 @@ class AgentsProblemPass(BasePass):
 
         The values are the initial values and the parameters.
         """
-        by_owner = {spec.owner: items for spec, items in rules}
+        by_owner = {scope.owner: items for scope, items in rules}
         agents = []
         for block in blocks:
             node = block.node

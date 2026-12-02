@@ -103,7 +103,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _compile_fluxes(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> tuple[FiniteVolumeKernel, ...]:
         """Return the conservation laws of every finite-volume field.
@@ -112,16 +112,16 @@ class FieldFunctionsPass(BasePass):
         interaction, form one system, whose wave speeds come from the Jacobian of all its fluxes.
         """
         found: dict[str, list[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]]] = {}
-        for spec, laws in specs:
+        for scope, laws in scopes:
             for law in laws:
                 if not isinstance(law, _FluxLaw):
                     continue
-                reference = spec._get_target_references(law._get_targets()[0])[0]
+                reference = scope._get_target_references(law._get_targets()[0])[0]
                 owner = reference.entry.name.rpartition('.')[0]
                 if not isinstance(declarations.blocks[owner].node.component, FieldElement):
-                    error_msg = f'{spec.owner} declares fluxes of {owner}, which is not a field.'
+                    error_msg = f'{scope.owner} declares fluxes of {owner}, which is not a field.'
                     raise ValidationError(error_msg)
-                found.setdefault(owner, []).append((law, reference, spec.references))
+                found.setdefault(owner, []).append((law, reference, scope.references))
         volumes = []
         for owner in sorted(found):
             place = declarations.blocks[owner].node.component
@@ -273,7 +273,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _copy_with_discretizations(
         functions: _ProblemFunctions,
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
         blocks: list[_Block],
     ) -> tuple[
@@ -285,7 +285,7 @@ class FieldFunctionsPass(BasePass):
 
         It returns the laws and the fixed nodes.
         """
-        volumes = FieldFunctionsPass._compile_fluxes(specs, declarations)
+        volumes = FieldFunctionsPass._compile_fluxes(scopes, declarations)
         symmetries = FieldFunctionsPass._get_symmetries(blocks)
         constrained, fixed = FieldFunctionsPass._get_mesh_constraints(blocks)
         drift = FieldFunctionsPass._copy_with_volumes(functions.drift, volumes)

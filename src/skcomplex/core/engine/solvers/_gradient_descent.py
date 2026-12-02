@@ -349,8 +349,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
     def _check_counts(self) -> None:
         """Raise an error for a batch size or a truncation that is not a positive integer."""
-        for name in ('batch_size', 'truncation'):
-            value = getattr(self, name)
+        for name, value in {'batch_size': self.batch_size, 'truncation': self.truncation}.items():
             if name == 'truncation' and value is None:
                 continue
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:

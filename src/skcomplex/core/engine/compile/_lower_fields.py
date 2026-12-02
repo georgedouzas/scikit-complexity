@@ -63,9 +63,9 @@ class LowerFieldsPass(BasePass):
         volume_limits: list[DiffusiveLimit] = []
         linear: list[LinearTerm] = []
         corrected = compilation.corrected = list(Compilation._get_required(compilation.corrected, 'corrected'))
-        for index, (spec, laws) in enumerate(corrected):
+        for index, (scope, laws) in enumerate(corrected):
             lowered = self._copy_with_fields(
-                spec,
+                scope,
                 laws,
                 compilation,
                 written=written,
@@ -81,7 +81,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_linear_terms_of(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         places: dict[str, FieldElement],
     ) -> list[LinearTerm]:
@@ -90,14 +90,14 @@ class LowerFieldsPass(BasePass):
         for law in laws:
             if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
                 continue
-            for reference in spec._get_target_references(law._get_targets()[0]):
+            for reference in scope._get_target_references(law._get_targets()[0]):
                 if reference.entry.name in places and reference.source is ReadKind.MEMBER:
-                    terms += LowerFieldsPass._get_linear_terms(law.value, reference, spec.references, places)
+                    terms += LowerFieldsPass._get_linear_terms(law.value, reference, scope.references, places)
         return terms
 
     @staticmethod
     def _copy_with_fields(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
         *,
@@ -112,11 +112,11 @@ class LowerFieldsPass(BasePass):
         the neighbour reads and derived values in the compilation.
         """
         places = FieldLowering._get_field_entries(Compilation._get_required(compilation.layout, 'layout'))
-        laws = [LowerFieldsPass._get_with_laplacians(spec, law, places) for law in laws]
-        linear += LowerFieldsPass._get_linear_terms_of(spec, laws, places)
+        laws = [LowerFieldsPass._get_with_laplacians(scope, law, places) for law in laws]
+        linear += LowerFieldsPass._get_linear_terms_of(scope, laws, places)
         if not any(FieldLowering._get_law_has_operators(law) for law in laws):
             return laws
-        lowering = FieldLowering(spec).prepare(compilation)
+        lowering = FieldLowering(scope).prepare(compilation)
         result = lowering.apply(laws).lowered_
         lowering._apply_references()
         for key, items in lowering.written_.items():
@@ -126,7 +126,7 @@ class LowerFieldsPass(BasePass):
         return result
 
     @staticmethod
-    def _get_with_laplacians(spec: KernelScope, law: BaseLaw, places: Mapping[str, FieldElement]) -> BaseLaw:
+    def _get_with_laplacians(scope: KernelScope, law: BaseLaw, places: Mapping[str, FieldElement]) -> BaseLaw:
         """Return a rate whose diffusive neighbour sums are Laplacians.
 
         The sums are those on a spectral lattice or a mesh.
@@ -139,7 +139,7 @@ class LowerFieldsPass(BasePass):
             return law
         replacements = {}
         for reduction in _NeighborReduction._get_all_in(law.value):
-            found = LowerFieldsPass._get_difference(spec, reduction, places)
+            found = LowerFieldsPass._get_difference(scope, reduction, places)
             if found is not None:
                 coefficient, member, scale = found
                 replacements[reduction.call] = coefficient * scale * laplacian(member)
@@ -149,7 +149,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_difference(
-        spec: KernelScope,
+        scope: KernelScope,
         reduction: _NeighborReduction,
         places: Mapping[str, FieldElement],
     ) -> tuple[Expression, Expression, float] | None:
@@ -160,14 +160,14 @@ class LowerFieldsPass(BasePass):
         It is `None` for another reduction, such as one over farther neighbours or one of a function of both ends.
         """
         argument = SR(reduction.argument)
-        others = [item for item in argument.variables() if LowerFieldsPass._get_source(spec, item) is ReadKind.OTHER]
+        others = [item for item in argument.variables() if LowerFieldsPass._get_source(scope, item) is ReadKind.OTHER]
         if reduction.kind != 'sum' or reduction.weight is not None or len(others) != 1:
             return None
-        other = spec.references[others[0]]
+        other = scope.references[others[0]]
         member = next(
             (
                 item
-                for item, reference in spec.references.items()
+                for item, reference in scope.references.items()
                 if reference.source is ReadKind.MEMBER
                 and reference.is_state
                 and (reference.entry.name, reference.column) == (other.entry.name, other.column)
@@ -178,7 +178,7 @@ class LowerFieldsPass(BasePass):
         if member is None or place is None or not other.is_state:
             return None
         coefficient = SR(argument.diff(others[0]))
-        if any(LowerFieldsPass._get_source(spec, item) is not None for item in coefficient.variables()):
+        if any(LowerFieldsPass._get_source(scope, item) is not None for item in coefficient.variables()):
             return None
         if not SR(argument - coefficient * (others[0] - member)).expand().is_zero():
             return None
@@ -186,9 +186,9 @@ class LowerFieldsPass(BasePass):
         return None if scale is None else (coefficient, member, scale)
 
     @staticmethod
-    def _get_source(spec: KernelScope, item: Expression) -> ReadKind | None:
+    def _get_source(scope: KernelScope, item: Expression) -> ReadKind | None:
         """Return how a state symbol is read, or `None` for any other symbol."""
-        reference = spec.references.get(item)
+        reference = scope.references.get(item)
         return reference.source if reference is not None and reference.is_state else None
 
     @staticmethod

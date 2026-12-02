@@ -32,7 +32,7 @@ class SetApartPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
         >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).apply().compilation_
-        >>> [(spec.owner, len(rules)) for spec, rules in compilation.rules]
+        >>> [(scope.owner, len(rules)) for scope, rules in compilation.rules]
         [('traders', 0), ('gifts', 1)]
     """
 
@@ -67,6 +67,6 @@ class SetApartPass(BasePass):
         if self.laws == 'rules':
             kind = _RuleLaw
             compilation.rules = [
-                (spec, tuple(law for law in laws if isinstance(law, _RuleLaw))) for spec, laws in reduced
+                (scope, tuple(law for law in laws if isinstance(law, _RuleLaw))) for scope, laws in reduced
             ]
-        compilation.reduced = [(spec, [law for law in laws if not isinstance(law, kind)]) for spec, laws in reduced]
+        compilation.reduced = [(scope, [law for law in laws if not isinstance(law, kind)]) for scope, laws in reduced]

@@ -13,7 +13,7 @@ def diffusion(states: dict[str, object]) -> NetworkDynamicalSystem:
     return NetworkDynamicalSystem(
         graph=nx.path_graph(3),
         states=states,
-        coupling={'u': lambda s: s.member.D * (s.other.u - s.member.u)},
+        coupling={'u': lambda s: s.D * (s.other.u - s.member.u)},
         parameters={'D': 1.0},
     )
 

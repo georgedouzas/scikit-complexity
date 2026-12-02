@@ -82,11 +82,11 @@ class RenewalProblemPass(BasePass):
         """
         return tuple(
             RenewalProblemPass._compile_renewal(
-                item.spec.owner,
+                item.scope.owner,
                 item.law,
-                item.spec.references,
+                item.scope.references,
                 time=time,
-                rows=item.spec.rows,
+                rows=item.scope.rows,
                 label=item.label,
                 group=item.group,
                 counts=item.entry.start + np.arange(item.entry.size, dtype=np.intp),

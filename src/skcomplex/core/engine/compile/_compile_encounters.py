@@ -56,23 +56,25 @@ class CompileEncountersPass(BasePass):
     def _apply(self, inputs: object = None) -> None:
         """Compile the encounter laws of the drawn laws."""
         compilation = self.compilation_
-        specs = Compilation._get_required(compilation.drawn, 'drawn')
+        scopes = Compilation._get_required(compilation.drawn, 'drawn')
         declarations = Compilation._get_required(compilation.layout, 'layout')
-        compilation.encounters = self._get_compiled_encounters(specs, declarations, compilation.backend)
-        compilation.drawn = [(spec, [law for law in laws if not isinstance(law, _BilinearLaw)]) for spec, laws in specs]
+        compilation.encounters = self._get_compiled_encounters(scopes, declarations, compilation.backend)
+        compilation.drawn = [
+            (scope, [law for law in laws if not isinstance(law, _BilinearLaw)]) for scope, laws in scopes
+        ]
 
     @staticmethod
     def _get_compiled_encounters(
-        specs: Laws,
+        scopes: Laws,
         declarations: _Declarations,
         backend: BaseBackend | None,
     ) -> tuple[EncounterKernel, ...]:
         """Return the encounter laws of every component, lowered for their members."""
-        if not any(isinstance(law, _BilinearLaw) for _, laws in specs for law in laws):
+        if not any(isinstance(law, _BilinearLaw) for _, laws in scopes for law in laws):
             return ()
         members = declarations.members
         fused = BaseCompiler._get_backend_tags(BaseCompiler._resolve_backend(backend, members)).compiled
-        components = [(spec.owner, dict(spec.references), laws) for spec, laws in specs]
+        components = [(scope.owner, dict(scope.references), laws) for scope, laws in scopes]
         phases = {
             entry.name: block.node.component.space
             for block in declarations.blocks.values()
