@@ -8,8 +8,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import NN, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import NN
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -26,34 +25,25 @@ VON_NEUMANN = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'cente
 
 
 class CyclicCellElement(Element):
-    """Cell of Griffeath's cyclic cellular automaton, with `n_levels` levels.
+    """Cell of Griffeath's cyclic cellular automaton, with its level in a cycle of levels.
 
-    The levels follow each other in a cycle.
-
-    A cell moves from level `k` to level `k + 1` modulo `n_levels` when at least `threshold` of its neighbours hold that
-    level, by the local rule of `CyclicCellularAutomatonSystem`, so every level eats its predecessor and random initial
-    levels organize into spiral waves.
+    The advance of `CyclicCellularAutomatonSystem` moves a cell to the following level when enough of its neighbours
+    hold it, so every level eats its predecessor and random initial levels organize into spiral waves.
 
     Args:
         label:
             The label of the cell or the lattice group.
 
         level:
-            The initial level, from 0 to `n_levels - 1`.
-
-        n_levels:
-            The number of levels.
-
-        threshold:
-            The number of neighbours at the following level that advance a cell.
+            The initial level, from 0 to the number of levels less one.
 
         space:
             The lattice of the cells, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CyclicCellElement
-        >>> CyclicCellElement('cell').n_levels
-        14.0
+        >>> CyclicCellElement('cell', level=3).level
+        3
     """
 
     def __init__(
@@ -61,21 +51,17 @@ class CyclicCellElement(Element):
         label: str,
         *,
         level: Annotated[object, NN] = 0,
-        n_levels: Annotated[float, RealSet.open(0, oo)] = 14.0,
-        threshold: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.level = level
-        self.n_levels = n_levels
-        self.threshold = threshold
 
 
 class CyclicAdvanceInteraction(Interaction):
     """Advance of the cells of Griffeath's cyclic automaton around their cycle of levels.
 
     A cell moves from level `k` to level `k + 1` modulo `n_levels` when at least `threshold` of its von Neumann
-    neighbours hold that level, with `n_levels` and `threshold` the parameters of its cell.
+    neighbours hold that level.
 
     Args:
         label:
@@ -84,17 +70,49 @@ class CyclicAdvanceInteraction(Interaction):
         target:
             The cells whose state `level` the rule updates.
 
+        n_levels:
+            The number of levels.
+
+        threshold:
+            The number of neighbours at the following level that advance a cell.
+
+    Raises:
+        ValidationError:
+            The number of levels or the threshold is not positive.
+
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CyclicAdvanceInteraction
-        >>> CyclicAdvanceInteraction('advance', target='cells').target
-        'cells'
+        >>> CyclicAdvanceInteraction('advance', target='cells', n_levels=8.0).n_levels
+        8.0
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        n_levels: float = 14.0,
+        threshold: float = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.n_levels = n_levels
+        self.threshold = threshold
+
+    def _check(self) -> None:
+        """Raise an error for a number of levels or a threshold that is not positive.
+
+        Raises:
+            ValidationError:
+                The number of levels or the threshold is not positive, named in the message.
+        """
+        super()._check()
+        for name, value in (('n_levels', self.n_levels), ('threshold', self.threshold)):
+            if value <= 0:
+                error_msg = f'The {name} of {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
 
     @staticmethod
     def _advance_cyclically(
@@ -163,10 +181,18 @@ class CyclicCellularAutomatonSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Griffeath 1988
@@ -175,7 +201,8 @@ class CyclicCellularAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CyclicCellularAutomatonSystem
-        >>> CyclicCellularAutomatonSystem(shape=(10, 10), n_levels=8).prepare().system_.elements[0].n_levels
+        >>> system = CyclicCellularAutomatonSystem(shape=(10, 10), n_levels=8).prepare().system_
+        >>> system.get_params()['advance__n_levels']
         8
     """
 
@@ -194,7 +221,9 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -204,7 +233,9 @@ class CyclicCellularAutomatonSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.n_levels = n_levels
@@ -239,15 +270,9 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                CyclicCellElement(
-                    'cells',
-                    level=levels,
-                    n_levels=self.n_levels,
-                    threshold=self.threshold,
-                    space=LatticeSpace(shape),
-                ),
+                CyclicCellElement('cells', level=levels, space=LatticeSpace(shape)),
             ],
             interactions=[
-                CyclicAdvanceInteraction('advance', target='cells'),
+                CyclicAdvanceInteraction('advance', target='cells', n_levels=self.n_levels, threshold=self.threshold),
             ],
         )

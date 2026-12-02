@@ -96,8 +96,7 @@ class MassExchangeInteraction(Interaction):
         if not isinstance(self.state, str) or not self.state.isidentifier():
             error_msg = f'{type(self).__name__} {self.label!r} relaxes the state {self.state!r}, which is no name.'
             raise ValidationError(error_msg)
-        for name in ('goal', 'time', 'noise'):
-            value = getattr(self, name)
+        for name, value in (('goal', self.goal), ('time', self.time), ('noise', self.noise)):
             if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
