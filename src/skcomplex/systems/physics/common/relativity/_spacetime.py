@@ -8,7 +8,7 @@ They are coordinate charts with a symbolic metric and the curvature it derives.
 
 from collections.abc import Iterator, Sequence
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, function, matrix, vector
@@ -388,7 +388,6 @@ class GeodesicInteraction(Interaction):
                 '`SpacetimeSpace`.'
             )
             raise SpaceError(error_msg)
-        self.space_ = self.space.prepare()
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set `space_`, the prepared pseudo-Riemannian space, and the law of a binding.
@@ -400,6 +399,7 @@ class GeodesicInteraction(Interaction):
                 The namespace of the target and the time `t`.
         """
         super()._prepare(context)
+        self.space_ = cast(SpacetimeSpace, self.space).prepare()
         self.laws_ = self._get_geodesic_laws(context)
 
     def _get_geodesic_laws(self, context: SimpleNamespace) -> list[BaseLaw]:

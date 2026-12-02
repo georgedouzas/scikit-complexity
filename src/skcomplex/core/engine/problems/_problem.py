@@ -440,7 +440,7 @@ class Problem(BaseProblem):
 
     def _flatten_symbols(self, layout: Layout) -> list[Expression]:
         """Return the symbols of the entries of a layout as a flat list."""
-        return [item for entry in layout.entries for item in self._get_real_components_of(self.symbols[entry.name])]
+        return [item for entry in layout.entries for item in self.get_real_components_of(self.symbols[entry.name])]
 
     @property
     def partition_problems(self) -> tuple[BaseProblem, ...]:
@@ -526,7 +526,7 @@ class Problem(BaseProblem):
         return matrix
 
     @staticmethod
-    def _get_real_components_of(value: object) -> list[object]:
+    def get_real_components_of(value: object) -> list[object]:
         """Return the components of a value with complex components split.
 
         Every complex component is split into its real and imaginary parts.

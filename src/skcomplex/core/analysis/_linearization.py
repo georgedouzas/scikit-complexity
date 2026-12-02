@@ -166,7 +166,7 @@ def linearization(
         raise ValidationError(error_msg)
     adaptive = problem.adaptive_parameters
     dynamics = _Dynamics._get_dynamics_of(problem)
-    display = Layout._get_display_name
+    display = Layout.get_display_name
     internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.parameters.names]}
     chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
     known = [display(name) for name in [*adaptive, *problem.parameters.names]]

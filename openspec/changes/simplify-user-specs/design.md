@@ -1586,6 +1586,67 @@ future cases.
   `EquationInteraction`, `FlowInteraction`, `EncounterInteraction`, `EulerLagrangeInteraction` and
   `GradientInteraction`, could take `params` the same way as `ReactionInteraction` when a field needs it.
 
+### Wave 4: private attributes across packages and learned attributes (E1, S2)
+
+- **Hooks and private names (E1).** The private names of the classes users extend are the hooks through which the
+  library drives them, as the engine already called the hooks of the components (8.3.8). They are the private names
+  of the components and the systems of the core, of every class derived from them wherever it lives, such as
+  `LocalRuleLaw` and `GroupElement` of the engine, and of the bases of the root modules, such as `SystemTags`. Every
+  package may read them, as `_check`, `_prepare` and `_get_composite`. Every other private name of the engine, the
+  analysis, the experiments or the systems is read only inside its package.
+- **Convention check.** `check_no_package_reads_a_private_attribute_of_another`, with a self-check, reads every
+  `obj._name` outside `self`, `cls`, `super()` and `type(self)`. A receiver that names an imported class belongs to
+  that class, and any other receiver to the classes that define the name. It reports a read only when no class that
+  defines the name is a hook class or a class of the reader's package, so it reports no name it cannot place. A
+  protocol describes objects of other libraries, such as the nodes of a reservoir, so its names belong to none.
+- **Names made public, as real contracts.** `Layout.get_display_name` and `Layout.get_internal_name`, the names users
+  read and the engine stores, which the analyses, the systems of the core, the viz and the solvers read.
+  `Problem.get_real_components_of`, which the readable equations of `System` read. `OperatorProblem.get_generator_at`,
+  which the quantum measures read. `BasePass.get_laws_of`, the laws the engine runs for an interaction, which the
+  dispersion relation reads as passes do. `FlattenPass.flatten_system`, the components of a tree with their paths,
+  which a compiler of a system package reads, as the rewriting compiler does.
+- **Moved behind a public owner.** The namespace of the symbols that observables read is `BaseProblem.get_namespace`,
+  in place of `ObservableEvaluator._get_namespace_of`, with the tree builder a private static method of the problem.
+  The automata and stability analyses read the declared system as `PassCompiler().prepare(source).system_`. The
+  symbolic analysis compiles through `compile_problem`, which picks the compiler an element names, in place of
+  `Simulation._get_named_compiler`. The rewriting compiler checks a parameter through `Entry.contains`, the word
+  kernel checks the printed function itself, and `GeometryVisual` calls the helpers of its base through `self`.
+- **Class defaults (S2).** `RandomStream` holds its generator in a private attribute set in its constructor, and
+  `NeighborhoodKernel` sets `paths_` in `_prepare`. `check_no_class_gives_a_learned_attribute_a_default`, with a
+  self-check, reports a class value for a name ending in `_`, while an annotation alone stays allowed.
+- **Setters, not getters (S2).** The compiler hook `_get_declared_system`, which `PassCompiler` used to set `nodes_` and
+  `probed_` as a getter, is `_set_declared_system`, which sets `system_` with them during `prepare`.
+- **No part prepared in place (S2).** `PhaseSpace` prepares a clone of its position as `position_`, `CellComplexSpace` a
+  clone of its space as `space_`, `None` for a mesh, and `Element` a clone of the network it checks `on` against.
+  `Neighborhood` checks itself and computes its offsets without preparing itself. The parts users pass thus stay as
+  given, and the field lowering, the cell visual and the Yang-Mills measures read `position_` and `space_` where they
+  read the prepared part. `GeodesicInteraction` sets `space_` in `_prepare`, not in `_check`, and `KuramotoSystem`
+  sets `observables_` in `_prepare`, not in a builder.
+- **Meaning of S2 for the engine.** The action of an engine class may update what it computes, as `values_` of a kernel
+  or `state_` of a solver, as `partial_fit` updates learned attributes, since the user gave each engine class `prepare`
+  and one action. Records such as `Compilation`, a blackboard that the passes fill field by field, and the private
+  helpers of one module, such as `_History` and `_Rows`, are no estimators and keep their shape.
+- **Left for the user or for phase 2.**
+  - `PhaseSpace` passes the fields of its position to the constructor of `LatticeSpace`, so it holds public attributes,
+    such as `shape` and `boundary`, that are not its parameters. Reading them through properties fails mypy, since a
+    property may not override a writable attribute. Composition in place of inheritance, or a lattice hook that the
+    base reads, would fix it, and touches the engine readers of lattices.
+  - `CellComplexSpace` passes its base an empty graph and sets `graph` and `hyperedges`, parameters of `NetworkSpace`,
+    in `_prepare`. The engine and the viz read `space.graph` of a prepared complex, about 20 places, so the derived
+    graph needs a learned attribute, such as `graphs_[None]`, read everywhere in place of `graph`.
+  - `BaseSystem.prepare` sets the learned attributes of the compiled system after `_prepare`, since every system builds
+    `system_` after `super()._prepare`. A build hook that `_prepare` calls last would move it into `_prepare`.
+  - `BaseInteraction._prepare_on` sets state outside `_prepare`. It was left alone while the `params` argument of
+    `Interaction` changes.
+  - `WordKernel` and `PatchKernel` set public attributes without the trailing `_`, such as `counted` and `codes`, in
+    `_compile`, which the rewriting compiler calls before `prepare`. Phase 2 makes them learned attributes set in
+    `_prepare` and gives the compiler what it reads another way.
+  - `GeodesicInteraction` prepares the user's `SpacetimeSpace` in place, which caches its EinsteinPy derivation across
+    runs. A clone would derive it again on every prepare.
+  - The Mesa, LAMMPS, split and SciPy solvers, `GradientDescentSolver` and `Simulation` create run objects lazily in
+    their action, such as the Mesa model at the first step. They follow the engine meaning above, but their first
+    values are not set in `_prepare`.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

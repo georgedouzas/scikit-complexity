@@ -809,7 +809,7 @@ class _StateInference:
             str(item): entry.name
             for block in layout.blocks.values()
             for variable, entry in block.entries.items()
-            for item in (block.symbols[variable], *Problem._get_real_components_of(block.symbols[variable]))
+            for item in (block.symbols[variable], *Problem.get_real_components_of(block.symbols[variable]))
         }
         orders: dict[str, float] = {}
         rates: dict[str, float] = {}

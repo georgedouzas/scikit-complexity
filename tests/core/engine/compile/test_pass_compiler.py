@@ -1479,14 +1479,14 @@ def test_passes_run_only_what_a_field_needs():
 def test_compiler_flattens_the_system_once(monkeypatch):
     """Test that validating and compiling a system whose values are declared flattens its tree once."""
     calls = []
-    flatten = FlattenPass._flatten_system
+    flatten = FlattenPass.flatten_system
 
     def counted(*args, **kwargs):
         calls.append(args[0])
         return flatten(*args, **kwargs)
 
     system = LotkaVolterraSystem().prepare().system_
-    monkeypatch.setattr(FlattenPass, '_flatten_system', staticmethod(counted))
+    monkeypatch.setattr(FlattenPass, 'flatten_system', staticmethod(counted))
     PassCompiler(backend=NumpyBackend()).prepare(system).apply()
     assert len(calls) == 1
 

@@ -20,7 +20,6 @@ from ...enums import FormKind
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from .._utils import symbols_of
-from ..compile._observables import ObservableEvaluator
 from ..problems import Problem
 from ..problems._expression_printer import ExpressionPrinter
 from ..types import Cost, GridFunction
@@ -517,7 +516,7 @@ class OptimalControlSolver(Solver):
                 raise SolverError(error_msg)
             controls = self._controls(problem, symbols)
             sign = 1.0 if self.sense == 'min' else -1.0
-            namespace = ObservableEvaluator._get_namespace_of(problem)
+            namespace = problem.get_namespace()
             running = sign * self._get_cost_value(self.objective, namespace)
             terminal = sign * self._get_cost_value(self.terminal, namespace)
         rates = {problem.equation_symbols[name]: SR(value) for name, value in problem.equations.items()}

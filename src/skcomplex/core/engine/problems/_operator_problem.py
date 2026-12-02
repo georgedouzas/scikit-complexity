@@ -139,7 +139,7 @@ class OperatorProblem(BaseProblem):
             return float(total.real)
         return total
 
-    def _get_generator_at(self, t: float, p: Array) -> sp.csr_array:
+    def get_generator_at(self, t: float, p: Array) -> sp.csr_array:
         """Return the generator matrix of an operator problem.
 
         It is taken at a time and a parameter vector.

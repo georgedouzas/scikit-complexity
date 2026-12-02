@@ -6,7 +6,7 @@ from skcomplex.core.engine._utils import symbol, vector
 from skcomplex.core.engine.problems import Problem
 
 
-def test_problem_spec_get_real_components_of():
-    """Test `Problem._get_real_components_of` on a small case."""
+def test_problem_get_real_components_of():
+    """Test `Problem.get_real_components_of` on a small case."""
     x, y = symbol('x'), symbol('y')
-    assert str(Problem._get_real_components_of(vector([x + I * y, 2 * x]))) == '[x, y, 2*x]'
+    assert str(Problem.get_real_components_of(vector([x + I * y, 2 * x]))) == '[x, y, 2*x]'

@@ -126,7 +126,7 @@ def test_compiler_counts_one_exchange_term_per_bond():
     """Test that an exchange on a periodic lattice of 8 spins equals the sum of the 8 bond terms."""
     system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
     problem = QuantumCompiler().prepare(system).apply().problem_
-    matrix = problem._get_generator_at(0.0, problem.initial_parameters).toarray()
+    matrix = problem.get_generator_at(0.0, problem.initial_parameters).toarray()
     spins = [[qutip.jmat(0.5, axis) for axis in 'xyz'] for _ in range(8)]
     expected = 0
     for site in range(8):
@@ -301,7 +301,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
     problems = [QuantumCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
-    matrices = [problem._get_generator_at(0.0, problem.initial_parameters).toarray() for problem in problems]
+    matrices = [problem.get_generator_at(0.0, problem.initial_parameters).toarray() for problem in problems]
     assert np.allclose(matrices[0], matrices[1])
     assert np.array_equal(problems[0].initial_state, problems[1].initial_state)
     assert problems[0].dimensions == (2,) * 6

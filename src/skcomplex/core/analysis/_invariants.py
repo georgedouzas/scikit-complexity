@@ -11,7 +11,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
 from .._tags import AnalysisTags, Tags, carry_tags
-from ..engine.compile._observables import ObservableEvaluator
 from ..engine.problems import CompositeSystem
 from ..errors import AnalysisError
 from ..systems import System
@@ -141,7 +140,7 @@ def invariants(
         )
         raise AnalysisError(error_msg)
     dynamics = _Dynamics._get_dynamics_of(declared)
-    namespace = ObservableEvaluator._get_namespace_of(dynamics.problem)
+    namespace = dynamics.problem.get_namespace()
     rng = check_random_state(random_state)
     rates, conserved, methods = {}, {}, {}
     for expression in expressions:

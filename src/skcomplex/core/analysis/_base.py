@@ -523,9 +523,7 @@ def _read_particle_snapshots(trajectory: TrajectoryResult, group: str) -> _Snaps
         box,
         periodic=periodic,
     )
-    derivatives = [
-        velocity for name in located if (velocity := Layout._get_internal_name(f"{name}'")) in element.states
-    ]
+    derivatives = [velocity for name in located if (velocity := Layout.get_internal_name(f"{name}'")) in element.states]
     moving = derivatives or _get_role_states(element, 'velocity')
     velocities = _read_axes(trajectory, [element.states[name] for name in moving]) if moving else None
     others = {

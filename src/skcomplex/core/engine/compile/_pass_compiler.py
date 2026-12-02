@@ -266,8 +266,8 @@ class PassCompiler(BaseCompiler):
         compilation = self._run_passes(compilation, until='census')
         return self._run_passes(compilation, until='layout')
 
-    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
-        """Return the system with the declarations of its plain elements inferred.
+    def _set_declared_system(self, system: CompositeSystem) -> None:
+        """Set `system_`, the system with the declarations of its plain elements inferred.
 
         The tree is flattened once, and the elements that the probe and then the inference declare take the place of
         the plain elements in its nodes, which go to `nodes_`. The failures of the probe are kept in `probed_` by path.
@@ -275,6 +275,7 @@ class PassCompiler(BaseCompiler):
         and is left for the compilation to report otherwise, as is a space that cannot be prepared.
         """
         self.probed_ = {}
+        self.system_ = system
 
         def census(tree: CompositeSystem, declared: Mapping[str, list[BaseElement]]) -> Compilation:
             return self._get_census_of(tree, FlattenPass._get_declared_nodes(flat, tree, declared))
@@ -282,19 +283,19 @@ class PassCompiler(BaseCompiler):
         inference = _StateInference(census)
         plain = inference._has_plain(system)
         try:
-            flat = FlattenPass._flatten_system(system)
+            flat = FlattenPass.flatten_system(system)
         except SkcomplexError as error:
             if plain and not isinstance(error, SpaceError):
                 raise
             self.nodes_ = None
-            return system
+            return
         tree, declared = inference.get_declared(system)
+        self.system_ = tree
         self.probed_ = dict(inference.errors_)
         try:
             self.nodes_ = FlattenPass._get_declared_nodes(flat, tree, declared)
         except SkcomplexError:
             self.nodes_ = None
-        return tree
 
     def _get_probed_issues(self, issues: list[Issue]) -> list[Issue]:
         """Return the issues with a failure of the probe in place of a later one.
@@ -1223,7 +1224,7 @@ class PassCompiler(BaseCompiler):
         carried = sorted(name for kind in kinds for name in declarations_of(bound.component_type, kind))
         issues = []
         for state in needs['states']:
-            if state in carried or Layout._get_internal_name(state) in carried:
+            if state in carried or Layout.get_internal_name(state) in carried:
                 continue
             message = (
                 f'The role {role!r} of {node.path} reads the state {state!r}, but the element {bound.path} bound to it '
@@ -1402,7 +1403,7 @@ class PassCompiler(BaseCompiler):
             if isinstance(entry.domain, FiniteEnumeratedSet):
                 values = ', '.join(map(str, entry.domain))
                 message = (
-                    f'The {name} changes {Layout._get_display_name(entry.name)} continuously, but its allowed '
+                    f'The {name} changes {Layout.get_display_name(entry.name)} continuously, but its allowed '
                     f'values are the finite set {{{values}}}.'
                 )
                 fix = 'Change the value with an UpdateLaw or a JumpLaw, or allow it a range of real numbers.'

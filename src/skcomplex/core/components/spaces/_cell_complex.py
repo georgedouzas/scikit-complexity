@@ -13,6 +13,7 @@ import numpy.typing as npt
 import scipy.sparse
 import skfem
 import xgi
+from sklearn.base import clone
 
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
@@ -77,6 +78,9 @@ class CellComplexSpace(NetworkSpace):
             The name of the space in its system, such as `'grid'`.
 
     Attributes:
+        space_:
+            The prepared copy of the lattice or the network a complex derives from, or `None` for a mesh.
+
         mesh_:
             The scikit-fem mesh of the points and cells, a `MeshTri` in 2D or a `MeshTet` in 3D, or `None` for a
             complex that derives from a space.
@@ -685,6 +689,7 @@ class CellComplexSpace(NetworkSpace):
         self._check_cells(cells, points)
         kind = skfem.MeshTri if points.shape[0] == LOWEST_DIMENSION else skfem.MeshTet
         mesh = kind(points, cells.astype(np.int64))
+        self.space_: LatticeSpace | NetworkSpace | None = None
         self.mesh_: skfem.Mesh | None = mesh
         self.cells_: Indices = cells.astype(np.intp)
         self.boundary_nodes_: Indices = np.asarray(mesh.boundary_nodes(), dtype=np.intp)
@@ -715,8 +720,8 @@ class CellComplexSpace(NetworkSpace):
 
         A link runs along its axis on a lattice, and an edge is that of a network.
         """
-        if isinstance(self.space, LatticeSpace):
-            return self._get_lattice_links(self.space)[:2]
+        if isinstance(self.space_, LatticeSpace):
+            return self._get_lattice_links(self.space_)[:2]
         return super()._get_edges(graph)
 
     def _prepare(self, context: None = None) -> None:
@@ -771,7 +776,8 @@ class CellComplexSpace(NetworkSpace):
         self.mesh_ = None
         self.cells_ = np.empty((0, 0), dtype=np.intp)
         self.boundary_nodes_ = np.empty(0, dtype=np.intp)
-        place = self.space.prepare()
+        self.space_ = clone(self.space).prepare()
+        place = self.space_
         if isinstance(place, LatticeSpace):
             self._prepare_lattice(place)
         else:

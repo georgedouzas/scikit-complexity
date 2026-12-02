@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 import numpy as np
+from sklearn.base import clone
 
 from ...errors import PhaseSpaceTooLargeError, ValidationError
 from ...types import Axis
@@ -47,6 +48,9 @@ class PhaseSpace(LatticeSpace):
             The name of the space in its system, such as `'grid'`.
 
     Attributes:
+        position_:
+            The prepared copy of the lattice of the positions.
+
         coordinates_:
             The coordinate of every cell of every class axis, at the cell centres, by the name of the axis.
 
@@ -117,7 +121,8 @@ class PhaseSpace(LatticeSpace):
                 Nothing, since a space is prepared alone.
         """
         super()._prepare(context)
-        position = self.position.prepare()
+        self.position_ = clone(self.position).prepare()
+        position = self.position_
         self.position_size_ = position.size_
         self.position_axes_ = tuple(range(position.n_dim_))
         self.class_axes_ = {name: position.n_dim_ + index for index, (name, *_) in enumerate(self.axes)}
@@ -143,9 +148,9 @@ class PhaseSpace(LatticeSpace):
 
         They are those of the position lattice or those of the class axis.
         """
-        if axis < self.position.n_dim_:
+        if axis < self.position_.n_dim_:
             return self._get_edges()
-        _, _, _, _, periodic = self.axes[axis - self.position.n_dim_]
+        _, _, _, _, periodic = self.axes[axis - self.position_.n_dim_]
         return 'periodic' if periodic else 'reflecting'
 
     def _check(self) -> None:
@@ -207,5 +212,5 @@ class PhaseSpace(LatticeSpace):
 
         The class axes keep theirs.
         """
-        position = LatticeSpace(self.position.shape_, boundary=boundary, fill=fill, spacing=self.position.spacings_)
+        position = LatticeSpace(self.position_.shape_, boundary=boundary, fill=fill, spacing=self.position_.spacings_)
         return PhaseSpace(position, self.axes, limit=self.limit).prepare()

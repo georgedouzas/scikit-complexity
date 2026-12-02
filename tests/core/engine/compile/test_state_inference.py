@@ -1742,7 +1742,7 @@ def test_get_declared_keeps_the_failures_of_the_probe_by_component():
     )
     system = System(elements=[Element('nodes', values={'x': np.zeros(4)}, space=space)], interactions=[rule])
     compiler = PassCompiler()
-    compiler._get_declared_system(system._get_composite())
+    compiler._set_declared_system(system._get_composite())
     assert list(compiler.probed_) == ['spread']
 
 
@@ -1759,14 +1759,14 @@ def _nodes_on_a_network(laws):
 def test_get_declared_puts_an_element_without_space_on_the_growing_network_of_its_system():
     """Test that an element without a space holds one member per node of a network that the laws grow."""
     system = _nodes_on_a_network([UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
-    declared = PassCompiler()._get_declared_system(system._get_composite())
+    declared = PassCompiler().prepare(system._get_composite()).system_
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is system.space
 
 
 def test_get_declared_keeps_an_element_without_space_single_beside_a_fixed_network():
     """Test that an element without a space stays one element when no law changes the network of its system."""
-    declared = PassCompiler()._get_declared_system(_nodes_on_a_network([])._get_composite())
+    declared = PassCompiler().prepare(_nodes_on_a_network([])._get_composite()).system_
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is None
 

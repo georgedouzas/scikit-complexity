@@ -46,10 +46,18 @@ class Layout:
     entries: tuple[Entry, ...]
 
     @staticmethod
-    def _get_internal_name(name: str) -> str:
+    def get_internal_name(name: str) -> str:
         """Return the engine name of a value, such as `x_d1` for `x'`.
 
         A past value such as `y[-1]` is `y_lag1`.
+
+        Args:
+            name:
+                The name users read, such as `ball.x'`.
+
+        Returns:
+            internal_name:
+                The name the engine stores, such as `ball.x_d1`.
         """
         derivative = DERIVATIVE.match(name)
         if derivative is not None:
@@ -60,8 +68,17 @@ class Layout:
         return name
 
     @staticmethod
-    def _get_display_name(name: str) -> str:
-        """Return the name users read, such as `x'` for `x_d1` and `y[-1]` for `y_lag1`."""
+    def get_display_name(name: str) -> str:
+        """Return the name users read, such as `x'` for `x_d1` and `y[-1]` for `y_lag1`.
+
+        Args:
+            name:
+                The name the engine stores, such as `ball.x_d1`.
+
+        Returns:
+            display_name:
+                The name users read, such as `ball.x'`.
+        """
         companion = COMPANION.search(name)
         if companion is None:
             return name
@@ -86,7 +103,7 @@ class Layout:
             found:
                 Whether the layout has a variable of that name.
         """
-        return self._get_internal_name(name) in self._by_name
+        return self.get_internal_name(name) in self._by_name
 
     @property
     def size(self) -> int:
@@ -118,7 +135,7 @@ class Layout:
             KeyError:
                 The name is not part of the layout.
         """
-        name = self._get_internal_name(name)
+        name = self.get_internal_name(name)
         if name not in self._by_name:
             error_msg = f'No variable named {name!r}. Available names are: {", ".join(self.names)}.'
             raise KeyError(error_msg)
@@ -150,7 +167,7 @@ class Layout:
             >>> entry.name, entry.shape, indices
             ('b.w[1]', (), slice(2, 3, None))
         """
-        name = self._get_internal_name(name)
+        name = self.get_internal_name(name)
         if name in self._by_name:
             entry = self._by_name[name]
             return entry, entry.indices

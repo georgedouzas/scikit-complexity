@@ -131,7 +131,7 @@ class OperatorCompiler(BaseCompiler):
             fix = 'Pass the compiler of the system, or none for PassCompiler.'
             return [Issue('compiler', system.label, message, fix)]
         try:
-            FlattenPass._flatten_system(system)
+            FlattenPass.flatten_system(system)
         except SkcomplexError as error:
             fix = 'Pass elements, groups, interactions, and systems as children.'
             return [self._get_issue_of(error, system.label, 'structure', fix)]
@@ -644,7 +644,7 @@ class OperatorCompiler(BaseCompiler):
                     generators,
                     dissipators,
                     f'{node.path} on the pair ({source}, {target})',
-                    BasePass._get_laws_of(interaction, namespace),
+                    BasePass.get_laws_of(interaction, namespace),
                 )
             return
         roles = {
@@ -655,7 +655,7 @@ class OperatorCompiler(BaseCompiler):
             generators,
             dissipators,
             node.path,
-            BasePass._get_laws_of(interaction, SimpleNamespace(**roles, **parameters)),
+            BasePass.get_laws_of(interaction, SimpleNamespace(**roles, **parameters)),
         )
 
     @staticmethod
@@ -922,7 +922,7 @@ class OperatorCompiler(BaseCompiler):
                 negative, or an initial state is not normalised.
         """
         time = symbol('t')
-        nodes = [OperatorCompiler._get_counted(node) for node in FlattenPass._flatten_system(system)]
+        nodes = [OperatorCompiler._get_counted(node) for node in FlattenPass.flatten_system(system)]
         OperatorCompiler._check_classical(nodes)
         operator_nodes = [node for node in nodes if OperatorCompiler._is_operator_node(node)]
         subsystems = OperatorCompiler._get_subsystems_of(operator_nodes)

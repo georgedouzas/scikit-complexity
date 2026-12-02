@@ -58,5 +58,5 @@ def test_layout_reads_derivatives_and_past_values_by_the_names_users_read():
 
 def test_layout_names_derivatives_of_vectors_of_members_with_primes():
     """Test that the derivative of a vector of a member reads with a prime before its indices."""
-    assert Layout._get_display_name('ball.x_d1[i, 0]') == "ball.x'[i, 0]"
-    assert Layout._get_internal_name("ball.x'[i, 0]") == 'ball.x_d1[i, 0]'
+    assert Layout.get_display_name('ball.x_d1[i, 0]') == "ball.x'[i, 0]"
+    assert Layout.get_internal_name("ball.x'[i, 0]") == 'ball.x_d1[i, 0]'

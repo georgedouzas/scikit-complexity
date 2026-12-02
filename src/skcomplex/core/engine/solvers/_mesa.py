@@ -2193,14 +2193,14 @@ class MesaSolver(ExternalSolver):
         agents = sorted(agents, key=lambda agent: agent.unique_id)
         ids = np.array([agent.unique_id for agent in agents], dtype=np.int64)
         values = {
-            Layout._get_display_name(name): (
+            Layout.get_display_name(name): (
                 np.fromiter(map(reporter, agents), dtype=object, count=len(agents))
                 if name in spec.objects
                 else np.asarray([reporter(agent) for agent in agents])
             )
             for name, reporter in reporters.items()
         }
-        roles = {Layout._get_display_name(name): role for name, role in spec.roles.items()}
+        roles = {Layout.get_display_name(name): role for name, role in spec.roles.items()}
         locations = [MesaSolver._get_location_of(agent) for agent in agents]
         has_locations = any(location is not None for location in locations)
         return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles)
@@ -2289,7 +2289,7 @@ class MesaSolver(ExternalSolver):
             for name, entry in spec.parameters.items()
             if name not in spec.states
         }
-        states = {Layout._get_display_name(name): name for name in spec.states}
+        states = {Layout.get_display_name(name): name for name in spec.states}
         names.update({name: MesaSolver._get_state_property(name) for shown, name in states.items() if "'" not in shown})
         names['_states'] = states
         names['__slots__'] = ()
