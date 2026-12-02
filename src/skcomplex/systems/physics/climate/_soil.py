@@ -55,10 +55,18 @@ class SoilTemperatureSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mimić, Mihailović, and Budinčević 2013
@@ -66,7 +74,7 @@ class SoilTemperatureSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import SoilTemperatureSystem
-        >>> SoilTemperatureSystem(r=2.5).prepare().system_.elements[0].values['r']
+        >>> SoilTemperatureSystem(r=2.5).prepare().system_.get_params()['x_map__r']
         2.5
     """
 
@@ -86,7 +94,9 @@ class SoilTemperatureSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='soil',
@@ -98,7 +108,9 @@ class SoilTemperatureSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -122,6 +134,6 @@ class SoilTemperatureSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the coupled maps of the surface and deeper temperatures of the soil."""
         return {
-            'x': lambda s: s.target.r * s.target.x * (1 - s.target.x) + s.target.epsilon * s.target.y,
-            'y': lambda s: s.target.epsilon * (s.target.x + s.target.y),
+            'x': lambda s: s.r * s.target.x * (1 - s.target.x) + s.epsilon * s.target.y,
+            'y': lambda s: s.epsilon * (s.target.x + s.target.y),
         }

@@ -16,6 +16,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
+from sklearn.base import clone
 
 from .....core.components.base import BaseComponent
 from .....core.components.interactions import Interaction
@@ -27,7 +28,10 @@ from ...._extras import import_extra
 
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
-type Derivation = tuple[Matrix, tuple[Expression, ...], bool]
+type Derivation = tuple[tuple[str, ...], tuple[str, ...], bool]
+type Tensors = tuple[Christoffel, Riemann | None, Matrix | None, Expression | None, Matrix | None]
+
+DERIVED: dict[Derivation, Tensors] = {}
 
 
 class SpacetimeSpace(ContinuousSpace):
@@ -84,10 +88,6 @@ class SpacetimeSpace(ContinuousSpace):
 
         einstein_:
             The Einstein tensor `G_(mu nu)`, or `None` without `curvature`.
-
-        derived_from_:
-            The metric, the coordinates, and the curvature flag the tensors were derived from, which a later `prepare`
-            compares by value to skip the derivation when they have not changed.
 
     Raises:
         ValidationError:
@@ -178,18 +178,16 @@ class SpacetimeSpace(ContinuousSpace):
         """
         return self._rename(SR(value), [(new, old) for old, new in pairs])
 
-    def _is_derived(self, source: Derivation) -> bool:
-        """Return whether the tensors were derived from an equal source.
+    def _get_derivation(self) -> Derivation:
+        """Return the source of the tensors, the metric, the coordinates, and the curvature flag, as plain text.
 
-        The source is the metric, the coordinates, and the curvature flag.
+        Two spaces of the same source by value, such as a space and its clone, share their tensors.
         """
-        previous: Derivation | None = getattr(self, 'derived_from_', None)
-        if previous is None or previous[2] != source[2] or len(previous[1]) != len(source[1]):
-            return False
-        if previous[0].dimensions() != source[0].dimensions():
-            return False
-        pairs = [*zip(previous[1], source[1], strict=True), *zip(previous[0].list(), source[0].list(), strict=True)]
-        return all(SR(old).is_trivially_equal(SR(new)) for old, new in pairs)
+        return (
+            (str(self.metric_.dimensions()), *(str(entry) for entry in self.metric_.list())),
+            tuple(str(item) for item in self.coordinates_),
+            bool(self.curvature),
+        )
 
     def _check(self) -> None:
         """Raise an error for an invalid metric or coordinates that clash.
@@ -227,9 +225,10 @@ class SpacetimeSpace(ContinuousSpace):
     def _prepare(self, context: None = None) -> None:
         """Set the coordinates, the metric, its inverse, and the tensors.
 
-        The tensors are derived again only when their source changed. A space is prepared again whenever a component
-        that reads it is prepared, so the derivation, the slow step, runs only for a metric, coordinates, or a curvature
-        flag that differ by value from those of the last derivation. It sets no box, since it has none.
+        The tensors of a source are derived once and kept in the module cache `DERIVED`. A space is prepared again
+        whenever a component that reads it is prepared, and each such component prepares a clone, so the derivation,
+        the slow step, runs only for a metric, coordinates, or a curvature flag that no space had before. It sets no
+        box, since it has none.
 
         Args:
             context:
@@ -248,15 +247,15 @@ class SpacetimeSpace(ContinuousSpace):
         self.periodic_ = False
         self.default_visual_ = None
         self.regions_ = {}
-        source: Derivation = (self.metric_, self.coordinates_, bool(self.curvature))
-        if not self._is_derived(source):
-            self._derive()
-            self.derived_from_ = source
+        source = self._get_derivation()
+        if source not in DERIVED:
+            DERIVED[source] = self._derive()
+        self.christoffel_, self.riemann_, self.ricci_, self.ricci_scalar_, self.einstein_ = DERIVED[source]
 
-    def _derive(self) -> None:
-        """Set the Christoffel symbols and, with `curvature`, the curvature tensors.
+    def _derive(self) -> Tensors:
+        """Return the Christoffel symbols and, with `curvature`, the curvature tensors.
 
-        They are derived through EinsteinPy.
+        They are derived through EinsteinPy. The curvature tensors are `None` without `curvature`.
         """
         n_dim = len(self.coordinates_)
         # SymPy reads some names of functions, such as `E` or `gamma`, as its own, so the ansatz is renamed on the way.
@@ -268,19 +267,15 @@ class SpacetimeSpace(ContinuousSpace):
         christoffel = symbolic.ChristoffelSymbols.from_metric(tensor)
         values = christoffel.tensor()
         indices = range(n_dim)
-        self.christoffel_: Christoffel = tuple(
+        christoffel_symbols: Christoffel = tuple(
             tuple(tuple(self._convert_to_sage(values[mu, alpha, beta], pairs) for beta in indices) for alpha in indices)
             for mu in indices
         )
-        self.riemann_: Riemann | None = None
-        self.ricci_: Matrix | None = None
-        self.ricci_scalar_: Expression | None = None
-        self.einstein_: Matrix | None = None
         if not self.curvature:
-            return
+            return christoffel_symbols, None, None, None, None
         riemann = symbolic.RiemannCurvatureTensor.from_christoffels(christoffel)
         values = riemann.tensor()
-        self.riemann_ = tuple(
+        riemann_tensor: Riemann = tuple(
             tuple(
                 tuple(
                     tuple(self._convert_to_sage(values[rho, sigma, mu, nu], pairs) for nu in indices) for mu in indices
@@ -291,14 +286,15 @@ class SpacetimeSpace(ContinuousSpace):
         )
         ricci = symbolic.RicciTensor.from_riemann(riemann)
         values = ricci.tensor()
-        self.ricci_ = matrix(SR, n_dim, n_dim, lambda mu, nu: self._convert_to_sage(values[mu, nu], pairs))
-        self.ricci_scalar_ = self._convert_to_sage(
+        ricci_tensor = matrix(SR, n_dim, n_dim, lambda mu, nu: self._convert_to_sage(values[mu, nu], pairs))
+        ricci_scalar = self._convert_to_sage(
             symbolic.RicciScalar.from_riccitensor(ricci).expr,
             pairs,
         ).simplify_full()
-        self.einstein_ = (self.ricci_ - self.ricci_scalar_ * self.metric_ / 2).apply_map(
+        einstein = (ricci_tensor - ricci_scalar * self.metric_ / 2).apply_map(
             lambda entry: SR(entry).simplify_full(),
         )
+        return christoffel_symbols, riemann_tensor, ricci_tensor, ricci_scalar, einstein
 
 
 class GeodesicInteraction(Interaction):
@@ -326,7 +322,7 @@ class GeodesicInteraction(Interaction):
 
     Attributes:
         space_:
-            The prepared space, whose Christoffel symbols the rate reads.
+            The prepared clone of the space, whose Christoffel symbols the rate reads. The space given stays as it is.
 
     Raises:
         ValidationError:
@@ -390,7 +386,7 @@ class GeodesicInteraction(Interaction):
             raise SpaceError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set `space_`, the prepared pseudo-Riemannian space, and the law of a binding.
+        """Set `space_`, a prepared clone of the pseudo-Riemannian space, and the law of a binding.
 
         It first raises an error for a state that is not a name.
 
@@ -399,7 +395,7 @@ class GeodesicInteraction(Interaction):
                 The namespace of the target and the time `t`.
         """
         super()._prepare(context)
-        self.space_ = cast(SpacetimeSpace, self.space).prepare()
+        self.space_ = clone(cast(SpacetimeSpace, self.space)).prepare()
         self.laws_ = self._get_geodesic_laws(context)
 
     def _get_geodesic_laws(self, context: SimpleNamespace) -> list[BaseLaw]:

@@ -250,10 +250,17 @@ class KuramotoSivashinskySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.25.
+            The solver of the problem: `'auto'` for exponential steps of 0.25, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Kuramoto 1978
@@ -280,7 +287,9 @@ class KuramotoSivashinskySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = KURAMOTO_SIVASHINSKY_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -290,7 +299,9 @@ class KuramotoSivashinskySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_modes = n_modes
         self.length = length
@@ -387,6 +398,7 @@ def incompressible_flow(
     vorticity: npt.ArrayLike | None = None,
     temperature: npt.ArrayLike | None = None,
     solver: BaseSolver | str = 'auto',
+    solver_params: Mapping[str, object] | None = None,
     label: str = 'system',
 ) -> System:
     """Return incompressible two-dimensional flow in vorticity-streamfunction form.
@@ -423,6 +435,9 @@ def incompressible_flow(
         solver:
             The solver of the flow, or `'auto'` for the one the system chooses.
 
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
         label:
             The label of the system.
 
@@ -452,7 +467,7 @@ def incompressible_flow(
         theta = 0.0 if temperature is None else np.asarray(temperature, dtype=float).ravel()
         flow = BoussinesqElement('flow', omega=omega, theta=theta, space=space)
     interactions = _get_flow_interactions(nu, buoyancy)
-    return System(label, elements=[flow], interactions=interactions, solver=solver)
+    return System(label, elements=[flow], interactions=interactions, solver=solver, solver_params=solver_params)
 
 
 class DecayingTurbulenceSystem(BaseSystem):
@@ -492,10 +507,17 @@ class DecayingTurbulenceSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.05.
+            The solver of the problem: `'auto'` for exponential steps of 0.05, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Kraichnan 1967
@@ -522,7 +544,9 @@ class DecayingTurbulenceSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = DECAYING_TURBULENCE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -532,7 +556,9 @@ class DecayingTurbulenceSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.nu = nu
@@ -616,10 +642,17 @@ class RayleighBenardSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for exponential steps of 0.005.
+            The solver of the problem: `'auto'` for exponential steps of 0.005, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Rayleigh 1916
@@ -648,7 +681,9 @@ class RayleighBenardSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = RAYLEIGH_BENARD_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -658,7 +693,9 @@ class RayleighBenardSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.Ra = Ra
         self.Pr = Pr
@@ -725,10 +762,18 @@ class BurgersSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Burgers 1948
@@ -755,7 +800,9 @@ class BurgersSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -765,7 +812,9 @@ class BurgersSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.mean = mean
@@ -838,10 +887,18 @@ class ShallowWaterSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for strong stability preserving Runge-Kutta steps.
+            The solver of the problem: `'auto'` for strong stability preserving Runge-Kutta steps, the name of a solver,
+            or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Stoker 1957
@@ -870,7 +927,9 @@ class ShallowWaterSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = FINITE_VOLUME_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -880,7 +939,9 @@ class ShallowWaterSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.length = length

@@ -21,6 +21,7 @@ from sage.sets.real_set import RealSet
 from sage.structure.element import Matrix
 from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
+from sklearn.base import clone
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -96,7 +97,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
     Attributes:
         space_:
-            The prepared space.
+            The prepared clone of the space. The space given stays as it is.
 
         equations_:
             The mixed Einstein tensor `G^mu_nu` of the space, whose kept components the laws simplify.
@@ -193,7 +194,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
             raise SpaceError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the prepared space, the mixed Einstein tensor of its metric, and the laws of a binding.
+        """Set a prepared clone of the space, the mixed Einstein tensor of its metric, and the laws of a binding.
 
         Args:
             context:
@@ -206,7 +207,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         super()._prepare(context)
         if not isinstance(self.space, SpacetimeSpace):
             return
-        self.space_ = self.space.prepare()
+        self.space_ = clone(self.space).prepare()
         self.equations_: Matrix = self.space_.inverse_metric_ * self.space_.einstein_
         self.laws_ = self._get_rate_laws(context)
 
@@ -603,10 +604,18 @@ class FLRWCosmologySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -643,7 +652,9 @@ class FLRWCosmologySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = ACCURATE,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -653,7 +664,9 @@ class FLRWCosmologySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.a = a
         self.H0 = H0
@@ -775,10 +788,18 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -812,7 +833,9 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = ACCURATE,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -822,7 +845,9 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_shells = n_shells
         self.radius = radius

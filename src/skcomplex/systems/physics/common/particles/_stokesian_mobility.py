@@ -366,8 +366,15 @@ class StokesianMobilityInteraction(Interaction):
         self._check_variant('tensor', self.tensor, TENSORS)
         self._check_variant('form', self.form, FORMS)
         self._check_variant('root', self.root, ROOTS)
-        for name in ('force', 'torque', 'velocity', 'stresslet', 'dipole', 'potential'):
-            value = getattr(self, name)
+        functions = {
+            'force': self.force,
+            'torque': self.torque,
+            'velocity': self.velocity,
+            'stresslet': self.stresslet,
+            'dipole': self.dipole,
+            'potential': self.potential,
+        }
+        for name, value in functions.items():
             if value is not None and not callable(value):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or `None`.'
                 raise ValidationError(error_msg)

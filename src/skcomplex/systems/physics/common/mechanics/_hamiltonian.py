@@ -101,10 +101,10 @@ class HamiltonianInteraction(Interaction):
                 the Hamiltonian is not callable.
         """
         super()._check()
-        for side in ('coordinates', 'momenta'):
-            names = self._get_names(getattr(self, side))
+        for side, value in (('coordinates', self.coordinates), ('momenta', self.momenta)):
+            names = self._get_names(value)
             if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
-                error_msg = f'The {side} of {self.label!r} are {getattr(self, side)!r}. Give names of states.'
+                error_msg = f'The {side} of {self.label!r} are {value!r}. Give names of states.'
                 raise ValidationError(error_msg)
         coordinates, momenta = self._get_names(self.coordinates), self._get_names(self.momenta)
         if len(coordinates) != len(momenta):

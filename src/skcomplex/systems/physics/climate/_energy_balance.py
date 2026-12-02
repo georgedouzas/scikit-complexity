@@ -301,10 +301,18 @@ class EnergyBalanceSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Budyko 1969
@@ -339,7 +347,9 @@ class EnergyBalanceSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -349,7 +359,9 @@ class EnergyBalanceSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.T = T
         self.s = s
@@ -434,10 +446,18 @@ class BudykoSellersSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Budyko 1969
@@ -471,7 +491,9 @@ class BudykoSellersSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -481,7 +503,9 @@ class BudykoSellersSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_bands = n_bands
         self.T = T
@@ -518,13 +542,13 @@ class BudykoSellersSystem(BaseSystem):
 
 
 def _get_daisyworld_temperature(s: SimpleNamespace) -> Expression:
-    """Return the effective temperature of Daisyworld."""
-    return _daisyworld_emission(s.planet) ** (1 / 4)
+    """Return the effective temperature of Daisyworld, from the areas and the parameters of the white daisies."""
+    return _daisyworld_emission(s.planet, s.white_rate) ** (1 / 4)
 
 
-def _daisyworld_emission(planet: SimpleNamespace) -> Expression:
+def _daisyworld_emission(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the fourth power of the effective temperature of the planet."""
-    return planet.S * planet.L * (1 - DaisyworldSystem._get_daisyworld_albedo(planet)) / planet.sigma
+    return params.S * params.L * (1 - DaisyworldSystem._get_daisyworld_albedo(planet, params)) / params.sigma
 
 
 class DaisyworldSystem(DynamicalSystem):
@@ -569,10 +593,18 @@ class DaisyworldSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Watson and Lovelock 1983
@@ -580,7 +612,7 @@ class DaisyworldSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import DaisyworldSystem
-        >>> DaisyworldSystem(L=1.2).prepare().system_.elements[0].values['L']
+        >>> DaisyworldSystem(L=1.2).prepare().system_.get_params()['white_rate__L']
         1.2
     """
 
@@ -600,7 +632,9 @@ class DaisyworldSystem(DynamicalSystem):
         observables: Sequence[Observable] = (Observable('temperature', _get_daisyworld_temperature),),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='planet',
@@ -611,7 +645,9 @@ class DaisyworldSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.white = white
         self.black = black
@@ -652,37 +688,36 @@ class DaisyworldSystem(DynamicalSystem):
         """Return the growth and death of white and black daisies on the bare ground."""
         return {
             'white': lambda s: (
-                s.target.white
-                * (self._get_bare(s.target) * self._get_growth(s.target, s.target.albedo_white) - s.target.gamma)
+                s.target.white * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_white) - s.gamma)
             ),
             'black': lambda s: (
-                s.target.black
-                * (self._get_bare(s.target) * self._get_growth(s.target, s.target.albedo_black) - s.target.gamma)
+                s.target.black * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_black) - s.gamma)
             ),
         }
 
     @staticmethod
-    def _get_bare(planet: SimpleNamespace) -> Expression:
-        """Return the area fraction of bare fertile ground."""
-        return planet.p - planet.white - planet.black
+    def _get_bare(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
+        """Return the area fraction of bare fertile ground, from the areas of the planet and the parameters."""
+        return params.p - planet.white - planet.black
 
     @staticmethod
-    def _get_growth(planet: SimpleNamespace, albedo: Expression) -> Expression:
+    def _get_growth(planet: SimpleNamespace, params: SimpleNamespace, albedo: Expression) -> Expression:
         """Return the growth rate of daisies of an albedo.
 
         The rate is parabolic in their local temperature and zero outside it.
         """
         local = (
-            planet.q * (DaisyworldSystem._get_daisyworld_albedo(planet) - albedo) + _daisyworld_emission(planet)
+            params.q * (DaisyworldSystem._get_daisyworld_albedo(planet, params) - albedo)
+            + _daisyworld_emission(planet, params)
         ) ** (1 / 4)
-        growth = 1 - planet.k * (planet.optimum - local) ** 2
+        growth = 1 - params.k * (params.optimum - local) ** 2
         return where(growth > 0, growth, 0)
 
     @staticmethod
-    def _get_daisyworld_albedo(planet: SimpleNamespace) -> Expression:
+    def _get_daisyworld_albedo(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
         """Return the planetary albedo.
 
         The albedo is the area average of the albedos of bare ground and of both daisies.
         """
-        bare = planet.p - planet.white - planet.black
-        return bare * planet.albedo_ground + planet.white * planet.albedo_white + planet.black * planet.albedo_black
+        bare = params.p - planet.white - planet.black
+        return bare * params.albedo_ground + planet.white * params.albedo_white + planet.black * params.albedo_black

@@ -128,22 +128,21 @@ class RelaxationTimeInteraction(Interaction):
         self.time = time
         self.noise = noise
 
-    def _evaluate(self, name: str, context: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or the symbol of a number."""
-        value = getattr(self, name)
+    def _evaluate(self, name: str, value: object, context: SimpleNamespace) -> object:
+        """Return the value of a function of the namespace, or the symbol of a number, the parameter `name`."""
         return value(context) if callable(value) else getattr(context, name)
 
     def _get_goal(self, context: SimpleNamespace) -> object:
         """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate('goal', context)
+        return self._evaluate('goal', self.goal, context)
 
     def _get_time(self, context: SimpleNamespace) -> object:
         """Return the relaxation time."""
-        return self._evaluate('time', context)
+        return self._evaluate('time', self.time, context)
 
     def _get_noise(self, context: SimpleNamespace) -> object:
         """Return the amplitude of the noise, or `None` for none."""
-        return None if self.noise is None else self._evaluate('noise', context)
+        return None if self.noise is None else self._evaluate('noise', self.noise, context)
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -153,8 +152,7 @@ class RelaxationTimeInteraction(Interaction):
                 A goal, a time, or a noise is neither callable nor a number.
         """
         super()._check()
-        for name in ('goal', 'time', 'noise'):
-            value = getattr(self, name)
+        for name, value in (('goal', self.goal), ('time', self.time), ('noise', self.noise)):
             if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
@@ -262,10 +260,17 @@ class BoltzmannEquationSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bellomo et al. 2017
@@ -326,7 +331,9 @@ class BoltzmannEquationSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = KINETIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -336,7 +343,9 @@ class BoltzmannEquationSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.positions = positions
         self.velocities = velocities
@@ -421,10 +430,17 @@ class EnskogSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bellomo et al. 2017
@@ -453,7 +469,9 @@ class EnskogSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = KINETIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -463,7 +481,9 @@ class EnskogSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.positions = positions
         self.velocities = velocities
@@ -550,10 +570,17 @@ class BGKEquationSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the steps the system chooses.
+            The solver of the problem: `'auto'` for the steps the system chooses, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bhatnagar, Gross, and Krook 1954
@@ -582,7 +609,9 @@ class BGKEquationSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = BGK_EQUATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -592,7 +621,9 @@ class BGKEquationSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.positions = positions
         self.velocities = velocities
@@ -692,10 +723,17 @@ class VlasovEquationSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for semi-Lagrangian steps of 0.25.
+            The solver of the problem: `'auto'` for semi-Lagrangian steps of 0.25, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -728,7 +766,9 @@ class VlasovEquationSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = VLASOV_EQUATION_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -738,7 +778,9 @@ class VlasovEquationSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.positions = positions
         self.velocities = velocities

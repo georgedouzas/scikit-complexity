@@ -195,7 +195,7 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
     """Return the namespace an interaction reads, with the namespaces of its roles and its parameters."""
     roles: dict[str, object] = {}
     for name in interaction.get_requirements().roles:
-        value = getattr(interaction, name)
+        value = interaction._get_binding(name)
         if isinstance(value, str):
             roles[name] = express(base.namespace, value)
         elif value:
