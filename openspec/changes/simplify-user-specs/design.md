@@ -1701,10 +1701,10 @@ future cases.
   general recipe holds them. Every trajectory is bit for bit the same as before.
 - **Economics.** `BouchaudMezardWealthSystem` gives `sigma` to the returns and `J` with the mean degree to the exchange.
   `ExchangeRatesSystem` gives the rise of prices, the floating flag, and the volumes, prices, and elasticities of the
-  balanced start to the four adjustments, and the economy keeps the world price and the parts of the output the
-  observables read. `CircuitInteraction` takes the shares and rates of `StockFlowConsistentEconomySystem` as its
-  arguments, and the one-off updates of loans and sales take the ones they read, so the three sectors keep only their
-  stocks. `CommodityCycleSystem` gives the elasticities and the construction delay to its flows, `CarDealerSystem` the
+  balanced start to the four adjustments, and the economy keeps the world price, the import share, the demand, and the
+  government spending, which the observables read. `CircuitInteraction` takes the shares and rates of
+  `StockFlowConsistentEconomySystem` as its arguments, and the one-off updates of loans and sales take the ones they
+  read, so the three sectors keep only their stocks. `CommodityCycleSystem` gives the elasticities and the construction delay to its flows, `CarDealerSystem` the
   delivery delay, `FisheryCapitalSystem` the cost, the growth goal, and the lifetime, `RiceFoodBalanceSystem` the land
   and population rates, and `CocoaSystem` the growth of the insects and the subsidy. `FoodSecuritySystem` gives the
   funding of research to the sector and the three targets to its partial adjustments as their `goal`.
