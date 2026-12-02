@@ -6,7 +6,7 @@ The substances pass between cells in a closed contour and on networks of junctio
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class ContourCellElement(Element):
@@ -237,11 +237,23 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         p:
             The affinity of every cell for the uptake, one value or one per cell.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial concentrations, uniform between 0.2 and 0.8.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -254,32 +266,42 @@ class ClosedContourCellExchangeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ClosedContourCellExchangeSystem
-        >>> ClosedContourCellExchangeSystem(5).prepare().system_.elements[0].n_members
+        >>> ClosedContourCellExchangeSystem(n_cells=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        n_cells: int = 8,
         *,
+        n_cells: int = 8,
         r: float = 2.5,
         c: float | Sequence[float] = 0.1,
         p: float | Sequence[float] = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cells = n_cells
         self.r = r
         self.c = c
         self.p = p
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the exchange of signalling molecules between logistic cells.
@@ -335,11 +357,23 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             The initial concentrations, one value or one per node in node order, or `None` for values drawn uniformly
             between 0 and 1.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the default network and of the initial concentrations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -353,13 +387,12 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.physiology import NanotubeGapJunctionExchangeSystem
-        >>> NanotubeGapJunctionExchangeSystem(nx.cycle_graph(6), xi=0.01).prepare().system_.elements[0].x.size
+        >>> system = NanotubeGapJunctionExchangeSystem(graph=nx.cycle_graph(6), xi=0.01, random_state=0)
+        >>> system.prepare().system_.elements[0].x.size
         6
     """
 
     _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
-    until = 100.0
-    dt = 0.5
 
     @staticmethod
     def _get_exchange(member: SimpleNamespace, other: SimpleNamespace) -> Expression:
@@ -381,26 +414,38 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         alpha: float = 1.0,
         beta: float = 10.0,
         g: float = 0.1,
         xi: float = 0.0,
         x: float | Sequence[float] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.alpha = alpha
         self.beta = beta
         self.g = g
         self.xi = xi
         self.x = x
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the intercellular exchange of a substance on a network.

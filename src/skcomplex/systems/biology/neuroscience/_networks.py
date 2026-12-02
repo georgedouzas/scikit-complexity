@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -21,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.excitable import SpikeResetInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -465,11 +465,23 @@ class DelayedLIFNetworkSystem(BaseSystem):
         mu:
             The constant drive in mV.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the links and the initial potentials.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -483,34 +495,44 @@ class DelayedLIFNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import DelayedLIFNetworkSystem
-        >>> len(DelayedLIFNetworkSystem(5).prepare().system_.elements)
+        >>> len(DelayedLIFNetworkSystem(n_neurons=5, random_state=0).prepare().system_.elements)
         5
     """
 
     _topics = ('neuron', 'spiking', 'network', 'delay', 'events')
-    until = 100.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_neurons: int = 10,
         *,
+        n_neurons: int = 10,
         probability: float = 0.3,
         J: float = 0.5,
         D: float = 1.5,
         mu: float = 25.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_neurons = n_neurons
         self.probability = probability
         self.J = J
         self.D = D
         self.mu = mu
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_connections(n_neurons: int, probability: float, rng: np.random.Generator) -> list[tuple[int, int]]:
@@ -601,11 +623,23 @@ class LegionSystem(BaseSystem):
         W_z:
             The strength of the global inhibition.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial states.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -620,32 +654,42 @@ class LegionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import LegionSystem
-        >>> LegionSystem().prepare().system_.elements[0].space.shape
+        >>> LegionSystem(random_state=0).prepare().system_.elements[0].space.shape
         (4, 4)
     """
 
     _topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
-    until = 150.0
-    dt = 0.5
 
     def __init__(
         self,
-        stimulus: Sequence[Sequence[float]] = LEGION_OBJECTS,
         *,
+        stimulus: Sequence[Sequence[float]] = LEGION_OBJECTS,
         epsilon: float = 0.1,
         W: float = 6.0,
         W_z: float = 1.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.stimulus = stimulus
         self.epsilon = epsilon
         self.W = W
         self.W_z = W_z
-        self.random_state = random_state
 
     @staticmethod
     def _get_excitation(s: SimpleNamespace) -> Expression:

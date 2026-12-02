@@ -46,7 +46,7 @@ def test_wilson_cowan_limit_cycle():
 
 def test_theta_neuron_period():
     """Test that an uncoupled theta neuron with excitability `eta` fires with period `π / sqrt(eta)`."""
-    system = ThetaNeuronsSystem(1, eta=1.0, delta=0.0, kappa=0.0).prepare().system_
+    system = ThetaNeuronsSystem(n_neurons=1, eta=1.0, delta=0.0, kappa=0.0, random_state=0).prepare().system_
     trajectory = system.prepare().simulate(dt=0.05, until=20)
     phase = np.unwrap(trajectory.get_values('neurons.theta')[:, 0])
     turns = (phase[-1] - phase[0]) / (2 * math.pi)
@@ -58,7 +58,7 @@ def test_theta_neurons_follow_the_ott_antonsen_reduction():
 
     A fixed RK4 step wraps the phases once per step, whereas an adaptive integrator restarts at every wrap.
     """
-    system = ThetaNeuronsSystem(2000).prepare().system_
+    system = ThetaNeuronsSystem(n_neurons=2000, random_state=0).prepare().system_
     trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(dt=1.0, until=40)
     assert trajectory.problem.states.names == ['neurons.theta']
     order = np.exp(1j * trajectory.get_values('neurons.theta')).mean(axis=1)
@@ -69,7 +69,7 @@ def test_theta_neurons_follow_the_ott_antonsen_reduction():
 def test_winners_take_all_with_one_inhibition():
     """Test that the default network has one inhibition reading the total, and only the unit with input 1.1 wins."""
     for inputs in ((1.0, 1.1, 0.9), (1.0, 1.1, 0.9, 1.05, 0.95)):
-        interactions = WinnersTakeAllSystem(inputs).prepare().system_.interactions
+        interactions = WinnersTakeAllSystem(inputs=inputs).prepare().system_.interactions
         assert [type(interaction) for interaction in interactions].count(MutualInhibitionInteraction) == 1
     state = WinnersTakeAllSystem(beta=2.0).prepare().system_.simulate(until=200, dt=1.0).states[-1]
     assert np.argmax(state) == 1
@@ -80,8 +80,8 @@ def test_winners_take_all_with_one_inhibition():
 def test_winner_takes_all():
     """Test that strong inhibition leaves only the unit with the largest input, and weak inhibition several."""
     inputs = (1.0, 1.1, 0.9)
-    strong = WinnersTakeAllSystem(inputs, beta=2.0).prepare().system_.simulate(until=80, dt=1.0).states[-1]
-    weak = WinnersTakeAllSystem(inputs, beta=0.5).prepare().system_.simulate(until=80, dt=1.0).states[-1]
+    strong = WinnersTakeAllSystem(inputs=inputs, beta=2.0).prepare().system_.simulate(until=80, dt=1.0).states[-1]
+    weak = WinnersTakeAllSystem(inputs=inputs, beta=0.5).prepare().system_.simulate(until=80, dt=1.0).states[-1]
     assert np.argmax(strong) == 1
     assert strong[1] == pytest.approx(1.1, rel=1e-3)
     assert np.sort(strong)[-2] < 1e-3

@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from skcomplex.systems.biology.neuroscience import FitzhughNagumoODESystem, HodgkinHuxleySystem
+from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem, HodgkinHuxleySystem
 
 from ..conftest import TOLERANCE
 
@@ -40,7 +41,24 @@ def test_fitzhugh_nagumo_neuron_needs_current_to_oscillate():
     """Test that the FitzHugh-Nagumo neuron oscillates with current and rests without."""
     amplitudes = []
     for current in (0.0, 0.5):
-        trajectory = FitzhughNagumoODESystem(I=current).prepare().simulate(dt=0.5, until=200)
+        trajectory = FitzhughNagumoSystem(I=current).prepare().simulate(dt=0.5, until=200)
         amplitudes.append(np.ptp(trajectory.get_values('neuron.v')[trajectory.times > 100]))
     assert amplitudes[0] < 0.01
     assert amplitudes[1] > 3
+
+
+def test_fitzhugh_nagumo_spiral_keeps_medium_active():
+    """Test that the broken wave of the FitzHugh-Nagumo medium becomes a spiral that keeps exciting a probe."""
+    system = FitzhughNagumoSystem(
+        shape=(100, 100),
+        w=-0.62,
+        epsilon=0.02,
+        I=0.0,
+        solver=RungeKuttaSolver(dt=0.05),
+    )
+    trajectory = system.prepare().simulate(dt=5, until=400)
+    potential = trajectory.get_lattice('medium.v')
+    probe = potential[:, 25, 75]
+    excitations = np.sum((probe[1:] > 0) & (probe[:-1] <= 0))
+    assert potential[-1].max() > 1
+    assert excitations >= 3

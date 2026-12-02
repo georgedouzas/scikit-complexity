@@ -3,21 +3,29 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, EventLaw, RateLaw
+from ....core.components.laws.utils import laplacian
+from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
+from ...general.dynamics import EquationInteraction
 from ..common.excitable import FitzHughNagumoInteraction
 from .types import GateRates
+
+LATTICE_RANK = 2
 
 
 class FitzHughNagumoNeuronElement(Element):
@@ -174,6 +182,21 @@ class HodgkinHuxleySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -193,23 +216,35 @@ class HodgkinHuxleySystem(BaseSystem):
     """
 
     _topics = ('neuron', 'excitability', 'spiking', 'conductance')
-    until = 50.0
-    dt = 0.1
 
     def __init__(
         self,
-        v: float = -65.0,
         *,
+        v: float = -65.0,
         I: float = 10.0,
         C: float = 1.0,
         g_na: float = 120.0,
         g_k: float = 36.0,
         g_l: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.v = v
         self.I = I
         self.C = C
@@ -314,21 +349,29 @@ class HodgkinHuxleySystem(BaseSystem):
         )
 
 
-class FitzhughNagumoODESystem(BaseSystem):
-    """The FitzHugh-Nagumo neuron.
+class FitzhughNagumoSystem(BaseSystem):
+    """The FitzHugh-Nagumo neuron, alone or as the sites of an excitable medium.
 
     It is the two-variable reduction of Hodgkin and Huxley's excitable membrane.
 
     Without current the neuron rests on a stable fixed point and answers a large enough kick with one spike. A current
-    `I` between about 0.33 and 1.42 destabilizes the rest and the neuron fires periodically. The system has the
+    `I` between about 0.33 and 1.42 destabilizes the rest and the neuron fires periodically. Alone, the system has the
     potential `neuron.v` and the recovery `neuron.w`.
 
+    Given a `shape`, every site of a lattice with zero-flux edges holds a neuron and the potential diffuses, as in
+    cardiac tissue. The upper half starts excited and the left half refractory, so the free end of the broken wave
+    rotates into a spiral. The system then has the potential `medium.v` and the recovery `medium.w`, and a lattice of
+    100 by 100 sites runs fast with `solver=RungeKuttaSolver(dt=0.05)`.
+
     Args:
+        shape:
+            The number of rows and columns of the lattice of the medium, or `None` for one neuron.
+
         v:
-            The initial potential.
+            The initial potential, or the potential at rest outside the excited half of the medium.
 
         w:
-            The initial recovery.
+            The initial recovery, or the recovery at rest outside the refractory half of the medium.
 
         a:
             The offset of the recovery.
@@ -342,8 +385,26 @@ class FitzhughNagumoODESystem(BaseSystem):
         I:
             The applied current.
 
+        D:
+            The diffusion of the potential in the medium.
+
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -356,56 +417,116 @@ class FitzhughNagumoODESystem(BaseSystem):
         - Nagumo, Arimoto, and Yoshizawa 1962
         - Trzaska 2023
         - Datseris and Parlitz 2022
+        - Gros 2015
 
     Examples:
-        >>> from skcomplex.systems.biology.neuroscience import FitzhughNagumoODESystem
-        >>> FitzhughNagumoODESystem(I=0.0).prepare().system_.interactions[0].I
+        >>> from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
+        >>> FitzhughNagumoSystem(I=0.0).prepare().system_.interactions[0].I
         0.0
+        >>> FitzhughNagumoSystem(shape=(20, 20), epsilon=0.02).prepare().system_.space.shape
+        (20, 20)
     """
 
-    _topics = ('neuron', 'excitability', 'relaxation oscillations')
-    until = 100.0
-    dt = 0.2
+    _topics = ('neuron', 'excitability', 'relaxation oscillations', 'field', 'excitable media', 'spirals', 'pde')
 
     def __init__(
         self,
+        *,
+        shape: Sequence[int] | None = None,
         v: float = -1.2,
         w: float = -0.6,
-        *,
         a: float = 0.7,
         b: float = 0.8,
         epsilon: float = 0.08,
         I: float = 0.5,
+        D: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.v = v
         self.w = w
         self.a = a
         self.b = b
         self.epsilon = epsilon
         self.I = I
+        self.D = D
+
+    def _check(self) -> None:
+        """Raise an error for a lattice that is not two positive sizes or a negative diffusion.
+
+        Raises:
+            ValidationError:
+                The shape is not two positive integers, or the diffusion is negative.
+        """
+        super()._check()
+        if self.shape is not None and (
+            len(self.shape) != LATTICE_RANK or not all(isinstance(size, int) and size > 0 for size in self.shape)
+        ):
+            error_msg = (
+                f'The shape of FitzhughNagumoSystem {self.label!r} is {self.shape!r}. Give two positive integers or '
+                '`None` for one neuron.'
+            )
+            raise ValidationError(error_msg)
+        if self.D < 0:
+            error_msg = (
+                f'The diffusion D of FitzhughNagumoSystem {self.label!r} is {self.D!r}. Give a nonnegative number.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_diffusion(self, namespace: SimpleNamespace) -> Expression:
+        """Return the diffusion `D laplacian(v)` of the potential of the medium."""
+        return self.D * laplacian(namespace.target.v)
 
     def _prepare(self, context: None = None) -> None:
-        """Set the system of the FitzHugh-Nagumo neuron.
+        """Set the system of the FitzHugh-Nagumo neuron or medium.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
+        target = 'neuron' if self.shape is None else 'medium'
         kinetics = FitzHughNagumoInteraction(
             'kinetics',
-            target='neuron',
+            target=target,
             a=self.a,
             b=self.b,
             epsilon=self.epsilon,
             I=self.I,
         )
+        if self.shape is None:
+            self.system_ = System(
+                self.label,
+                elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
+                interactions=[kinetics],
+            )
+            return
+        rows, columns = self.shape
+        space = LatticeSpace((rows, columns), boundary='reflecting')
+        v, w = np.full((rows, columns), float(self.v)), np.full((rows, columns), float(self.w))
+        v[: rows // 2, :] = 1.5
+        w[:, : columns // 2] = 1.0
+        diffusion = EquationInteraction('v_diffusion', target='medium', state='v', equation=self._get_diffusion)
         self.system_ = System(
             self.label,
-            elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
-            interactions=[kinetics],
+            elements=[Element('medium', values={'v': v, 'w': w}, space=space)],
+            interactions=[kinetics, diffusion],
+            space=space,
         )

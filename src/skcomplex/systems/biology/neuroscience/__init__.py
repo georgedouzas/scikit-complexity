@@ -3,7 +3,6 @@
 They cover spiking and conductance-based neurons, populations, networks, excitable networks, and synapses.
 """
 
-from ..common.excitable import SpikeResetInteraction, ThetaNeuronElement, ThetaNeuronInteraction
 from ._associative import (
     AssociativeSiteElement,
     AssociativeThoughtProcessSystem,
@@ -12,7 +11,7 @@ from ._associative import (
 )
 from ._conductances import (
     FitzHughNagumoNeuronElement,
-    FitzhughNagumoODESystem,
+    FitzhughNagumoSystem,
     HodgkinHuxleyElement,
     HodgkinHuxleySystem,
 )
@@ -85,7 +84,7 @@ __all__: list[str] = [
     'DelayedSynapseInteraction',
     'ExcitableElement',
     'FitzHughNagumoNeuronElement',
-    'FitzhughNagumoODESystem',
+    'FitzhughNagumoSystem',
     'GlobalInhibitionInteraction',
     'HodgkinHuxleyElement',
     'HodgkinHuxleySystem',
@@ -115,7 +114,6 @@ __all__: list[str] = [
     'RotationInteraction',
     'STDPNetworkSystem',
     'SaturatingGrowthInteraction',
-    'SpikeResetInteraction',
     'SpikeTimingPlasticityInteraction',
     'SpikeTraceInteraction',
     'SpikingNeuronElement',
@@ -124,8 +122,6 @@ __all__: list[str] = [
     'TermanWangElement',
     'TermanWangInteraction',
     'ThetaForcingInteraction',
-    'ThetaNeuronElement',
-    'ThetaNeuronInteraction',
     'ThetaNeuronsSystem',
     'TracedThetaNeuronElement',
     'WilsonCowanElement',

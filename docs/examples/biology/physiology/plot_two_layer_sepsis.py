@@ -21,7 +21,7 @@ from skcomplex.systems.biology.physiology import TwoLayerSepsisSystem
 SYSTEM = 'two_layer_sepsis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = TwoLayerSepsisSystem().prepare().simulate(observers=[observer])
+trajectory = TwoLayerSepsisSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Healthy and pathological states
@@ -32,7 +32,7 @@ trajectory = TwoLayerSepsisSystem().prepare().simulate(observers=[observer])
 betas = np.linspace(0.2, 0.6, 5) * math.pi
 spreads = []
 for beta in betas:
-    run = TwoLayerSepsisSystem(beta=beta).prepare().simulate()
+    run = TwoLayerSepsisSystem(beta=beta, random_state=0).prepare().simulate()
     phases = np.unwrap(run.get_values('cells.phi'), axis=0)
     spreads.append(((phases[-1] - phases[-51]) / 50)[:20].std())
 fig, ax = plt.subplots(figsize=(7, 4.5))

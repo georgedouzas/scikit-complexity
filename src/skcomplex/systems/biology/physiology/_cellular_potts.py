@@ -636,7 +636,7 @@ class CellularPottsSystem(BaseSystem):
             The number of rows and columns of the lattice, or of points of the disordered lattice, multiples of the
             cell shape.
 
-        lattice:
+        geometry:
             `'square'`, `'triangular'`, or `'disordered'`.
 
         cell_shape:
@@ -660,11 +660,23 @@ class CellularPottsSystem(BaseSystem):
         hits:
             The number of copies proposed per site and sweep.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the kinds of the cells and of the disordered lattice.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -682,17 +694,15 @@ class CellularPottsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellularPottsSystem
-        >>> system = CellularPottsSystem((10, 16)).prepare().system_
+        >>> system = CellularPottsSystem(shape=(10, 16), random_state=0).prepare().system_
         >>> system.interactions[0].kinds
         (0, 0, 1, 1)
-        >>> system = CellularPottsSystem((10, 16), lattice='disordered').prepare().system_
+        >>> system = CellularPottsSystem(shape=(10, 16), geometry='disordered', random_state=0).prepare().system_
         >>> system.elements[0].space.graph.number_of_nodes()
         160
     """
 
     _topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
-    until = 2000
-    dt = 1
 
     @staticmethod
     def _get_contact_pairs(space: LatticeSpace | NetworkSpace) -> tuple[Indices, Indices, Array]:
@@ -777,9 +787,9 @@ class CellularPottsSystem(BaseSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (40, 40),
         *,
-        lattice: str = 'square',
+        shape: Sequence[int] = (40, 40),
+        geometry: str = 'square',
         cell_shape: Sequence[int] = (5, 8),
         adhesion: npt.ArrayLike = DEFAULT_ADHESION,
         temperature: float = 2.0,
@@ -787,14 +797,27 @@ class CellularPottsSystem(BaseSystem):
         perimeter_strength: float = 0.0,
         target_perimeter: float = 0.0,
         hits: int = 1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
-        self.lattice = lattice
+        self.geometry = geometry
         self.cell_shape = cell_shape
         self.adhesion = adhesion
         self.temperature = temperature
@@ -802,7 +825,29 @@ class CellularPottsSystem(BaseSystem):
         self.perimeter_strength = perimeter_strength
         self.target_perimeter = target_perimeter
         self.hits = hits
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.geometry not in LATTICES:
+            error_msg = (
+                f'CellularPottsSystem {self.label!r}: the lattice of the cellular Potts model is one of '
+                f'{", ".join(LATTICES)}, but got {self.geometry!r}.'
+            )
+            raise ValidationError(error_msg)
+        rows, columns = (int(size) for size in self.shape)
+        height, width = (int(size) for size in self.cell_shape)
+        if rows % height or columns % width:
+            error_msg = (
+                f'CellularPottsSystem {self.label!r}: the shape {(rows, columns)} of the tissue is not a multiple of '
+                f'the cell_shape {(height, width)}.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_disordered_lattice(shape: tuple[int, int], rng: np.random.Generator) -> nx.Graph:
@@ -845,27 +890,17 @@ class CellularPottsSystem(BaseSystem):
         super()._prepare(context)
         rows, columns = (int(size) for size in self.shape)
         height, width = (int(size) for size in self.cell_shape)
-        if self.lattice not in LATTICES:
-            error_msg = (
-                f'The lattice of the cellular Potts model is one of {", ".join(LATTICES)}, but got {self.lattice!r}.'
-            )
-            raise ValidationError(error_msg)
-        if rows % height or columns % width:
-            error_msg = (
-                f'The shape {(rows, columns)} of the tissue is not a multiple of the cell shape {(height, width)}.'
-            )
-            raise ValidationError(error_msg)
         rng = check_random_state(self.random_state)
         count = (rows // height) * (columns // width)
         kinds = np.asarray(self.adhesion, dtype=float).shape[0]
         kind_of = tuple(int(kind) for kind in rng.permutation(np.arange(count) % kinds))
-        if self.lattice == 'disordered':
+        if self.geometry == 'disordered':
             graph = self._get_disordered_lattice((rows, columns), rng)
             x, y = np.asarray([point for _, point in graph.nodes(data='pos')]).T
             space: LatticeSpace | NetworkSpace = NetworkSpace(graph)
         else:
             y, x = np.indices((rows, columns)).reshape(2, -1).astype(float)
-            space = LatticeSpace((rows, columns), geometry=self.lattice)
+            space = LatticeSpace((rows, columns), geometry=self.geometry)
         cells = (y // height).astype(int) * (columns // width) + (x // width).astype(int)
         tissue = TissueSiteElement('tissue', cell=cells.astype(float), space=space)
         sampling = CellAdhesionInteraction(

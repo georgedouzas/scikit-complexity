@@ -7,8 +7,10 @@ The responses are stimulus-response, adaptive response, and anticipation.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -20,6 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 
 STRATEGIES = {'stimulus-response': (0.0, 0.0), 'adaptive': (0.5, 0.0), 'anticipatory': (0.5, 0.5)}
@@ -196,6 +199,21 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -212,30 +230,57 @@ class AdaptiveResponseCostsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptiveResponseCostsSystem
-        >>> AdaptiveResponseCostsSystem('stimulus-response').prepare().system_.elements[0].eta
+        >>> AdaptiveResponseCostsSystem(strategy='stimulus-response').prepare().system_.elements[0].eta
         0.0
     """
 
     _topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
-    until = 200.0
-    dt = 0.1
 
     def __init__(
         self,
-        strategy: str = 'adaptive',
         *,
+        strategy: str = 'adaptive',
         height: float = 1.0,
         width: float = 2.0,
         period: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.strategy = strategy
         self.height = height
         self.width = width
         self.period = period
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.strategy not in STRATEGIES:
+            error_msg = (
+                f'AdaptiveResponseCostsSystem {self.label!r}: unknown strategy {self.strategy!r}. Use one of '
+                f'{", ".join(STRATEGIES)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system, a system that meets recurring demands by stimulus-response.
@@ -245,9 +290,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.strategy not in STRATEGIES:
-            error_msg = f'Unknown strategy {self.strategy!r}. Use one of {", ".join(STRATEGIES)}.'
-            raise ValidationError(error_msg)
         eta, anticipation = STRATEGIES[self.strategy]
         organism = AdaptiveResponderElement(
             'organism',

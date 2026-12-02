@@ -6,6 +6,7 @@ The elements excite their neighbours with a transmission probability.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -94,7 +95,10 @@ class KinouchiCopelliSystem(BaseSystem):
 
     Args:
         graph:
-            The NetworkX graph, or `None` for an Erdős-Rényi graph of 1000 nodes with mean degree 10.
+            The NetworkX graph, or `None` for an Erdős-Rényi graph of `n_nodes` nodes with mean degree 10.
+
+        n_nodes:
+            The number of nodes of the default graph.
 
         sigma:
             The branching ratio.
@@ -110,11 +114,23 @@ class KinouchiCopelliSystem(BaseSystem):
             The initial fraction of excited elements, with the others quiescent, or `None` for states drawn uniformly
             over the cycle.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the default graph and of the initial states.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -129,36 +145,50 @@ class KinouchiCopelliSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.neuroscience import KinouchiCopelliSystem
-        >>> system = KinouchiCopelliSystem(nx.random_regular_graph(4, 20, seed=0), sigma=1.0).prepare().system_
+        >>> system = KinouchiCopelliSystem(graph=nx.random_regular_graph(4, 20, seed=0), sigma=1.0, random_state=0)
+        >>> system = system.prepare().system_
         >>> system.elements[0].p
         0.25
     """
 
     _topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
-    until = 1000
-    dt = 1
-    observables = (Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),)
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
+        n_nodes: int = 1000,
         sigma: float = 1.0,
         stimulus: float = 0.0,
         n_states: int = 5,
         excited: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('activity', group='neurons', variable='phase', kind=_get_excited_fraction),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
+        self.n_nodes = n_nodes
         self.sigma = sigma
         self.stimulus = stimulus
         self.n_states = n_states
         self.excited = excited
-        self.random_state = random_state
 
     @staticmethod
     def _get_excitation(s: SimpleNamespace) -> list[BaseLaw]:
@@ -203,7 +233,11 @@ class KinouchiCopelliSystem(BaseSystem):
         super()._prepare(context)
         graph = self.graph
         rng = check_random_state(self.random_state)
-        graph = nx.gnp_random_graph(1000, 10 / 999, seed=int(rng.integers(2**31))) if graph is None else graph
+        graph = (
+            nx.gnp_random_graph(self.n_nodes, 10 / (self.n_nodes - 1), seed=int(rng.integers(2**31)))
+            if graph is None
+            else graph
+        )
         size = graph.number_of_nodes()
         degree = 2 * graph.number_of_edges() / size
         phase = (
