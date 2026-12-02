@@ -33,8 +33,8 @@ class SchloglElement(Element):
 
     The buffered species are `A` and `B`.
 
-    The reactions of `ChemicalLangevinEquationSystem` change `x` and read the rate constants and the constant numbers of
-    molecules of `A` and `B` from the reactor.
+    The reactions of `ChemicalLangevinEquationSystem` change `x` and hold the rate constants and the constant numbers
+    of molecules of `A` and `B`.
 
     Args:
         label:
@@ -42,24 +42,6 @@ class SchloglElement(Element):
 
         x:
             The initial number of molecules of `X`.
-
-        c1:
-            The rate constant of the autocatalytic production.
-
-        c2:
-            The rate constant of the reverse of the autocatalytic production.
-
-        c3:
-            The rate constant of the production from `B`.
-
-        c4:
-            The rate constant of the conversion into `B`.
-
-        A:
-            The constant number of molecules of `A`.
-
-        B:
-            The constant number of molecules of `B`.
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import SchloglElement
@@ -72,21 +54,9 @@ class SchloglElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 50.0,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 1.5e-06,
-        c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0025,
-        c3: Annotated[float, RealSet.closed_open(0, oo)] = 0.0002,
-        c4: Annotated[float, RealSet.closed_open(0, oo)] = 3.5,
-        A: Annotated[float, RealSet.closed_open(0, oo)] = 100000.0,
-        B: Annotated[float, RealSet.closed_open(0, oo)] = 200000.0,
     ) -> None:
         super().__init__(label)
         self.x = x
-        self.c1 = c1
-        self.c2 = c2
-        self.c3 = c3
-        self.c4 = c4
-        self.A = A
-        self.B = B
 
 
 class MichaelisMentenSystem(ReactionNetworkSystem):
@@ -241,6 +211,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     drift and drives `x` with its own Wiener process of amplitude the square root of its propensity. The default rate
     constants are those of Gillespie 2000 scaled to a volume five times smaller, so the stable states lie near 17 and
     113 molecules and the noise switches between them within 200 time units. The number of molecules is `reactor.x`.
+    Each channel holds its rate constant as `k`, and the autocatalysis and the production hold `A` and `B`.
 
     Args:
         x:
@@ -296,7 +267,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import ChemicalLangevinEquationSystem
-        >>> ChemicalLangevinEquationSystem(c4=3.0).prepare().system_.elements[0].c4
+        >>> ChemicalLangevinEquationSystem(c4=3.0).prepare().system_.get_params()['conversion__k']
         3.0
     """
 
@@ -343,25 +314,18 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     def _get_autocatalysis(s: SimpleNamespace) -> Expression:
         """Return the propensity `c1 A x (x - 1) / 2` of `A + 2X -> 3X`."""
         reactor = s.reactants[0]
-        return reactor.c1 / 2 * reactor.A * reactor.x * (reactor.x - 1)
+        return s.k / 2 * s.A * reactor.x * (reactor.x - 1)
 
     @staticmethod
     def _get_reversal(s: SimpleNamespace) -> Expression:
         """Return the propensity `c2 x (x - 1) (x - 2) / 6` of `3X -> A + 2X`."""
         reactor = s.reactants[0]
-        return reactor.c2 / 6 * reactor.x * (reactor.x - 1) * (reactor.x - 2)
+        return s.k / 6 * reactor.x * (reactor.x - 1) * (reactor.x - 2)
 
     @staticmethod
     def _get_production(s: SimpleNamespace) -> Expression:
         """Return the propensity `c3 B` of `B -> X`."""
-        reactor = s.products[0]
-        return reactor.c3 * reactor.B
-
-    @staticmethod
-    def _get_conversion(s: SimpleNamespace) -> Expression:
-        """Return the propensity `c4 x` of `X -> B`."""
-        reactor = s.reactants[0]
-        return reactor.c4 * reactor.x
+        return s.k * s.B
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor and the four channels of Schlögl's reaction.
@@ -369,36 +333,36 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         The channels are chemical Langevin equations.
         """
         super()._prepare(context)
-        reactor = SchloglElement(
-            'reactor',
-            x=self.x,
-            c1=self.c1,
-            c2=self.c2,
-            c3=self.c3,
-            c4=self.c4,
-            A=self.A,
-            B=self.B,
-        )
         self.system_ = System(
             self.label,
-            elements=[reactor],
+            elements=[SchloglElement('reactor', x=self.x)],
             interactions=[
                 ReactionInteraction(
                     'autocatalysis',
                     reactants={X: 2},
                     products={X: 3},
+                    k=self.c1,
                     propensity=self._get_autocatalysis,
+                    params={'A': self.A},
                     mode='langevin',
                 ),
                 ReactionInteraction(
                     'reversal',
                     reactants={X: 3},
                     products={X: 2},
+                    k=self.c2,
                     propensity=self._get_reversal,
                     mode='langevin',
                 ),
-                ReactionInteraction('production', products={X: 1}, propensity=self._get_production, mode='langevin'),
-                ReactionInteraction('conversion', reactants={X: 1}, propensity=self._get_conversion, mode='langevin'),
+                ReactionInteraction(
+                    'production',
+                    products={X: 1},
+                    k=self.c3,
+                    propensity=self._get_production,
+                    params={'B': self.B},
+                    mode='langevin',
+                ),
+                ReactionInteraction('conversion', reactants={X: 1}, k=self.c4, mode='langevin'),
             ],
         )
 

@@ -26,3 +26,18 @@ def test_check_rejects_a_goal_that_is_not_a_function():
     """Test that `check` rejects a goal that is neither callable nor a number."""
     with pytest.raises(ValidationError, match='goal'):
         MassExchangeInteraction('relaxation', target='cell', goal='zero').prepare()
+
+
+def test_params_are_read_by_the_functions_and_listed_by_name():
+    """Test that a function reads an entry of `params` as `s.<name>`, which the system sets by its nested name."""
+    relaxation = MassExchangeInteraction(
+        'relaxation',
+        target='cell',
+        goal=1.0,
+        time=lambda s: 1 / s.F,
+        params={'F': 2.0},
+    )
+    system = System(elements=[Element('cell', values={'x': 0.0})], interactions=[relaxation])
+    assert system.get_params()['relaxation__F'] == 2.0
+    trajectory = system.set_params(relaxation__F=4.0).prepare().simulate(until=0.5, dt=0.5)
+    assert np.isclose(trajectory.get_values('cell.x')[-1], 1 - np.exp(-2.0), rtol=1e-3)

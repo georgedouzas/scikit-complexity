@@ -59,7 +59,7 @@ plt.show()
 
 fig, ax = plt.subplots(figsize=(6, 5))
 for u0, v0 in [(1.0, 1.0), (1.0, 3.2), (0.5, 0.5), (4.0, 1.0), (3.0, 5.0)]:
-    run = BrusselatorSystem(shape=None, u=u0, v=v0, random_state=0).prepare().simulate(until=100, dt=0.05)
+    run = BrusselatorSystem(shape=None, u=u0, v=v0, random_state=0, until=100, dt=0.05).prepare().simulate()
     late = run.times > 30
     ax.plot(run.get_values('reactor.u')[late], run.get_values('reactor.v')[late], color='black', linewidth=2)
     ax.plot(run.get_values('reactor.u'), run.get_values('reactor.v'), linewidth=0.8, alpha=0.7)

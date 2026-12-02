@@ -28,8 +28,8 @@ class CubicAutocatalysisElement(Element):
 
     It holds the concentrations of the reactant `a` and the autocatalyst `b`.
 
-    The reactions and the flows of `CubicAutocatalysisSystem` change the concentrations and read the feed rate `F` and
-    the decay rate `k` from the reactor.
+    The reactions and the flows of `CubicAutocatalysisSystem` change the concentrations and hold the feed rate `F` and
+    the decay rate `k`.
 
     Args:
         label:
@@ -41,16 +41,10 @@ class CubicAutocatalysisElement(Element):
         b:
             The initial concentration of the autocatalyst.
 
-        F:
-            The feed rate, the inverse residence time.
-
-        k:
-            The decay rate of the autocatalyst.
-
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisElement
-        >>> CubicAutocatalysisElement('reactor').F
-        0.04
+        >>> CubicAutocatalysisElement('reactor').a
+        1.0
     """
 
     def __init__(
@@ -59,14 +53,10 @@ class CubicAutocatalysisElement(Element):
         *,
         a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        F: Annotated[float, RealSet.open(0, oo)] = 0.04,
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:
         super().__init__(label)
         self.a = a
         self.b = b
-        self.F = F
-        self.k = k
 
 
 class OregonatorElement(Element):
@@ -75,8 +65,8 @@ class OregonatorElement(Element):
     It holds the scaled concentrations of bromous acid, bromide, and the oxidized catalyst.
 
     The scaled concentrations follow `epsilon dx/dt = q y - x y + x (1 - x)`, `delta dy/dt = -q y - x y + f z`, and
-    `dz/dt = x - z`. The reactions of `OregonatorSystem` change the concentrations, with the time scales `epsilon` and
-    `delta` dividing the stoichiometric coefficients of `x` and `y`, and read the parameters from the reactor.
+    `dz/dt = x - z`. The reactions of `OregonatorSystem` change the concentrations and hold the parameters, with the
+    time scales `epsilon` and `delta` dividing the stoichiometric coefficients of `x` and `y`.
 
     Args:
         label:
@@ -91,22 +81,10 @@ class OregonatorElement(Element):
         z:
             The initial scaled concentration of the oxidized catalyst.
 
-        epsilon:
-            The ratio of the time scales of bromous acid and the catalyst.
-
-        delta:
-            The ratio of the time scales of bromide and the catalyst.
-
-        q:
-            The ratio of rate constants that sets the lowest bromous acid concentration.
-
-        f:
-            The stoichiometric factor of bromide production from the catalyst.
-
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import OregonatorElement
-        >>> OregonatorElement('reactor').epsilon
-        0.04
+        >>> OregonatorElement('reactor').x
+        0.1
     """
 
     def __init__(
@@ -116,19 +94,11 @@ class OregonatorElement(Element):
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         y: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         z: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        epsilon: Annotated[float, RealSet.open(0, oo)] = 0.04,
-        delta: Annotated[float, RealSet.open(0, oo)] = 0.0004,
-        q: Annotated[float, RealSet.closed_open(0, oo)] = 0.0008,
-        f: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.z = z
-        self.epsilon = epsilon
-        self.delta = delta
-        self.q = q
-        self.f = f
 
 
 class OregonatorSystem(BaseSystem):
@@ -199,7 +169,7 @@ class OregonatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import OregonatorSystem
-        >>> OregonatorSystem(f=0.8).prepare().system_.elements[0].f
+        >>> OregonatorSystem(f=0.8).prepare().system_.get_params()['catalyst_reduction__f']
         0.8
     """
 
@@ -245,12 +215,12 @@ class OregonatorSystem(BaseSystem):
     @staticmethod
     def _get_x_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / epsilon` of the scaled bromous acid."""
-        return 1 / s.target.epsilon
+        return 1 / s.epsilon
 
     @staticmethod
     def _get_y_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / delta` of the scaled bromide."""
-        return 1 / s.target.delta
+        return 1 / s.delta
 
     @staticmethod
     def _get_y_yield(s: SimpleNamespace) -> Expression:
@@ -258,12 +228,12 @@ class OregonatorSystem(BaseSystem):
 
         It is the bromide made from the oxidized catalyst.
         """
-        return s.target.f / s.target.delta
+        return s.f / s.delta
 
     @staticmethod
     def _get_bromate_bromide(s: SimpleNamespace) -> Expression:
         """Return the propensity `q y` of the reaction of bromate with bromide."""
-        return s.target.q * s.target.y
+        return s.q * s.target.y
 
     @staticmethod
     def _get_bromous_bromide(s: SimpleNamespace) -> Expression:
@@ -278,16 +248,8 @@ class OregonatorSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor and the five reactions of the Oregonator."""
         super()._prepare(context)
-        reactor = OregonatorElement(
-            'reactor',
-            x=self.x,
-            y=self.y,
-            z=self.z,
-            epsilon=self.epsilon,
-            delta=self.delta,
-            q=self.q,
-            f=self.f,
-        )
+        reactor = OregonatorElement('reactor', x=self.x, y=self.y, z=self.z)
+        scales = {'epsilon': self.epsilon, 'delta': self.delta}
         self.system_ = System(
             self.label,
             elements=[reactor],
@@ -298,30 +260,35 @@ class OregonatorSystem(BaseSystem):
                     reactants={'y': self._get_y_scale},
                     products={'x': self._get_x_scale},
                     propensity=self._get_bromate_bromide,
+                    params={**scales, 'q': self.q},
                 ),
                 ReactionInteraction(
                     'bromous_bromide',
                     target='reactor',
                     reactants={'x': self._get_x_scale, 'y': self._get_y_scale},
                     propensity=self._get_bromous_bromide,
+                    params=scales,
                 ),
                 ReactionInteraction(
                     'autocatalysis',
                     target='reactor',
                     products={'x': self._get_x_scale, 'z': 1},
                     modifiers={'x': 1},
+                    params={'epsilon': self.epsilon},
                 ),
                 ReactionInteraction(
                     'disproportionation',
                     target='reactor',
                     reactants={'x': self._get_x_scale},
                     propensity=self._get_disproportionation,
+                    params={'epsilon': self.epsilon},
                 ),
                 ReactionInteraction(
                     'catalyst_reduction',
                     target='reactor',
                     reactants={'z': 1},
                     products={'y': self._get_y_yield},
+                    params={'delta': self.delta, 'f': self.f},
                 ),
             ],
         )
@@ -380,7 +347,7 @@ class CubicAutocatalysisSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisSystem
-        >>> CubicAutocatalysisSystem(k=0.06).prepare().system_.elements[0].k
+        >>> CubicAutocatalysisSystem(k=0.06).prepare().system_.get_params()['decay__k']
         0.06
     """
 
@@ -420,7 +387,7 @@ class CubicAutocatalysisSystem(BaseSystem):
     @staticmethod
     def _get_residence(s: SimpleNamespace) -> Expression:
         """Return the residence time `1 / F` of the continuously fed reactor."""
-        return 1 / s.target.F
+        return 1 / s.F
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the reactor, the autocatalysis, the decay, and the flows.
@@ -430,11 +397,25 @@ class CubicAutocatalysisSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[CubicAutocatalysisElement('reactor', a=self.a, b=self.b, F=self.F, k=self.k)],
+            elements=[CubicAutocatalysisElement('reactor', a=self.a, b=self.b)],
             interactions=[
                 CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='a', autocatalyst='b'),
-                ReactionInteraction('decay', target='reactor', reactants={'b': 1}, modifiers={'k': 1}),
-                MassExchangeInteraction('feed', target='reactor', state='a', goal=1.0, time=self._get_residence),
-                MassExchangeInteraction('outflow', target='reactor', state='b', goal=0.0, time=self._get_residence),
+                ReactionInteraction('decay', target='reactor', reactants={'b': 1}, k=self.k),
+                MassExchangeInteraction(
+                    'feed',
+                    target='reactor',
+                    state='a',
+                    goal=1.0,
+                    time=self._get_residence,
+                    params={'F': self.F},
+                ),
+                MassExchangeInteraction(
+                    'outflow',
+                    target='reactor',
+                    state='b',
+                    goal=0.0,
+                    time=self._get_residence,
+                    params={'F': self.F},
+                ),
             ],
         )

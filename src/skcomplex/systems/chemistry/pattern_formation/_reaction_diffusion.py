@@ -31,11 +31,11 @@ SCHNAKENBERG_SOLVER = RungeKuttaSolver(dt=0.005)
 
 
 class BrusselatorElement(Element):
-    """Reactor of the Brusselator, the concentrations `u` and `v` of its intermediates, with their diffusions.
+    """Reactor of the Brusselator, the concentrations `u` and `v` of its intermediates.
 
     The reactions `A -> U`, `B + U -> V + D`, `2U + V -> 3U`, and `U -> E` of `BrusselatorSystem` change the
-    concentrations, with the buffered reactants `A` and `B` held at the supplies `a` and `b`, which the reactions read
-    as modifiers. On a lattice the reactor is a field of sites, and the diffusions read `Du` and `Dv`.
+    concentrations, with the buffered reactants `A` and `B` held at the supplies `a` and `b`, the rate constants of the
+    feed and the conversion. On a lattice the reactor is a field of sites, and the diffusions hold `Du` and `Dv`.
 
     Args:
         label:
@@ -47,25 +47,13 @@ class BrusselatorElement(Element):
         v:
             The initial concentration of `v`.
 
-        a:
-            The constant supply of the first reactant, the feed of `u`.
-
-        b:
-            The constant supply of the second reactant, the conversion of `u` into `v`.
-
-        Du:
-            The diffusion of `u`.
-
-        Dv:
-            The diffusion of `v`.
-
         space:
             The lattice of the sites, or `None` for one well-mixed reactor.
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import BrusselatorElement
-        >>> BrusselatorElement('cell').Dv
-        8.0
+        >>> BrusselatorElement('cell').v
+        3.0
     """
 
     def __init__(
@@ -74,19 +62,11 @@ class BrusselatorElement(Element):
         *,
         u: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         v: Annotated[object, RealSet.closed_open(0, oo)] = 3.0,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        b: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        Du: object = 1.0,
-        Dv: object = 8.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.u = u
         self.v = v
-        self.a = a
-        self.b = b
-        self.Du = Du
-        self.Dv = Dv
 
 
 class GrayScottSystem(ReactionDiffusionSystem):
@@ -300,7 +280,7 @@ class BrusselatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
-        >>> BrusselatorSystem(shape=(8, 8), b=2.5).prepare().system_.elements[0].b
+        >>> BrusselatorSystem(shape=(8, 8), b=2.5).prepare().system_.get_params()['conversion__k']
         2.5
         >>> BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_.elements[0].label
         'reactor'
@@ -308,41 +288,28 @@ class BrusselatorSystem(BaseSystem):
 
     _topics = ('ode', 'field', 'reaction-diffusion', 'Turing', 'oscillation', 'limit cycle', 'autocatalysis', 'pde')
 
-    @staticmethod
-    def _get_diffusions() -> list[Interaction]:
-        """Return the diffusions of `u` and `v` on the field `cells`.
-
-        They run at the coefficients `Du` and `Dv` of its sites.
-        """
+    def _get_diffusions(self) -> list[Interaction]:
+        """Return the diffusions of `u` and `v` on the field `cells`, at the coefficients `Du` and `Dv`."""
         return [
             Interaction(
                 'u_diffusion',
                 roles={'target': 'cells'},
-                laws=lambda s: [
-                    RateLaw(s.target.u.diff(s.t), GrayScottSystem._get_u_diffusion(s) * laplacian(s.target.u)),
-                ],
+                params={'Du': self.Du},
+                laws=lambda s: [RateLaw(s.target.u.diff(s.t), s.Du * laplacian(s.target.u))],
             ),
             Interaction(
                 'v_diffusion',
                 roles={'target': 'cells'},
-                laws=lambda s: [
-                    RateLaw(s.target.v.diff(s.t), GrayScottSystem._get_v_diffusion(s) * laplacian(s.target.v)),
-                ],
+                params={'Dv': self.Dv},
+                laws=lambda s: [RateLaw(s.target.v.diff(s.t), s.Dv * laplacian(s.target.v))],
             ),
         ]
 
-    @staticmethod
-    def _get_reactions(target: str) -> list[ReactionInteraction]:
-        """Return the reactions of the Brusselator in the reactor or at every site of the field."""
+    def _get_reactions(self, target: str) -> list[ReactionInteraction]:
+        """Return the reactions of the Brusselator in the reactor or at every site of the field, at the supplies."""
         return [
-            ReactionInteraction('feed', target=target, products={'u': 1}, modifiers={'a': 1}),
-            ReactionInteraction(
-                'conversion',
-                target=target,
-                reactants={'u': 1},
-                products={'v': 1},
-                modifiers={'b': 1},
-            ),
+            ReactionInteraction('feed', target=target, products={'u': 1}, k=self.a),
+            ReactionInteraction('conversion', target=target, reactants={'u': 1}, products={'v': 1}, k=self.b),
             CubicAutocatalysisInteraction('autocatalysis', target=target, substrate='v', autocatalyst='u'),
             ReactionInteraction('decay', target=target, reactants={'u': 1}),
         ]
@@ -409,13 +376,9 @@ class BrusselatorSystem(BaseSystem):
         target = 'reactor' if self.shape is None else 'cells'
         u = self.a + GrayScottSystem._get_noise(shape, 0.01, self.random_state) if self.u is None else self.u
         v = self.b / self.a + np.zeros(shape) if self.v is None else self.v
-        cells = BrusselatorElement(target, u=u, v=v, a=self.a, b=self.b, Du=self.Du, Dv=self.Dv, space=space)
-        diffusions = [] if self.shape is None else BrusselatorSystem._get_diffusions()
-        self.system_ = System(
-            self.label,
-            elements=[cells],
-            interactions=[*BrusselatorSystem._get_reactions(target), *diffusions],
-        )
+        cells = BrusselatorElement(target, u=u, v=v, space=space)
+        diffusions = [] if self.shape is None else self._get_diffusions()
+        self.system_ = System(self.label, elements=[cells], interactions=[*self._get_reactions(target), *diffusions])
 
 
 class SchnakenbergSystem(ReactionDiffusionSystem):
@@ -519,14 +482,13 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         self.Dv = Dv
         self.spacing = spacing
 
-    @staticmethod
-    def _get_reactions() -> list[ReactionInteraction]:
-        """Return the reactions of the Schnakenberg system at every site of `cells`."""
+    def _get_reactions(self) -> list[ReactionInteraction]:
+        """Return the reactions of the Schnakenberg system at every site of `cells`, at the productions `a` and `b`."""
         return [
-            ReactionInteraction('production_u', target='cells', products={'u': 1}, modifiers={'a': 1}),
+            ReactionInteraction('production_u', target='cells', products={'u': 1}, k=self.a),
             ReactionInteraction('decay', target='cells', reactants={'u': 1}),
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='v', autocatalyst='u'),
-            ReactionInteraction('production_v', target='cells', products={'v': 1}, modifiers={'b': 1}),
+            ReactionInteraction('production_v', target='cells', products={'v': 1}, k=self.b),
         ]
 
     def _get_space(self) -> LatticeSpace:
@@ -543,8 +505,8 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         }
 
     def _get_parameters(self) -> dict[str, object]:
-        """Return the rates and the diffusivities."""
-        return {'a': self.a, 'b': self.b, 'Du': self.Du, 'Dv': self.Dv}
+        """Return the diffusivities."""
+        return {'Du': self.Du, 'Dv': self.Dv}
 
     def _get_diffusivities(self) -> dict[str, Callable[[SimpleNamespace], object]]:
         """Return the diffusivities `Du` and `Dv` of the sites."""

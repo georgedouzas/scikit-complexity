@@ -103,3 +103,10 @@ def test_chemical_langevin_network_conserves_totals():
     np.testing.assert_allclose(enzyme, 100.0, rtol=1e-9)
     np.testing.assert_allclose(substrate, 300.0, rtol=1e-9)
     assert np.std(np.diff(trajectory.get_values('C.x'))) > 0
+
+
+def test_chemical_langevin_equation_holds_its_rates_on_the_channels():
+    """Test that the rate constants and the buffered numbers are parameters of the channels, not of the reactor."""
+    params = ChemicalLangevinEquationSystem(c1=2e-6, B=1e5).prepare().system_.get_params()
+    assert (params['autocatalysis__k'], params['production__B'], params['conversion__k']) == (2e-6, 1e5, 3.5)
+    assert 'reactor__c4' not in params

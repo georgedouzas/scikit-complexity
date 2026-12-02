@@ -33,7 +33,7 @@ trajectory = CobwebSystem(price=1.0, a=A, b=B, c=C, d=1.6).prepare().simulate(ob
 
 def prices(d, until=30):
     """Return the prices of a cobweb market with supply slope `d`."""
-    return CobwebSystem(price=1.0, a=A, b=B, c=C, d=d).prepare().simulate(until=until).get_values('market.price')
+    return CobwebSystem(price=1.0, a=A, b=B, c=C, d=d, until=until).prepare().simulate().get_values('market.price')
 
 
 price = trajectory.get_values('market.price')

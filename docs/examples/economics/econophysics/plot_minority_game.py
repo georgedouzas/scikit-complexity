@@ -34,8 +34,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-system = MinorityGameSystem(n_agents=N, memory=4, random_state=0)
-trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
+system = MinorityGameSystem(n_agents=N, memory=4, random_state=0, until=ROUNDS)
+trajectory = system.prepare().simulate(observers=[observer])
 
 # %%
 # Volatility against alpha
@@ -48,13 +48,7 @@ trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
 
 def volatility(memory, **options):
     """Return `sigma^2 / N` of the attendance after the transient."""
-    run = (
-        MinorityGameSystem(n_agents=N, memory=memory, **options, random_state=0)
-        .prepare()
-        .simulate(
-            until=ROUNDS,
-        )
-    )
+    run = MinorityGameSystem(n_agents=N, memory=memory, **options, random_state=0, until=ROUNDS).prepare().simulate()
     attendance = run.get_values('game.attendance')
     return attendance[TRANSIENT:].var() / N
 

@@ -25,3 +25,13 @@ def test_rice_food_balance_rises_then_falls_as_the_land_fills():
         2800000.0 * np.exp((0.025 - 1 / 65.0) * 100.0),
         rel=0.01,
     )
+
+
+def test_rice_food_balance_holds_its_rates_on_the_flows():
+    """Test that the land and population rates are parameters of the flows, set by name in the built system."""
+    built = RiceFoodBalanceSystem(birth_fraction=0.03).prepare().system_
+    params = built.get_params()
+    assert (params['people__birth_fraction'], params['land__planning_time']) == (0.03, 15.0)
+    assert 'region__birth_fraction' not in params
+    trajectory = built.set_params(people__birth_fraction=0.0).prepare().simulate(until=10.0, dt=10.0)
+    assert np.isclose(trajectory.get_values('region.population')[-1], 2.8e6 * np.exp(-10.0 / 65.0), rtol=1e-3)

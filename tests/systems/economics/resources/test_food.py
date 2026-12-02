@@ -57,3 +57,10 @@ def test_partial_adjustment_rejects_a_time_that_is_not_a_function():
     """Test that `check` rejects an adjustment time that is neither callable nor a number."""
     with pytest.raises(ValidationError, match='time'):
         PartialAdjustmentInteraction('adjustment', target='policy', time='slow').prepare()
+
+
+def test_food_security_holds_its_policy_on_the_interactions():
+    """Test that the research and the targets of the policy are parameters of the interactions, not of the sector."""
+    params = FoodSecuritySystem(research=1.0, training_target=0.8).prepare().system_.get_params()
+    assert (params['sector__research'], params['training__goal'], params['cropping_intensity__goal']) == (1.0, 0.8, 1.0)
+    assert 'rice__research' not in params

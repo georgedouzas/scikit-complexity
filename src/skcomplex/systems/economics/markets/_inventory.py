@@ -30,8 +30,8 @@ class CarDealershipElement(Element):
     Its orders close the gap to a desired coverage. Sales are the demand, stepping up at `step_time`, limited by the
     inventory. The dealer perceives sales through a first-order smoothing, desires `coverage` days of perceived sales,
     and orders the perceived sales plus the gap to the desired inventory over the response delay, never negative. Orders
-    arrive through a third-order delay. The dealership holds the inventory and the parameters, and the flows of
-    deliveries and sales of the system move the cars.
+    arrive through a third-order delay. The dealership holds the inventory and the parameters the observables read, and
+    the flows of deliveries and sales of the system move the cars and hold the delivery delay.
 
     Args:
         label:
@@ -58,9 +58,6 @@ class CarDealershipElement(Element):
         response_delay:
             The time over which the dealer closes the inventory gap.
 
-        delivery_delay:
-            The average time between an order and its delivery.
-
     Examples:
         >>> from skcomplex.systems.economics.markets import CarDealershipElement
         >>> CarDealershipElement('dealer', inventory=150.0).inventory
@@ -78,7 +75,6 @@ class CarDealershipElement(Element):
         coverage: Annotated[float, RealSet.open(0, oo)] = 10.0,
         perception_delay: Annotated[float, RealSet.open(0, oo)] = 5.0,
         response_delay: Annotated[float, RealSet.open(0, oo)] = 3.0,
-        delivery_delay: Annotated[float, RealSet.open(0, oo)] = 5.0,
     ) -> None:
         super().__init__(label)
         self.inventory = inventory
@@ -88,7 +84,6 @@ class CarDealershipElement(Element):
         self.coverage = coverage
         self.perception_delay = perception_delay
         self.response_delay = response_delay
-        self.delivery_delay = delivery_delay
 
 
 def _get_perceived(s: SimpleNamespace) -> Expression:
@@ -252,7 +247,7 @@ class CarDealerSystem(BaseSystem):
     def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the deliveries into the lot, the orders through a third-order delay, and the sales out of it."""
         dealer = CarDealerSystem._get_dealer(s)
-        deliveries = distributed_delay(_get_orders(dealer), order=3, time=dealer.delivery_delay)
+        deliveries = distributed_delay(_get_orders(dealer), order=3, time=s.delivery_delay)
         return [
             RateLaw({s.target.inventory: +1}, deliveries, label='deliveries'),
             RateLaw({s.target.inventory: -1}, _get_sales(dealer), label='sales'),
@@ -270,7 +265,11 @@ class CarDealerSystem(BaseSystem):
             coverage=self.coverage,
             perception_delay=self.perception_delay,
             response_delay=self.response_delay,
-            delivery_delay=self.delivery_delay,
         )
-        cars = Interaction('cars', roles={'target': 'dealer'}, laws=self._get_flows)
+        cars = Interaction(
+            'cars',
+            roles={'target': 'dealer'},
+            params={'delivery_delay': self.delivery_delay},
+            laws=self._get_flows,
+        )
         self.system_ = System(self.label, elements=[dealer], interactions=[cars])
