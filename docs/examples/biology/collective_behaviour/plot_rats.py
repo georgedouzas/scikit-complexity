@@ -31,7 +31,7 @@ trajectory = system.set_params(random_state=0).prepare().simulate(dt=0.1, observ
 contagions = np.linspace(0.25, 4.0, 16)
 shares = []
 for contagion in contagions:
-    system = RatsSystem(contagion=contagion, calming=1.0, spontaneous=0.0, stochastic=False).prepare().system_
+    system = RatsSystem(contagion=contagion, calming=1.0, spontaneous=0.0, mode='rate').prepare().system_
     trajectory = system.prepare().simulate(dt=0.1, until=60)
     shares.append(trajectory.get_values('nervous.x')[-1] / 100)
 grid = np.linspace(0.25, 4.0, 200)

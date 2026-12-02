@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 TRAIL = 'land/ground.V'
@@ -201,7 +201,7 @@ class ActiveWalkersSystem(BaseSystem):
     the walkers `people/walkers`, the ground structure `land/ground.G`, and the trail potential `land/ground.V`.
 
     Args:
-        size:
+        shape:
             The number of rows and columns of the green.
 
         n_walkers:
@@ -213,11 +213,23 @@ class ActiveWalkersSystem(BaseSystem):
         T:
             The durability of trails.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the starting corners and goals.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -231,32 +243,42 @@ class ActiveWalkersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ActiveWalkersSystem
-        >>> [child.label for child in ActiveWalkersSystem().prepare().system_.systems]
+        >>> [child.label for child in ActiveWalkersSystem(random_state=0).prepare().system_.systems]
         ['people', 'land']
     """
 
     _topics = ('agents', 'field', 'trail formation', 'co-simulation')
-    until = 300
-    dt = 1
 
     def __init__(
         self,
-        size: int = 30,
         *,
+        shape: int = 30,
         n_walkers: int = 20,
         attraction: float = 1.0,
         T: float = 200.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.n_walkers = n_walkers
         self.attraction = attraction
         self.T = T
-        self.random_state = random_state
 
     @staticmethod
     def _get_corners(width: int, height: int) -> list[tuple[int, int]]:
@@ -386,22 +408,22 @@ class ActiveWalkersSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        corners = self._get_corners(self.size, self.size)
+        corners = self._get_corners(self.shape, self.shape)
         starts = rng.integers(len(corners), size=self.n_walkers)
         goals = [corners[(start + 1 + int(rng.integers(len(corners) - 1))) % len(corners)] for start in starts]
-        grid = LatticeSpace((self.size, self.size), boundary='fixed')
+        grid = LatticeSpace((self.shape, self.shape), boundary='fixed')
         walkers = WalkerElement(
             'walkers',
             goal_x=np.array([float(goal[0]) for goal in goals]),
             goal_y=np.array([float(goal[1]) for goal in goals]),
             attraction=self.attraction,
-            width=float(self.size),
-            height=float(self.size),
+            width=float(self.shape),
+            height=float(self.shape),
             values={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
             n_members=self.n_walkers,
             space=grid,
         )
-        ground = GroundElement('ground', T=self.T, space=LatticeSpace((self.size, self.size), boundary='reflecting'))
+        ground = GroundElement('ground', T=self.T, space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
         self.system_ = System(
             self.label,
             systems=[

@@ -57,7 +57,7 @@ def _terms(positions, velocities, swarm):
 @BACKENDS
 def test_pairwise_collective_has_the_one_and_two_body_terms(backend):
     """Test that without the 3-body and 4-body terms the drift is the sum of the 1-body and 2-body terms."""
-    arguments = {'size': 10, 'kappa_v': 0.0, 'kappa_4': 0.0, 'random_state': 3}
+    arguments = {'n_agents': 10, 'kappa_v': 0.0, 'kappa_4': 0.0, 'random_state': 3}
     positions, velocities, drift = _state_and_drift(backend, **arguments)
     terms = _terms(positions, velocities, ManyBodyAlignmentSwarmSystem(**arguments))
     assert np.abs(terms[1]).sum() > 0
@@ -67,7 +67,7 @@ def test_pairwise_collective_has_the_one_and_two_body_terms(backend):
 @BACKENDS
 def test_body_order_terms_match_the_paper(backend):
     """Test that every body-order term of the drift equals a direct evaluation of Eq. 2."""
-    arguments = {'size': 10, 'random_state': 3}
+    arguments = {'n_agents': 10, 'random_state': 3}
     positions, velocities, full = _state_and_drift(backend, kappa_v=2.0, kappa_4=4.0, **arguments)
     *_, pairwise = _state_and_drift(backend, kappa_v=0.0, kappa_4=0.0, **arguments)
     *_, flanking = _state_and_drift(backend, kappa_v=2.0, kappa_4=0.0, **arguments)
@@ -84,7 +84,7 @@ def test_body_order_terms_match_the_paper(backend):
 @pytest.mark.slow
 def test_swarm_moves_at_a_bounded_speed():
     """Test that the swarm with its defaults stays finite and near its preferred speed for 200 time units."""
-    swarm = ManyBodyAlignmentSwarmSystem(40, random_state=0)
+    swarm = ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0)
     trajectory = swarm.set_params(backend=NumbaBackend()).prepare().simulate(until=200.0, dt=1.0)
     positions, velocities = trajectory.get_values('agents.x'), trajectory.get_values('agents.x_d1')
     speeds = np.linalg.norm(velocities, axis=-1) / np.sqrt(swarm.alpha / swarm.beta)

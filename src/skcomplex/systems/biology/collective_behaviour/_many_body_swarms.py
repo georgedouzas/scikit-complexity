@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,11 +17,13 @@ from ....core.components.laws.utils import hyperedges, neighbors
 from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.elements import PointElement
 
 NEIGHBOURS = 10
+N_DIMS = (2, 3)
 
 
 class RayleighPropulsionInteraction(Interaction):
@@ -315,11 +318,11 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
     about ten neighbours around each. The system has the positions `agents.x` and the velocities `agents.x'`.
 
     Args:
-        size:
+        n_agents:
             The number of agents.
 
-        dimension:
-            The dimension of the space, 2 or 3.
+        n_dim:
+            The number of dimensions of the space, 2 or 3.
 
         alpha:
             The propulsion.
@@ -357,11 +360,23 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         R:
             The radius of the neighbourhood and of the cutoff.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -376,20 +391,18 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import ManyBodyAlignmentSwarmSystem
-        >>> system = ManyBodyAlignmentSwarmSystem(12).prepare().system_
+        >>> system = ManyBodyAlignmentSwarmSystem(n_agents=12, random_state=0).prepare().system_
         >>> system.elements[0].n_members, [component.label for component in system.interactions]
         (12, ['propulsion', 'pairs', 'flanking', 'encirclement'])
     """
 
     _topics = ('swarms', 'many-body interactions', 'alignment', 'self-propulsion')
-    until = 50.0
-    dt = 0.5
 
     def __init__(
         self,
-        size: int = 40,
-        dimension: int = 2,
         *,
+        n_agents: int = 40,
+        n_dim: int = 2,
         alpha: float = 20.0,
         beta: float = 20.0,
         C_r: float = 2.0,
@@ -402,14 +415,27 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         kappa_v: float = 2.0,
         kappa_4: float = 4.0,
         R: float = 3.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
-        self.dimension = dimension
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_agents = n_agents
+        self.n_dim = n_dim
         self.alpha = alpha
         self.beta = beta
         self.C_r = C_r
@@ -422,7 +448,18 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         self.kappa_v = kappa_v
         self.kappa_4 = kappa_4
         self.R = R
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a number of dimensions other than 2 or 3.
+
+        Raises:
+            ValidationError:
+                The number of dimensions is not 2 or 3.
+        """
+        super()._check()
+        if self.n_dim not in N_DIMS:
+            error_msg = f'ManyBodyAlignmentSwarmSystem {self.label!r}: n_dim must be 2 or 3, not {self.n_dim!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the agents and their interactions of every body order.
@@ -433,16 +470,16 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        spacing = (np.pi * self.R**2 / NEIGHBOURS) ** (1 / self.dimension)
-        sides = int(np.ceil(self.size ** (1 / self.dimension)))
-        sites = np.stack(np.meshgrid(*[np.arange(sides)] * self.dimension, indexing='ij'), axis=-1)
-        sites = sites.reshape(-1, self.dimension)[: self.size]
-        positions = spacing * (sites + rng.uniform(-0.25, 0.25, (self.size, self.dimension)))
-        headings = rng.normal(size=(self.size, self.dimension))
+        spacing = (np.pi * self.R**2 / NEIGHBOURS) ** (1 / self.n_dim)
+        sides = int(np.ceil(self.n_agents ** (1 / self.n_dim)))
+        sites = np.stack(np.meshgrid(*[np.arange(sides)] * self.n_dim, indexing='ij'), axis=-1)
+        sites = sites.reshape(-1, self.n_dim)[: self.n_agents]
+        positions = spacing * (sites + rng.uniform(-0.25, 0.25, (self.n_agents, self.n_dim)))
+        headings = rng.normal(size=(self.n_agents, self.n_dim))
         speed = np.sqrt(self.alpha / self.beta)
         velocities = speed * headings / np.linalg.norm(headings, axis=1, keepdims=True)
-        space = ContinuousSpace(extent=(spacing * sides,) * self.dimension, boundary='periodic')
-        agents = PointElement('agents', x=positions, values={"x'": velocities}, n_members=self.size, space=space)
+        space = ContinuousSpace(extent=(spacing * sides,) * self.n_dim, boundary='periodic')
+        agents = PointElement('agents', x=positions, values={"x'": velocities}, n_members=self.n_agents, space=space)
         propulsion = RayleighPropulsionInteraction('propulsion', target='agents', alpha=self.alpha, beta=self.beta)
         pairs = MorseAlignmentInteraction(
             'pairs',

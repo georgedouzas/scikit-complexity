@@ -15,7 +15,6 @@ from ._decisions import (
 from ._flocks import (
     BirdSwarmSystem,
     BoidElement,
-    Boids3dSystem,
     BoidsSystem,
     FlightInteraction,
     FlockingInteraction,
@@ -46,7 +45,6 @@ __all__: list[str] = [
     'BinaryAntDecisionSystem',
     'BirdSwarmSystem',
     'BoidElement',
-    'Boids3dSystem',
     'BoidsSystem',
     'BranchElement',
     'ColonySearchInteraction',

@@ -19,7 +19,7 @@ def _accuracy(informed):
     """Return the mean cosine between the shoal's late heading and the preferred direction, over four shoals."""
     cosines = []
     for seed in range(4):
-        system = CouzinLeadershipSystem(30, informed=informed, random_state=seed).prepare()
+        system = CouzinLeadershipSystem(n_fish=30, informed=informed, random_state=seed).prepare()
         trajectory = system.simulate(until=150, dt=1)
         for frame in range(100, 151):
             snapshot = trajectory.get_agents('shoal', frame)

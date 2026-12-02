@@ -4,7 +4,7 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -23,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 CUTS = 2
 
@@ -180,9 +180,9 @@ class ColonySearchInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.search)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._search)]
 
-    def search(self, system: SystemView) -> None:
+    def _search(self, system: SystemView) -> None:
         """Run one round of ants and update the pheromone.
 
         At the round `cut`, the round also cuts the best path.
@@ -319,11 +319,23 @@ class AntColonyOptimizationSystem(BaseSystem):
         cut:
             The round at which the best path is cut, or `None` for none.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the points.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -337,17 +349,16 @@ class AntColonyOptimizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import AntColonyOptimizationSystem
-        >>> AntColonyOptimizationSystem(10).prepare().system_.interactions[0].ants
+        >>> AntColonyOptimizationSystem(n_points=10, random_state=0).prepare().system_.interactions[0].ants
         20
     """
 
     _topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
-    until = 100
 
     def __init__(
         self,
-        n_points: int = 40,
         *,
+        n_points: int = 40,
         ants: int = 20,
         steps: int = 80,
         alpha: float = 0.8,
@@ -355,12 +366,25 @@ class AntColonyOptimizationSystem(BaseSystem):
         rho: float = 0.5,
         Q: float = 1.0,
         cut: int | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_points = n_points
         self.ants = ants
         self.steps = steps
@@ -369,7 +393,6 @@ class AntColonyOptimizationSystem(BaseSystem):
         self.rho = rho
         self.Q = Q
         self.cut = cut
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of ants that find the shortest path on a Delaunay road network.
