@@ -6,7 +6,7 @@ They choose by their past satisfaction.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
@@ -35,21 +35,21 @@ PHASE = 'visit'
 class CustomerView(AgentViewProtocol, Protocol):
     """Customer as its rules see it.
 
-    It holds its satisfactions `s1` and `s2`, its `shop`, `freshness`, and temperature `T`.
+    It holds its satisfactions `s1` and `s2`, its `shop`, `freshness`, and `temperature`.
     """
 
     s1: float
     s2: float
     shop: float
     freshness: float
-    T: float
+    temperature: float
 
 
 class CustomerElement(Element):
     """Customer who remembers how satisfied it was with each of two shops.
 
     The satisfaction is with the products of the shops. The customer visits the shop `k` of larger satisfaction `S_k`
-    more often, with the logit utility `S_k / T`, and holds the freshness of the product it bought last.
+    more often, with the logit utility `S_k / temperature`, and holds the freshness of the product it bought last.
 
     Args:
         label:
@@ -67,7 +67,7 @@ class CustomerElement(Element):
         freshness:
             The freshness of the product the customer bought last.
 
-        T:
+        temperature:
             The temperature of the choice, the randomness of the customer.
 
         n_members:
@@ -87,7 +87,7 @@ class CustomerElement(Element):
         s2: object = 0.5,
         shop: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         freshness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        T: Annotated[object, RealSet.open(0, oo)] = 0.1,
+        temperature: Annotated[object, RealSet.open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -95,11 +95,11 @@ class CustomerElement(Element):
         self.s2 = s2
         self.shop = shop
         self.freshness = freshness
-        self.T = T
+        self.temperature = temperature
 
     @staticmethod
     def get_utility(agent: CustomerView, system: SystemView, option: float) -> float:
-        """Return the utility `S_k / T` of visiting shop `k`.
+        """Return the utility `S_k / temperature` of visiting shop `k`.
 
         Args:
             agent:
@@ -115,7 +115,7 @@ class CustomerElement(Element):
             utility:
                 The satisfaction with the shop divided by the temperature.
         """
-        return (agent.s1 if option == 0 else agent.s2) / agent.T
+        return (agent.s1 if option == 0 else agent.s2) / agent.temperature
 
     @staticmethod
     def get_destination(agent: AgentViewProtocol, system: SystemViewProtocol) -> int | None:
@@ -170,7 +170,10 @@ class CustomerElement(Element):
             preference:
                 The difference of the probabilities of visiting the first and the second shop.
         """
-        return float(np.tanh((agent.s1 - agent.s2) / (2 * agent.T)))
+        return float(np.tanh((agent.s1 - agent.s2) / (2 * agent.temperature)))
+
+
+OBSERVABLES = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
 
 
 @runtime_checkable
@@ -237,22 +240,22 @@ class PerishableGoodsDuopolySystem(BaseSystem):
     the control parameter `R = 2 stock / tau_a`, the symmetric state `m = p_1 - p_2 = 0` loses its stability below the
     temperature `T_c = R / (1 + R)^2`, and one shop takes most customers. The transition is continuous for
     `R > sqrt(3) - 1` and discontinuous below. One unit of time is `N` visits by customers drawn with replacement. A
-    visited customer chooses a shop with the probability `1 / (1 + exp(-(S_1 - S_2) / T))` for the first one, moves to
-    it, buys a random product of age `tau`, of freshness `h = exp(-tau / tau_a)`, which the shop replaces with a fresh
-    one, and updates its satisfaction with that shop alone to `alpha S + (1 - alpha) h`. The shops are the two nodes of
-    a network on which their products stand.
+    visited customer chooses a shop with the probability `1 / (1 + exp(-(S_1 - S_2) / temperature))` for the first
+    one, moves to it, buys a random product of age `tau`, of freshness `h = exp(-tau / tau_a)`, which the shop
+    replaces with a fresh one, and updates its satisfaction with that shop alone to `alpha S + (1 - alpha) h`. The
+    shops are the two nodes of a network on which their products stand.
 
     The system has the groups `customers` and `products`, and the asymmetry `m` of the probabilities of visiting the two
     shops.
 
     Args:
-        customers:
+        n_customers:
             The number of customers `N`.
 
         stock:
             The number of products of each shop per customer.
 
-        T:
+        temperature:
             The temperature of the choice, the randomness of the customers.
 
         alpha:
@@ -261,11 +264,23 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         tau_a:
             The time over which the products age.
 
-        random_state:
-            The seed or generator of the initial satisfactions, which scatter by 0.01 around 0.5.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -279,34 +294,44 @@ class PerishableGoodsDuopolySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import PerishableGoodsDuopolySystem
-        >>> PerishableGoodsDuopolySystem(20).prepare().system_.elements[0].n_members
+        >>> PerishableGoodsDuopolySystem(n_customers=20).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
-    until = 300
-    observables = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
 
     def __init__(
         self,
-        customers: int = 200,
         *,
+        n_customers: int = 200,
         stock: float = 0.5,
-        T: float = 0.1,
+        temperature: float = 0.1,
         alpha: float = 0.9,
         tau_a: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.customers = customers
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_customers = n_customers
         self.stock = stock
-        self.T = T
+        self.temperature = temperature
         self.alpha = alpha
         self.tau_a = tau_a
-        self.random_state = random_state
 
     @staticmethod
     def _buy(customer: CustomerView, system: SystemView) -> None:
@@ -330,9 +355,9 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        shelf = max(round(self.stock * self.customers), 1)
+        shelf = max(round(self.stock * self.n_customers), 1)
         space = NetworkSpace(nx.empty_graph(N_SHOPS))
-        satisfaction = 0.5 + 0.01 * rng.standard_normal((N_SHOPS, self.customers))
+        satisfaction = 0.5 + 0.01 * rng.standard_normal((N_SHOPS, self.n_customers))
         choice = ChoiceInteraction(
             'choice',
             target='customers',
@@ -371,8 +396,8 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                     'customers',
                     s1=satisfaction[0],
                     s2=satisfaction[1],
-                    T=self.T,
-                    n_members=self.customers,
+                    temperature=self.temperature,
+                    n_members=self.n_customers,
                 ),
                 ProductElement(
                     'products',

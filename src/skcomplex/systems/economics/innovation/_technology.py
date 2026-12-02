@@ -6,7 +6,7 @@ They redesign their components or combine logic circuits.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -27,6 +27,7 @@ from ....core.types import Array, Observable, Role, check_random_state
 NAND = (2, 0b0111)
 FALSE = (0, 0)
 TRUE = (0, 1)
+OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
 
 class TechnologyView(AgentViewProtocol, Protocol):
@@ -169,9 +170,9 @@ class InventionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.invent)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._invent)]
 
-    def invent(self, system: SystemView) -> None:
+    def _invent(self, system: SystemView) -> None:
         """Wire a random circuit and add it to the pool if it is better.
 
         It is better when it computes a wanted function better.
@@ -255,9 +256,9 @@ class RedesignInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.redesign)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._redesign)]
 
-    def redesign(self, system: SystemView) -> None:
+    def _redesign(self, system: SystemView) -> None:
         """Propose new costs for a random component and its dependents.
 
         They are kept if the total cost falls.
@@ -352,11 +353,23 @@ class NkTechnologySystem(BaseSystem):
         d:
             The number of components that a redesign of one component changes, itself included.
 
-        random_state:
-            The seed or generator of the design structure matrix and the initial costs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -370,28 +383,38 @@ class NkTechnologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import NkTechnologySystem
-        >>> NkTechnologySystem(5, 1).prepare().system_.interactions[0].dependencies[0]
+        >>> NkTechnologySystem(n_components=5, d=1).prepare().system_.interactions[0].dependencies[0]
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
 
     _topics = ('innovation', 'technology', 'learning curve', 'agents')
-    until = 200
-    observables = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
 
     def __init__(
         self,
+        *,
         n_components: int = 10,
         d: int = 2,
-        *,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_components = n_components
         self.d = d
-        self.random_state = random_state
 
     @staticmethod
     def _get_design_structure(n_components: int, d: int, rng: np.random.Generator) -> Array:
@@ -446,6 +469,18 @@ class ArthurPolakSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -463,7 +498,6 @@ class ArthurPolakSystem(BaseSystem):
     """
 
     _topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
-    until = 200
 
     def __init__(
         self,
@@ -472,13 +506,25 @@ class ArthurPolakSystem(BaseSystem):
         max_inputs: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.max_components = max_components
         self.max_inputs = max_inputs
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

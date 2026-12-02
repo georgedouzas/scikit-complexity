@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems.economics.markets import HouseholdDemandSystem
 
 from ..conftest import _run
@@ -10,8 +11,8 @@ from ..conftest import _run
 
 def _totals(demand):
     """Return the total demand, expenditure, budgets, and utilities of a run of one price rise of 10 percent."""
-    system = HouseholdDemandSystem(demand=demand).prepare().system_
-    trajectory = _run(system, 1, observables=HouseholdDemandSystem().prepare().observables_)
+    system = HouseholdDemandSystem(demand=demand, random_state=0).prepare().system_
+    trajectory = _run(system, 1, observables=HouseholdDemandSystem(random_state=0).prepare().observables_)
     return trajectory
 
 
@@ -34,3 +35,9 @@ def test_household_demand_elasticities_match_box_3_6():
     demand, expenditure = trajectory.get_values('total_demand'), trajectory.get_values('total_expenditure')
     assert -0.05 < demand[1] / demand[0] - 1 < -0.035
     assert 0.045 < expenditure[1] / expenditure[0] - 1 < 0.06
+
+
+def test_householddemand_system_rejects_an_unknown_demand():
+    """Test that an unknown demand fails at prepare, naming the system and the parameter."""
+    with pytest.raises(ValidationError, match="demand of the system 'model'"):
+        HouseholdDemandSystem(demand='linear', label='model', random_state=0).prepare()

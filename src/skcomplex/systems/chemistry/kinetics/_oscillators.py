@@ -3,9 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -13,9 +15,12 @@ from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
-from ..common.kinetics import BrusselatorReactionElement, CubicAutocatalysisInteraction
+from ..common.kinetics import CubicAutocatalysisInteraction
 from ._mass_exchange import MassExchangeInteraction
+
+OREGONATOR_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-6, atol=1e-9)
 
 
 class CubicAutocatalysisElement(Element):
@@ -126,90 +131,6 @@ class OregonatorElement(Element):
         self.f = f
 
 
-class BrusselatorODESystem(BaseSystem):
-    """The well-mixed Brusselator.
-
-    It oscillates on a limit cycle when `b > 1 + a**2`.
-
-    The reactions `A -> U`, `B + U -> V + D`, `2U + V -> 3U`, and `U -> E` with the buffered reactants `A` and `B`
-    give `du/dt = a - (b + 1) u + u^2 v` and `dv/dt = b u - u^2 v`, with the fixed point `(a, b / a)`. The
-    concentrations are `reactor.u` and `reactor.v`.
-
-    Args:
-        u:
-            The initial concentration of the autocatalytic intermediate.
-
-        v:
-            The initial concentration of the second intermediate.
-
-        a:
-            The constant supply of the first reactant.
-
-        b:
-            The constant supply of the second reactant.
-
-        label:
-            The label of the system, which names it when it is nested in another one.
-
-        solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
-
-        backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
-
-    References:
-        - Prigogine and Lefever 1968
-        - Datseris and Parlitz 2022
-        - Trzaska 2023
-
-    Examples:
-        >>> from skcomplex.systems.chemistry.kinetics import BrusselatorODESystem
-        >>> BrusselatorODESystem(b=1.5).prepare().system_.elements[0].b
-        1.5
-    """
-
-    _topics = ('ode', 'oscillation', 'limit cycle', 'autocatalysis')
-    until = 50.0
-    dt = 0.1
-
-    def __init__(
-        self,
-        u: float = 1.0,
-        v: float = 1.0,
-        *,
-        a: float = 1.0,
-        b: float = 3.0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.u = u
-        self.v = v
-        self.a = a
-        self.b = b
-
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the reactor and the four reactions of the Brusselator."""
-        super()._prepare(context)
-        self.system_ = System(
-            self.label,
-            elements=[BrusselatorReactionElement('reactor', u=self.u, v=self.v, a=self.a, b=self.b)],
-            interactions=[
-                ReactionInteraction('feed', target='reactor', products={'u': 1}, modifiers={'a': 1}),
-                ReactionInteraction(
-                    'conversion',
-                    target='reactor',
-                    reactants={'u': 1},
-                    products={'v': 1},
-                    modifiers={'b': 1},
-                ),
-                CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='v', autocatalyst='u'),
-                ReactionInteraction('decay', target='reactor', reactants={'u': 1}),
-            ],
-        )
-
-
 class OregonatorSystem(BaseSystem):
     """The scaled Oregonator of the Belousov-Zhabotinsky reaction.
 
@@ -248,8 +169,24 @@ class OregonatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -267,24 +204,36 @@ class OregonatorSystem(BaseSystem):
     """
 
     _topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
-    until = 30.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 0.1,
         z: float = 0.1,
-        *,
         epsilon: float = 0.04,
         delta: float = 4e-4,
         q: float = 8e-4,
         f: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = OREGONATOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -375,7 +324,6 @@ class OregonatorSystem(BaseSystem):
                     products={'y': self._get_y_yield},
                 ),
             ],
-            solver=ScipyODESolver(method='LSODA', rtol=1e-6, atol=1e-9),
         )
 
 
@@ -405,6 +353,21 @@ class CubicAutocatalysisSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -422,21 +385,33 @@ class CubicAutocatalysisSystem(BaseSystem):
     """
 
     _topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
-    until = 500.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         a: float = 0.5,
         b: float = 0.5,
-        *,
         F: float = 0.04,
         k: float = 0.05,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.a = a
         self.b = b
         self.F = F

@@ -7,7 +7,7 @@ It also holds the digital market that removes distance.
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, SupportsFloat, cast, runtime_checkable
 
@@ -153,7 +153,7 @@ class PriceAdjustmentInteraction(Interaction):
         if self.schedule == 'member':
             self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._step_member, phase=self.phase)]
         elif self.schedule is not None:
-            self.laws_ = [UpdateLaw(context, self.step_agents, phase=self.phase)]
+            self.laws_ = [UpdateLaw(context, self._step_agents, phase=self.phase)]
         else:
             self.laws_ = [UpdateLaw(getattr(context.target, self.state), self._get_next(context))]
 
@@ -194,7 +194,7 @@ class PriceAdjustmentInteraction(Interaction):
         if agent.alive:
             setattr(agent, self.state, self._get_agent_next(agent, system))
 
-    def step_agents(self, system: SystemViewProtocol) -> None:
+    def _step_agents(self, system: SystemViewProtocol) -> None:
         """Step the state of every agent by the schedule.
 
         Args:
@@ -482,6 +482,13 @@ def _get_largest_share(sales: object) -> float:
     return float(values.max() / values.sum()) if values.size and values.sum() > 0 else 0.0
 
 
+OBSERVABLES = (
+    Observable('open_shops', group='shops', variable='price', kind='count'),
+    Observable('mean_price', group='shops', variable='price', kind='mean'),
+    Observable('concentration', group='shops', variable='sales', kind=_get_largest_share),
+)
+
+
 class ShopsSystem(BaseSystem):
     """Shops on a grid that compete for the shoppers on every cell.
 
@@ -500,11 +507,8 @@ class ShopsSystem(BaseSystem):
         n_shops:
             The initial number of shops.
 
-        width:
-            The number of columns of the grid, with one shopper per cell.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid, with one shopper per cell.
 
         online:
             The probability that a shopper shops online in a step.
@@ -521,11 +525,23 @@ class ShopsSystem(BaseSystem):
         value:
             The highest price a shopper pays.
 
-        random_state:
-            The seed or generator of the cells and initial prices of the shops.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -538,44 +554,48 @@ class ShopsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ShopsSystem
-        >>> [group.n_members for group in ShopsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> [group.n_members for group in ShopsSystem(n_shops=4, shape=(5, 5)).prepare().system_.elements]
         [25, 4]
     """
 
     _topics = ('market', 'agents', 'retail', 'digital market', 'grid')
-    until = 100
-    observables = (
-        Observable('open_shops', group='shops', variable='price', kind='count'),
-        Observable('mean_price', group='shops', variable='price', kind='mean'),
-        Observable('concentration', group='shops', variable='sales', kind=_get_largest_share),
-    )
 
     def __init__(
         self,
-        n_shops: int = 16,
         *,
-        width: int = 20,
-        height: int = 20,
+        n_shops: int = 16,
+        shape: Sequence[int] = (20, 20),
         online: float = 0.0,
         distance_cost: float = 1.0,
         capacity: float = 1000.0,
         fixed_cost: float = 20.0,
         value: float = 20.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_shops = n_shops
-        self.width = width
-        self.height = height
+        self.shape = shape
         self.online = online
         self.distance_cost = distance_cost
         self.capacity = capacity
         self.fixed_cost = fixed_cost
         self.value = value
-        self.random_state = random_state
 
     @staticmethod
     def _open(system: SystemView) -> None:
@@ -615,9 +635,9 @@ class ShopsSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         places = rng.choice(len(cells), size=min(self.n_shops, len(cells)), replace=False)
-        space = LatticeSpace((self.width, self.height), boundary='fixed', metric='chebyshev')
+        space = LatticeSpace(tuple(self.shape), boundary='fixed', metric='chebyshev')
         xs, ys = np.array(cells).T
         shoppers = ResidentElement(
             'shoppers',

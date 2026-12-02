@@ -6,6 +6,7 @@ Its buyers and sellers adapt their bids and asks after every meeting.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -17,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -90,9 +91,6 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the auction.
 
-        rule:
-            Unused, since the auction overrides `_act`.
-
         phase:
             The phase the auction acts in, or `None` for the default phase.
 
@@ -122,14 +120,13 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         buyers: Role,
         sellers: Role,
         step: Annotated[float, RealSet.open(0, oo)] = 1.0,
         unlimited: bool = False,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.buyers = buyers
         self.sellers = sellers
         self.step = step
@@ -210,11 +207,23 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         unlimited:
             Whether the units of the traders never run out.
 
-        random_state:
-            The seed or generator of the values and costs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -227,30 +236,43 @@ class GoodingDoubleAuctionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodingDoubleAuctionSystem
-        >>> [group.n_members for group in GoodingDoubleAuctionSystem(4, 3).prepare().system_.elements]
+        >>> system = GoodingDoubleAuctionSystem(n_buyers=4, n_sellers=3).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [4, 3]
     """
 
     _topics = ('double auction', 'agents', 'price discovery', 'equilibrium', 'adaptive quotes')
-    until = 300
 
     def __init__(
         self,
+        *,
         n_buyers: int = 100,
         n_sellers: int = 100,
-        *,
         value: float = 120.0,
         cost: float = 20.0,
         spread: float = 0.1,
         units: float = 5.0,
         step: float = 1.0,
         unlimited: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_buyers = n_buyers
         self.n_sellers = n_sellers
         self.value = value
@@ -259,7 +281,6 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         self.units = units
         self.step = step
         self.unlimited = unlimited
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

@@ -11,9 +11,11 @@ from ..conftest import _run_observed
 def _barter(topology):
     """Return the trajectory of Wilhite's barter of 100 traders in 5 groups on one topology."""
     system = (
-        WilhiteTradeNetworksSystem(100, topology=topology, n_groups=5, shortcuts=3, random_state=1).prepare().system_
+        WilhiteTradeNetworksSystem(n_agents=100, topology=topology, n_groups=5, shortcuts=3, random_state=1)
+        .prepare()
+        .system_
     )
-    return _run_observed(system, 30, WilhiteTradeNetworksSystem().prepare().observables_)
+    return _run_observed(system, 30, WilhiteTradeNetworksSystem(random_state=0).prepare().observables_)
 
 
 def test_wilhite_trade_networks_small_world_converges_with_few_searches():
@@ -31,4 +33,4 @@ def test_wilhite_trade_networks_small_world_converges_with_few_searches():
 def test_wilhite_trade_networks_rejects_unknown_topology():
     """An unknown topology raises an error."""
     with pytest.raises(ValueError, match='topology'):
-        WilhiteTradeNetworksSystem(10, topology='ring').prepare()
+        WilhiteTradeNetworksSystem(n_agents=10, topology='ring', random_state=0).prepare()

@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -17,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 WASH = 0
 VALET = 1
@@ -134,9 +135,9 @@ class WashingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.work)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._work)]
 
-    def work(self, agent: AgentViewProtocol, system: SystemView) -> None:
+    def _work(self, agent: AgentViewProtocol, system: SystemView) -> None:
         """Work one second on the front car of an area.
 
         Args:
@@ -327,9 +328,9 @@ class CarWashOperationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.operate)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._operate)]
 
-    def operate(self, system: SystemView) -> None:
+    def _operate(self, system: SystemView) -> None:
         """Finish the cars whose work is done and reset the crews.
 
         Then a passing car turns in or drives on.
@@ -397,6 +398,18 @@ class CarWashSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -408,18 +421,17 @@ class CarWashSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarWashSystem
-        >>> CarWashSystem(5).prepare().system_.elements[0].n_members
+        >>> CarWashSystem(n_workers=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('queue', 'agents', 'labour')
-    until = 600
 
     def __init__(
         self,
+        *,
         n_workers: int = 4,
         n_cars: int = 1,
-        *,
         p_pass: float = 0.33,
         p_enter: float = 0.005,
         p_valet: float = 0.5,
@@ -430,10 +442,23 @@ class CarWashSystem(BaseSystem):
         balk: int = 3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 600.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_workers = n_workers
         self.n_cars = n_cars
         self.p_pass = p_pass
@@ -444,7 +469,6 @@ class CarWashSystem(BaseSystem):
         self.wash_price = wash_price
         self.valet_price = valet_price
         self.balk = balk
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

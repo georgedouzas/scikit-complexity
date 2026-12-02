@@ -6,7 +6,7 @@ They barter two or three goods with their neighbours.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 import numpy as np
@@ -17,6 +17,7 @@ from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, check_random_state
 from ...general.agents import MovementInteraction
@@ -24,6 +25,7 @@ from ..common.exchange import ExchangeInteraction, cobb_douglas
 from ..common.exchange._exchange_interaction import GOODS
 
 WEIGHTS = tuple(f'{good}_weight' for good in GOODS)
+INVARIANTS = dict.fromkeys(GOODS, 1e-6)
 
 
 class GoodsTraderElement(Element):
@@ -96,6 +98,12 @@ def _get_utility(agent: object) -> float:
     return cobb_douglas(agent, GOODS, WEIGHTS)
 
 
+OBSERVABLES = (
+    Observable('utility', _get_utility, group='traders', kind='mean'),
+    *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
+)
+
+
 class GoodsTradersSystem(BaseSystem):
     """Traders who wander a grid and barter two or three goods with their neighbours.
 
@@ -114,14 +122,11 @@ class GoodsTradersSystem(BaseSystem):
         n_traders:
             The number of traders.
 
-        goods:
+        n_goods:
             The number of goods, 2 for sugar and spice or 3 with salt.
 
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid.
 
         quantity:
             The quantity of the bought good in every trade.
@@ -135,11 +140,23 @@ class GoodsTradersSystem(BaseSystem):
         high:
             The largest initial holding of a good.
 
-        random_state:
-            The seed or generator of the cells, holdings, and weights.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -156,59 +173,72 @@ class GoodsTradersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import GoodsTradersSystem
-        >>> GoodsTradersSystem(20, goods=2).prepare().system_.elements[0].n_members
+        >>> GoodsTradersSystem(n_traders=20, n_goods=2).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
-    until = 50
-    invariants: Mapping[str, float] | None = dict.fromkeys(GOODS, 1e-6)
-    observables = (
-        Observable('utility', _get_utility, group='traders', kind='mean'),
-        *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
-    )
 
     def __init__(
         self,
-        n_traders: int = 200,
         *,
-        goods: int = 3,
-        width: int = 20,
-        height: int = 20,
+        n_traders: int = 200,
+        n_goods: int = 3,
+        shape: Sequence[int] = (20, 20),
         quantity: float = 0.1,
         mobility: float = 0.5,
         low: float = 1.0,
         high: float = 20.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = INVARIANTS,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_traders = n_traders
-        self.goods = goods
-        self.width = width
-        self.height = height
+        self.n_goods = n_goods
+        self.shape = shape
         self.quantity = quantity
         self.mobility = mobility
         self.low = low
         self.high = high
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a number of goods the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of goods is neither 2 nor 3, named in the message.
+        """
+        super()._check()
+        if self.n_goods not in (2, 3):
+            error_msg = f'The n_goods of the system {self.label!r} must be 2 or 3 goods, not {self.n_goods!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        if self.goods not in (2, 3):
-            error_msg = f'The traders barter 2 or 3 goods, but got {self.goods}.'
-            raise ValueError(error_msg)
         rng = check_random_state(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         locations = [cells[index] for index in rng.integers(len(cells), size=self.n_traders)]
-        weights = rng.dirichlet(np.ones(self.goods), size=self.n_traders)
-        holdings = rng.uniform(self.low, self.high, (self.n_traders, self.goods))
-        values: dict[str, Array] = {GOODS[index]: holdings[:, index] for index in range(self.goods)}
-        values |= {WEIGHTS[index]: weights[:, index] for index in range(self.goods)}
-        space = LatticeSpace((self.width, self.height), boundary='periodic', metric='chebyshev')
+        weights = rng.dirichlet(np.ones(self.n_goods), size=self.n_traders)
+        holdings = rng.uniform(self.low, self.high, (self.n_traders, self.n_goods))
+        values: dict[str, Array] = {GOODS[index]: holdings[:, index] for index in range(self.n_goods)}
+        values |= {WEIGHTS[index]: weights[:, index] for index in range(self.n_goods)}
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')
         x, y = np.array(locations).T
         traders = GoodsTraderElement(
             'traders',
@@ -224,7 +254,7 @@ class GoodsTradersSystem(BaseSystem):
                 ExchangeInteraction(
                     'exchange',
                     target='traders',
-                    goods=GOODS[: self.goods],
+                    goods=GOODS[: self.n_goods],
                     pairing='neighbor-pairs',
                     quantity=self.quantity,
                 ),

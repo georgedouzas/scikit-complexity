@@ -19,7 +19,7 @@ from skcomplex.systems.economics.markets import ToyTraderSystem
 SYSTEM = 'toy_trader'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-ToyTraderSystem().prepare().simulate(observers=[observer])
+ToyTraderSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Market sight and evolution

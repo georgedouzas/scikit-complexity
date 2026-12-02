@@ -22,7 +22,15 @@ def test_perishable_goods_duopoly_symmetry_breaking(ratio):
     control = 1.0
     critical = control / (1 + control) ** 2
     system = (
-        PerishableGoodsDuopolySystem(200, stock=0.5, tau_a=1.0, T=ratio * critical, random_state=0).prepare().system_
+        PerishableGoodsDuopolySystem(
+            n_customers=200,
+            stock=0.5,
+            tau_a=1.0,
+            temperature=ratio * critical,
+            random_state=0,
+        )
+        .prepare()
+        .system_
     )
     asymmetry = np.abs(
         system.set_params(random_state=0)

@@ -20,14 +20,20 @@ from .conftest import _run
 
 def test_michaelis_menten_conserves_enzyme_and_substrate():
     """Test that the enzyme reaction conserves the total enzyme and substrate as rate equations and as jumps."""
-    for stochastic in (False, True):
-        trajectory = _run(MichaelisMentenSystem(stochastic=stochastic), until=20.0, dt=1.0)
+    for kinetics in ('rate', 'jump'):
+        trajectory = _run(MichaelisMentenSystem(kinetics=kinetics, random_state=0), until=20.0, dt=1.0)
         enzyme = trajectory.get_values('E.x') + trajectory.get_values('C.x')
         substrate = trajectory.get_values('S.x') + trajectory.get_values('C.x') + trajectory.get_values('P.x')
         assert np.allclose(enzyme, 100.0)
         assert np.allclose(substrate, 300.0)
         assert trajectory.get_values('P.x')[-1] > 100.0
     assert np.array_equal(trajectory.get_values('P.x'), np.round(trajectory.get_values('P.x')))
+
+
+def test_michaelis_menten_rejects_unknown_kinetics():
+    """Test that kinetics other than rate equations and jumps fail at prepare, naming the system."""
+    with pytest.raises(ValidationError, match="kinetics of the system 'enzyme'"):
+        MichaelisMentenSystem(kinetics='langevin', label='enzyme').prepare()
 
 
 def test_chemical_langevin_equation_keeps_both_states():

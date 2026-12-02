@@ -3,7 +3,6 @@
 The barter is of Cobb-Douglas traders on trade networks.
 """
 
-from ..common.exchange import ExchangeInteraction, cobb_douglas, marginal_rate, trade_goods
 from ._adaptive_auction import AdaptiveAuctionInteraction, AdaptiveTraderElement, GoodingDoubleAuctionSystem
 from ._barter import BartererElement, BarterSystem, contract_curve
 from ._barter_networks import BarterTraderElement, BilateralBarterInteraction, WilhiteTradeNetworksSystem
@@ -90,7 +89,6 @@ __all__: list[str] = [
     'EchelonElement',
     'EchelonInteraction',
     'EmployerElement',
-    'ExchangeInteraction',
     'FactoryElement',
     'FairFoodMarketInteraction',
     'FairFoodProgramSystem',
@@ -138,10 +136,7 @@ __all__: list[str] = [
     'WilhiteTradeNetworksSystem',
     'ZeroIntelligenceBuyerElement',
     'ZeroIntelligenceSellerElement',
-    'cobb_douglas',
     'contract_curve',
     'hire',
-    'marginal_rate',
     'maximum_surplus',
-    'trade_goods',
 ]

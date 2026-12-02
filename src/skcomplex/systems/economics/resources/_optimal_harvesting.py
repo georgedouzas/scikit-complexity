@@ -6,8 +6,10 @@ The resource is renewable. The profit is discounted.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
@@ -20,6 +22,7 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 MAX_EFFORT = 1.0
+SOLVER = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
 
 
 def _catch(s: SimpleNamespace) -> Expression:
@@ -27,6 +30,9 @@ def _catch(s: SimpleNamespace) -> Expression:
     resource = s.resource
     catch: Expression = resource.q * resource.effort * resource.x
     return catch
+
+
+OBSERVABLES = (Observable('catch', _catch),)
 
 
 class OptimalHarvestingSystem(DynamicalSystem):
@@ -63,8 +69,24 @@ class OptimalHarvestingSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -79,14 +101,11 @@ class OptimalHarvestingSystem(DynamicalSystem):
     """
 
     _topics = ('optimal control', 'harvesting', 'bang-bang', 'singular arc', 'ode')
-    until = 20.0
-    dt = 0.2
-    observables = (Observable('catch', _catch),)
 
     def __init__(
         self,
-        x: float = 1.0,
         *,
+        x: float = 1.0,
         r: float = 1.0,
         K: float = 1.0,
         q: float = 1.0,
@@ -94,10 +113,20 @@ class OptimalHarvestingSystem(DynamicalSystem):
         c: float = 0.2,
         delta: float = 0.1,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.x = x
         self.r = r
         self.K = K
@@ -105,10 +134,6 @@ class OptimalHarvestingSystem(DynamicalSystem):
         self.p = p
         self.c = c
         self.delta = delta
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
 
     @staticmethod
     def _get_profit(s: SimpleNamespace) -> Expression:

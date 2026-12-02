@@ -3,9 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -15,7 +17,9 @@ from ....core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Quantity, Role
+from ....core.types import Observable, Quantity, Role
+
+SOLVER = RungeKuttaSolver(method='euler', dt=1.0)
 
 
 class FirmsElement(Element):
@@ -285,6 +289,21 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the Euler rule with a step of one period, so every flow moves
             the money of one period.
@@ -303,8 +322,6 @@ class StockFlowConsistentEconomySystem(BaseSystem):
     """
 
     _topics = ('stocks and flows', 'stock-flow consistent', 'money', 'discrete map')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
@@ -323,10 +340,24 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         credit: float = 0.1,
         repayment: float = 0.08,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.household_deposits = household_deposits
         self.firm_deposits = firm_deposits
         self.bank_deposits = bank_deposits
@@ -394,5 +425,4 @@ class StockFlowConsistentEconomySystem(BaseSystem):
                 Interaction('loans', roles={'target': 'firms', 'bank': 'bank'}, laws=self._get_next_loans),
                 Interaction('sales', roles={'target': 'firms', 'households': 'households'}, laws=self._get_next_sales),
             ],
-            solver=RungeKuttaSolver(method='euler', dt=1.0),
         )

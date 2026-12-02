@@ -3,35 +3,43 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import Expression
+from sage.all__sagemath_symbolics import Expression, oo
+from sage.sets.real_set import RealSet
 
+from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import laplacian
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import ReactionDiffusionSystem
 from ...general.reactions import ReactionInteraction
-from ..common.kinetics import BrusselatorReactionElement, CubicAutocatalysisInteraction
+from ..common.kinetics import CubicAutocatalysisInteraction
+
+GRAY_SCOTT_SOLVER = RungeKuttaSolver(dt=1.0)
+BRUSSELATOR_SOLVER = RungeKuttaSolver(dt=0.01)
+SCHNAKENBERG_SOLVER = RungeKuttaSolver(dt=0.005)
 
 
-class BrusselatorElement(BrusselatorReactionElement):
-    """Site of the Brusselator, its reactor with the diffusion coefficients.
+class BrusselatorElement(Element):
+    """Reactor of the Brusselator, the concentrations `u` and `v` of its intermediates, with their diffusions.
 
-    The coefficients are those of its intermediates.
-
-    The four reactions of `BrusselatorSystem` run at every site, and its diffusions read `Du` and `Dv`.
+    The reactions `A -> U`, `B + U -> V + D`, `2U + V -> 3U`, and `U -> E` of `BrusselatorSystem` change the
+    concentrations, with the buffered reactants `A` and `B` held at the supplies `a` and `b`, which the reactions read
+    as modifiers. On a lattice the reactor is a field of sites, and the diffusions read `Du` and `Dv`.
 
     Args:
         label:
-            The label of the site or the field.
+            The label of the reactor or the field.
 
         u:
             The initial concentration of `u`.
@@ -40,10 +48,10 @@ class BrusselatorElement(BrusselatorReactionElement):
             The initial concentration of `v`.
 
         a:
-            The feed of `u`.
+            The constant supply of the first reactant, the feed of `u`.
 
         b:
-            The conversion of `u` into `v`.
+            The constant supply of the second reactant, the conversion of `u` into `v`.
 
         Du:
             The diffusion of `u`.
@@ -52,7 +60,7 @@ class BrusselatorElement(BrusselatorReactionElement):
             The diffusion of `v`.
 
         space:
-            The lattice of the sites, or `None` for one site.
+            The lattice of the sites, or `None` for one well-mixed reactor.
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import BrusselatorElement
@@ -64,15 +72,19 @@ class BrusselatorElement(BrusselatorReactionElement):
         self,
         label: str,
         *,
-        u: object = 1.0,
-        v: object = 3.0,
-        a: float = 1.0,
-        b: float = 3.0,
+        u: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
+        v: Annotated[object, RealSet.closed_open(0, oo)] = 3.0,
+        a: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        b: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
         Du: object = 1.0,
         Dv: object = 8.0,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, u=u, v=v, a=a, b=b, space=space)
+        super().__init__(label, space=space)
+        self.u = u
+        self.v = v
+        self.a = a
+        self.b = b
         self.Du = Du
         self.Dv = Dv
 
@@ -102,14 +114,27 @@ class GrayScottSystem(ReactionDiffusionSystem):
         k:
             The kill rate.
 
-        random_state:
-            The seed or generator of the noise on the seed.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -120,13 +145,11 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-        >>> GrayScottSystem((32, 32), F=0.04).prepare().system_.elements[0].values['F']
+        >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.elements[0].values['F']
         0.04
     """
 
     _topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
-    until = 2000.0
-    dt = 20.0
 
     @staticmethod
     def _get_u_diffusion(s: SimpleNamespace) -> Expression:
@@ -145,28 +168,32 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     def __init__(
         self,
-        shape: Sequence[int] = (128, 128),
         *,
+        shape: Sequence[int] = (128, 128),
         Du: float = 0.16,
         Dv: float = 0.08,
         F: float = 0.035,
         k: float = 0.065,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000.0,
+        dt: float | None = 20.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = GRAY_SCOTT_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.shape: Sequence[int] = shape
         self.Du = Du
         self.Dv = Dv
         self.F = F
         self.k = k
-        self.random_state = random_state
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=1.0)
 
     @staticmethod
     def _get_reactions() -> list[ReactionInteraction]:
@@ -210,54 +237,76 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
 
 class BrusselatorSystem(BaseSystem):
-    """The Brusselator reaction-diffusion system from noise around its steady state.
+    """The Brusselator, in one well-mixed reactor or at every site of a lattice where its intermediates diffuse.
 
-    The noise is small and the steady state is `(a, b / a)`.
-
-    Every site of a periodic lattice runs the kinetics of `BrusselatorODESystem`, and both intermediates diffuse. The
-    concentrations are `cells.u` and `cells.v`.
+    The reactions `A -> U`, `B + U -> V + D`, `2U + V -> 3U`, and `U -> E` with the buffered reactants `A` and `B`
+    give `du/dt = a - (b + 1) u + u^2 v` and `dv/dt = b u - u^2 v`, with the steady state `(a, b / a)`. In one
+    reactor the concentrations oscillate on a limit cycle when `b > 1 + a**2`, and they are `reactor.u` and
+    `reactor.v`. On a periodic lattice both intermediates diffuse, so small noise around the steady state grows into a
+    Turing pattern when `v` diffuses fast enough, and the concentrations are `cells.u` and `cells.v`.
 
     Args:
         shape:
-            The number of rows and columns of the periodic lattice.
+            The number of rows and columns of the periodic lattice, or `None` for one well-mixed reactor.
 
         a:
-            The feed of `u`.
+            The constant supply of the first reactant, the feed of `u`.
 
         b:
-            The conversion of `u` into `v`.
+            The constant supply of the second reactant, the conversion of `u` into `v`.
 
         Du:
-            The diffusion of `u`.
+            The diffusion of `u` on the lattice.
 
         Dv:
-            The diffusion of `v`.
+            The diffusion of `v` on the lattice.
 
-        random_state:
-            The seed or generator of the noise.
+        u:
+            The initial concentration of `u`, or `None` for the steady state `a` with small noise.
+
+        v:
+            The initial concentration of `v`, or `None` for the steady state `b / a`.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
     References:
         - Prigogine and Lefever 1968
+        - Datseris and Parlitz 2022
         - Gros 2015
+        - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
-        >>> BrusselatorSystem((8, 8), b=2.5).prepare().system_.elements[0].b
+        >>> BrusselatorSystem(shape=(8, 8), b=2.5).prepare().system_.elements[0].b
         2.5
+        >>> BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_.elements[0].label
+        'reactor'
     """
 
-    _topics = ('field', 'reaction-diffusion', 'Turing', 'oscillation', 'pde')
-    until = 100.0
-    dt = 1.0
+    _topics = ('ode', 'field', 'reaction-diffusion', 'Turing', 'oscillation', 'limit cycle', 'autocatalysis', 'pde')
 
     @staticmethod
     def _get_diffusions() -> list[Interaction]:
@@ -282,62 +331,90 @@ class BrusselatorSystem(BaseSystem):
             ),
         ]
 
-    def __init__(
-        self,
-        shape: Sequence[int] = (64, 64),
-        *,
-        a: float = 1.0,
-        b: float = 3.0,
-        Du: float = 1.0,
-        Dv: float = 8.0,
-        random_state: int | np.random.Generator | None = 0,
-        label: str = 'system',
-        solver: BaseSolver | str = 'auto',
-        backend: BaseBackend | str = 'auto',
-    ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.shape: Sequence[int] = shape
-        self.a = a
-        self.b = b
-        self.Du = Du
-        self.Dv = Dv
-        self.random_state = random_state
-
     @staticmethod
-    def _get_reactions() -> list[ReactionInteraction]:
-        """Return the reactions of the Brusselator at every site of `cells`."""
+    def _get_reactions(target: str) -> list[ReactionInteraction]:
+        """Return the reactions of the Brusselator in the reactor or at every site of the field."""
         return [
-            ReactionInteraction('feed', target='cells', products={'u': 1}, modifiers={'a': 1}),
+            ReactionInteraction('feed', target=target, products={'u': 1}, modifiers={'a': 1}),
             ReactionInteraction(
                 'conversion',
-                target='cells',
+                target=target,
                 reactants={'u': 1},
                 products={'v': 1},
                 modifiers={'b': 1},
             ),
-            CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='v', autocatalyst='u'),
-            ReactionInteraction('decay', target='cells', reactants={'u': 1}),
+            CubicAutocatalysisInteraction('autocatalysis', target=target, substrate='v', autocatalyst='u'),
+            ReactionInteraction('decay', target=target, reactants={'u': 1}),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the field near its steady state, its reactions, and its diffusions."""
-        super()._prepare(context)
-        shape = tuple(self.shape)
-        cells = BrusselatorElement(
-            'cells',
-            u=self.a + GrayScottSystem._get_noise(shape, 0.01, self.random_state),
-            v=np.full(shape, self.b / self.a),
-            a=self.a,
-            b=self.b,
-            Du=self.Du,
-            Dv=self.Dv,
-            space=LatticeSpace(shape),
+    def __init__(
+        self,
+        *,
+        shape: Sequence[int] | None = (64, 64),
+        a: float = 1.0,
+        b: float = 3.0,
+        Du: float = 1.0,
+        Dv: float = 8.0,
+        u: float | None = None,
+        v: float | None = None,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BRUSSELATOR_SOLVER,
+        backend: BaseBackend | str = 'auto',
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
         )
+        self.shape = shape
+        self.a = a
+        self.b = b
+        self.Du = Du
+        self.Dv = Dv
+        self.u = u
+        self.v = v
+
+    def _check(self) -> None:
+        """Raise an error for a lattice shape or a supply `a` the system cannot take.
+
+        Raises:
+            ValidationError:
+                The shape is neither `None` nor positive sizes, or `a` is not positive, named in the message.
+        """
+        super()._check()
+        if self.shape is not None and (
+            not isinstance(self.shape, Sequence) or not all(isinstance(size, int) and size > 0 for size in self.shape)
+        ):
+            error_msg = f'The shape of the system {self.label!r} must be positive sizes or None, not {self.shape!r}.'
+            raise ValidationError(error_msg)
+        if self.a <= 0:
+            error_msg = f'The supply a of the system {self.label!r} must be positive, not {self.a!r}.'
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: None = None) -> None:
+        """Set `system_` to the reactor or the field near its steady state, its reactions, and its diffusions."""
+        super()._prepare(context)
+        shape = () if self.shape is None else tuple(self.shape)
+        space = None if self.shape is None else LatticeSpace(shape)
+        target = 'reactor' if self.shape is None else 'cells'
+        u = self.a + GrayScottSystem._get_noise(shape, 0.01, self.random_state) if self.u is None else self.u
+        v = self.b / self.a + np.zeros(shape) if self.v is None else self.v
+        cells = BrusselatorElement(target, u=u, v=v, a=self.a, b=self.b, Du=self.Du, Dv=self.Dv, space=space)
+        diffusions = [] if self.shape is None else BrusselatorSystem._get_diffusions()
         self.system_ = System(
             self.label,
             elements=[cells],
-            interactions=[*self._get_reactions(), *BrusselatorSystem._get_diffusions()],
-            solver=RungeKuttaSolver(dt=0.01),
+            interactions=[*BrusselatorSystem._get_reactions(target), *diffusions],
         )
 
 
@@ -368,14 +445,27 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         spacing:
             The distance between sites.
 
-        random_state:
-            The seed or generator of the noise.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -387,40 +477,42 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
-        >>> SchnakenbergSystem((8, 8)).prepare().system_.elements[0].values['Dv']
+        >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.elements[0].values['Dv']
         40.0
     """
 
     _topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
-    until = 200.0
-    dt = 5.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         a: float = 0.1,
         b: float = 0.9,
         Du: float = 1.0,
         Dv: float = 40.0,
         spacing: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SCHNAKENBERG_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.shape: Sequence[int] = shape
         self.a = a
         self.b = b
         self.Du = Du
         self.Dv = Dv
         self.spacing = spacing
-        self.random_state = random_state
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=0.005)
 
     @staticmethod
     def _get_reactions() -> list[ReactionInteraction]:

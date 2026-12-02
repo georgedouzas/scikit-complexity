@@ -6,7 +6,7 @@ The urns share their adjacent possible.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -22,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 DRAW = 'draw'
 GROW = 'grow'
@@ -210,12 +210,12 @@ class TriggeringInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context.target, self.draw, phase=DRAW),
-            UpdateLaw(context.target, self.grow, phase=GROW),
+            UpdateLaw(context.target, self._draw, phase=DRAW),
+            UpdateLaw(context.target, self._grow, phase=GROW),
         ]
 
     @staticmethod
-    def draw(agent: UrnView, system: SystemView) -> None:
+    def _draw(agent: UrnView, system: SystemView) -> None:
         """Draw a ball from the social urn of the node.
 
         It records its colour and whether it is a novelty.
@@ -238,7 +238,7 @@ class TriggeringInteraction(Interaction):
         agent.novel = float(not any(ball.color == chosen and ball.drawn for ball in own))
 
     @staticmethod
-    def grow(agent: UrnView, system: SystemView) -> None:
+    def _grow(agent: UrnView, system: SystemView) -> None:
         """Reinforce the drawn colour in the own urn.
 
         After a novelty, it adds the colours of the adjacent possible.
@@ -308,6 +308,18 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -320,32 +332,43 @@ class InteractingUrnsNetworkSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.economics.innovation import InteractingUrnsNetworkSystem
-        >>> system = InteractingUrnsNetworkSystem(nx.path_graph(3), rho=2, nu=1).prepare().system_
+        >>> system = InteractingUrnsNetworkSystem(graph=nx.path_graph(3), rho=2, nu=1).prepare().system_
         >>> [element.n_members for element in system.elements]
         [3, 6]
     """
 
     _topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
-    until = 100
 
     def __init__(
         self,
-        graph: nx.Graph | None = None,
         *,
+        graph: nx.Graph | None = None,
         rho: int = 4,
         nu: int = 1,
         m0: int | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.graph = graph
         self.rho = rho
         self.nu = nu
         self.m0 = m0
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

@@ -6,6 +6,7 @@ import pytest
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem, GrayScottSystem, SchnakenbergSystem
 from skcomplex.systems.physics.heat import HeatDiffusionSystem
 
@@ -33,7 +34,7 @@ def _turing_wavelength(a, b, du, dv):
 def test_turing_spots_have_predicted_wavelength():
     """Test that the Schnakenberg system forms a stationary pattern with the wavelength of the linear prediction."""
     values = (
-        SchnakenbergSystem((256,), solver=RungeKuttaSolver(dt=0.01))
+        SchnakenbergSystem(shape=(256,), random_state=0, solver=RungeKuttaSolver(dt=0.01))
         .prepare()
         .simulate(until=600, dt=50)
         .get_values('cells.u')
@@ -46,12 +47,31 @@ def test_turing_spots_have_predicted_wavelength():
     assert changes[-1] < 0.05 * np.ptp(values[-1])
 
 
+def test_brusselator_in_one_reactor_has_hopf_bifurcation():
+    """Test that the Brusselator rests at `(a, b / a)` below `b = 1 + a**2` and oscillates above it."""
+    resting = BrusselatorSystem(shape=None, b=1.5, u=1.0, v=1.0, random_state=0).prepare().simulate(until=60.0, dt=0.5)
+    assert np.allclose(
+        [resting.get_values('reactor.u')[-1], resting.get_values('reactor.v')[-1]],
+        [1.0, 1.5],
+        atol=1e-3,
+    )
+    oscillating = BrusselatorSystem(shape=None, u=1.0, v=1.0, random_state=0).prepare().simulate(until=60.0, dt=0.1)
+    assert np.ptp(oscillating.get_values('reactor.u')[oscillating.times > 30.0]) > 1.0
+
+
+@pytest.mark.parametrize(('name', 'value'), [('shape', (8, -1)), ('a', 0.0)])
+def test_brusselator_rejects_a_bad_parameter(name, value):
+    """Test that a bad shape or supply fails at prepare, naming the system and the parameter."""
+    with pytest.raises(ValidationError, match=f"{name} of the system 'brusselator'"):
+        BrusselatorSystem(label='brusselator', **{name: value}).prepare()
+
+
 def test_brusselator_and_heat_stay_bounded():
     """Test that the Brusselator stays bounded and insulated heat keeps its total."""
-    values = BrusselatorSystem((32, 32)).prepare().simulate(until=20, dt=1).states[-1]
+    values = BrusselatorSystem(shape=(32, 32), random_state=0).prepare().simulate(until=20, dt=1).states[-1]
     assert np.all(np.isfinite(values))
     assert values.max() < 20
-    trajectory = HeatDiffusionSystem((32, 32)).prepare().simulate(until=50, dt=5)
+    trajectory = HeatDiffusionSystem(shape=(32, 32)).prepare().simulate(until=50, dt=5)
     assert trajectory.get_values('plate.u').sum(axis=1) == pytest.approx(
         np.full(len(trajectory.times), trajectory.get_values('plate.u')[0].sum()),
     )
@@ -59,12 +79,16 @@ def test_brusselator_and_heat_stay_bounded():
 
 def test_gray_scott_streams_images(tmp_path):
     """Test that both Gray-Scott fields are logged as images every frame."""
-    trajectory = GrayScottSystem((32, 32), solver=RungeKuttaSolver(dt=1.0)).prepare().simulate(until=40, dt=20)
+    trajectory = (
+        GrayScottSystem(shape=(32, 32), solver=RungeKuttaSolver(dt=1.0), random_state=0)
+        .prepare()
+        .simulate(until=40, dt=20)
+    )
     problem, recording = trajectory.problem, Images()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     for step in range(len(trajectory.times)):
         visual.apply(Frame(step, 0.0, trajectory.states[step], trajectory.parameters[-1], problem))
     assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
     observer = RerunObserver('gray-scott', save_path=tmp_path / 'gray-scott.rrd')
-    GrayScottSystem((32, 32)).prepare().simulate(until=40, observers=[observer])
+    GrayScottSystem(shape=(32, 32), random_state=0).prepare().simulate(until=40, observers=[observer])
     assert observer.logged_frames_ == 3

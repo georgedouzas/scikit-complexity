@@ -6,10 +6,11 @@ A representative agent grows under Markov productivity.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import NN, Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -121,6 +122,18 @@ class StochasticGrowthElement(Element):
         return (1 - s.alpha * s.beta) * StochasticGrowthElement.get_output(s)
 
 
+OBSERVABLES = tuple(
+    [
+        Observable(name, function, element='economy')
+        for name, function in (
+            ('productivity', StochasticGrowthElement.get_productivity),
+            ('output', StochasticGrowthElement.get_output),
+            ('consumption', StochasticGrowthElement.get_consumption),
+        )
+    ],
+)
+
+
 class BrockMirmanGrowthSystem(BaseSystem):
     """The Brock-Mirman economy.
 
@@ -161,6 +174,21 @@ class BrockMirmanGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -178,22 +206,11 @@ class BrockMirmanGrowthSystem(BaseSystem):
     """
 
     _topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
-    until = 200
-    observables = tuple(
-        [
-            Observable(name, function, element='economy')
-            for name, function in (
-                ('productivity', StochasticGrowthElement.get_productivity),
-                ('output', StochasticGrowthElement.get_output),
-                ('consumption', StochasticGrowthElement.get_consumption),
-            )
-        ],
-    )
 
     def __init__(
         self,
-        K: float = 0.2,
         *,
+        K: float = 0.2,
         alpha: float = 1 / 3,
         beta: float = 0.95,
         z_low: float = 0.9,
@@ -201,10 +218,24 @@ class BrockMirmanGrowthSystem(BaseSystem):
         persistence: float = 0.9,
         regime: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.K = K
         self.alpha = alpha
         self.beta = beta

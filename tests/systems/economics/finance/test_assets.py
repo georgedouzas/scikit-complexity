@@ -3,7 +3,7 @@
 import numpy as np
 
 from skcomplex.core.systems import System
-from skcomplex.systems.economics.finance import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 
 
 def test_asset_price_stays_positive_and_reproducible():

@@ -16,7 +16,7 @@ def test_bouchaud_mezard_exchange_conserves_and_equalizes_wealth():
     """Test that exchange without returns conserves the total and relaxes wealth to the mean at rate `J N / (N - 1)`."""
     wealth = np.linspace(0.5, 1.5, 20)
     trajectory = _run(
-        BouchaudMezardWealthSystem(20, sigma=0.0, wealth=wealth).prepare().system_,
+        BouchaudMezardWealthSystem(n_agents=20, sigma=0.0, wealth=wealth).prepare().system_,
         1.0,
         dt=0.1,
         observables=BouchaudMezardWealthSystem().prepare().observables_,
@@ -25,7 +25,7 @@ def test_bouchaud_mezard_exchange_conserves_and_equalizes_wealth():
     assert final.sum() == pytest.approx(20.0)
     assert np.allclose(final - 1.0, (wealth - 1.0) * np.exp(-20 / 19), atol=2e-3)
     noisy = _run(
-        BouchaudMezardWealthSystem(20).prepare().system_,
+        BouchaudMezardWealthSystem(n_agents=20).prepare().system_,
         1.0,
         dt=0.1,
         observables=BouchaudMezardWealthSystem().prepare().observables_,
@@ -36,10 +36,12 @@ def test_bouchaud_mezard_exchange_conserves_and_equalizes_wealth():
 def test_bouchaud_mezard_exchanges_with_the_mean():
     """Test that the agents exchange with the group mean as with the complete-graph Laplacian, conserving wealth."""
     wealth = np.random.default_rng(0).uniform(0.5, 1.5, 50)
-    built = BouchaudMezardWealthSystem(50, sigma=0.0, wealth=wealth).prepare().system_
+    built = BouchaudMezardWealthSystem(n_agents=50, sigma=0.0, wealth=wealth).prepare().system_
     observables = BouchaudMezardWealthSystem().prepare().observables_
     mean_field = PassCompiler(observables=observables).prepare(built).apply().problem_
-    built = BouchaudMezardWealthSystem(50, graph=nx.complete_graph(50), sigma=0.0, wealth=wealth).prepare().system_
+    built = (
+        BouchaudMezardWealthSystem(n_agents=50, graph=nx.complete_graph(50), sigma=0.0, wealth=wealth).prepare().system_
+    )
     observables = BouchaudMezardWealthSystem().prepare().observables_
     complete = PassCompiler(observables=observables).prepare(built).apply().problem_
     exchange = mean_field.drift(0.0, mean_field.initial_state, mean_field.initial_parameters)

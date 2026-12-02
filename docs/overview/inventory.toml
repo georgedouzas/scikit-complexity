@@ -339,7 +339,6 @@ oppenheimer_snyder_collapse = { title = "Oppenheimer-Snyder collapse of a dust b
 
 [chemistry.kinetics]
 hodgepodge = { title = "Hodgepodge machine", sources = ["Ch 11"], primitives = ["discrete-states", "groups", "lattices", "local-rules"], system = { components = ["group", "site-group"], bindings = ["members"] }, priority = "example", status = "implemented" }
-brusselator_ode = { title = "Brusselator ODE", sources = ["DP 2.2", "Tr 4.2"], primitives = ["rates"], system = { components = ["element"], bindings = ["members"] }, priority = "example", status = "implemented" }
 oregonator = { title = "Oregonator", sources = ["Tr 4.5–4.6"], primitives = ["rates"], system = { components = ["element"], bindings = [] }, priority = "example", status = "implemented" }
 cubic_autocatalysis = { title = "Cubic autocatalysis", sources = ["Tr 4.3"], primitives = ["rates"], system = { components = ["element"], bindings = ["members"] }, priority = "example", status = "implemented" }
 michaelis_menten = { title = "Michaelis-Menten as ODEs and as a jump process", sources = ["Tr 4.4", "1608.06582 §5.1", "Ko 1.1.4", "Rm 5.3.1"], primitives = ["rates", "interactions"], system = { components = ["element"], bindings = ["members"] }, priority = "example", status = "implemented" }
@@ -352,7 +351,7 @@ nanoparticle_corona = { title = "Protein corona binding on a nanoparticle", sour
 
 [chemistry.pattern_formation]
 gray_scott = { title = "Gray-Scott", sources = ["Gr 4.2", "TC 7", "Li 7"], primitives = ["rates", "groups", "lattices", "fields"], system = { components = ["site-group"], bindings = ["members"] }, priority = "example", status = "implemented" }
-brusselator = { title = "Brusselator fields", sources = ["DP 11.1.3"], primitives = ["rates", "groups", "lattices", "fields"], system = { components = ["site-group"], bindings = ["members"] }, priority = "example", status = "implemented" }
+brusselator = { title = "Brusselator in a reactor and on a field", sources = ["DP 2.2", "DP 11.1.3", "Tr 4.2"], primitives = ["rates", "groups", "lattices", "fields"], system = { components = ["element", "site-group"], bindings = ["members"] }, priority = "example", status = "implemented" }
 schnakenberg = { title = "Schnakenberg", sources = ["Schnakenberg 1979", "Turing 1952", "Murray 2003", "2105.13722 3.D"], primitives = ["rates", "groups", "lattices", "fields"], system = { components = ["site-group"], bindings = ["members"] }, priority = "example", status = "implemented" }
 
 [biology.ecology]

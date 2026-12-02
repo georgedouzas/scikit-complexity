@@ -6,6 +6,7 @@ Firms post wage offers and unemployed workers accept the best one.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -242,9 +243,9 @@ class JobOffersInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.offer, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._offer, phase=self.phase)]
 
-    def offer(self, system: SystemView) -> None:
+    def _offer(self, system: SystemView) -> None:
         """Post the vacancies of the firms, then set the search, the separations, and the spells of the workers.
 
         Every step of the phase runs for every firm or worker before the next one.
@@ -311,6 +312,12 @@ def _get_unemployment(employers: object) -> float:
     return float(np.mean(np.asarray(employers, dtype=float) < 0))
 
 
+OBSERVABLES = (
+    Observable('unemployment', group='workers', variable='employer', kind=_get_unemployment),
+    Observable('searching', group='workers', variable='supply', kind='sum'),
+)
+
+
 class LabourMarketSystem(BaseSystem):
     """Hamill and Gilbert's labour market.
 
@@ -353,11 +360,23 @@ class LabourMarketSystem(BaseSystem):
         unemployment:
             The initial share of unemployed workers.
 
-        random_state:
-            The seed or generator of the initial employment.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -370,22 +389,17 @@ class LabourMarketSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import LabourMarketSystem
-        >>> [group.n_members for group in LabourMarketSystem(20, 5).prepare().system_.elements]
+        >>> [group.n_members for group in LabourMarketSystem(n_workers=20, n_firms=5).prepare().system_.elements]
         [5, 20]
     """
 
     _topics = ('labour', 'market', 'matching', 'agents')
-    until = 200
-    observables = (
-        Observable('unemployment', group='workers', variable='employer', kind=_get_unemployment),
-        Observable('searching', group='workers', variable='supply', kind='sum'),
-    )
 
     def __init__(
         self,
+        *,
         n_workers: int = 200,
         n_firms: int = 40,
-        *,
         separation: float = 0.05,
         vacancy_rate: float = 0.3,
         reservation: float = 1.0,
@@ -393,12 +407,25 @@ class LabourMarketSystem(BaseSystem):
         low_wage: float = 0.5,
         high_wage: float = 1.0,
         unemployment: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_workers = n_workers
         self.n_firms = n_firms
         self.separation = separation
@@ -408,7 +435,6 @@ class LabourMarketSystem(BaseSystem):
         self.low_wage = low_wage
         self.high_wage = high_wage
         self.unemployment = unemployment
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

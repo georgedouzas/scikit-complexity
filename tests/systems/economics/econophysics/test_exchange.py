@@ -10,14 +10,14 @@ from ..conftest import _agents, _run
 
 def test_boltzmann_wealth_stays_constant():
     """Test that the total wealth of all traders equals its initial value at every frame."""
-    trajectory = BoltzmannWealthSystem(100, random_state=0).prepare().simulate(until=50)
+    trajectory = BoltzmannWealthSystem(n_agents=100, random_state=0).prepare().simulate(until=50)
     totals = {float(trajectory.get_agents('traders', frame).values['wealth'].sum()) for frame in range(51)}
     assert totals == {100.0}
 
 
 def test_kinetic_wealth_exchange_conserves_money_and_approaches_an_exponential():
     """Test that random money exchange keeps the total constant and approaches the exponential distribution."""
-    trajectory = _run(BoltzmannWealthSystem(200), 200)
+    trajectory = _run(BoltzmannWealthSystem(n_agents=200), 200)
     totals = {float(_agents(trajectory, 'traders', frame)['wealth'].sum()) for frame in range(201)}
     assert totals == {200.0}
     wealth = np.concatenate([_agents(trajectory, 'traders', frame)['wealth'] for frame in range(100, 201, 10)])

@@ -44,7 +44,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = SugarscapeSystem(width=50, height=50, n_foragers=400, random_state=0)
+system = SugarscapeSystem(shape=(50, 50), n_foragers=400, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
 trajectory = system.prepare().simulate(observers=[observer])
 

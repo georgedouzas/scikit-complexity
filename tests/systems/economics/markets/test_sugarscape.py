@@ -6,7 +6,7 @@ from skcomplex.systems.economics.markets import SugarscapeSystem
 
 def test_sugarscape_carrying_capacity_and_inequality():
     """The population falls to a stable carrying capacity and the wealth becomes unequal."""
-    system = SugarscapeSystem(30, 30, n_foragers=200).prepare().system_
+    system = SugarscapeSystem(shape=(30, 30), n_foragers=200, random_state=0).prepare().system_
     trajectory = (
         system.set_params(random_state=0)
         .prepare()

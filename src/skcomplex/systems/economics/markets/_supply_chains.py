@@ -6,10 +6,12 @@ It is a supply chain of four echelons with delays.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from itertools import pairwise
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -529,6 +531,13 @@ def _get_customer_orders(s: SimpleNamespace) -> Expression:
     return _get_demand(s.retailer, s.t)
 
 
+OBSERVABLES = (
+    *(Observable('orders', BreweryInteraction._get_orders, element=label) for label in ECHELONS),
+    *(Observable('shipments', EchelonElement._get_shipments, element=label) for label in ECHELONS),
+    Observable('customers.orders', _get_customer_orders),
+)
+
+
 def _get_demand(retailer: SimpleNamespace, t: Expression) -> Expression:
     """Return the orders of the customers of the retailer, their demand after its step."""
     return retailer.demand + step(t, retailer.step_time, retailer.demand_step)
@@ -595,6 +604,21 @@ class BeerGameSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -611,13 +635,6 @@ class BeerGameSystem(BaseSystem):
     """
 
     _topics = ('supply chain', 'bullwhip effect', 'delay', 'stocks and flows', 'system dynamics', 'ode')
-    until = 36.0
-    dt = 0.5
-    observables = (
-        *(Observable('orders', BreweryInteraction._get_orders, element=label) for label in ECHELONS),
-        *(Observable('shipments', EchelonElement._get_shipments, element=label) for label in ECHELONS),
-        Observable('customers.orders', _get_customer_orders),
-    )
 
     @staticmethod
     def _get_received(downstream: SimpleNamespace) -> Expression:
@@ -629,8 +646,8 @@ class BeerGameSystem(BaseSystem):
 
     def __init__(
         self,
-        inventory: float = 12.0,
         *,
+        inventory: float = 12.0,
         demand: float = 4.0,
         demand_step: float = 4.0,
         step_time: float = 5.0,
@@ -642,10 +659,24 @@ class BeerGameSystem(BaseSystem):
         shipping_delay: float = 2.0,
         production_delay: float = 3.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 36.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.inventory = inventory
         self.demand = demand
         self.demand_step = demand_step

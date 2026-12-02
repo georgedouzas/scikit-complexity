@@ -11,9 +11,9 @@ from ..conftest import _agents, _run
 def test_toy_firm_investment_keeps_its_accounting_identities():
     """Test that every firm produces in proportion to its capital, stays solvent, and sums to aggregate production."""
     trajectory = _run(
-        ToyFirmInvestmentSystem(50).prepare().system_,
+        ToyFirmInvestmentSystem(n_firms=50, random_state=0).prepare().system_,
         100,
-        observables=ToyFirmInvestmentSystem().prepare().observables_,
+        observables=ToyFirmInvestmentSystem(random_state=0).prepare().observables_,
     )
     for frame in (1, 50, 100):
         firms = _agents(trajectory, 'firms', frame)

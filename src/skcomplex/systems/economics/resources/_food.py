@@ -6,10 +6,11 @@ It is set against the requirement of its growing population.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
@@ -375,6 +376,20 @@ def _get_self_sufficiency(s: SimpleNamespace) -> Expression:
     return _get_production(s) / _get_requirement(s)
 
 
+OBSERVABLES = tuple(
+    [
+        Observable(name, expression, element='rice')
+        for name, expression in (
+            ('input_ratio', _get_input_ratio),
+            ('productivity', _get_productivity),
+            ('production', _get_production),
+            ('requirement', _get_requirement),
+            ('self_sufficiency', _get_self_sufficiency),
+        )
+    ],
+)
+
+
 class FoodSecuritySystem(BaseSystem):
     """A food security system, the rice self-sufficiency of a country.
 
@@ -418,6 +433,21 @@ class FoodSecuritySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -434,20 +464,6 @@ class FoodSecuritySystem(BaseSystem):
     """
 
     _topics = ('food security', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
-    until = 50.0
-    dt = 0.25
-    observables = tuple(
-        [
-            Observable(name, expression, element='rice')
-            for name, expression in (
-                ('input_ratio', _get_input_ratio),
-                ('productivity', _get_productivity),
-                ('production', _get_production),
-                ('requirement', _get_requirement),
-                ('self_sufficiency', _get_self_sufficiency),
-            )
-        ],
-    )
 
     def __init__(
         self,
@@ -458,10 +474,24 @@ class FoodSecuritySystem(BaseSystem):
         training_target: float = 0.0,
         intensity_target: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.subsidy = subsidy
         self.bio_target = bio_target
         self.research = research

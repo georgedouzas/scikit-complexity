@@ -20,7 +20,7 @@ from skcomplex.systems.economics.finance import EisenbergNoeClearingSystem
 SYSTEM = 'eisenberg_noe_clearing'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EisenbergNoeClearingSystem().prepare().simulate(observers=[observer])
+trajectory = EisenbergNoeClearingSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The fixed point as a linear programme
@@ -28,7 +28,7 @@ trajectory = EisenbergNoeClearingSystem().prepare().simulate(observers=[observer
 # The greatest clearing vector maximizes the total payment subject to `p <= p_bar` and `p <= e + Pi^T p`. The payments
 # the iteration reaches should lie on the diagonal against the solution of that programme by SciPy.
 
-system = EisenbergNoeClearingSystem()
+system = EisenbergNoeClearingSystem(random_state=0)
 composite = system.prepare().system_
 matrix = np.asarray(composite.interactions[0].liabilities)
 external = composite.elements[0].external

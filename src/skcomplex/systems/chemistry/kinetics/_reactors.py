@@ -3,9 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
@@ -16,7 +18,7 @@ from ....core.components.laws.utils import pulse_train
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
 from ._mass_exchange import MassExchangeInteraction
 
@@ -209,6 +211,21 @@ class CatalystPelletSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -226,21 +243,33 @@ class CatalystPelletSystem(BaseSystem):
     """
 
     _topics = ('ode', 'catalysis', 'bistability', 'Langmuir-Hinshelwood')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        c: float = 1.0,
         *,
+        c: float = 1.0,
         h: float = 0.1,
         k: float = 10.0,
         K: float = 20.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.c = c
         self.h = h
         self.k = k
@@ -319,6 +348,21 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -338,14 +382,12 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
     """
 
     _topics = ('ode', 'electrochemistry', 'pulses', 'driven')
-    until = 60.0
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         eta: float = 0.0,
         c: float = 1.0,
-        *,
         C: float = 1.0,
         alpha: float = 0.5,
         tau: float = 10.0,
@@ -354,10 +396,24 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         period: float = 10.0,
         width: float = 2.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.eta = eta
         self.c = c
         self.C = C

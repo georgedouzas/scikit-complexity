@@ -1,7 +1,5 @@
 """Finance: asset prices, growth processes, wealth, systemic risk, and arbitrage."""
 
-from ..common.assets import AssetElement, GeometricBrownianMotionInteraction
-from ..common.banking import BalanceSheetElement
 from ._arbitrage import ArbitrageDensityElement, ArbitrageTradersSystem, CovariantDiffusionInteraction
 from ._assets import GeometricBrownianMotionSystem
 from ._contagion import DebtRankCascadeInteraction, DebtrankSystem, InterbankElement
@@ -39,8 +37,6 @@ __all__: list[str] = [
     'AccountingInteraction',
     'ArbitrageDensityElement',
     'ArbitrageTradersSystem',
-    'AssetElement',
-    'BalanceSheetElement',
     'BookInteraction',
     'BouchaudMezardWealthSystem',
     'CorrelatedGeometricBrownianMotionSystem',
@@ -53,7 +49,6 @@ __all__: list[str] = [
     'ExchangeLinkElement',
     'FireSaleInteraction',
     'GaugeArbitrageMarketSystem',
-    'GeometricBrownianMotionInteraction',
     'GeometricBrownianMotionSystem',
     'GibratFirmElement',
     'GibratGrowthInteraction',

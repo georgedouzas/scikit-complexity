@@ -6,7 +6,7 @@ Foragers live on a landscape of regrowing sugar.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
@@ -165,6 +165,12 @@ def _get_gini(wealth: object) -> float:
     return 0.0 if gini is None else gini
 
 
+OBSERVABLES = (
+    Observable('population', group='foragers', variable='sugar', kind='count'),
+    Observable('gini', group='foragers', variable='sugar', kind=_get_gini),
+)
+
+
 class SugarscapeSystem(BaseSystem):
     """The Sugarscape of Epstein and Axtell.
 
@@ -176,11 +182,8 @@ class SugarscapeSystem(BaseSystem):
     population `population` and the Gini coefficient of wealth `gini`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows.
 
         n_foragers:
             The initial number of foragers.
@@ -200,11 +203,23 @@ class SugarscapeSystem(BaseSystem):
         growback:
             The sugar that grows back on every patch in a step.
 
-        random_state:
-            The seed or generator of the foragers' cells, visions, metabolisms, and wealth.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -218,16 +233,12 @@ class SugarscapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarscapeSystem
-        >>> [group.n_members for group in SugarscapeSystem(10, 10, n_foragers=20).prepare().system_.elements]
+        >>> system = SugarscapeSystem(shape=(10, 10), n_foragers=20).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [100, 20]
     """
 
     _topics = ('sugarscape', 'wealth', 'agents', 'grid')
-    until = 100
-    observables = (
-        Observable('population', group='foragers', variable='sugar', kind='count'),
-        Observable('gini', group='foragers', variable='sugar', kind=_get_gini),
-    )
 
     @staticmethod
     def _get_cell_of(location: object) -> tuple[int, int]:
@@ -295,30 +306,40 @@ class SugarscapeSystem(BaseSystem):
 
     def __init__(
         self,
-        width: int = 50,
-        height: int = 50,
         *,
+        shape: Sequence[int] = (50, 50),
         n_foragers: int = 400,
         max_vision: int = 6,
         max_metabolism: float = 4.0,
         low_sugar: float = 5.0,
         high_sugar: float = 25.0,
         growback: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.n_foragers = n_foragers
         self.max_vision = max_vision
         self.max_metabolism = max_metabolism
         self.low_sugar = low_sugar
         self.high_sugar = high_sugar
         self.growback = growback
-        self.random_state = random_state
 
     @staticmethod
     def _get_foraging() -> list[MovementInteraction | Interaction | BirthDeathInteraction]:
@@ -360,9 +381,9 @@ class SugarscapeSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        capacity = self._get_landscape(self.width, self.height).ravel()
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
-        space = LatticeSpace((self.width, self.height), boundary='fixed', metric='manhattan')
+        capacity = self._get_landscape(*self.shape).ravel()
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
+        space = LatticeSpace(tuple(self.shape), boundary='fixed', metric='manhattan')
         xs, ys = np.array(cells).T
         patches = SugarPatchElement(
             'patches',

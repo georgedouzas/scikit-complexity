@@ -23,6 +23,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 from ...general.matching import MatchingInteraction
@@ -301,6 +302,12 @@ def _log_spread(rates: object) -> float:
     return float(np.std(np.log(np.asarray(rates, dtype=float))))
 
 
+OBSERVABLES = (
+    Observable('dispersion', group='traders', variable='mrs', kind=_log_spread),
+    Observable('utility', _get_utility, group='traders'),
+)
+
+
 class WilhiteTradeNetworksSystem(BaseSystem):
     """Wilhite's bilateral barter of two goods among traders on a trade network.
 
@@ -335,11 +342,23 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         units:
             The most units one pair trades in a step.
 
-        random_state:
-            The seed or generator of the bundles and the long links.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -357,40 +376,59 @@ class WilhiteTradeNetworksSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import WilhiteTradeNetworksSystem
-        >>> system = WilhiteTradeNetworksSystem(40, topology='isolated', n_groups=4).prepare().system_
+        >>> system = WilhiteTradeNetworksSystem(n_agents=40, topology='isolated', n_groups=4).prepare().system_
         >>> system.elements[0].n_members
         40
     """
 
     _topics = ('barter', 'trade', 'network', 'small world', 'agents')
-    until = 60
-    observables = (
-        Observable('dispersion', group='traders', variable='mrs', kind=_log_spread),
-        Observable('utility', _get_utility, group='traders'),
-    )
 
     def __init__(
         self,
-        n_agents: int = 500,
         *,
+        n_agents: int = 500,
         topology: str = 'small_world',
         n_groups: int = 10,
         shortcuts: int = 5,
         endowment: float = 100.0,
         units: int = 100,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.topology = topology
         self.n_groups = n_groups
         self.shortcuts = shortcuts
         self.endowment = endowment
         self.units = units
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a topology the system cannot take.
+
+        Raises:
+            ValidationError:
+                The topology is unknown, named in the message.
+        """
+        super()._check()
+        if self.topology not in TOPOLOGIES:
+            error_msg = f'The topology of the system {self.label!r} must be one of {TOPOLOGIES}, not {self.topology!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _trade_network(
@@ -404,9 +442,6 @@ class WilhiteTradeNetworksSystem(BaseSystem):
 
         Its nodes are numbered from zero.
         """
-        if topology not in TOPOLOGIES:
-            error_msg = f'Unknown topology {topology!r}. Use one of {TOPOLOGIES}.'
-            raise ValueError(error_msg)
         if topology == 'complete':
             return nx.complete_graph(n_agents)
         groups = np.array_split(np.arange(n_agents), n_groups)

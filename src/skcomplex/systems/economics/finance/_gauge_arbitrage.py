@@ -6,7 +6,7 @@ Traders who move a good on sites source them.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
@@ -28,6 +28,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 
 SOLVER_TOLERANCE = 1e-15
+SOLVER = RungeKuttaSolver(dt=0.02)
 
 
 class GoodSiteElement(Element):
@@ -197,8 +198,8 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     `q`, and `mu_0 = 1` are choices of this system.
 
     Args:
-        size:
-            The number of sites along both axes.
+        shape:
+            The number of sites along the two axes.
 
         D:
             The diffusivity of the good.
@@ -209,14 +210,27 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         bump:
             The height of the random part of the initial density above a density of 1.
 
-        random_state:
-            The seed or the generator of the initial density.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -226,13 +240,11 @@ class GaugeArbitrageMarketSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
-        >>> [element.label for element in GaugeArbitrageMarketSystem(4).prepare().system_.elements]
+        >>> [element.label for element in GaugeArbitrageMarketSystem(shape=(4, 4)).prepare().system_.elements]
         ['sites', 'links']
     """
 
     _topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
-    until = 20.0
-    dt = 0.5
 
     @staticmethod
     def _get_total_good(t: float, values: Mapping[str, object]) -> float:
@@ -267,22 +279,34 @@ class GaugeArbitrageMarketSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 16,
         *,
+        shape: Sequence[int] = (16, 16),
         D: float = 0.5,
         q: float = 0.2,
         bump: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.D = D
         self.q = q
         self.bump = bump
-        self.random_state = random_state
 
     @staticmethod
     def _get_potential_rate(namespace: SimpleNamespace) -> Expression:
@@ -316,8 +340,8 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        space = CellComplexSpace(LatticeSpace((self.size, self.size))).prepare()
-        density = 1.0 + self.bump * check_random_state(self.random_state).random(self.size * self.size)
+        space = CellComplexSpace(LatticeSpace(tuple(self.shape))).prepare()
+        density = 1.0 + self.bump * check_random_state(self.random_state).random(int(np.prod(self.shape)))
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
         sites = GoodSiteElement('sites', rho=density, space=space)
         links = ExchangeLinkElement('links', E=field, space=space, on='edges')
@@ -338,6 +362,5 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             self.label,
             elements=[sites, links],
             interactions=interactions,
-            solver=RungeKuttaSolver(dt=0.02),
         )
         self.observables_ = tuple(GaugeArbitrageMarketSystem._get_market_observables(self.system_))

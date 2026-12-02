@@ -195,7 +195,7 @@ class PayoffLearningInteraction(Interaction):
         if agent.alive:
             self._set_value(agent, self._get_scores(agent, system))
 
-    def update(self, system: SystemViewProtocol) -> None:
+    def _update(self, system: SystemViewProtocol) -> None:
         """Move the scores of every agent by the schedule.
 
         Under `'synchronous'` every agent reads the scores at the start of the rule, and otherwise the agents move one
@@ -222,7 +222,7 @@ class PayoffLearningInteraction(Interaction):
         if self.schedule == 'member':
             return [UpdateLaw(namespace.target, self._update_member, phase=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self.update, phase=self.phase)]
+            return [UpdateLaw(namespace, self._update, phase=self.phase)]
         laws: list[BaseLaw] = []
         for index, name in enumerate(self.scores):
             score = getattr(namespace.target, name)

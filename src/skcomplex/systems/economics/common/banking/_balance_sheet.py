@@ -55,7 +55,7 @@ class BalanceSheetElement(Element):
             The number of members, or `None` for one.
 
     Examples:
-        >>> from skcomplex.systems.economics.finance import BalanceSheetElement
+        >>> from skcomplex.systems.economics.common.banking import BalanceSheetElement
         >>> BalanceSheetElement('banks', equity=4.0, n_members=3).n_members
         3
     """

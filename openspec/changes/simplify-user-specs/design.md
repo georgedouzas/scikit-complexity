@@ -1364,6 +1364,53 @@ future cases.
   sections of `plot_voter.py`, `plot_schelling.py` and `plot_random_walk.py`, without their own recordings.
 - **Elman network.** Its three couplings did not list `_law_classes`, so the tags of the system named no law kinds
   even after `prepare`. They list `UpdateLaw` now, and the cause lay in the field, not the core.
+### Wave 3: economics and chemistry (7.3.3)
+
+- **Run settings.** A script moved the class `until`, `dt`, `observables` and `invariants` of every economics and
+  chemistry system into keyword-only constructor parameters with the class values as defaults, in the order of the
+  plan, and gave every system `random_state=None`, seeds that defaulted to 0 or 1 included. Tuned observables and
+  invariants, which call `Observable` or `dict.fromkeys`, became module constants such as `OBSERVABLES`, since a call
+  in a default trips bugbear. The subclasses of the general systems (`DynamicalSystem`, `StockFlowSystem`,
+  `ReactionNetworkSystem`, `ReactionDiffusionSystem`) still call their base constructor with what it takes today and
+  set the run settings themselves, so they work before and after the general systems take the settings. Tests,
+  doctests and gallery scripts that leaned on a default seed now pass `random_state` explicitly.
+- **Tuned solvers.** A solver tuned for the numbers, a step of `RungeKuttaSolver` or `SDESolver`, the tolerances of
+  `ScipyODESolver`, or the nodes of `OptimalControlSolver`, became the default of `solver`, a module constant
+  `SOLVER`, and the `_get_solver` hooks of the subclasses went. The engine clones a solver before a run, so a shared
+  default stays unchanged. A `MesaSolver` with phases stays in `_prepare`, since its phases are the schedule of the
+  model, not a tuning, and a system with `solver='auto'` would lose them.
+- **Validation.** Every string option of a system (`kinetics`, `strategy`, `topology`, `protocol`, `dynamics`,
+  `fitness`, `demand`, `selling`, `credit`, `economy`) and every check that sat in `_prepare` moved into `_check`,
+  with messages that name the system and the parameter. Numeric model parameters that an inner component checks
+  through its declared domain are not checked again by the system.
+- **Brusselator (W5).** `BrusselatorSystem` of `chemistry/pattern_formation` took in `BrusselatorODESystem`: `shape=None`
+  runs one well-mixed reactor `reactor`, a shape a periodic lattice `cells` with diffusion, and `u` and `v` default to
+  the steady state, with small noise on `u`. `BrusselatorReactionElement` of `chemistry/common` folded into
+  `BrusselatorElement`, since only the merged system used it, and the two gallery examples and inventory rows became
+  one.
+- **Michaelis-Menten (S5).** `stochastic` became `kinetics='rate'|'jump'`, which `_get_mode` hands to the reaction
+  network. `'langevin'` stays with `ChemicalLangevinNetworkSystem`, whose noise needs its own solver.
+- **Bug of `previous` (B1).** `MultiplierAcceleratorSystem` starts `Y[-1]` at `previous` instead of 100.
+- **Policy rules (B3).** The subclasses of `PolicyRuleInteraction` no longer take the unused `rule`. They inherit the
+  attribute `rule = None` from the base, which says truly that they have no rule.
+- **Hooks (S6).** The public methods of the economics interactions, such as `update`, `quote` and `score`, became
+  private. Public methods of elements that observables read, such as `CustomerElement.get_preference`, stay, and
+  so do the functions a user passes to a matching, `score` of `GrazingInteraction`, `FoodMarketInteraction` and
+  `LabourMarketInteraction` and `hire` of the last, which the docs show and the private name check forbids there.
+- **Constants.** The tuned observables, invariants and solvers sit with the module constants, under the imports, or
+  right after the last function they read, as the constant check asks.
+- **Names (N1).** `width` and `height` became `shape` in six lattice systems, `size` became `shape` in
+  `GaugeArbitrageMarketSystem` and `VonThunenSystem`, counts became `n_classes`, `n_customers`, `n_banks`, `n_firms`,
+  `n_rounds`, `n_goods`, `n_cows` and `n_farmers`, `T` of the perishable duopoly became `temperature`, the levels of the
+  cyclic automaton `n_levels`, and `mode` of `MetaphoriaSystem` became `economy`. Literature names that are counts,
+  such as `diversification`, `parents`, `goods` of the catalysis and `sample`, stay. The level `n` of the hodgepodge
+  machine is a level, not a count, and stays.
+- **Re-exports (W6).** `finance` no longer re-exports `AssetElement`, `GeometricBrownianMotionInteraction` and
+  `BalanceSheetElement`, and `markets` no longer re-exports the exchange names of `common`.
+- **Not done (S7).** The model parameters held by elements stay where they are in these fields. Most of them are read
+  by `ReactionInteraction` as modifiers, by the coefficient functions of reactions, or by the array functions of
+  `UpdateLaw`, which receive the parameters of the element only, so moving them needs the core or the general
+  reactions to pass interaction parameters first.
 
 ## Audit for the scikit-learn way (task 7.1)
 

@@ -18,7 +18,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class LandCellElement(Element):
@@ -163,8 +163,8 @@ class VonThunenSystem(BaseSystem):
     neighbouring crops are equal (Giordano 2024 §7). The system has the states `plain.crop` and `plain.distance`.
 
     Args:
-        size:
-            The side of the plain in cells, one unit of distance each.
+        shape:
+            The number of rows and columns of cells of the plain, one unit of distance each.
 
         yields:
             The yield of every crop per cell.
@@ -180,6 +180,21 @@ class VonThunenSystem(BaseSystem):
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run, or `None` for none.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -202,18 +217,32 @@ class VonThunenSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 41,
         *,
+        shape: Sequence[int] = (41, 41),
         yields: Sequence[float] = (4.0, 2.0, 1.0),
         prices: Sequence[float] = (3.0, 3.0, 3.5),
         costs: Sequence[float] = (1.0, 0.5, 0.5),
         rates: Sequence[float] = (0.2, 0.2, 0.2),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.yields = yields
         self.prices = prices
         self.costs = costs
@@ -222,10 +251,10 @@ class VonThunenSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        centre = (self.size - 1) / 2
-        rows, columns = np.indices((self.size, self.size))
-        distance = np.hypot(rows - centre, columns - centre)
-        plain = LandCellElement('plain', distance=distance, space=LatticeSpace((self.size, self.size)))
+        shape = tuple(self.shape)
+        rows, columns = np.indices(shape)
+        distance = np.hypot(rows - (shape[0] - 1) / 2, columns - (shape[1] - 1) / 2)
+        plain = LandCellElement('plain', distance=distance, space=LatticeSpace(shape))
         bid = BidRentInteraction(
             'bid',
             target='plain',

@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -354,6 +354,9 @@ def _get_size_observables() -> list[Observable]:
     ]
 
 
+OBSERVABLES = tuple(_get_size_observables())
+
+
 class GibratProcessSystem(BaseSystem):
     """Firms that grow by Gibrat's law of proportionate effect.
 
@@ -387,6 +390,18 @@ class GibratProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -404,21 +419,19 @@ class GibratProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
-        >>> GibratProcessSystem(10).prepare().system_.elements[0].n_members
+        >>> GibratProcessSystem(n_firms=10).prepare().system_.elements[0].n_members
         10
-        >>> gamble = GibratProcessSystem(3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
+        >>> gamble = GibratProcessSystem(n_firms=3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
         >>> sorted(set(gamble.simulate(1).get_values('firms.x')[-1].tolist()))
         [0.6, 1.5]
     """
 
     _topics = ('multiplicative process', 'lognormal', 'agents')
-    until = 100
-    observables = tuple(_get_size_observables())
 
     def __init__(
         self,
-        n_firms: int = 200,
         *,
+        n_firms: int = 200,
         x: float = 100.0,
         mu: float = 1.02,
         sigma: float = 0.05,
@@ -426,17 +439,29 @@ class GibratProcessSystem(BaseSystem):
         weights: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_firms = n_firms
         self.x = x
         self.mu = mu
         self.sigma = sigma
         self.factors = factors
         self.weights = weights
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
@@ -487,6 +512,18 @@ class MultiplicativeProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -505,29 +542,39 @@ class MultiplicativeProcessSystem(BaseSystem):
     """
 
     _topics = ('multiplicative process', 'power law', 'agents')
-    until = 100
-    observables = tuple(_get_size_observables())
 
     def __init__(
         self,
-        n_firms: int = 200,
         *,
+        n_firms: int = 200,
         x: float = 100.0,
         mu: float = 1.02,
         sigma: float = 0.05,
         c: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_firms = n_firms
         self.x = x
         self.mu = mu
         self.sigma = sigma
         self.c = c
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
@@ -582,6 +629,18 @@ class KestenProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -595,18 +654,16 @@ class KestenProcessSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenProcessSystem
-        >>> KestenProcessSystem(10).prepare().system_.elements[0].n_members
+        >>> KestenProcessSystem(n_firms=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('multiplicative process', 'power law', 'agents')
-    until = 100
-    observables = tuple(_get_size_observables())
 
     def __init__(
         self,
-        n_firms: int = 200,
         *,
+        n_firms: int = 200,
         x: float = 100.0,
         lambda_low: float = 0.48,
         lambda_high: float = 1.48,
@@ -614,17 +671,29 @@ class KestenProcessSystem(BaseSystem):
         b_high: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_firms = n_firms
         self.x = x
         self.lambda_low = lambda_low
         self.lambda_high = lambda_high
         self.b_low = b_low
         self.b_high = b_high
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

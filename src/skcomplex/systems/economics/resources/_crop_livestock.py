@@ -6,8 +6,10 @@ Its wealth from crops buys livestock that it rears and sells.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, floor
 
 from ....core.components.laws.utils import where
@@ -43,6 +45,20 @@ def _get_purchase(s: SimpleNamespace) -> Expression:
     affordable = floor(s.wealth / s.purchase_price)
     room = s.max_livestock + _get_sale(s) - s.livestock
     return where(affordable <= room, affordable, 0)
+
+
+OBSERVABLES = tuple(
+    [
+        Observable(name, function, element='household')
+        for name, function in (
+            ('crop_production', _get_crop_production),
+            ('income_from_crop', _get_income_from_crop),
+            ('income_from_livestock', _get_income_from_livestock),
+            ('sale', _get_sale),
+            ('purchase', _get_purchase),
+        )
+    ],
+)
 
 
 class CropLivestockHouseholdSystem(DynamicalSystem):
@@ -96,6 +112,21 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -120,25 +151,12 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         'system dynamics',
         'discrete map',
     )
-    until = 12
-    observables = tuple(
-        [
-            Observable(name, function, element='household')
-            for name, function in (
-                ('crop_production', _get_crop_production),
-                ('income_from_crop', _get_income_from_crop),
-                ('income_from_livestock', _get_income_from_livestock),
-                ('sale', _get_sale),
-                ('purchase', _get_purchase),
-            )
-        ],
-    )
 
     def __init__(
         self,
+        *,
         wealth: float = 10000.0,
         livestock: float = 4.0,
-        *,
         crop_area: float = 0.5,
         yield_normal: float = 3.2,
         price: float = 50000.0,
@@ -148,10 +166,20 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         max_livestock: float = 8.0,
         sale_fraction: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 12.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.wealth = wealth
         self.livestock = livestock
         self.crop_area = crop_area

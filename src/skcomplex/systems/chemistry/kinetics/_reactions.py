@@ -6,6 +6,7 @@ The jumps are jump processes and the Langevin equations are chemical Langevin eq
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -16,11 +17,15 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction, ReactionNetworkSystem
 from ...general.reactions.types import ReactionTable
 
 X = ('reactor', 'x')
+KINETICS = ('rate', 'jump')
+SOLVER = SDESolver(dt=1e-3)
 
 
 class SchloglElement(Element):
@@ -89,8 +94,8 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
 
     It runs as rate equations or as jumps.
 
-    The total enzyme `E + C` and the total substrate `S + C + P` are conserved. In stochastic mode the amounts are
-    numbers of molecules and the reactions are the random events of Gillespie's algorithm. The amounts are `E.x`,
+    The total enzyme `E + C` and the total substrate `S + C + P` are conserved. With the kinetics `'jump'` the amounts
+    are numbers of molecules and the reactions are the random events of Gillespie's algorithm. The amounts are `E.x`,
     `S.x`, `C.x`, and `P.x`.
 
     Args:
@@ -109,14 +114,26 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         k_catalysis:
             The rate constant of the conversion of the complex into enzyme and product.
 
-        stochastic:
-            Whether the reactions are random events.
+        kinetics:
+            How the reactions run, `'rate'` for rate equations or `'jump'` for random events.
 
         label:
             The label of the system, which names it when it is nested in another one.
 
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -133,13 +150,11 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         >>> from skcomplex.systems.chemistry.kinetics import MichaelisMentenSystem
         >>> [element.label for element in MichaelisMentenSystem().prepare().system_.elements]
         ['E', 'S', 'C', 'P']
-        >>> sorted(MichaelisMentenSystem(stochastic=True).get_tags().system_tags.laws)
+        >>> sorted(MichaelisMentenSystem(kinetics='jump').get_tags().system_tags.laws)
         ['jump']
     """
 
     _topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
-    until = 50.0
-    dt = 0.5
 
     @staticmethod
     def _get_enzyme_reactions(k_binding: float, k_unbinding: float, k_catalysis: float) -> ReactionTable:
@@ -155,26 +170,34 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
 
     def __init__(
         self,
+        *,
         enzyme: float = 100.0,
         substrate: float = 300.0,
-        *,
         k_binding: float = 0.01,
         k_unbinding: float = 0.1,
         k_catalysis: float = 0.1,
-        stochastic: bool = False,
+        kinetics: str = 'rate',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.enzyme = enzyme
         self.substrate = substrate
         self.k_binding = k_binding
         self.k_unbinding = k_unbinding
         self.k_catalysis = k_catalysis
-        self.stochastic = stochastic
-        self.random_state = random_state
+        self.kinetics = kinetics
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial amounts of the enzyme, substrate, complex, and product."""
@@ -184,12 +207,24 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         """Return the binding, unbinding, and catalysis of the enzyme reaction."""
         return MichaelisMentenSystem._get_enzyme_reactions(self.k_binding, self.k_unbinding, self.k_catalysis)
 
-    def _get_mode(self) -> str:
-        """Return the mode of the reactions.
+    def _check(self) -> None:
+        """Raise an error for kinetics the system cannot take.
 
-        It is random events when stochastic and rate equations otherwise.
+        Raises:
+            ValidationError:
+                The kinetics is neither `'rate'` nor `'jump'`, named in the message.
         """
-        return 'jump' if self.stochastic else 'rate'
+        super()._check()
+        if self.kinetics not in KINETICS:
+            error_msg = (
+                f'The kinetics of the system {self.label!r} must be one of {", ".join(KINETICS)}, '
+                f'not {self.kinetics!r}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_mode(self) -> str:
+        """Return the form of the reactions, the kinetics."""
+        return self.kinetics
 
 
 class ChemicalLangevinEquationSystem(BaseSystem):
@@ -231,8 +266,21 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -249,13 +297,11 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     """
 
     _topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
-    until = 200.0
-    dt = 0.05
 
     def __init__(
         self,
-        x: float = 50.0,
         *,
+        x: float = 50.0,
         c1: float = 1.5e-6,
         c2: float = 2.5e-3,
         c3: float = 2e-4,
@@ -264,10 +310,23 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         B: float = 2e5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 200.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.c1 = c1
         self.c2 = c2
@@ -275,7 +334,6 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         self.c4 = c4
         self.A = A
         self.B = B
-        self.random_state = random_state
 
     @staticmethod
     def _get_autocatalysis(s: SimpleNamespace) -> Expression:
@@ -338,7 +396,6 @@ class ChemicalLangevinEquationSystem(BaseSystem):
                 ReactionInteraction('production', products={X: 1}, propensity=self._get_production, mode='langevin'),
                 ReactionInteraction('conversion', reactants={X: 1}, propensity=self._get_conversion, mode='langevin'),
             ],
-            solver=SDESolver(dt=1e-3),
         )
 
 
@@ -372,8 +429,21 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -389,33 +459,35 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
     """
 
     _topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
-    until = 50.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         enzyme: float = 100.0,
         substrate: float = 300.0,
-        *,
         k_binding: float = 0.01,
         k_unbinding: float = 0.1,
         k_catalysis: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.enzyme = enzyme
         self.substrate = substrate
         self.k_binding = k_binding
         self.k_unbinding = k_unbinding
         self.k_catalysis = k_catalysis
-        self.random_state = random_state
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return SDESolver(dt=1e-3)
 
     def _get_species(self) -> dict[str, float]:
         """Return the initial amounts of the enzyme, substrate, complex, and product."""

@@ -6,6 +6,7 @@ The coalitions share their best predictor of the attendance.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -17,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
@@ -92,9 +93,6 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the bar.
 
-        rule:
-            Unused, since the bar overrides `_act`.
-
         phase:
             The phase the bar acts in, or `None` for the default phase.
 
@@ -127,7 +125,6 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         patrons: Role,
         strategies: tuple[tuple[tuple[float, ...], ...], ...] = (),
@@ -135,7 +132,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         smoothing: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         coalitions: bool = True,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.patrons = patrons
         self.strategies = strategies
         self.capacity = capacity
@@ -300,11 +297,23 @@ class ElFarolCoalitionsSystem(BaseSystem):
         coalitions:
             Whether patrons form coalitions.
 
-        random_state:
-            The seed or generator of the strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -317,35 +326,46 @@ class ElFarolCoalitionsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolCoalitionsSystem
-        >>> ElFarolCoalitionsSystem(10).prepare().system_.elements[0].n_members
+        >>> ElFarolCoalitionsSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
-    until = 500
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         capacity: float = 60.0,
         memory: int = 5,
         n_strategies: int = 10,
         smoothing: float = 0.1,
         coalitions: bool = True,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.capacity = capacity
         self.memory = memory
         self.n_strategies = n_strategies
         self.smoothing = smoothing
         self.coalitions = coalitions
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

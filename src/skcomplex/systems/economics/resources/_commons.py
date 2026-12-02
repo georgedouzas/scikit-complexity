@@ -6,7 +6,7 @@ Herders' cows graze a shared meadow.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -31,6 +31,11 @@ from ...general.matching.types import Match
 from ..common.policy import PolicyRuleInteraction
 
 UNLIMITED = 1e9
+OBSERVABLES = (
+    Observable('grass', group='meadow', variable='grass', kind='sum'),
+    Observable('herd', group='cows', variable='energy', kind='count'),
+    Observable('quota', group='herders', variable='quota', kind='mean'),
+)
 
 
 @runtime_checkable
@@ -272,9 +277,9 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.grow, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._grow, phase=self.phase)]
 
-    def grow(self, agent: PastureView, system: SystemView) -> None:
+    def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.
 
         Args:
@@ -439,9 +444,6 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the regulator.
 
-        rule:
-            Unused, since the regulator overrides `_act`.
-
         phase:
             The phase the regulator acts in.
 
@@ -464,13 +466,12 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: Callable[[SystemView], None] | None = None,
         phase: str | None = None,
         regulated: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         low: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         high: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.regulated = regulated
         self.low = low
         self.high = high
@@ -511,13 +512,10 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         n_herders:
             The number of herders.
 
-        width:
-            The number of columns of the meadow.
+        shape:
+            The number of columns and rows of the meadow.
 
-        height:
-            The number of rows of the meadow.
-
-        cows:
+        n_cows:
             The initial number of cows of every herder.
 
         quota:
@@ -532,11 +530,23 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         upkeep:
             The cost of keeping a cow for a step.
 
-        random_state:
-            The seed or generator of the cells of the cows.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -550,17 +560,12 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import TragedyOfTheCommonsSystem
-        >>> [group.n_members for group in TragedyOfTheCommonsSystem(4, width=5, height=5).prepare().system_.elements]
+        >>> system = TragedyOfTheCommonsSystem(n_herders=4, shape=(5, 5)).prepare().system_
+        >>> [group.n_members for group in system.elements]
         [25, 4, 4]
     """
 
     _topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
-    until = 100
-    observables = (
-        Observable('grass', group='meadow', variable='grass', kind='sum'),
-        Observable('herd', group='cows', variable='energy', kind='count'),
-        Observable('quota', group='herders', variable='quota', kind='mean'),
-    )
 
     @staticmethod
     def _get_pays(herder: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -614,30 +619,40 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     def __init__(
         self,
-        n_herders: int = 20,
         *,
-        width: int = 20,
-        height: int = 20,
-        cows: int = 1,
+        n_herders: int = 20,
+        shape: Sequence[int] = (20, 20),
+        n_cows: int = 1,
         quota: float | None = None,
         regrowth: float = 0.2,
         capacity: float = 2.0,
         upkeep: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_herders = n_herders
-        self.width = width
-        self.height = height
-        self.cows = cows
+        self.shape = shape
+        self.n_cows = n_cows
         self.quota = quota
         self.regrowth = regrowth
         self.capacity = capacity
         self.upkeep = upkeep
-        self.random_state = random_state
 
     @staticmethod
     def _get_investment() -> list[BirthDeathInteraction | Interaction]:
@@ -669,8 +684,8 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
-        space = LatticeSpace((self.width, self.height), boundary='periodic', metric='chebyshev')
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')
         xs, ys = np.array(cells).T
         meadow = PastureElement(
             'meadow',
@@ -689,11 +704,11 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             n_members=self.n_herders,
             space=space,
         )
-        n_cows = self.n_herders * self.cows
+        n_cows = self.n_herders * self.n_cows
         places = rng.integers(len(cells), size=n_cows)
         herd = CowElement(
             'cows',
-            owner=np.repeat(np.arange(self.n_herders), self.cows),
+            owner=np.repeat(np.arange(self.n_herders), self.n_cows),
             values={'x': xs[places], 'y': ys[places]},
             n_members=n_cows,
             space=space,

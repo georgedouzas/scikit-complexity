@@ -20,7 +20,7 @@ SYSTEM = 'cyclic_cellular_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
 trajectory = (
-    CyclicCellularAutomatonSystem((128, 128), random_state=0).prepare().simulate(until=300, observers=[observer])
+    CyclicCellularAutomatonSystem(shape=(128, 128), random_state=0).prepare().simulate(until=300, observers=[observer])
 )
 
 # %%

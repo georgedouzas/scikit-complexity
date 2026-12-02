@@ -6,6 +6,7 @@ The firms switch to cheaper lenders.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
@@ -266,8 +267,8 @@ class BalanceSheetsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.plan, phase='plan'),
-            UpdateLaw(context, self.settle, phase='settle'),
+            UpdateLaw(context, self._plan, phase='plan'),
+            UpdateLaw(context, self._settle, phase='settle'),
         ]
 
     @staticmethod
@@ -275,7 +276,7 @@ class BalanceSheetsInteraction(Interaction):
         """Return the net worth of a firm after the return and the interest, negative for a firm that defaults."""
         return firm.net_worth + firm.gross_return - firm.loan * firm.rate
 
-    def plan(self, system: SystemView) -> None:
+    def _plan(self, system: SystemView) -> None:
         """Set the loan request of every firm, and then the rate and the lending capacity of every bank.
 
         Args:
@@ -290,7 +291,7 @@ class BalanceSheetsInteraction(Interaction):
             bank.supply = max(bank.equity, 0.0) / bank.capital_ratio
             bank.lent = bank.losses = 0.0
 
-    def settle(self, system: SystemView) -> None:
+    def _settle(self, system: SystemView) -> None:
         """Draw the return of every firm, settle the banks, and replace every defaulting firm by an entrant.
 
         Args:
@@ -411,6 +412,18 @@ def _get_largest_share(values: object) -> float:
     return float(lent.max() / total) if total > 0 else float('nan')
 
 
+OBSERVABLES = (
+    Observable('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),
+    Observable('largest_share', group='banks', variable='lent', kind=_get_largest_share),
+    Observable('bank_equity', group='banks', variable='equity', kind='sum'),
+    Observable('firm_worth', group='firms', variable='net_worth', kind='sum'),
+    Observable('returns', group='firms', variable='gross_return', kind='sum'),
+    Observable('injected', group='firms', variable='injected', kind='sum'),
+    Observable('defaults', group='firms', variable='defaulted', kind='sum'),
+    Observable('bad_debt', group='banks', variable='losses', kind='sum'),
+)
+
+
 class CreditNetworksSystem(BaseSystem):
     """A credit market where firms sample banks and switch to cheaper lenders.
 
@@ -426,10 +439,10 @@ class CreditNetworksSystem(BaseSystem):
     `bad_debt`.
 
     Args:
-        firms:
+        n_firms:
             The number of firms.
 
-        banks:
+        n_banks:
             The number of banks.
 
         sample:
@@ -459,11 +472,23 @@ class CreditNetworksSystem(BaseSystem):
         capital_ratio:
             The smallest ratio of a bank's equity to its loans.
 
-        random_state:
-            The seed or generator of the initial equities.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -482,23 +507,12 @@ class CreditNetworksSystem(BaseSystem):
     """
 
     _topics = ('credit', 'banks', 'agents', 'market', 'network')
-    until = 100
-    observables = (
-        Observable('herfindahl', group='banks', variable='lent', kind=_get_herfindahl),
-        Observable('largest_share', group='banks', variable='lent', kind=_get_largest_share),
-        Observable('bank_equity', group='banks', variable='equity', kind='sum'),
-        Observable('firm_worth', group='firms', variable='net_worth', kind='sum'),
-        Observable('returns', group='firms', variable='gross_return', kind='sum'),
-        Observable('injected', group='firms', variable='injected', kind='sum'),
-        Observable('defaults', group='firms', variable='defaulted', kind='sum'),
-        Observable('bad_debt', group='banks', variable='losses', kind='sum'),
-    )
 
     def __init__(
         self,
-        firms: int = 100,
-        banks: int = 10,
         *,
+        n_firms: int = 100,
+        n_banks: int = 10,
         sample: int = 3,
         intensity: float = 4.0,
         leverage: float = 1.0,
@@ -508,14 +522,27 @@ class CreditNetworksSystem(BaseSystem):
         equity: float = 100.0,
         alpha: float = 0.1,
         capital_ratio: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.firms = firms
-        self.banks = banks
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_firms = n_firms
+        self.n_banks = n_banks
         self.sample = sample
         self.intensity = intensity
         self.leverage = leverage
@@ -525,7 +552,6 @@ class CreditNetworksSystem(BaseSystem):
         self.equity = equity
         self.alpha = alpha
         self.capital_ratio = capital_ratio
-        self.random_state = random_state
 
     @staticmethod
     def _lend(requester: object, provider: object, quantity: float, value: float, **kwargs: object) -> None:
@@ -545,10 +571,10 @@ class CreditNetworksSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         lenders = LenderElement(
             'banks',
-            equity=self.equity * rng.uniform(0.5, 1.5, self.banks),
+            equity=self.equity * rng.uniform(0.5, 1.5, self.n_banks),
             alpha=self.alpha,
             capital_ratio=self.capital_ratio,
-            n_members=self.banks,
+            n_members=self.n_banks,
         )
         borrowers = FirmElement(
             'firms',
@@ -557,7 +583,7 @@ class CreditNetworksSystem(BaseSystem):
             mean_return=self.mean_return,
             volatility=self.volatility,
             entry=self.net_worth,
-            n_members=self.firms,
+            n_members=self.n_firms,
         )
         market = CreditMarketInteraction(
             'credit',

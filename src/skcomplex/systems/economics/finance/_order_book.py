@@ -31,6 +31,12 @@ from ..common.forecasting import heuristics
 
 LOWEST_PRICE = 0.01
 HOLDINGS = ('money', 'shares')
+OBSERVABLES = (
+    Observable('chartists', group='traders', variable='strategy', kind='mean'),
+    Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
+    *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
+)
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 
 
 class StockTraderView(AgentViewProtocol, Protocol):
@@ -201,10 +207,10 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.quote, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
 
     @staticmethod
-    def get_prices(agent: StockTraderView, system: SystemView) -> tuple[float, float]:
+    def _get_prices(agent: StockTraderView, system: SystemView) -> tuple[float, float]:
         """Return the last two prices of the book, the fundamental value before the first.
 
         Args:
@@ -222,7 +228,7 @@ class LimitOrderInteraction(Interaction):
         prices = [value for value in history if math.isfinite(value)] or [agent.fundamental]
         return prices[-1], prices[0]
 
-    def quote(self, agent: StockTraderView, system: SystemView) -> None:
+    def _quote(self, agent: StockTraderView, system: SystemView) -> None:
         """Forecast the price and quote a limit order for one share.
 
         Args:
@@ -232,7 +238,7 @@ class LimitOrderInteraction(Interaction):
             system:
                 The system.
         """
-        price, previous = self.get_prices(agent, system)
+        price, previous = self._get_prices(agent, system)
         if agent.strategy:
             expected = heuristics.trend([previous, price], strength=agent.extrapolation)
         else:
@@ -287,9 +293,9 @@ class AccountingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.account, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._account, phase=self.phase)]
 
-    def account(self, system: SystemView) -> None:
+    def _account(self, system: SystemView) -> None:
         """Set the gain of every trader, and then its wealth at the last price.
 
         Args:
@@ -298,12 +304,12 @@ class AccountingInteraction(Interaction):
         """
         traders = cast(list[StockTraderView], system.get_agents('target'))
         for trader in traders:
-            trader.gain = self.get_gain(trader, system)
+            trader.gain = self._get_gain(trader, system)
         for trader in traders:
-            trader.wealth = self.get_wealth(trader, system)
+            trader.wealth = self._get_wealth(trader, system)
 
     @staticmethod
-    def get_gain(agent: StockTraderView, system: SystemView) -> float:
+    def _get_gain(agent: StockTraderView, system: SystemView) -> float:
         """Return the change of the wealth valued at the last price.
 
         It is zero before the first valuation.
@@ -319,10 +325,10 @@ class AccountingInteraction(Interaction):
             gain:
                 The change of the wealth in the step.
         """
-        return AccountingInteraction.get_wealth(agent, system) - agent.wealth if agent.wealth else 0.0
+        return AccountingInteraction._get_wealth(agent, system) - agent.wealth if agent.wealth else 0.0
 
     @staticmethod
-    def get_wealth(agent: StockTraderView, system: SystemView) -> float:
+    def _get_wealth(agent: StockTraderView, system: SystemView) -> float:
         """Return the money plus the shares valued at the last price.
 
         Args:
@@ -336,7 +342,7 @@ class AccountingInteraction(Interaction):
             wealth:
                 The wealth of the trader.
         """
-        price, _ = LimitOrderInteraction.get_prices(agent, system)
+        price, _ = LimitOrderInteraction._get_prices(agent, system)
         return agent.money + agent.shares * price
 
 
@@ -465,11 +471,8 @@ class OrderBookSystem(BaseSystem):
     `book.price` and `book.volume`, and the imitation `imitation` of the strategies of more successful neighbours.
 
     Args:
-        width:
-            The number of columns of the grid, with one trader per cell.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid, with one trader per cell.
 
         chartists:
             The initial share of chartists.
@@ -489,11 +492,23 @@ class OrderBookSystem(BaseSystem):
         imitation:
             The probability that a trader looks at a neighbour in a step.
 
-        random_state:
-            The seed or generator of the initial strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -507,52 +522,55 @@ class OrderBookSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import OrderBookSystem
-        >>> OrderBookSystem(5, 5).prepare().system_.elements[0].n_members
+        >>> OrderBookSystem(shape=(5, 5)).prepare().system_.elements[0].n_members
         25
     """
 
     _topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
-    until = 200
-    invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
-    observables = (
-        Observable('chartists', group='traders', variable='strategy', kind='mean'),
-        Observable('mean_wealth', group='traders', variable='wealth', kind='mean'),
-        *(Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS),
-    )
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         chartists: float = 0.3,
         fundamental: float = 100.0,
         reversion: float = 0.2,
         extrapolation: float = 1.0,
         noise: float = 0.02,
         imitation: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = INVARIANTS,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.chartists = chartists
         self.fundamental = fundamental
         self.reversion = reversion
         self.extrapolation = extrapolation
         self.noise = noise
         self.imitation = imitation
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = [(x, y) for x in range(self.width) for y in range(self.height)]
-        space = LatticeSpace((self.width, self.height), boundary='periodic', metric='manhattan')
+        cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan')
         x, y = np.array(cells).T
         traders = StockTraderElement(
             'traders',

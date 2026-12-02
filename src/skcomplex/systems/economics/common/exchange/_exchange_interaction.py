@@ -58,7 +58,7 @@ class ExchangeInteraction(Interaction):
             The phase the trades run in.
 
     Examples:
-        >>> from skcomplex.systems.economics.markets import ExchangeInteraction
+        >>> from skcomplex.systems.economics.common.exchange import ExchangeInteraction
         >>> ExchangeInteraction('exchange', target='traders').label
         'exchange'
     """

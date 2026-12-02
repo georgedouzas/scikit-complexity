@@ -31,7 +31,7 @@ def cobb_douglas(agent: object, goods: Sequence[str], weights: Sequence[str]) ->
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.systems.economics.markets import cobb_douglas
+        >>> from skcomplex.systems.economics.common.exchange import cobb_douglas
         >>> agent = SimpleNamespace(x=4.0, y=1.0, a=0.5, b=0.5)
         >>> round(cobb_douglas(agent, ('x', 'y'), ('a', 'b')), 6)
         0.693147
@@ -71,7 +71,7 @@ def marginal_rate(agent: object, good: str, numeraire: str, weights: tuple[str, 
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.systems.economics.markets import marginal_rate
+        >>> from skcomplex.systems.economics.common.exchange import marginal_rate
         >>> agent = SimpleNamespace(x=2.0, y=6.0, a=0.5, b=0.5)
         >>> marginal_rate(agent, 'x', 'y', ('a', 'b'))
         3.0
@@ -157,7 +157,7 @@ def trade_goods(
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.systems.economics.markets import trade_goods
+        >>> from skcomplex.systems.economics.common.exchange import trade_goods
         >>> first = SimpleNamespace(x=9.0, y=1.0, a=0.5, b=0.5)
         >>> second = SimpleNamespace(x=1.0, y=9.0, a=0.5, b=0.5)
         >>> trades = trade_goods(first, second, ('x', 'y'), ('a', 'b'), quantity=0.5)

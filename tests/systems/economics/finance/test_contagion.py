@@ -13,16 +13,16 @@ from ..conftest import _agents, _run
 def test_debtrank_spreads_distress_once_through_the_loans():
     """Test DebtRank on two banks by hand, and that every bank ends inactive or undistressed in a random network."""
     pair = _run(
-        DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_,
+        DebtrankSystem(liabilities=[[0.0, 5.0], [0.0, 0.0]], capital=[10.0, 10.0], random_state=0).prepare().system_,
         5,
-        observables=DebtrankSystem().prepare().observables_,
+        observables=DebtrankSystem(random_state=0).prepare().observables_,
     )
     assert np.allclose(_agents(pair, 'banks', 5)['h'], [1.0, 0.5])
     assert pair.get_values('value_at_risk')[-1] - pair.get_values('value_at_risk')[0] == pytest.approx(0.5)
     network = _run(
-        DebtrankSystem().prepare().system_,
+        DebtrankSystem(random_state=0).prepare().system_,
         10,
-        observables=DebtrankSystem().prepare().observables_,
+        observables=DebtrankSystem(random_state=0).prepare().observables_,
     )
     assert np.all(np.diff(network.get_values('value_at_risk')) >= 0)
     assert network.get_values('value_at_risk')[-1] <= 1.0
@@ -34,7 +34,11 @@ def test_debtrank_exposes_the_drawn_exposures_that_reproduce_its_cascade():
     drawn = DebtrankSystem(random_state=1).prepare()
     assert drawn.liabilities_.shape == (10, 10)
     assert drawn.capital_.shape == (10,)
-    given = DebtrankSystem(drawn.liabilities_.tolist(), drawn.capital_.tolist(), random_state=1).prepare()
+    given = DebtrankSystem(
+        liabilities=drawn.liabilities_.tolist(),
+        capital=drawn.capital_.tolist(),
+        random_state=1,
+    ).prepare()
     first, second = drawn.simulate(until=10), given.simulate(until=10)
     for frame in range(len(first.times)):
         np.testing.assert_array_equal(_agents(first, 'banks', frame)['h'], _agents(second, 'banks', frame)['h'])

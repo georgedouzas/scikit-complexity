@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -121,9 +121,9 @@ class DebtRankCascadeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.spread)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._spread)]
 
-    def spread(self, system: SystemView) -> None:
+    def _spread(self, system: SystemView) -> None:
         """Advance the distress and the states of every bank by one step.
 
         Args:
@@ -144,6 +144,9 @@ class DebtRankCascadeInteraction(Interaction):
 def _get_value_at_risk(agent: InterbankView) -> float:
     """Return the distress of a bank weighted by its economic value."""
     return float(agent.h * agent.value)
+
+
+OBSERVABLES = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
 
 
 class DebtrankSystem(BaseSystem):
@@ -173,11 +176,23 @@ class DebtrankSystem(BaseSystem):
         density:
             The probability of a loan between two banks of a random network.
 
-        random_state:
-            The seed or generator of a random network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -198,38 +213,49 @@ class DebtrankSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtrankSystem
-        >>> DebtrankSystem([[0.0, 5.0], [0.0, 0.0]], [10.0, 10.0]).prepare().system_.elements[0].n_members
+        >>> system = DebtrankSystem(liabilities=[[0.0, 5.0], [0.0, 0.0]], capital=[10.0, 10.0]).prepare().system_
+        >>> system.elements[0].n_members
         2
         >>> DebtrankSystem(random_state=1).prepare().liabilities_.shape
         (10, 10)
     """
 
     _topics = ('systemic risk', 'network', 'contagion', 'agents')
-    until = 10
-    observables = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
 
     def __init__(
         self,
+        *,
         liabilities: Sequence[Sequence[float]] | None = None,
         capital: Sequence[float] | None = None,
-        *,
         distressed: Sequence[int] = (0,),
         psi: float = 1.0,
         n_banks: int = 10,
         density: float = 0.3,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.liabilities = liabilities
         self.capital = capital
         self.distressed = distressed
         self.psi = psi
         self.n_banks = n_banks
         self.density = density
-        self.random_state = random_state
 
     @staticmethod
     def _get_random_exposures(n_banks: int, density: float, rng: np.random.Generator) -> tuple[Array, Array]:

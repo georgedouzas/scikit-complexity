@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from skcomplex.systems.chemistry.kinetics import BrusselatorODESystem, CubicAutocatalysisSystem, OregonatorSystem
+from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisSystem, OregonatorSystem
 
 from .conftest import _run
 
@@ -24,18 +24,6 @@ def test_oregonator_oscillates():
     assert len(periods) >= 2
     assert np.ptp(periods) < 0.01 * periods.mean()
     assert x.max() / x.min() > 100
-
-
-def test_brusselator_ode_has_hopf_bifurcation():
-    """Test that the Brusselator rests at `(a, b / a)` below `b = 1 + a**2` and oscillates above it."""
-    resting = _run(BrusselatorODESystem(b=1.5), until=60.0, dt=0.5)
-    assert np.allclose(
-        [resting.get_values('reactor.u')[-1], resting.get_values('reactor.v')[-1]],
-        [1.0, 1.5],
-        atol=1e-3,
-    )
-    oscillating = _run(BrusselatorODESystem(b=3.0), until=60.0, dt=0.1)
-    assert np.ptp(oscillating.get_values('reactor.u')[oscillating.times > 30.0]) > 1.0
 
 
 def test_cubic_autocatalysis_is_bistable():

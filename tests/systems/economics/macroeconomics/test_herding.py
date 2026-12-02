@@ -13,10 +13,10 @@ def test_network_herding_aggregates_through_the_out_degrees():
 
     1.12, the mean choice from the out-degrees, and the fixed point `(I - Theta)^-1 gamma x` without shocks.
     """
-    system = NetworkHerdingSystem(sigma=0.0).prepare().system_
+    system = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
     theta = np.asarray(system.interactions[0].weights)
     x = system.elements[0].x
-    trajectory = _run(system, 40, observables=NetworkHerdingSystem().prepare().observables_)
+    trajectory = _run(system, 40, observables=NetworkHerdingSystem(random_state=0).prepare().observables_)
     choices = trajectory.get_values('agents.c')
     degrees = theta.sum(axis=0)
     assert trajectory.get_values('mean_choice')[1:] == pytest.approx(choices[:-1] @ degrees / len(x) + np.mean(x))
@@ -27,8 +27,8 @@ def test_network_herding_persists_more_with_stronger_links():
     """Test that the mean choice of a shocked economy is more autocorrelated with stronger herding."""
 
     def persistence(herding):
-        system = NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3).prepare().system_
-        mean = _run(system, 2000, observables=NetworkHerdingSystem().prepare().observables_).get_values(
+        system = NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3, random_state=0).prepare().system_
+        mean = _run(system, 2000, observables=NetworkHerdingSystem(random_state=0).prepare().observables_).get_values(
             'mean_choice',
         )
         return np.corrcoef(mean[100:-1], mean[101:])[0, 1]

@@ -9,7 +9,7 @@ def test_labour_market_flow_balance():
     """Unemployment settles at s / (s + f) and every hire takes an offer of the same step."""
     separation = 0.05
     trajectory = (
-        LabourMarketSystem(150, 30, separation=separation, random_state=0)
+        LabourMarketSystem(n_workers=150, n_firms=30, separation=separation, random_state=0)
         .prepare()
         .simulate(
             until=150,
