@@ -42,18 +42,18 @@ def test_three_gene_boolean_network_matches_the_transition_table():
     }
     for state, successor in successors.items():
         trajectory = _run_with_solver(
-            ThreeGeneBooleanNetworkSystem(tuple(int(bit) for bit in state)),
+            ThreeGeneBooleanNetworkSystem(x=tuple(int(bit) for bit in state)),
             until=1,
             dt=1,
         )
         assert _states(trajectory, ('g1', 'g2', 'g3')) == [state, successor]
-    trajectory = _run_with_solver(ThreeGeneBooleanNetworkSystem((1, 0, 0)), until=10, dt=1)
+    trajectory = _run_with_solver(ThreeGeneBooleanNetworkSystem(x=(1, 0, 0)), until=10, dt=1)
     assert _period(_states(trajectory, ('g1', 'g2', 'g3'))) == 3
 
 
 def test_mammalian_cell_cycle_rests_or_cycles_with_the_growth_signal():
     """Test that the quiescent state is fixed without CycD and that CycD drives a cycle of period 7."""
-    quiescent = _run_with_solver(MammalianCellCycleSystem(('Rb', 'p27', 'Cdh1')), until=5, dt=1)
+    quiescent = _run_with_solver(MammalianCellCycleSystem(active=('Rb', 'p27', 'Cdh1')), until=5, dt=1)
     assert set(_states(quiescent, CELL_CYCLE)) == {'0100010100'}
     cycling = _run_with_solver(MammalianCellCycleSystem(), until=30, dt=1)
     assert _period(_states(cycling, CELL_CYCLE)) == 7
@@ -70,14 +70,16 @@ def test_mammalian_cell_cycle_knockout_stays_off():
 @pytest.mark.parametrize('delay', [0, 1, 2])
 def test_boolean_repressilator_oscillates_with_delay(delay):
     """Test that the repressilator, with its relays, oscillates with period `6 (delay + 1)`."""
-    system = BooleanRepressilatorSystem((1, 0, 0), delay=delay).prepare().system_
+    system = BooleanRepressilatorSystem(x=(1, 0, 0), delay=delay).prepare().system_
     trajectory = _run_with_solver(system, until=60, dt=1)
     assert _period(_states(trajectory, [node.label for node in system.elements])) == 6 * (delay + 1)
 
 
 def _order(eta: float) -> float:
     """Return the time average of the absolute mean state over the last half of a run."""
-    trajectory = NoisyBooleanNetworkSystem(eta=eta).set_params(random_state=0).prepare().simulate(until=200)
+    trajectory = (
+        NoisyBooleanNetworkSystem(eta=eta, random_state=0).set_params(random_state=0).prepare().simulate(until=200)
+    )
     return float(np.abs(trajectory.get_values('nodes.sigma').mean(axis=1)[100:]).mean())
 
 
@@ -91,4 +93,4 @@ def test_order_vanishes_above_the_mean_field_critical_noise():
 def test_even_number_of_inputs_raises():
     """Test that an even number of inputs, which leaves ties, raises an error."""
     with pytest.raises(ValidationError):
-        NoisyBooleanNetworkSystem(k=2).prepare()
+        NoisyBooleanNetworkSystem(k=2, random_state=0).prepare()

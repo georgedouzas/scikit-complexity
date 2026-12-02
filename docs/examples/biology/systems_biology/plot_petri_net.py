@@ -26,7 +26,7 @@ trajectory = PetriNetSystem().set_params(random_state=0).prepare().simulate(obse
 # The stochastic net should fluctuate around the continuous Petri net of the same transitions, and the place invariant
 # `gene_on + gene_off` should stay at 1.
 
-continuous = PetriNetSystem(stochastic=False).prepare().simulate()
+continuous = PetriNetSystem(mode='rate').prepare().simulate()
 fig, (tokens, invariant) = plt.subplots(1, 2, figsize=(11, 4.5))
 tokens.step(trajectory.times, trajectory.get_values('protein.x'), where='post', label='protein, stochastic')
 tokens.plot(continuous.times, continuous.get_values('protein.x'), label='protein, continuous')

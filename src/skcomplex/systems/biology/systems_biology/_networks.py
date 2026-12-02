@@ -4,11 +4,12 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from math import prod
 from types import MappingProxyType, SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -19,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction, RepressionInteraction, SpeciesElement
 
@@ -78,6 +79,7 @@ PATHWAY_G = ((0.0, 0.0, -0.5), (0.5, 0.0, 0.0), (0.0, 0.5, 0.0))
 PATHWAY_H = ((0.5, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.0, 0.5))
 PATHWAY_STOICHIOMETRY = ((1.0, -1.0, 0.0, 0.0), (0.0, 1.0, -1.0, 0.0), (0.0, 0.0, 1.0, -1.0))
 PATHWAY_GAMMA = (2.0, 1.0, 1.0, 1.0)
+BST_FORMS = ('s-system', 'gma')
 PATHWAY_ORDERS = ((0.0, 0.0, -0.5), (0.5, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.0, 0.5))
 MIN_GOODWIN_STAGES = 2
 
@@ -516,6 +518,21 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -533,15 +550,13 @@ class PhosphorylationOscillatorSystem(BaseSystem):
     """
 
     _topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
-    until = 40.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         A: float = 1.0,
         B: float = 0.0,
         C: float = 0.0,
-        *,
         kp1: float = 1.0,
         kd1: float = 2.0,
         kp2: float = 2.0,
@@ -550,10 +565,24 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         kd3: float = 1.0,
         K: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A = A
         self.B = B
         self.C = C
@@ -688,6 +717,21 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -710,13 +754,11 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
     """
 
     _topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        x: Sequence[float] = (0.5, 1.0, 4.0),
         *,
+        x: Sequence[float] = (0.5, 1.0, 4.0),
         form: str = 's-system',
         alpha: Sequence[float] = PATHWAY_ALPHA,
         beta: Sequence[float] = PATHWAY_BETA,
@@ -726,10 +768,24 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         gamma: Sequence[float] = PATHWAY_GAMMA,
         orders: Sequence[Sequence[float]] = PATHWAY_ORDERS,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.form = form
         self.alpha = alpha
@@ -739,6 +795,21 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         self.stoichiometry = stoichiometry
         self.gamma = gamma
         self.orders = orders
+
+    def _check(self) -> None:
+        """Raise an error for an unknown form of the rates.
+
+        Raises:
+            ValidationError:
+                The form is unknown.
+        """
+        super()._check()
+        if self.form not in BST_FORMS:
+            error_msg = (
+                f'BiochemicalSystemsTheorySystem {self.label!r}: unknown form {self.form!r}. Use one of '
+                f'{", ".join(BST_FORMS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a biochemical system of power-law rates.
@@ -759,7 +830,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 g=tuple(tuple(row) for row in self.g),
                 h=tuple(tuple(row) for row in self.h),
             )
-        elif self.form == 'gma':
+        else:
             rates = GeneralizedMassActionInteraction(
                 'rates',
                 species=tuple(paths),
@@ -767,9 +838,6 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 gamma=tuple(self.gamma),
                 orders=tuple(tuple(row) for row in self.orders),
             )
-        else:
-            error_msg = f'Unknown form {self.form!r}. Use s-system or gma.'
-            raise ValidationError(error_msg)
         self.system_ = System(self.label, elements=species, interactions=[rates])
 
 
@@ -784,10 +852,10 @@ class GoodwinOscillatorSystem(BaseSystem):
     the degradation of Griffith. With equal degradation rates the fixed point loses stability when the loop gain passes
     `sec(pi / N)^N`, 8 for three stages. When `a` is large the repressor saturates and the gain is close to `n`, so
     three stages oscillate for Hill coefficients above about 8 and settle for lower ones. The concentrations and the
-    time are dimensionless. The system has the concentrations `x1.x` to `x<variables>.x`.
+    time are dimensionless. The system has the concentrations `x1.x` to `x<n_stages>.x`.
 
     Args:
-        variables:
+        n_stages:
             The number of stages, at least 2.
 
         x:
@@ -811,6 +879,21 @@ class GoodwinOscillatorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -828,36 +911,64 @@ class GoodwinOscillatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import GoodwinOscillatorSystem
-        >>> [stage.label for stage in GoodwinOscillatorSystem(4).prepare().system_.elements]
+        >>> [stage.label for stage in GoodwinOscillatorSystem(n_stages=4).prepare().system_.elements]
         ['x1', 'x2', 'x3', 'x4']
     """
 
     _topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
-    until = 60.0
-    dt = 0.1
 
     def __init__(
         self,
-        variables: int = 3,
-        x: Sequence[float] | None = None,
         *,
+        n_stages: int = 3,
+        x: Sequence[float] | None = None,
         a: float = 100.0,
         b: float = 1.0,
         K: float = 1.0,
         n: float = 12.0,
         k: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.variables = variables
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_stages = n_stages
         self.x = x
         self.a = a
         self.b = b
         self.K = K
         self.n = n
         self.k = k
+
+    def _check(self) -> None:
+        """Raise an error for fewer than two stages, or initial concentrations that do not match them.
+
+        Raises:
+            ValidationError:
+                There are fewer than two stages, or the initial concentrations do not match them.
+        """
+        super()._check()
+        n_initial = self.n_stages if self.x is None else len(self.x)
+        if self.n_stages < MIN_GOODWIN_STAGES or n_initial != self.n_stages:
+            error_msg = (
+                f'GoodwinOscillatorSystem {self.label!r}: the loop needs at least 2 stages and one initial value of x '
+                f'per stage, not {self.n_stages} stages and {n_initial} values.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Goodwin oscillator.
@@ -867,14 +978,8 @@ class GoodwinOscillatorSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        initial = [0.1 * index for index in range(1, self.variables + 1)] if self.x is None else list(self.x)
-        if self.variables < MIN_GOODWIN_STAGES or len(initial) != self.variables:
-            error_msg = (
-                f'The Goodwin loop needs at least 2 stages and one initial value per stage, not {self.variables} '
-                'stages.'
-            )
-            raise ValidationError(error_msg)
-        labels = [f'x{index}' for index in range(1, self.variables + 1)]
+        initial = [0.1 * index for index in range(1, self.n_stages + 1)] if self.x is None else list(self.x)
+        labels = [f'x{index}' for index in range(1, self.n_stages + 1)]
         stages = [SpeciesElement(label, x=float(value)) for label, value in zip(labels, initial, strict=True)]
         repression = RepressionInteraction(
             'repression',
@@ -920,6 +1025,21 @@ class GlycolysisOscillationsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -937,8 +1057,6 @@ class GlycolysisOscillationsSystem(BaseSystem):
     """
 
     _topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
-    until = 300.0
-    dt = 0.5
 
     def __init__(
         self,
@@ -946,10 +1064,24 @@ class GlycolysisOscillationsSystem(BaseSystem):
         flow: float = 0.011,
         V4: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.flow = flow
         self.V4 = V4
 

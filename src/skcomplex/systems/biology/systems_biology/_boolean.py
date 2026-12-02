@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend, NumpyBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Call, IntArray, Role, check_random_state
+from ....core.types import Call, IntArray, Observable, Role, check_random_state
 from ..common.networks import BooleanNodeElement
 
 BOOLEAN = FiniteEnumeratedSet([0, 1])
@@ -307,11 +307,23 @@ class RandomBooleanNetworkSystem(BaseSystem):
         annealed:
             Whether to draw new inputs and tables at every step.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the wiring, the tables, and the initial values.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -330,35 +342,60 @@ class RandomBooleanNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
-        >>> nodes = RandomBooleanNetworkSystem(10, 3).prepare().system_.elements[0]
+        >>> nodes = RandomBooleanNetworkSystem(n_nodes=10, k=3, random_state=0).prepare().system_.elements[0]
         >>> nodes.n_members, len(nodes.table[0])
         (10, 8)
     """
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
+        *,
         n_nodes: int = 20,
         k: int = 2,
-        *,
         bias: float = 0.5,
         update: str = 'synchronous',
         annealed: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.k = k
         self.bias = bias
         self.update = update
         self.annealed = annealed
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if not 1 <= self.k <= self.n_nodes:
+            error_msg = (
+                f'RandomBooleanNetworkSystem {self.label!r}: k = {self.k} inputs per node must be between 1 and '
+                f'the number of nodes, n_nodes = {self.n_nodes}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a Kauffman random Boolean network.
@@ -372,11 +409,6 @@ class RandomBooleanNetworkSystem(BaseSystem):
                 `k` is not between 1 and the number of nodes.
         """
         super()._prepare(context)
-        if not 1 <= self.k <= self.n_nodes:
-            error_msg = (
-                f'k = {self.k} inputs per node must be between 1 and the number of nodes, n_nodes = {self.n_nodes}.'
-            )
-            raise ValidationError(error_msg)
         rng = check_random_state(self.random_state)
         x = rng.integers(2, size=self.n_nodes)
         if self.annealed:
@@ -414,6 +446,21 @@ class YeastCellCycleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -431,18 +478,30 @@ class YeastCellCycleSystem(BaseSystem):
     """
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
-    until = 15
-    dt = 1
 
     def __init__(
         self,
-        active: Sequence[str] = YEAST_START,
         *,
+        active: Sequence[str] = YEAST_START,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 15,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.active = active
 
     def _prepare(self, context: None = None) -> None:

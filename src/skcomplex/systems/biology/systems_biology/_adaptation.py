@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -19,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 NODES = ('A', 'B', 'C')
 NEGATIVE_FEEDBACK_BUFFER = ((0, -1, 0), (0, 0, 1), (1, 0, 0))
@@ -274,6 +274,21 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -295,13 +310,11 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
     """
 
     _topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
-    until = 800.0
-    dt = 1.0
 
     def __init__(
         self,
-        links: Sequence[Sequence[int]] = NEGATIVE_FEEDBACK_BUFFER,
         *,
+        links: Sequence[Sequence[int]] = NEGATIVE_FEEDBACK_BUFFER,
         k: Sequence[Sequence[float]] = RATES,
         K: Sequence[Sequence[float]] = CONSTANTS,
         k_basal: Sequence[float] = BASAL_RATES,
@@ -310,10 +323,24 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         change: float = 0.1,
         at: float = 300.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 800.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.links = links
         self.k = k
         self.K = K
@@ -322,6 +349,22 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         self.level = level
         self.change = change
         self.at = at
+
+    def _check(self) -> None:
+        """Raise an error for links that are not a 3 by 3 matrix of signs.
+
+        Raises:
+            ValidationError:
+                The links are not a 3 by 3 matrix of 1, -1, and 0.
+        """
+        super()._check()
+        signs = np.asarray(self.links)
+        if signs.shape != (3, 3) or not np.isin(signs, (-1, 0, 1)).all():
+            error_msg = (
+                f'EnzymeAdaptationCircuitSystem {self.label!r}: links must be a 3 by 3 matrix of 1, -1, and 0, not '
+                f'{self.links!r}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a circuit of three enzymes A, B, and C of Ma et al.
@@ -332,9 +375,6 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         """
         super()._prepare(context)
         signs = np.asarray(self.links)
-        if signs.shape != (3, 3) or not np.isin(signs, (-1, 0, 1)).all():
-            error_msg = f'The links must be a 3 by 3 matrix of 1, -1, and 0, not {self.links!r}.'
-            raise ValidationError(error_msg)
         rates, constants = np.asarray(self.k, dtype=float), np.asarray(self.K, dtype=float)
         interactions: list[BaseInteraction] = [
             EnzymeStimulusInteraction(

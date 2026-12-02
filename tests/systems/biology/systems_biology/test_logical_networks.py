@@ -15,7 +15,7 @@ def test_negative_circuit_cycles_and_positive_circuit_settles():
     assert levels[:, 1].max() == 1
     assert len({tuple(state) for state in levels[100:]}) >= 3
     switch = (
-        GeneralizedLogicalNetworkSystem(POSITIVE_CIRCUIT)
+        GeneralizedLogicalNetworkSystem(regulations=POSITIVE_CIRCUIT)
         .prepare()
         .system_.set_params(random_state=0)
         .prepare()

@@ -42,7 +42,7 @@ N_NODES = 200
 
 def _damage(k, seed, n_nodes=100, steps=40):
     """Return the Hamming distance after `steps` updates between a random Boolean network and a copy with one flip."""
-    system = RandomBooleanNetworkSystem(n_nodes, k, random_state=seed).prepare().system_
+    system = RandomBooleanNetworkSystem(n_nodes=n_nodes, k=k, random_state=seed).prepare().system_
     problem = PassCompiler().prepare(system).apply().problem_
     start = problem.initial_state.copy()
     flipped = start.copy()
@@ -81,14 +81,14 @@ def _damage_share(factory, connectivity, seed):
 
 def test_random_boolean_network_reaches_a_cycle():
     """Test that a random Boolean network returns to a state it visited, so it settles on an attractor."""
-    states = RandomBooleanNetworkSystem().prepare().simulate(dt=1, until=60).states
+    states = RandomBooleanNetworkSystem(random_state=0).prepare().simulate(dt=1, until=60).states
     seen = {tuple(row) for row in states[:30]}
     assert tuple(states[-1]) in seen or len({tuple(row) for row in states}) < len(states)
 
 
 def test_random_boolean_network_takes_eight_inputs():
     """Test that every node reads eight distinct nodes through a table of 256 entries, and the network runs."""
-    system = RandomBooleanNetworkSystem(n_nodes=12, k=8).prepare().system_
+    system = RandomBooleanNetworkSystem(n_nodes=12, k=8, random_state=0).prepare().system_
     nodes = system.elements[0]
     assert all(len(set(row)) == 8 for row in nodes.inputs.tolist())
     assert nodes.table.shape == (12, 256)
@@ -98,14 +98,14 @@ def test_random_boolean_network_takes_eight_inputs():
 def test_random_boolean_network_runs_a_large_network_in_seconds():
     """Test that a network of 10_000 nodes with four inputs each runs 50 steps in seconds on one state of nodes."""
     start = time.perf_counter()
-    values = RandomBooleanNetworkSystem(10_000, 4, random_state=3).prepare().simulate().get_values('nodes.x')
+    values = RandomBooleanNetworkSystem(n_nodes=10_000, k=4, random_state=3).prepare().simulate().get_values('nodes.x')
     assert time.perf_counter() - start < 30
     assert values.shape == (51, 10_000)
 
 
 def test_random_boolean_network_follows_its_tables():
     """Test that every synchronous step sets each node to the entry of its table at the pattern of its inputs."""
-    system = RandomBooleanNetworkSystem(50, 3, random_state=1).prepare().system_
+    system = RandomBooleanNetworkSystem(n_nodes=50, k=3, random_state=1).prepare().system_
     nodes = system.elements[0]
     values = system.prepare().simulate(until=5, dt=1).get_values('nodes.x').astype(int)
     codes = values[:-1][:, nodes.inputs] @ np.array([4, 2, 1])
@@ -131,7 +131,7 @@ def test_asynchronous_update_sets_one_random_node_at_a_time():
 def test_annealed_network_follows_the_annealed_approximation():
     """Test that two copies of an annealed network share its draws and their distance follows Derrida and Pomeau."""
     size, steps = 20_000, 8
-    system = RandomBooleanNetworkSystem(size, 2, annealed=True, random_state=0).prepare().system_
+    system = RandomBooleanNetworkSystem(n_nodes=size, k=2, annealed=True, random_state=0).prepare().system_
     start = np.asarray(system.elements[0].x)
     flipped = start.copy()
     flipped[: size // 5] = 1 - flipped[: size // 5]
@@ -149,13 +149,13 @@ def test_annealed_network_follows_the_annealed_approximation():
 def test_truth_tables_reject_an_unknown_update():
     """Test that the update of the truth tables is synchronous or asynchronous."""
     with pytest.raises(ValidationError, match=r"Unknown update 'random'"):
-        RandomBooleanNetworkSystem(update='random').prepare()
+        RandomBooleanNetworkSystem(update='random', random_state=0).prepare()
 
 
 def test_random_boolean_network_rejects_more_inputs_than_nodes():
     """Test that a node cannot read more inputs than the network has nodes."""
     with pytest.raises(ValidationError, match=r'k = 5 .*n_nodes = 4'):
-        RandomBooleanNetworkSystem(n_nodes=4, k=5).prepare()
+        RandomBooleanNetworkSystem(n_nodes=4, k=5, random_state=0).prepare()
 
 
 def test_yeast_cell_cycle_matches_recorded_trajectory():

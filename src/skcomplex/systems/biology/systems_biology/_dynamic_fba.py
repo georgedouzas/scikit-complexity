@@ -4,10 +4,15 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import (
     BiomassElement,
     ExchangeInteraction,
@@ -57,6 +62,21 @@ class DynamicFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -82,29 +102,56 @@ class DynamicFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
-    until = 10.0
-    dt = SYNCHRONISATION
 
     def __init__(
         self,
-        approach: str = 'static',
         *,
+        approach: str = 'static',
         biomass: float = 0.01,
         glucose: float = 10.0,
         vmax: float = 10.0,
         km: float = 0.015,
         interval: float = SYNCHRONISATION,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = SYNCHRONISATION,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.approach = approach
         self.biomass = biomass
         self.glucose = glucose
         self.vmax = vmax
         self.km = km
         self.interval = interval
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.approach not in APPROACHES:
+            error_msg = (
+                f'DynamicFBASystem {self.label!r}: unknown approach {self.approach!r}. Use one of '
+                f'{", ".join(APPROACHES)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a batch culture of the E. coli core system.
@@ -114,9 +161,6 @@ class DynamicFBASystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.approach not in APPROACHES:
-            error_msg = f'Unknown approach {self.approach!r}. Use one of {", ".join(APPROACHES)}.'
-            raise ValidationError(error_msg)
         network = load_network('textbook', 'cell', needed_by='dynamic_fba').set_params(
             parsimonious=True,
             infeasible='zero',

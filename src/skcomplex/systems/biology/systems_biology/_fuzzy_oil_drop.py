@@ -530,6 +530,18 @@ class FuzzyOilDropSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -554,7 +566,6 @@ class FuzzyOilDropSystem(BaseSystem):
     """
 
     _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
-    until = 37
 
     @staticmethod
     @lru_cache(maxsize=4)
@@ -591,24 +602,51 @@ class FuzzyOilDropSystem(BaseSystem):
 
     def __init__(
         self,
-        entry: str = ENTRY,
         *,
+        entry: str = ENTRY,
         dynamics: str = 'replay',
         proposals: int = 1,
         width: float = 60.0,
         temperature: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 37,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.entry = entry
         self.dynamics = dynamics
         self.proposals = proposals
         self.width = width
         self.temperature = temperature
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.dynamics not in DYNAMICS:
+            error_msg = (
+                f'FuzzyOilDropSystem {self.label!r}: unknown dynamics {self.dynamics!r}. Use one of '
+                f'{", ".join(DYNAMICS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _get_observables(self) -> tuple[Observable, ...]:
         """Return the relative distance and the environment factor of the chain."""
@@ -661,9 +699,6 @@ class FuzzyOilDropSystem(BaseSystem):
         """
         super()._prepare(context)
         import_extra('Bio.PDB', 'fuzzy_oil_drop', 'structures')
-        if self.dynamics not in DYNAMICS:
-            error_msg = f'Unknown dynamics {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
-            raise ValidationError(error_msg)
         self.observables_ = self._get_observables()
         structure = read_structure(self.entry)
         if self.dynamics == 'replay':

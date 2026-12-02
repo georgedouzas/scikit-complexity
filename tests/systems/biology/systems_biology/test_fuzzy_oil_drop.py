@@ -167,7 +167,7 @@ def test_sequences_stream_as_an_image_of_four_colors(tmp_path):
     """Test that 8 walkers of length 30 stream as an 8 by 30 image with four colors at every frame."""
     path = tmp_path / 'run.rrd'
     observer = RerunObserver('rna_neutral_networks', save_path=path)
-    system = RNANeutralNetworksSystem(start='GGGGAAACCCCAUCGAUAGCGGGAAACCGC').prepare().system_
+    system = RNANeutralNetworksSystem(start='GGGGAAACCCCAUCGAUAGCGGGAAACCGC', random_state=0).prepare().system_
     system.set_params(random_state=0).prepare().simulate(until=40, observers=[observer])
     frames = _column_of(path, '/walkers/base', ':buffer')
     assert len(frames) == 41
