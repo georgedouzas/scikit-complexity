@@ -20,44 +20,64 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 
-def _get_crop_production(s: SimpleNamespace) -> Expression:
+def _get_crop_production(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the crop production, the area times the normal yield times the yield multiplier."""
-    return s.crop_area * s.yield_normal * s.yield_multiplier
+    return rates.crop_area * rates.yield_normal * household.yield_multiplier
 
 
-def _get_income_from_crop(s: SimpleNamespace) -> Expression:
+def _get_income_from_crop(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the income from the crop, the production times the price."""
-    return _get_crop_production(s) * s.price
+    return _get_crop_production(household, rates) * rates.price
 
 
-def _get_income_from_livestock(s: SimpleNamespace) -> Expression:
+def _get_income_from_livestock(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the income from the livestock, the animals sold times their price."""
-    return _get_sale(s) * s.unit_price
+    return _get_sale(household, rates) * rates.unit_price
 
 
-def _get_sale(s: SimpleNamespace) -> Expression:
+def _get_sale(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the animals the household sells in the year, `INT(livestock sale_fraction)`."""
-    return floor(s.livestock * s.sale_fraction)
+    return floor(household.livestock * rates.sale_fraction)
 
 
-def _get_purchase(s: SimpleNamespace) -> Expression:
+def _get_purchase(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the animals bought in the year, the affordable ones when the herd has room for them."""
-    affordable = floor(s.wealth / s.purchase_price)
-    room = s.max_livestock + _get_sale(s) - s.livestock
+    affordable = floor(household.wealth / rates.purchase_price)
+    room = rates.max_livestock + _get_sale(household, rates) - household.livestock
     return where(affordable <= room, affordable, 0)
 
 
-OBSERVABLES = tuple(
-    [
-        Observable(name, function, element='household')
-        for name, function in (
-            ('crop_production', _get_crop_production),
-            ('income_from_crop', _get_income_from_crop),
-            ('income_from_livestock', _get_income_from_livestock),
-            ('sale', _get_sale),
-            ('purchase', _get_purchase),
-        )
-    ],
+def _observe_crop_production(s: SimpleNamespace) -> Expression:
+    """Return the crop production of the household, with the parameters of its wealth map."""
+    return _get_crop_production(s.household, s.wealth_map)
+
+
+def _observe_income_from_crop(s: SimpleNamespace) -> Expression:
+    """Return the income from the crop of the household, with the parameters of its wealth map."""
+    return _get_income_from_crop(s.household, s.wealth_map)
+
+
+def _observe_income_from_livestock(s: SimpleNamespace) -> Expression:
+    """Return the income from the livestock of the household, with the parameters of its wealth map."""
+    return _get_income_from_livestock(s.household, s.wealth_map)
+
+
+def _observe_sale(s: SimpleNamespace) -> Expression:
+    """Return the animals the household sells, with the parameters of its wealth map."""
+    return _get_sale(s.household, s.wealth_map)
+
+
+def _observe_purchase(s: SimpleNamespace) -> Expression:
+    """Return the animals the household buys, with the parameters of its wealth map."""
+    return _get_purchase(s.household, s.wealth_map)
+
+
+OBSERVABLES = (
+    Observable('crop_production', _observe_crop_production),
+    Observable('income_from_crop', _observe_income_from_crop),
+    Observable('income_from_livestock', _observe_income_from_livestock),
+    Observable('sale', _observe_sale),
+    Observable('purchase', _observe_purchase),
 )
 
 
@@ -75,8 +95,7 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
 
     The system has the stocks `household.wealth`, `household.livestock`, and `household.yield_multiplier`, and the
     purchases of the previous year `household.purchases`, over years. The observables of the system are
-    `household.crop_production`, `household.income_from_crop`, `household.income_from_livestock`, `household.sale`, and
-    `household.purchase`.
+    `crop_production`, `income_from_crop`, `income_from_livestock`, `sale`, and `purchase`.
 
     Args:
         wealth:
@@ -128,18 +147,26 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bala et al. 2017
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CropLivestockHouseholdSystem
-        >>> CropLivestockHouseholdSystem(wealth=20000.0).prepare().system_.elements[0].values['wealth']
-        20000.0
+        >>> CropLivestockHouseholdSystem(price=10.0).prepare().system_.get_params()['wealth_map__price']
+        10.0
     """
 
     _topics = (
@@ -172,7 +199,9 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='household',
@@ -184,7 +213,9 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.wealth = wealth
         self.livestock = livestock
@@ -228,17 +259,17 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         """Return the yearly steps of the stocks, the purchases joining the herd three years later."""
         return {
             'wealth': self._get_wealth,
-            'livestock': lambda s: s.target.livestock + s.target.purchases(t=s.t - 2) - _get_sale(s.target),
+            'livestock': lambda s: s.target.livestock + s.target.purchases(t=s.t - 2) - _get_sale(s.target, s),
             'yield_multiplier': lambda s: (
-                s.target.yield_multiplier * (1 + s.target.yield_regeneration - s.target.cropping_intensity)
+                s.target.yield_multiplier * (1 + s.yield_regeneration - s.cropping_intensity)
             ),
-            'purchases': lambda s: _get_purchase(s.target),
+            'purchases': lambda s: _get_purchase(s.target, s),
         }
 
     @staticmethod
     def _get_wealth(s: SimpleNamespace) -> Expression:
         """Return the wealth after the incomes and the spending of the year."""
         household = s.target
-        income = _get_income_from_crop(household) + _get_income_from_livestock(household)
-        expenditure = _get_purchase(household) * household.purchase_price + household.household_consumption
+        income = _get_income_from_crop(household, s) + _get_income_from_livestock(household, s)
+        expenditure = _get_purchase(household, s) * s.purchase_price + s.household_consumption
         return household.wealth + income - expenditure

@@ -50,9 +50,7 @@ from ._supply_chains import (
     BreweryInteraction,
     EchelonElement,
     EchelonInteraction,
-    FactoryElement,
     RetailDemandInteraction,
-    RetailerElement,
     SupplyLinkInteraction,
 )
 from ._toy_trader import ToyMarketInteraction, ToyTraderElement, ToyTraderSystem
@@ -89,7 +87,6 @@ __all__: list[str] = [
     'EchelonElement',
     'EchelonInteraction',
     'EmployerElement',
-    'FactoryElement',
     'FairFoodMarketInteraction',
     'FairFoodProgramSystem',
     'FairFoodSystem',
@@ -117,7 +114,6 @@ __all__: list[str] = [
     'QuotingInteraction',
     'ResidentElement',
     'RetailDemandInteraction',
-    'RetailerElement',
     'RiccatiPricesSystem',
     'ShopperElement',
     'ShoppingInteraction',
