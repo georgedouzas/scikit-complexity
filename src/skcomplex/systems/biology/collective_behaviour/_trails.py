@@ -79,12 +79,6 @@ class WalkerView(AgentViewProtocol, Protocol):
     goal_x: float
     goal_y: float
     arrived: float
-    directedness: float
-    attraction: float
-    intensity: float
-    G_max: float
-    width: float
-    height: float
 
 
 class WalkerElement(Element):
@@ -112,24 +106,6 @@ class WalkerElement(Element):
         arrived:
             Whether the walker stood at its goal at the end of the previous step, 1 or 0.
 
-        directedness:
-            How strongly the walker heads for its goal.
-
-        attraction:
-            How strongly trails draw the walker.
-
-        intensity:
-            The footprint on bare ground.
-
-        G_max:
-            The largest ground structure.
-
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
-
         values:
             Further values by name, such as the cells `x` and `y` of the walkers, or `None`.
 
@@ -154,12 +130,6 @@ class WalkerElement(Element):
         goal_x: float | Array = 0.0,
         goal_y: float | Array = 0.0,
         arrived: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
-        directedness: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
-        attraction: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        G_max: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        width: Annotated[float, RealSet.open(0, oo)] = 30.0,
-        height: Annotated[float, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -168,12 +138,6 @@ class WalkerElement(Element):
         self.goal_x = goal_x
         self.goal_y = goal_y
         self.arrived = arrived
-        self.directedness = directedness
-        self.attraction = attraction
-        self.intensity = intensity
-        self.G_max = G_max
-        self.width = width
-        self.height = height
 
 
 class ActiveWalkersSystem(BaseSystem):
@@ -203,6 +167,15 @@ class ActiveWalkersSystem(BaseSystem):
 
         tau:
             The relaxation time of the trail potential.
+
+        directedness:
+            How strongly the walkers head for their goals.
+
+        intensity:
+            The footprint on bare ground.
+
+        G_max:
+            The largest ground structure.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -257,6 +230,9 @@ class ActiveWalkersSystem(BaseSystem):
         T: float = 200.0,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        directedness: Annotated[float, RealSet.closed_open(0, oo)] = 3.0,
+        intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        G_max: Annotated[float, RealSet.open(0, oo)] = 5.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300,
@@ -286,6 +262,9 @@ class ActiveWalkersSystem(BaseSystem):
         self.T = T
         self.D = D
         self.tau = tau
+        self.directedness = directedness
+        self.intensity = intensity
+        self.G_max = G_max
 
     @staticmethod
     def _get_corners(width: int, height: int) -> list[tuple[int, int]]:
@@ -324,7 +303,7 @@ class ActiveWalkersSystem(BaseSystem):
         if not isinstance(walker, WalkerView):
             return {}
         here = cast('tuple[int, int]', walker.location)
-        goals = [corner for corner in self._get_corners(round(walker.width), round(walker.height)) if corner != here]
+        goals = [corner for corner in self._get_corners(self.shape, self.shape) if corner != here]
         goal_x, goal_y = goals[int(system.random_state.integers(len(goals)))]
         return {'goal_x': float(goal_x), 'goal_y': float(goal_y)}
 
@@ -357,8 +336,7 @@ class ActiveWalkersSystem(BaseSystem):
         if isinstance(walker, WalkerView):
             walker.arrived = self._get_arrived(walker, system)
 
-    @staticmethod
-    def _get_step(walker: AgentViewProtocol, system: SystemViewProtocol) -> object:
+    def _get_step(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return a neighbouring cell drawn with a weight growing with its alignment.
 
         The alignment is that of the step with the heading.
@@ -375,9 +353,9 @@ class ActiveWalkersSystem(BaseSystem):
         lengths = np.hypot(steps[:, 0], steps[:, 1])
         rises = np.array([system.get_field(TRAIL, cell) for cell in cells]) - system.get_field(TRAIL, (x, y))
         slope = 2 * (steps / lengths[:, None] ** 2).T @ rises / len(cells)
-        heading = goal / max(float(np.hypot(*goal)), 1e-12) + walker.attraction * slope
+        heading = goal / max(float(np.hypot(*goal)), 1e-12) + self.attraction * slope
         alignment = steps @ heading / (lengths * max(float(np.hypot(*heading)), 1e-12))
-        weights = np.exp(walker.directedness * (alignment - alignment.max()))
+        weights = np.exp(self.directedness * (alignment - alignment.max()))
         return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
@@ -393,11 +371,12 @@ class ActiveWalkersSystem(BaseSystem):
     def _get_footprint(walker: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
         """Return the footprint a walker leaves on the ground of its cell.
 
-        The footprint is `intensity (1 - G / G_max)`.
+        The footprint is `intensity (1 - G / G_max)`, with the parameters of the footprints.
         """
         if not isinstance(walker, WalkerView):
             return 0.0
-        return walker.intensity * (1 - system.get_field('ground.G', cell) / walker.G_max)
+        structure = system.get_field('ground.G', cell) / system.get_parameter('G_max')
+        return system.get_parameter('intensity') * (1 - structure)
 
     def _deposit_footprint(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Leave the footprint of a walker that stepped on the ground of its cell."""
@@ -423,9 +402,6 @@ class ActiveWalkersSystem(BaseSystem):
             'walkers',
             goal_x=np.array([float(goal[0]) for goal in goals]),
             goal_y=np.array([float(goal[1]) for goal in goals]),
-            attraction=self.attraction,
-            width=float(self.shape),
-            height=float(self.shape),
             values={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
             n_members=self.n_walkers,
             space=grid,
@@ -474,6 +450,7 @@ class ActiveWalkersSystem(BaseSystem):
                     'footprints',
                     roles={'target': 'people/walkers', 'ground': 'land/ground'},
                     laws=lambda s: [UpdateLaw(s.target, self._deposit_footprint)],
+                    params={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
                 BirthDeathInteraction(
                     'renewal',

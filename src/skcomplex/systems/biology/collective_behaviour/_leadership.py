@@ -30,7 +30,7 @@ COUZIN_LEADERSHIP_SOLVER = MesaSolver(phases={'turn': {'activation': 'synchronou
 
 
 class ShoalMemberView(AgentViewProtocol, Protocol):
-    """View of a member of a shoal, with its states and parameters as attributes.
+    """View of a member of a shoal, with its states and values as attributes.
 
     The rules of `ShoalMemberElement` read them with checked types.
     """
@@ -41,13 +41,6 @@ class ShoalMemberView(AgentViewProtocol, Protocol):
     vy: float
     omega: float
     deviation: float
-    preferred: float
-    alpha: float
-    rho: float
-    speed: float
-    max_turn: float
-    noise: float
-    side: float
 
 
 class ShoalMemberElement(Element):
@@ -78,27 +71,6 @@ class ShoalMemberElement(Element):
         deviation:
             The angular noise of the last turn.
 
-        preferred:
-            The angle of the preferred direction of the informed fish.
-
-        alpha:
-            The radius of the zone of repulsion.
-
-        rho:
-            The radius of the zone of interaction.
-
-        speed:
-            The distance a fish swims per step.
-
-        max_turn:
-            The largest turning angle per step.
-
-        noise:
-            The standard deviation of the angular noise.
-
-        side:
-            The side of the square torus.
-
         values:
             Further values by name, such as the coordinates `x` and `y` of the fish on the torus.
 
@@ -124,13 +96,6 @@ class ShoalMemberElement(Element):
         vy: object = 0.0,
         omega: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         deviation: object = 0.0,
-        preferred: float = 0.0,
-        alpha: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        rho: Annotated[float, RealSet.open(0, oo)] = 6.0,
-        speed: Annotated[object, RealSet.open(0, oo)] = 0.3,
-        max_turn: Annotated[float, RealSet.open(0, oo)] = 0.4,
-        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -140,13 +105,6 @@ class ShoalMemberElement(Element):
         self.vy = vy
         self.omega = omega
         self.deviation = deviation
-        self.preferred = preferred
-        self.alpha = alpha
-        self.rho = rho
-        self.speed = speed
-        self.max_turn = max_turn
-        self.noise = noise
-        self.side = side
 
 
 class SchoolingInteraction(ZoneCouplingInteraction):
@@ -167,6 +125,21 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         target:
             The path of the group of fish.
 
+        alpha:
+            The radius of the zone of repulsion.
+
+        rho:
+            The radius of the zone of interaction.
+
+        max_turn:
+            The largest turning angle per step.
+
+        preferred:
+            The angle of the preferred direction of the informed fish.
+
+        side:
+            The side of the square torus.
+
         phase:
             The phase of the step the turn runs in, or `None` for the default phase.
 
@@ -176,7 +149,18 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         ['alpha', 'rho', 'rho']
     """
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        alpha: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        rho: Annotated[float, RealSet.open(0, oo)] = 6.0,
+        max_turn: Annotated[float, RealSet.open(0, oo)] = 0.4,
+        preferred: float = 0.0,
+        side: Annotated[float, RealSet.open(0, oo)] = 100.0,
+        phase: str | None = None,
+    ) -> None:
         super().__init__(
             label,
             target=target,
@@ -190,6 +174,11 @@ class SchoolingInteraction(ZoneCouplingInteraction):
             max_angle='max_turn',
             phase=phase,
         )
+        self.alpha = alpha
+        self.rho = rho
+        self.max_turn = max_turn
+        self.preferred = preferred
+        self.side = side
 
     @staticmethod
     def _get_unit(vector: Array) -> Array:
@@ -197,22 +186,22 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         norm = float(np.hypot(*vector))
         return vector / norm if norm > 0 else vector
 
-    def _get_direction(self, agent: ShoalMemberView, other: ShoalMemberView) -> Array:
+    def _get_direction(self, agent: ShoalMemberView, other: ShoalMemberView, system: SystemView) -> Array:
         """Return the unit direction from a fish to another.
 
         It lies along the shortest offset on the torus.
         """
-        side = agent.side
+        side = system.get_parameter('side')
         offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
         return self._get_unit((offset + side / 2) % side - side / 2)
 
     def _get_repulsion(self, agent: ShoalMemberView, other: ShoalMemberView, system: SystemView) -> Array:
         """Return the direction away from a close neighbour."""
-        return -self._get_direction(agent, other)
+        return -self._get_direction(agent, other, system)
 
     def _get_attraction(self, agent: ShoalMemberView, other: ShoalMemberView, system: SystemView) -> Array:
         """Return the direction toward a neighbour."""
-        return self._get_direction(agent, other)
+        return self._get_direction(agent, other, system)
 
     @staticmethod
     def _get_alignment(agent: ShoalMemberView, other: ShoalMemberView, system: SystemView) -> Array:
@@ -237,7 +226,8 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         if priority == 1:
             desired = self._get_unit(reduction)
         else:
-            goal = np.array([math.cos(fish.preferred), math.sin(fish.preferred)])
+            preferred = system.get_parameter('preferred')
+            goal = np.array([math.cos(preferred), math.sin(preferred)])
             desired = self._get_unit(self._get_unit(heading + reduction) + fish.omega * goal)
         return desired if float(np.hypot(*desired)) > 0 else heading
 
@@ -256,6 +246,12 @@ class SwimmingInteraction(MovementInteraction):
         target:
             The path of the group of fish.
 
+        speed:
+            The distance a fish swims per step.
+
+        side:
+            The side of the square torus.
+
         probability:
             The probability that a fish swims in a step.
 
@@ -273,6 +269,8 @@ class SwimmingInteraction(MovementInteraction):
         label: str,
         *,
         target: Role,
+        speed: Annotated[float, RealSet.open(0, oo)] = 0.3,
+        side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         phase: str | None = None,
     ) -> None:
@@ -284,6 +282,8 @@ class SwimmingInteraction(MovementInteraction):
             schedule='member',
             phase=phase,
         )
+        self.speed = speed
+        self.side = side
 
     @staticmethod
     def _swim(agent: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
@@ -294,8 +294,9 @@ class SwimmingInteraction(MovementInteraction):
         fish = cast(ShoalMemberView, agent)
         angle = math.atan2(fish.vy, fish.vx) + fish.deviation
         fish.vx, fish.vy = math.cos(angle), math.sin(angle)
-        position = np.asarray(fish.location, dtype=float) + fish.speed * np.array([fish.vx, fish.vy])
-        return tuple(float(item) for item in np.mod(position, fish.side))
+        step = system.get_parameter('speed') * np.array([fish.vx, fish.vy])
+        position = np.asarray(fish.location, dtype=float) + step
+        return tuple(float(item) for item in np.mod(position, system.get_parameter('side')))
 
 
 class CouzinLeadershipSystem(BaseSystem):
@@ -325,6 +326,21 @@ class CouzinLeadershipSystem(BaseSystem):
 
         side:
             The side of the square torus.
+
+        alpha:
+            The radius of the zone of repulsion.
+
+        rho:
+            The radius of the zone of interaction.
+
+        max_turn:
+            The largest turning angle per step.
+
+        speed:
+            The distance a fish swims per step.
+
+        noise:
+            The standard deviation of the angular noise.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -379,6 +395,11 @@ class CouzinLeadershipSystem(BaseSystem):
         omega: float = 0.5,
         preferred: float = 0.0,
         side: float = 100.0,
+        alpha: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        rho: Annotated[float, RealSet.open(0, oo)] = 6.0,
+        max_turn: Annotated[float, RealSet.open(0, oo)] = 0.4,
+        speed: Annotated[float, RealSet.open(0, oo)] = 0.3,
+        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300,
@@ -407,14 +428,19 @@ class CouzinLeadershipSystem(BaseSystem):
         self.omega = omega
         self.preferred = preferred
         self.side = side
+        self.alpha = alpha
+        self.rho = rho
+        self.max_turn = max_turn
+        self.speed = speed
+        self.noise = noise
 
     @staticmethod
     def _draw_deviation(agent: ShoalMemberView, system: SystemView) -> float:
         """Return a Gaussian angular noise of the turn of a fish.
 
-        The noise has the standard deviation `noise`.
+        The noise has the standard deviation `noise` of the deviation.
         """
-        return float(system.random_state.normal(0.0, agent.noise))
+        return float(system.random_state.normal(0.0, system.get_parameter('noise')))
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Couzin shoal.
@@ -436,8 +462,6 @@ class CouzinLeadershipSystem(BaseSystem):
             vx=np.cos(headings),
             vy=np.sin(headings),
             omega=weights,
-            preferred=self.preferred,
-            side=self.side,
             values={'x': locations[:, 0], 'y': locations[:, 1]},
             n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
@@ -446,7 +470,16 @@ class CouzinLeadershipSystem(BaseSystem):
             self.label,
             elements=[shoal],
             interactions=[
-                SchoolingInteraction('schooling', target='shoal', phase='turn'),
+                SchoolingInteraction(
+                    'schooling',
+                    target='shoal',
+                    alpha=self.alpha,
+                    rho=self.rho,
+                    max_turn=self.max_turn,
+                    preferred=self.preferred,
+                    side=self.side,
+                    phase='turn',
+                ),
                 Interaction(
                     'deviation',
                     roles={'target': 'shoal'},
@@ -461,7 +494,8 @@ class CouzinLeadershipSystem(BaseSystem):
                             phase='turn',
                         ),
                     ],
+                    params={'noise': self.noise},
                 ),
-                SwimmingInteraction('swimming', target='shoal', phase='swim'),
+                SwimmingInteraction('swimming', target='shoal', speed=self.speed, side=self.side, phase='swim'),
             ],
         )

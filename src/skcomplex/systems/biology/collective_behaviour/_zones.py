@@ -6,7 +6,7 @@ Agents couple to the other agents within priority zones around them, as fish and
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import ClassVar, cast
 
@@ -59,22 +59,26 @@ class ZoneCouplingInteraction(Interaction):
 
         radii:
             The terms over the radii around an agent, tuples `(radius, function, reduce, priority)`. The radius is a
-            number or the name of a parameter of the agent, the function of the agent, the other agent, and the system
-            view returns a vector, `reduce` is `'sum'` or `'mean'`, and the integer priority ranks the radii, higher
-            first.
+            number or the name of a parameter of the interaction, the function of the agent, the other agent, and the
+            system view returns a vector, `reduce` is `'sum'` or `'mean'`, and the integer priority ranks the radii,
+            higher first.
 
         max_angle:
-            The largest angle in radians the vector turns, a number, the name of a parameter of the agent, or `None`
-            for no bound.
+            The largest angle in radians the vector turns, a number, the name of a parameter of the interaction, or
+            `None` for no bound.
 
         min_norm:
-            The smallest norm of the vector, a number, the name of a parameter, or `None`.
+            The smallest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
 
         max_norm:
-            The largest norm of the vector, a number, the name of a parameter, or `None`.
+            The largest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
 
         phase:
             The phase of the step the agents run in, or `None` for the default phase.
+
+        params:
+            The parameters that the radii and bounds name, by name, or `None` for none. A subclass takes them as
+            arguments instead.
 
     Raises:
         ValidationError:
@@ -104,8 +108,9 @@ class ZoneCouplingInteraction(Interaction):
         min_norm: Bound = None,
         max_norm: Bound = None,
         phase: str | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.source = source
         self.write = write
@@ -178,9 +183,9 @@ class ZoneCouplingInteraction(Interaction):
         self.laws_ = [UpdateLaw(context.target, self._update_member, phase=self.phase)]
 
     @staticmethod
-    def _get_bound(agent: AgentViewProtocol, bound: float | str) -> float:
-        """Return a bound given as a number or as the name of a parameter of the agent."""
-        return float(cast(float, getattr(agent, bound))) if isinstance(bound, str) else float(bound)
+    def _get_bound(system: SystemViewProtocol, bound: float | str) -> float:
+        """Return a bound given as a number or as the name of a parameter of the interaction."""
+        return float(system.get_parameter(bound)) if isinstance(bound, str) else float(bound)
 
     def _get_agent_reduction(
         self,
@@ -196,7 +201,7 @@ class ZoneCouplingInteraction(Interaction):
         levels: dict[int, list[Array]] = {}
         for item in self.radii:
             bound, function, reduce, rank = item
-            radius = self._get_bound(agent, bound)
+            radius = self._get_bound(system, bound)
             if radius not in found:
                 found[radius] = [other for other in agent.get_neighbors(radius=radius) if other.group in groups]
             others = found[radius]
@@ -228,15 +233,15 @@ class ZoneCouplingInteraction(Interaction):
         normal = normal / np.linalg.norm(normal)
         return norm * (np.cos(max_angle) * facing + np.sin(max_angle) * normal)
 
-    def _get_clamped(self, agent: AgentViewProtocol, current: Array, value: Array) -> Array:
+    def _get_clamped(self, system: SystemViewProtocol, current: Array, value: Array) -> Array:
         """Return a new vector with its turn and its norm clamped."""
         if self.max_angle is not None:
-            value = self._turn(current, value, self._get_bound(agent, self.max_angle))
+            value = self._turn(current, value, self._get_bound(system, self.max_angle))
         norm = float(np.linalg.norm(value))
         if norm == 0:
             return value
-        low = 0.0 if self.min_norm is None else self._get_bound(agent, self.min_norm)
-        high = np.inf if self.max_norm is None else self._get_bound(agent, self.max_norm)
+        low = 0.0 if self.min_norm is None else self._get_bound(system, self.min_norm)
+        high = np.inf if self.max_norm is None else self._get_bound(system, self.max_norm)
         return value * min(max(norm, low), high) / norm
 
     def _update_member(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -254,5 +259,5 @@ class ZoneCouplingInteraction(Interaction):
             value = np.asarray(combine(agent, system, reduction, priority), dtype=float)
         else:
             value = current if reduction is None else current + reduction
-        for name, item in zip(names, self._get_clamped(agent, current, value), strict=True):
+        for name, item in zip(names, self._get_clamped(system, current, value), strict=True):
             agent.set_value(name, float(item))

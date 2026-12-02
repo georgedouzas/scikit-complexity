@@ -39,8 +39,8 @@ class EmotionMarksElement(Element):
 
     They are the happiness and fear of prey and the happiness and anger of predators.
 
-    Animals with emotions leave their feelings in the cell they stand on, and the marks evaporate at the rate `decay`,
-    which the system adds as an evaporation of every mark.
+    Animals with emotions leave their feelings in the cell they stand on, and the marks evaporate at the rate `decay`
+    of the system, which adds an evaporation of every mark.
 
     Args:
         label:
@@ -58,16 +58,13 @@ class EmotionMarksElement(Element):
         predator_anger:
             The initial anger left by predators.
 
-        decay:
-            The rate at which every mark evaporates.
-
         space:
             The lattice with one cell of marks per site, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import EmotionMarksElement
-        >>> EmotionMarksElement('marks').decay
-        0.2
+        >>> EmotionMarksElement('marks').prey_fear
+        0.0
     """
 
     def __init__(
@@ -78,7 +75,6 @@ class EmotionMarksElement(Element):
         prey_fear: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         predator_happiness: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         predator_anger: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
@@ -86,7 +82,6 @@ class EmotionMarksElement(Element):
         self.prey_fear = prey_fear
         self.predator_happiness = predator_happiness
         self.predator_anger = predator_anger
-        self.decay = decay
 
 
 @runtime_checkable
@@ -866,9 +861,9 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 space=grid,
             ),
         ]
-        marks = EmotionMarksElement('marks', decay=self.decay, space=LatticeSpace(self.shape))
+        marks = EmotionMarksElement('marks', space=LatticeSpace(self.shape))
         evaporations = [
-            EvaporationInteraction(f'evaporation_{mark}', target='marks', state=mark, evaporation='decay')
+            EvaporationInteraction(f'evaporation_{mark}', target='marks', state=mark, evaporation=self.decay)
             for mark in EMOTIONS
         ]
         self.system_ = System(
