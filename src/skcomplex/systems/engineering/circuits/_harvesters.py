@@ -37,7 +37,7 @@ class RoadInteraction(Interaction):
             The name of the displacement of the unsprung mass.
 
         mass:
-            The name of the unsprung mass.
+            The unsprung mass.
 
         k1:
             The stiffness of the tyre.
@@ -62,7 +62,7 @@ class RoadInteraction(Interaction):
         *,
         target: Role,
         state: str = 'y1',
-        mass: str = 'm1',
+        mass: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k1: Annotated[float, RealSet.closed_open(0, oo)] = 200000.0,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 9.42,
@@ -85,13 +85,13 @@ class RoadInteraction(Interaction):
         super()._prepare(context)
         y1, t = getattr(context.target, self.state), context.t
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
-        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / getattr(context.target, self.mass))]
+        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / context.mass)]
 
 
 def _get_piezo_voltage(s: SimpleNamespace) -> Expression:
-    """Return the voltage of the piezoelectric bar, `n d k2 (y2 - y1) / C`."""
-    harvester = s.harvester
-    return harvester.n * harvester.d * s.suspension.k * (harvester.y2 - harvester.y1) / harvester.C
+    """Return the voltage of the piezoelectric bar, `n d k2 (y2 - y1) / C`, with the constants of the suspension."""
+    harvester, bar = s.harvester, s.suspension
+    return bar.n * bar.d * bar.k * (harvester.y2 - harvester.y1) / bar.C
 
 
 class VibrationEnergyHarvesterSystem(BaseSystem):
@@ -154,10 +154,18 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
@@ -191,7 +199,9 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -201,7 +211,9 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.m1 = m1
         self.m2 = m2
@@ -217,18 +229,19 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        values = {'y1': 0.0, 'y2': 0.0, 'm1': self.m1, 'm2': self.m2, 'n': self.n, 'd': self.d, 'C': self.C}
         suspension = SpringDamperInteraction(
             'suspension',
             target='harvester',
             states=('y1', 'y2'),
-            masses=('m1', 'm2'),
+            m1=self.m1,
+            m2=self.m2,
             k=self.k2,
             b=self.b,
+            params={'n': self.n, 'd': self.d, 'C': self.C},
         )
-        road = RoadInteraction('road', target='harvester', k1=self.k1, A=self.A, omega=self.omega)
+        road = RoadInteraction('road', target='harvester', mass=self.m1, k1=self.k1, A=self.A, omega=self.omega)
         self.system_ = System(
             self.label,
-            elements=[Element('harvester', values=values)],
+            elements=[Element('harvester', values={'y1': 0.0, 'y2': 0.0})],
             interactions=[road, suspension],
         )

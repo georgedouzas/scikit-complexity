@@ -20,6 +20,7 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import clip, series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 from ...general.dynamics import StockFlowSystem
@@ -132,18 +133,26 @@ class OilEconomySystem(StockFlowSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.economics.resources import OilEconomySystem
-        >>> OilEconomySystem(resource=2000.0).prepare().system_.elements[0].values['resource']
-        2000.0
+        >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['investment__price']
+        4.0
     """
 
     _topics = ('nonrenewable resource', 'system dynamics', 'ode')
@@ -187,7 +196,9 @@ class OilEconomySystem(StockFlowSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='oil',
@@ -198,7 +209,9 @@ class OilEconomySystem(StockFlowSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.resource = resource
         self.capital = capital
@@ -209,13 +222,31 @@ class OilEconomySystem(StockFlowSystem):
         self.price_table = price_table
 
     @staticmethod
-    def _get_oil_price(holder: SimpleNamespace, yields: Sequence[float], prices: Sequence[float] | None) -> Expression:
-        """Return the price of the oil, constant or a table of the yield."""
+    def _get_oil_price(s: SimpleNamespace, yields: Sequence[float], prices: Sequence[float] | None) -> Expression:
+        """Return the price of the oil, the constant `price` of the namespace or a table of the yield."""
         return (
-            holder.price
+            s.price
             if prices is None
-            else series(OilEconomySystem._get_efficiency(holder, yields), YIELD_LEVELS, prices)
+            else series(OilEconomySystem._get_efficiency(s.target, yields), YIELD_LEVELS, prices)
         )
+
+    def _check(self) -> None:
+        """Raise an error for a parameter outside its allowed values.
+
+        Raises:
+            ValidationError:
+                The price or the lifetime is not positive, or the cost or the growth goal is negative, named in the
+                message.
+        """
+        super()._check()
+        for name, value in (('price', self.price), ('lifetime', self.lifetime)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+        for name, value in (('cost', self.cost), ('growth_goal', self.growth_goal)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""
@@ -225,14 +256,10 @@ class OilEconomySystem(StockFlowSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the stocks and parameters that have them, by name."""
+        """Return the allowed values of the stocks, by name."""
         return {
             'resource': RealSet.closed_open(0, oo),
             'capital': RealSet.closed_open(0, oo),
-            'price': RealSet.open(0, oo),
-            'cost': RealSet.closed_open(0, oo),
-            'growth_goal': RealSet.closed_open(0, oo),
-            'lifetime': RealSet.open(0, oo),
         }
 
     def _get_quantities(self) -> dict[str, str]:
@@ -261,11 +288,11 @@ class OilEconomySystem(StockFlowSystem):
                 'capital',
                 lambda s: OilEconomySystem._get_investment(
                     s.target,
-                    self._get_oil_price(s.target, OIL_YIELD, prices) * OilEconomySystem._harvest(s.target, OIL_YIELD),
-                    s.target,
+                    self._get_oil_price(s, OIL_YIELD, prices) * OilEconomySystem._harvest(s.target, OIL_YIELD),
+                    s,
                 ),
             ),
-            'depreciation': ('capital', None, lambda s: s.target.capital / s.target.lifetime),
+            'depreciation': ('capital', None, lambda s: s.target.capital / s.lifetime),
         }
 
 
@@ -315,10 +342,18 @@ class FisheryCapitalSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Meadows 2008
@@ -347,7 +382,9 @@ class FisheryCapitalSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -357,7 +394,9 @@ class FisheryCapitalSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.resource = resource
         self.capital = capital

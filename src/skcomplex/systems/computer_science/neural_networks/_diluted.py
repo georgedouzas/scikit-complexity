@@ -13,8 +13,7 @@ from typing import Annotated
 
 import numpy as np
 import scipy.sparse
-from sage.all__sagemath_symbolics import ZZ, Expression, oo
-from sage.sets.real_set import RealSet
+from sage.all__sagemath_symbolics import ZZ, Expression
 
 from ....core.components.elements import Element
 from ....core.components.laws.utils import reduction
@@ -31,7 +30,8 @@ class DilutedNeuronElement(Element):
     It is updated in parallel with the others at every step.
 
     The logit choice of `DilutedHopfieldSystem` draws the value `s = ±1` of the neuron with probability
-    `1 / (1 + exp(-2 s β h))`, where `h = Σ_j J_ij s_j` is its local field, so its mean is `tanh(β h)`.
+    `1 / (1 + exp(-2 s β h))`, where `h = Σ_j J_ij s_j` is its local field and the inverse temperature `β` is the
+    intensity of the choice, so its mean is `tanh(β h)`.
 
     Args:
         label:
@@ -43,16 +43,13 @@ class DilutedNeuronElement(Element):
         pattern:
             The value of the first stored pattern at the neuron, whose overlap with the network is recorded.
 
-        beta:
-            The inverse temperature `β`.
-
         n_members:
             The number of neurons, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import DilutedNeuronElement
-        >>> DilutedNeuronElement('neuron').beta
-        0.06
+        >>> DilutedNeuronElement('neuron', spin=-1.0).spin
+        -1.0
     """
 
     def __init__(
@@ -61,13 +58,11 @@ class DilutedNeuronElement(Element):
         *,
         spin: Annotated[object, ZZ] = 1.0,
         pattern: object = 1.0,
-        beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.spin = spin
         self.pattern = pattern
-        self.beta = beta
 
 
 def _get_overlap(member: SimpleNamespace) -> Expression:
@@ -120,10 +115,18 @@ class DilutedHopfieldSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Derrida, Gardner, and Zippelius 1987
@@ -155,7 +158,9 @@ class DilutedHopfieldSystem(BaseSystem):
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -165,7 +170,9 @@ class DilutedHopfieldSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_neurons = n_neurons
         self.connectivity = connectivity
@@ -188,11 +195,11 @@ class DilutedHopfieldSystem(BaseSystem):
 
     @staticmethod
     def _get_alignment(s: SimpleNamespace, option: float, *, couplings: scipy.sparse.csr_array) -> Expression:
-        """Return the utility `β s h` of a value `s` of a neuron in its local field.
+        """Return the utility `s h` of a value `s` of a neuron in its local field, which the choice scales by `β`.
 
         The local field is `h = Σ_j J_ij s_j`.
         """
-        return s.target.beta * option * reduction(s.target.spin, weights=couplings)
+        return option * reduction(s.target.spin, weights=couplings)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
@@ -205,7 +212,6 @@ class DilutedHopfieldSystem(BaseSystem):
             'neurons',
             spin=spins,
             pattern=patterns[0],
-            beta=self.temperature_scale / self.connectivity,
             n_members=self.n_neurons,
         )
         glauber = ChoiceInteraction(
@@ -217,5 +223,6 @@ class DilutedHopfieldSystem(BaseSystem):
                 self._get_alignment,
                 couplings=self._get_couplings(patterns, self.connectivity, rng),
             ),
+            intensity=self.temperature_scale / self.connectivity,
         )
         self.system_ = System(self.label, elements=[neurons], interactions=[glauber])

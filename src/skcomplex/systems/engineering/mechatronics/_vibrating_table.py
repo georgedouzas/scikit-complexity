@@ -88,10 +88,18 @@ class VibratingTableSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
@@ -126,7 +134,9 @@ class VibratingTableSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='shaker',
@@ -137,7 +147,9 @@ class VibratingTableSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.U = U
         self.omega = omega
@@ -180,24 +192,20 @@ class VibratingTableSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the current, the capacitor voltage, and the table motion."""
         return {
-            'i2': lambda s: (s.target.uC - s.target.k1 * s.target.v) / s.target.L,
-            'uC': lambda s: (self._supply(s) - s.target.uC) / (s.target.R * s.target.C) - s.target.i2 / s.target.C,
+            'i2': lambda s: (s.target.uC - s.k1 * s.target.v) / s.L,
+            'uC': lambda s: (self._supply(s) - s.target.uC) / (s.R * s.C) - s.target.i2 / s.C,
             'x': lambda s: s.target.v,
-            'v': lambda s: (self._get_force(s) - s.target.K * s.target.x - s.target.B * s.target.v) / s.target.m,
+            'v': lambda s: (self._get_force(s) - s.K * s.target.x - s.B * s.target.v) / s.m,
         }
 
     def _supply(self, s: SimpleNamespace) -> Expression:
         """Return `supply` from the namespace of an equation."""
-        return s.target.U * sin(s.target.omega * s.t)
+        return s.U * sin(s.omega * s.t)
 
     def _get_force(self, s: SimpleNamespace) -> Expression:
         """Return the force of the electromagnet.
 
         It is `k2 tan(alpha i2) / alpha`, or its linearization `k2 i2`.
         """
-        force: Expression = (
-            s.target.k2 * s.target.i2
-            if self.linear
-            else s.target.k2 * tan(s.target.alpha * s.target.i2) / s.target.alpha
-        )
+        force: Expression = s.k2 * s.target.i2 if self.linear else s.k2 * tan(s.alpha * s.target.i2) / s.alpha
         return force

@@ -173,13 +173,11 @@ class CowElement(Element):
 class PastureView(AgentViewProtocol, Protocol):
     """Pasture as the rules see it.
 
-    It holds its `grass`, its `capacity`, and the `regrowth` and `seed` of its grass.
+    It holds its `grass` and its `capacity`.
     """
 
     grass: float
     capacity: float
-    regrowth: float
-    seed: float
 
 
 class PastureElement(Element):
@@ -196,12 +194,6 @@ class PastureElement(Element):
 
         capacity:
             The most grass the cell holds.
-
-        regrowth:
-            The logistic growth rate of the grass.
-
-        seed:
-            The share of the capacity that grows back as if it stood on a bare cell.
 
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
@@ -226,8 +218,6 @@ class PastureElement(Element):
         *,
         grass: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
         capacity: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -235,16 +225,14 @@ class PastureElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
         self.capacity = capacity
-        self.regrowth = regrowth
-        self.seed = seed
 
 
 class RegrassingInteraction(Interaction):
     """Logistic regrowth of the grass of every pasture, from a seed bank when it is bare.
 
     The grass `G` of a pasture of capacity `K` grows by `r S (1 - S / K)` up to `K`, with the stand `S` the larger of
-    `G` and the seed share of the capacity, so a bare cell grows back. The rates `r` and the seed share are the values
-    `regrowth` and `seed` of each pasture.
+    `G` and the seed share of the capacity, so a bare cell grows back. The rate `r` is `regrowth` and the seed share
+    is `seed`.
 
     Args:
         label:
@@ -252,6 +240,12 @@ class RegrassingInteraction(Interaction):
 
         target:
             The pastures whose grass grows.
+
+        regrowth:
+            The logistic growth rate of the grass.
+
+        seed:
+            The share of the capacity that grows back as if it stood on a bare cell.
 
         phase:
             The phase the grass grows in, or `None` for the default phase.
@@ -264,10 +258,20 @@ class RegrassingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'meadow', phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'meadow',
+        phase: str | None = None,
+        regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
+        seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
+        self.regrowth = regrowth
+        self.seed = seed
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the regrowth rule of every pasture.
@@ -289,8 +293,8 @@ class RegrassingInteraction(Interaction):
             system:
                 The system.
         """
-        stand = max(agent.grass, agent.seed * agent.capacity)
-        growth = agent.regrowth * stand * (1 - stand / agent.capacity)
+        stand = max(agent.grass, system.get_parameter('seed') * agent.capacity)
+        growth = system.get_parameter('regrowth') * stand * (1 - stand / agent.capacity)
         agent.grass = min(agent.capacity, agent.grass + growth)
 
 
@@ -549,10 +553,18 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Hamill and Gilbert 2016 sec. 10.2
@@ -634,7 +646,9 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -644,7 +658,9 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_herders = n_herders
         self.shape = shape
@@ -691,7 +707,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             'meadow',
             grass=self.capacity,
             capacity=self.capacity,
-            regrowth=self.regrowth,
             values={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
@@ -732,7 +747,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             elements=[meadow, herd, herders],
             interactions=[
                 grazing,
-                RegrassingInteraction('regrowth', phase='growth'),
+                RegrassingInteraction('regrowth', phase='growth', regrowth=self.regrowth),
                 *self._get_investment(),
                 regulator,
             ],

@@ -21,6 +21,7 @@ from ....core.components.laws.utils import divergence, laplacian, shifted
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable
 from ..common.traffic import SpeedAdaptationInteraction
@@ -37,8 +38,8 @@ class GasKineticTrafficElement(Element):
 
     The GKT system is the gas-kinetic-based traffic system. The density and the flow are conserved by conservation
     interactions, and the flow relaxes to a dynamic equilibrium speed that brakes on the density and the speed read
-    ahead at the interaction point. Lengths are in kilometres and times in hours. The cell holds the variance prefactor
-    of the traffic, and the flow interaction of `GktTrafficSystem` holds the speeds, times, and densities.
+    ahead at the interaction point. Lengths are in kilometres and times in hours. The flow interaction of
+    `GktTrafficSystem` holds the speeds, times, densities, and the variance prefactor of the traffic.
 
     Args:
         label:
@@ -50,25 +51,13 @@ class GasKineticTrafficElement(Element):
         Q:
             The initial flow in vehicles per hour.
 
-        A0:
-            The variance prefactor of free traffic.
-
-        dA:
-            The increase of the variance prefactor from free to congested traffic, halved.
-
-        rho_c:
-            The density of the transition of the variance prefactor.
-
-        d_rho:
-            The width of the transition of the variance prefactor.
-
         space:
             The lattice of the cells of the road, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import GasKineticTrafficElement
-        >>> GasKineticTrafficElement('cell').A0
-        0.008
+        >>> GasKineticTrafficElement('cell').Q
+        1800.0
     """
 
     def __init__(
@@ -77,19 +66,11 @@ class GasKineticTrafficElement(Element):
         *,
         rho: Annotated[object, RealSet.open(0, oo)] = 20.0,
         Q: object = 1800.0,
-        A0: Annotated[float, RealSet.open(0, oo)] = 0.008,
-        dA: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
-        rho_c: Annotated[float, RealSet.open(0, oo)] = 0.27 * 160,
-        d_rho: Annotated[float, RealSet.open(0, oo)] = 0.05 * 160,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.rho = rho
         self.Q = Q
-        self.A0 = A0
-        self.dA = dA
-        self.rho_c = rho_c
-        self.d_rho = d_rho
 
 
 class KernerKonhauserElement(Element):
@@ -194,11 +175,18 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Lighthill and Whitham 1955
@@ -228,7 +216,9 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = LIGHTHILL_WHITHAM_RICHARDS_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -238,7 +228,9 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.upstream = upstream
@@ -325,11 +317,18 @@ class PayneSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Payne 1971
@@ -368,7 +367,9 @@ class PayneSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = PAYNE_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -378,7 +379,9 @@ class PayneSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.density = density
@@ -486,11 +489,18 @@ class KernerKonhauserSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Kerner and Konhäuser 1993
@@ -523,7 +533,9 @@ class KernerKonhauserSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = KERNER_KONHAUSER_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -533,7 +545,9 @@ class KernerKonhauserSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.length = length
@@ -649,6 +663,18 @@ class GktTrafficSystem(BaseSystem):
         gamma:
             The anticipation factor.
 
+        A0:
+            The variance prefactor of free traffic.
+
+        dA:
+            The increase of the variance prefactor from free to congested traffic, halved.
+
+        rho_c:
+            The density of the transition of the variance prefactor, in vehicles per kilometre.
+
+        d_rho:
+            The width of the transition of the variance prefactor, in vehicles per kilometre.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -668,11 +694,18 @@ class GktTrafficSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Treiber, Hennecke, and Helbing 1999
@@ -687,12 +720,12 @@ class GktTrafficSystem(BaseSystem):
     _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'non-local', 'stop-and-go', 'pde')
 
     @staticmethod
-    def _get_variance_prefactor(road: SimpleNamespace, rho: object) -> Expression:
-        """Return the variance prefactor of a road at the density `rho`.
+    def _get_variance_prefactor(s: SimpleNamespace, rho: object) -> Expression:
+        """Return the variance prefactor at the density `rho`, with the parameters of the namespace of the flow.
 
         It is `A0 + dA (tanh((rho - rho_c) / d_rho) + 1)`.
         """
-        prefactor: Expression = road.A0 + road.dA * (tanh((rho - road.rho_c) / road.d_rho) + 1)
+        prefactor: Expression = s.A0 + s.dA * (tanh((rho - s.rho_c) / s.d_rho) + 1)
         return prefactor
 
     def __init__(
@@ -707,6 +740,10 @@ class GktTrafficSystem(BaseSystem):
         tau: float = 35 / 3600,
         rho_max: float = 160.0,
         gamma: float = 1.2,
+        A0: float = 0.008,
+        dA: float = 0.02,
+        rho_c: float = 43.2,
+        d_rho: float = 8.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 1.0,
@@ -714,7 +751,9 @@ class GktTrafficSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = GKT_TRAFFIC_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -724,7 +763,9 @@ class GktTrafficSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_cells = n_cells
         self.length = length
@@ -735,6 +776,27 @@ class GktTrafficSystem(BaseSystem):
         self.tau = tau
         self.rho_max = rho_max
         self.gamma = gamma
+        self.A0 = A0
+        self.dA = dA
+        self.rho_c = rho_c
+        self.d_rho = d_rho
+
+    def _check(self) -> None:
+        """Raise an error for a variance prefactor or a transition the system cannot take.
+
+        Raises:
+            ValidationError:
+                The prefactor `A0`, the density `rho_c`, or the width `d_rho` is not positive, or the increase `dA` is
+                negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('A0', self.A0), ('rho_c', self.rho_c), ('d_rho', self.d_rho)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+        if self.dA < 0:
+            error_msg = f'The dA of the system {self.label!r} must not be negative, not {self.dA!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_gkt_momentum_flux(s: SimpleNamespace) -> Expression:
@@ -743,7 +805,7 @@ class GktTrafficSystem(BaseSystem):
         It is `Q**2 / rho` plus the traffic pressure `rho A(rho) V**2`.
         """
         road = s.target
-        flux: Expression = (1 + GktTrafficSystem._get_variance_prefactor(road, road.rho)) * road.Q**2 / road.rho
+        flux: Expression = (1 + GktTrafficSystem._get_variance_prefactor(s, road.rho)) * road.Q**2 / road.rho
         return flux
 
     @staticmethod
@@ -760,26 +822,26 @@ class GktTrafficSystem(BaseSystem):
         density_ahead = shifted(road.rho, ahead)
         speed_ahead = shifted(road.Q / road.rho, ahead)
         variances = GktTrafficSystem._get_variance_prefactor(
-            road,
+            s,
             road.rho,
-        ) * speed**2 + GktTrafficSystem._get_variance_prefactor(road, density_ahead) * (speed_ahead**2)
+        ) * speed**2 + GktTrafficSystem._get_variance_prefactor(s, density_ahead) * (speed_ahead**2)
         difference = (speed - speed_ahead) / sqrt(variances)
         boltzmann = 2 * (
             difference * exp(-(difference**2) / 2) / sqrt(2 * pi)
             + (1 + difference**2) * (1 + erf(difference / sqrt(2))) / 2
         )
         gap = density_ahead * s.T / (1 - density_ahead / s.rho_max)
-        braking = variances / (2 * GktTrafficSystem._get_variance_prefactor(road, s.rho_max)) * gap**2 * boltzmann
+        braking = variances / (2 * GktTrafficSystem._get_variance_prefactor(s, s.rho_max)) * gap**2 * boltzmann
         relaxation: Expression = road.rho * (s.V0 * (1 - braking) - speed) / s.tau
         return relaxation
 
-    def _get_gkt_equilibrium_speed(self, rho: np.ndarray, road: GasKineticTrafficElement) -> np.ndarray:
+    def _get_gkt_equilibrium_speed(self, rho: np.ndarray) -> np.ndarray:
         """Return the equilibrium speed of homogeneous GKT traffic.
 
         It is `Vt**2 / (2 V0) (sqrt(1 + 4 V0**2 / Vt**2) - 1)`.
         """
         prefactors = [
-            road.A0 + road.dA * (np.tanh((value - road.rho_c) / road.d_rho) + 1) for value in (rho, self.rho_max)
+            self.A0 + self.dA * (np.tanh((value - self.rho_c) / self.d_rho) + 1) for value in (rho, self.rho_max)
         ]
         squared = prefactors[1] / prefactors[0] * ((1 / rho - 1 / self.rho_max) / self.T) ** 2
         return np.asarray(squared / (2 * self.V0) * (np.sqrt(1 + 4 * self.V0**2 / squared) - 1))
@@ -792,11 +854,10 @@ class GktTrafficSystem(BaseSystem):
         rho = self.density + self.amplitude * (
             np.cosh((centers - start) / width) ** -2 - width / wake * np.cosh((centers - start - 1.00625) / wake) ** -2
         )
-        cell = GasKineticTrafficElement('cell')
         road = GasKineticTrafficElement(
             'road',
             rho=rho,
-            Q=rho * self._get_gkt_equilibrium_speed(rho, cell),
+            Q=rho * self._get_gkt_equilibrium_speed(rho),
             space=LatticeSpace(self.n_cells, spacing=self.length / self.n_cells, discretization='finite-volume'),
         )
         vehicles = Interaction(
@@ -807,7 +868,17 @@ class GktTrafficSystem(BaseSystem):
         momentum = Interaction(
             'flow',
             roles={'target': 'road'},
-            params={'V0': self.V0, 'T': self.T, 'tau': self.tau, 'rho_max': self.rho_max, 'gamma': self.gamma},
+            params={
+                'V0': self.V0,
+                'T': self.T,
+                'tau': self.tau,
+                'rho_max': self.rho_max,
+                'gamma': self.gamma,
+                'A0': self.A0,
+                'dA': self.dA,
+                'rho_c': self.rho_c,
+                'd_rho': self.d_rho,
+            },
             laws=lambda s: [
                 RateLaw(s.target.Q, -divergence([self._get_gkt_momentum_flux(s)])),
                 RateLaw(s.target.Q, self._get_gkt_relaxation(s)),

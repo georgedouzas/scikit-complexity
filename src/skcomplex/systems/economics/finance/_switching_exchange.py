@@ -21,11 +21,11 @@ from ...general.dynamics.types import Equations
 
 
 def _get_share(s: SimpleNamespace) -> Expression:
-    """Return the share of fundamentalists `n = k / N` of the market."""
-    return s.k / s.n_traders
+    """Return the share of fundamentalists `n = k / N` of the market, with the number of traders of the recruitment."""
+    return s.market.k / s.k_map.n_traders
 
 
-OBSERVABLES = (Observable('fundamentalists', _get_share, element='market'),)
+OBSERVABLES = (Observable('fundamentalists', _get_share),)
 
 
 class KirmanExchangeRateSystem(DynamicalSystem):
@@ -45,7 +45,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     switch within a few thousand steps.
 
     The system has the deviation `market.x` and the number of fundamentalists `market.k`. The observable of the system
-    is the share of fundamentalists `market.fundamentalists`.
+    is the share of fundamentalists `fundamentalists`.
 
     Args:
         x:
@@ -94,10 +94,18 @@ class KirmanExchangeRateSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Caiani et al. 2016 §1.3.2
@@ -105,7 +113,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KirmanExchangeRateSystem
-        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.elements[0].values['g']
+        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.get_params()['x_map__g']
         1.2
     """
 
@@ -131,7 +139,9 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='market',
@@ -143,7 +153,9 @@ class KirmanExchangeRateSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.k = k
@@ -182,20 +194,18 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     def _get_deviation(s: SimpleNamespace) -> Expression:
         """Return the next deviation, which clears the market, with a shock of the supply."""
         market = s.target
-        n = _get_share(market)
+        n = market.k / s.n_traders
         chartists = 1 - n
-        deviation = (
-            (1 - market.v * n + market.g * chartists) * market.x - market.g * chartists * market.x(t=s.t - 1)
-        ) / (1 + market.r)
-        return deviation + market.sigma * draw('supply', 'norm', loc=0, scale=1)
+        deviation = ((1 - s.v * n + s.g * chartists) * market.x - s.g * chartists * market.x(t=s.t - 1)) / (1 + s.r)
+        return deviation + s.sigma * draw('supply', 'norm', loc=0, scale=1)
 
     @staticmethod
     def _get_recruitment(s: SimpleNamespace) -> Expression:
         """Return the next number of fundamentalists after one trader meets another."""
         market = s.target
-        n = _get_share(market)
-        recruit = (1 - market.delta) / (market.n_traders - 1)
-        up = (1 - n) * (market.epsilon + recruit * market.k)
-        down = n * (market.epsilon + recruit * (market.n_traders - market.k))
+        n = market.k / s.n_traders
+        recruit = (1 - s.delta) / (s.n_traders - 1)
+        up = (1 - n) * (s.epsilon + recruit * market.k)
+        down = n * (s.epsilon + recruit * (s.n_traders - market.k))
         meeting = draw('meeting', 'uniform')
         return market.k + where(meeting < up, 1, where(meeting < up + down, -1, 0))

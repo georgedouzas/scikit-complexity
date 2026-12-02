@@ -58,17 +58,25 @@ class CapitalStockSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CapitalStockSystem
-        >>> CapitalStockSystem(lifetime=20.0).prepare().system_.elements[0].values['lifetime']
+        >>> CapitalStockSystem(lifetime=20.0).prepare().system_.get_params()['K_rate__lifetime']
         20.0
     """
 
@@ -88,7 +96,9 @@ class CapitalStockSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='economy',
@@ -99,7 +109,9 @@ class CapitalStockSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.capital = capital
         self.investment_fraction = investment_fraction
@@ -110,7 +122,7 @@ class CapitalStockSystem(DynamicalSystem):
     def _get_net_investment(s: SimpleNamespace) -> Expression:
         """Return the reinvested output minus the depreciation of the capital stock."""
         stock = s.target
-        rate: Expression = stock.investment_fraction * stock.output_per_capital * stock.K - stock.K / stock.lifetime
+        rate: Expression = s.investment_fraction * s.output_per_capital * stock.K - stock.K / s.lifetime
         return rate
 
     def _get_states(self) -> dict[str, object]:

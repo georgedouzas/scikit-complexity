@@ -178,19 +178,15 @@ OBSERVABLES = (Observable('m', group='customers', expression=CustomerElement.get
 
 @runtime_checkable
 class ProductView(AgentViewProtocol, Protocol):
-    """Product as the purchase sees it.
-
-    It holds the time it was `shelved` and the time `tau_a` over which it ages.
-    """
+    """Product as the purchase sees it, with the time it was `shelved`."""
 
     shelved: float
-    tau_a: float
 
 
 class ProductElement(Element):
     """Product on the shelf of a shop, which ages from the time it was shelved.
 
-    Its freshness is `exp(-age / tau_a)`.
+    Its freshness is `exp(-age / tau_a)`, with the time `tau_a` over which it ages, which the purchase holds.
 
     Args:
         label:
@@ -198,9 +194,6 @@ class ProductElement(Element):
 
         shelved:
             The time at which the product was put on the shelf.
-
-        tau_a:
-            The time over which the product ages.
 
         values:
             Further values by name, such as the `node` of the shop of every member.
@@ -222,14 +215,12 @@ class ProductElement(Element):
         label: str,
         *,
         shelved: object = 0.0,
-        tau_a: Annotated[object, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.shelved = shelved
-        self.tau_a = tau_a
 
 
 class PerishableGoodsDuopolySystem(BaseSystem):
@@ -283,10 +274,18 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bertin 2021
@@ -315,7 +314,9 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -325,7 +326,9 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_customers = n_customers
         self.stock = stock
@@ -347,7 +350,8 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         for product in products:
             if customer.alive and product.alive and isinstance(product, ProductView):
                 restock = float(product.shelved - system.time)
-                fresh = float(np.exp(-(system.time - product.shelved) / product.tau_a)) - customer.freshness
+                ageing = system.get_parameter('tau_a')
+                fresh = float(np.exp(-(system.time - product.shelved) / ageing)) - customer.freshness
                 product.shelved -= restock
                 customer.freshness += fresh
 
@@ -377,6 +381,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         purchase = Interaction(
             'purchase',
             roles={'target': 'customers', 'products': 'products'},
+            params={'tau_a': self.tau_a},
             laws=lambda s: [UpdateLaw(s.target, PerishableGoodsDuopolySystem._buy, phase=PHASE)],
         )
         satisfaction_update = PayoffLearningInteraction(
@@ -401,7 +406,6 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                 ),
                 ProductElement(
                     'products',
-                    tau_a=self.tau_a,
                     values={'node': np.repeat(np.arange(N_SHOPS), shelf)},
                     n_members=N_SHOPS * shelf,
                     space=space,

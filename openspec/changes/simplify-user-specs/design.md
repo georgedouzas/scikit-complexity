@@ -2082,6 +2082,69 @@ future cases.
   hold per-species vectors that the laws read member by member, so they wait for `params` on the general agent
   interactions and for a decision on per-member vectors of parameters.
 
+### Parameters on interactions everywhere: economics, chemistry, computer science, engineering and social (7.3.4.4)
+
+- **Recipe systems.** The systems built on `DynamicalSystem` and `StockFlowSystem` read every parameter of
+  `_get_parameters` as `s.<name>`, and their doctests read a parameter by its nested name, such as
+  `get_params()['T_rate__leak']`. The bounds the parameters had in `_get_allowed` are checks of the `_check` of the
+  system, which holds the constructor parameter, since the interactions are the general `EquationInteraction` and
+  `FlowInteraction`. `GrayScottSystem` and `SchnakenbergSystem` read `Du` and `Dv` from their diffusions.
+- **Controls of optimal-control systems.** The effort of `OptimalHarvestingSystem` and the consumption of
+  `OptimalConsumptionSystem` are values of the element, `_get_states`, since the `ObjectiveLaw` fits them, and the
+  objective interaction takes the parameters as `params`, such as `welfare__rho`.
+- **Observables.** An observable that read a parameter from an element reads it from an interaction through the
+  namespace of the system, such as `s.saving.alpha`, so it is no observable of one element any more. It keeps its name
+  as its label, `economy.output` or `race.desired_a`, where the name had the element. The observables of the crop and
+  livestock household and of Kirman's market, which only the element namespace held, are `sale`, `purchase`,
+  `fundamentalists` and the other names without the element. An observable of the process systems of engineering is a
+  partial of `_observe`, which joins the stocks of the holder with the parameters of its flows, and the beer game reads
+  the orders and shipments of an echelon with `partial(_get_orders_of, label)`.
+- **Beer game.** `EchelonElement` holds only the stocks. `EchelonInteraction` takes `theta` and `dispatch_time`,
+  `BreweryInteraction` `alpha`, `beta`, `desired` and `production_delay`, `RetailDemandInteraction` `dispatch_time`,
+  and `SupplyLinkInteraction` `dispatch_time` and `shipping_delay`. The one-off rates take what they read, with the
+  desired stock of the echelon whose orders they compute, `BeerGameSystem._get_desired`. `FactoryElement` and
+  `RetailerElement` held only parameters on top of the echelon, so they are gone. A parameter several interactions
+  read is one constructor parameter of the system and one entry of each interaction, as `F` of Gray-Scott.
+- **Agent models.** Rules read model-level parameters with `system.get_parameter(name)`, and helper methods take the
+  system view to do so. `LivingInteraction`, `ProductionInteraction` and `CommonsInteraction` of Metaphoria take the
+  needs, ages, labour, credit terms and pricing steps of the people and firms, and `FoodMarketInteraction` and
+  `LabourMarketInteraction` take the arguments of `MatchingInteraction` and their own, `need` and `steps` (the reserve
+  of food, which the market reads as the highest price a person pays) and `maturity`, read in `_read`, which has no
+  system view. `RegrowthInteraction` takes the regrowth as the number `growth` in place of the name of an agent value.
+  The shops read the capacity, costs and step of the opening, the settlement and the price adjustment, and the system
+  takes `unit_cost` and `adjustment`, which only the element held. The perishable products age at `tau_a` of the
+  purchase. Per member values, such as the propensities of the settlers, the vision and metabolism of the foragers, the
+  capacities of the patches, the quotas of the herders and the habits of the eaters, stay on the elements.
+- **Sabotage and obesity.** The turnover of the insider sabotage is the daily death probability of its
+  `BirthDeathInteraction`, `death=turnover / 365`, a number that interaction already takes, and the feelings, stress
+  and skill parameters, which only the element held, are parameters of the system and of the one-off `workday`. The
+  reach of the eaters is a parameter of the meals, which pass it as the distance `candidates` of `pairs`. Neither
+  needed a change of the core or the general systems.
+- **Traps.** The bounds that the traps lost in phase 2 are checks of their systems: the budget, lifetime, fix rate,
+  times and delays, the margin, the strengths, and `bias < 1`. The margin and perception delay of the escalation, the
+  desired state of the burden, and the goals and strengths of the policy resistance are parameters of their one-off
+  interactions, read by the observables `race.desired_a`, `burden.symptom` and `standoff.compromise`.
+- **Engineering components.** The mechanical interactions take masses as numbers: `SpringDamperInteraction` takes
+  `m1`, `m2` and `params`, which the vibration harvester uses for the constants of its piezoelectric bar, and
+  `TireInteraction`, `RoadInteraction`, `WheelLoadInteraction` and `BallastInteraction` take `mass` as a number in place
+  of the name of an element value. `GktTrafficSystem` takes the variance prefactor `A0`, `dA`, `rho_c` and `d_rho`.
+- **Computed names.** The five `getattr` reads by a computed name of these fields loop over literal pairs of names and
+  attributes, and the policy resistance reads its actors explicitly.
+- **Solvers and backends.** Every system constructor of these fields takes `solver_params` after `solver` and
+  `backend_params` after `backend`, passed to `super().__init__`, with the docstring entries of the core.
+- **Other conversions.** `DilutedHopfieldSystem` gives the inverse temperature to its logit choice as `intensity`, and
+  the hierarchies of Bonabeau, the cognitive consistency, the undecided flows, the Simon text, the exposure and
+  simplicial contagions, the Schelling relocation and the commons regrass give their rates to their interactions.
+- **Left, for the user.** A group observable reads one member and no interaction, so the temperature of the customers
+  of `PerishableGoodsDuopolySystem`, which the observable `m` reads per customer, stays on the element until the core
+  lets such an observable read an interaction. `BirthDeathInteraction` takes numbers or functions but no `params`, so
+  the upkeep and newborn energy of the herders of the tragedy of the commons, which its functions read, stay. The
+  elements of the other models of these fields that still hold values that may be model parameters, such as the
+  growth processes, the order books, the credit, firm and herding models, the trading economy, the commodity market,
+  the car dealer, the labour market, the oligopolies, the fisheries, the rice sector and the plantations of economics,
+  and the games, the bounded confidence, the diffusion, the persuasion, the Kauai residents and the watchmakers of
+  social, are not converted, each needing a look at whether its values are per member.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

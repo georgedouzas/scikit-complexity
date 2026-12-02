@@ -65,17 +65,25 @@ class RiccatiPricesSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Forrest 2018
 
     Examples:
         >>> from skcomplex.systems.economics.markets import RiccatiPricesSystem
-        >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.elements[0].values['gamma']
+        >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.get_params()['P_rate__gamma']
         -0.2
     """
 
@@ -98,7 +106,9 @@ class RiccatiPricesSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='market',
@@ -109,7 +119,9 @@ class RiccatiPricesSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.price = price
         self.k = k
@@ -125,10 +137,10 @@ class RiccatiPricesSystem(DynamicalSystem):
 
         It is `k` times the demand `beta - lam P` less supply `delta + alpha P + g P^2`.
         """
-        market = s.target
-        demand = market.beta - market.lam * market.P
-        supply = market.delta + market.alpha * market.P + market.gamma * market.P**2
-        return market.k * (demand - supply)
+        price = s.target.P
+        demand = s.beta - s.lam * price
+        supply = s.delta + s.alpha * price + s.gamma * price**2
+        return s.k * (demand - supply)
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

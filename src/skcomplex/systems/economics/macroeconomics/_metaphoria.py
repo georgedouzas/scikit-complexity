@@ -7,7 +7,7 @@ The monetary economy has firms and a bank.
 # License: MIT
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
@@ -21,7 +21,7 @@ from ....core.components.interactions import BaseInteraction, Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.laws.utils import pairs, transfer
 from ....core.components.spaces import BaseSpace, LatticeSpace
-from ....core.components.types import AgentViewProtocol
+from ....core.components.types import AgentViewProtocol, Pairing
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
@@ -43,7 +43,7 @@ SIGHT = 5.0
 class BusinessView(AgentViewProtocol, Protocol):
     """Firm as the rules see it.
 
-    It holds its holdings, stock, wage, price, owner, workforce, sales, and policy parameters.
+    It holds its holdings, stock, wage, price, owner, workforce, and sales.
     """
 
     money: float
@@ -55,10 +55,6 @@ class BusinessView(AgentViewProtocol, Protocol):
     workers: float
     vacancies: float
     revenue: float
-    interest: float
-    repayment: float
-    adjustment: float
-    stock_limit: float
 
 
 class CentralBankView(AgentViewProtocol, Protocol):
@@ -121,19 +117,18 @@ type Dividends = list[tuple[CentralBankView, SettlerView | BusinessView]]
 
 @runtime_checkable
 class PlotView(AgentViewProtocol, Protocol):
-    """Patch as the rules see it: its `food`, `capacity`, `resistance`, and `regrowth`."""
+    """Patch as the rules see it: its `food`, `capacity`, and `resistance`."""
 
     food: float
     capacity: float
     resistance: float
-    regrowth: float
 
 
 class PlotElement(Element):
     """Patch of land whose food grows back by a share of its capacity every step.
 
     It is harvested against a resistance. The regrowth is a `RegrowthInteraction` of the group of patches, relative to
-    the capacity.
+    the capacity, which holds its share.
 
     Args:
         label:
@@ -148,9 +143,6 @@ class PlotElement(Element):
         resistance:
             The labour lost to the resistance of the patch before any food is harvested.
 
-        regrowth:
-            The share of the capacity that grows back in a step.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
@@ -162,8 +154,8 @@ class PlotElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import PlotElement
-        >>> PlotElement('patch').regrowth
-        1.0
+        >>> PlotElement('patch').capacity
+        10.0
     """
 
     def __init__(
@@ -173,7 +165,6 @@ class PlotElement(Element):
         food: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         resistance: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -182,14 +173,13 @@ class PlotElement(Element):
         self.food = food
         self.capacity = capacity
         self.resistance = resistance
-        self.regrowth = regrowth
 
 
 @runtime_checkable
 class SettlerView(AgentViewProtocol, Protocol):
     """Person as the rules see it.
 
-    It holds its holdings, age, family, job, fate, propensities, and needs.
+    It holds its holdings, age, family, job, fate, and propensities.
     """
 
     food: float
@@ -205,28 +195,16 @@ class SettlerView(AgentViewProtocol, Protocol):
     exploration: float
     enterprise: float
     restlessness: float
-    labour: float
-    need: float
-    maturity: float
-    lifespan: float
-    spacing: float
-    endowment: float
-    mutation: float
-    sight: float
-    reserve: float
-    monetary: float
 
 
 class SettlerElement(Element):
     """Mortal person who eats, ages, raises children, and moves.
 
-    In the monetary economy, the person also works and founds firms. Every step a person eats `need` food and starves
-    when its food runs out, and past `lifespan` it dies of old age with probability 1/7. A child takes `need` food from
-    its parent and follows it. A fed adult has a child with the probability `fertility`, at most once every `spacing`
-    steps, and gives it `endowment` food. The child inherits the four propensities, each moved by a normal mutation and
-    kept in [0, 1]. A person that harvested too little and holds less than `reserve` steps of food moves, far with the
-    probability `exploration`. In the monetary economy an unemployed adult on a patch with food but no firm founds one
-    with the probability `enterprise`, and a worker quits with the probability `restlessness`.
+    In the monetary economy, the person also works and founds firms, by the rule of `LivingInteraction`, which holds
+    the needs, ages, and reserves of the people. A fed adult has a child with the probability `fertility`, and the child
+    inherits the four propensities, each moved by a normal mutation and kept in [0, 1]. A person that moves goes far
+    with the probability `exploration`. In the monetary economy an unemployed adult on a patch with food but no firm
+    founds one with the probability `enterprise`, and a worker quits with the probability `restlessness`.
 
     Args:
         label:
@@ -271,36 +249,6 @@ class SettlerElement(Element):
         restlessness:
             The probability of quitting a job.
 
-        labour:
-            The labour of an adult in a step.
-
-        need:
-            The food a person eats in a step.
-
-        maturity:
-            The age of adulthood.
-
-        lifespan:
-            The age after which death by old age is possible.
-
-        spacing:
-            The fewest steps between two children.
-
-        endowment:
-            The food a parent gives a newborn child.
-
-        mutation:
-            The standard deviation of the mutation of a propensity.
-
-        sight:
-            The distance within which a person sees firms and explores.
-
-        reserve:
-            The steps of food a person buys up to, and below which a person that harvests too little moves.
-
-        monetary:
-            One in the monetary economy, zero among hunter-gatherers.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
@@ -333,16 +281,6 @@ class SettlerElement(Element):
         exploration: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         enterprise: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         restlessness: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        labour: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        need: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        maturity: Annotated[object, RealSet.closed_open(0, oo)] = 15.0,
-        lifespan: Annotated[object, RealSet.closed_open(0, oo)] = 85.0,
-        spacing: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        endowment: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        mutation: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        sight: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        reserve: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        monetary: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -361,16 +299,6 @@ class SettlerElement(Element):
         self.exploration = exploration
         self.enterprise = enterprise
         self.restlessness = restlessness
-        self.labour = labour
-        self.need = need
-        self.maturity = maturity
-        self.lifespan = lifespan
-        self.spacing = spacing
-        self.endowment = endowment
-        self.mutation = mutation
-        self.sight = sight
-        self.reserve = reserve
-        self.monetary = monetary
 
     @staticmethod
     def _get_patch_here(agent: AgentViewProtocol) -> PlotView:
@@ -406,7 +334,11 @@ class SettlerElement(Element):
 class LivingInteraction(Interaction):
     """Life of every person: ageing, eating, dying, having children, and moving or working.
 
-    It is the rule of `SettlerElement` in the phase of living, run by each person in turn.
+    It is the rule of `SettlerElement` in the phase of living, run by each person in turn. Every step a person eats
+    `need` food and starves when its food runs out, and past `lifespan` it dies of old age with probability 1/7. A child
+    takes `need` food from its parent and follows it. A fed adult has a child at most once every `spacing` steps, and
+    gives it `endowment` food. A person that harvested too little and holds less than `reserve` steps of food moves
+    within its `sight`.
 
     Args:
         label:
@@ -418,6 +350,33 @@ class LivingInteraction(Interaction):
         phase:
             The phase the people live in, or `None` for the default phase.
 
+        need:
+            The food a person eats in a step.
+
+        maturity:
+            The age of adulthood.
+
+        lifespan:
+            The age after which death by old age is possible.
+
+        spacing:
+            The fewest steps between two children.
+
+        endowment:
+            The food a parent gives a newborn child.
+
+        mutation:
+            The standard deviation of the mutation of a propensity.
+
+        sight:
+            The distance within which a person explores.
+
+        reserve:
+            The steps of food below which a person that harvests too little moves.
+
+        monetary:
+            One in the monetary economy, where people work and found firms, zero among hunter-gatherers.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LivingInteraction
         >>> LivingInteraction('living', phase='living').phase
@@ -428,10 +387,34 @@ class LivingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'people', phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'people',
+        phase: str | None = None,
+        need: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        maturity: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
+        lifespan: Annotated[float, RealSet.closed_open(0, oo)] = 85.0,
+        spacing: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        endowment: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        mutation: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        sight: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        reserve: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        monetary: Annotated[float, RealSet.closed(0, 1)] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
+        self.need = need
+        self.maturity = maturity
+        self.lifespan = lifespan
+        self.spacing = spacing
+        self.endowment = endowment
+        self.mutation = mutation
+        self.sight = sight
+        self.reserve = reserve
+        self.monetary = monetary
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of living of every person.
@@ -448,24 +431,26 @@ class LivingInteraction(Interaction):
         parent = agent.get_referenced('parent')
         if not isinstance(parent, SettlerView):
             return
-        given = min(agent.need, max(parent.food - parent.need, 0.0))
+        need = system.get_parameter('need')
+        given = min(need, max(parent.food - need, 0.0))
         parent.food -= given
         agent.food += given
         agent.move_to(parent.location)
 
     def _breed(self, agent: SettlerView, system: SystemView) -> None:
         """Have a child with mutated propensities at the probability of fertility."""
-        fed = agent.food >= agent.endowment + agent.need
-        spaced = system.time - agent.born >= agent.spacing
+        endowment, mutation = system.get_parameter('endowment'), system.get_parameter('mutation')
+        fed = agent.food >= endowment + system.get_parameter('need')
+        spaced = system.time - agent.born >= system.get_parameter('spacing')
         if not (fed and spaced and system.random_state.random() < agent.fertility):
             return
         traits = {
-            name: float(np.clip(getattr(agent, name) + system.random_state.normal(0.0, agent.mutation), 0.0, 1.0))
+            name: float(np.clip(getattr(agent, name) + system.random_state.normal(0.0, mutation), 0.0, 1.0))
             for name in PROPENSITIES
         }
-        agent.food -= agent.endowment
+        agent.food -= endowment
         agent.born = system.time
-        agent.create(None, None, food=agent.endowment, age=0.0, parent=float(agent.id), born=system.time, **traits)
+        agent.create(None, None, food=endowment, age=0.0, parent=float(agent.id), born=system.time, **traits)
 
     def _work_or_found(self, agent: SettlerView, system: SystemView) -> bool:
         """Quit a job at the restlessness, or found a firm on a free patch with food.
@@ -494,23 +479,24 @@ class LivingInteraction(Interaction):
             system:
                 The system.
         """
+        need = system.get_parameter('need')
         agent.age += 1
-        adult = agent.age >= agent.maturity
+        adult = agent.age >= system.get_parameter('maturity')
         if not adult:
             self._feed_child(agent, system)
-        agent.food -= agent.need
+        agent.food -= need
         if agent.food < 0:
             agent.fate = STARVED
             return
-        if agent.age > agent.lifespan and system.random_state.random() < OLD_AGE_DEATH:
+        if agent.age > system.get_parameter('lifespan') and system.random_state.random() < OLD_AGE_DEATH:
             agent.fate = AGED
             return
         if not adult:
             return
         self._breed(agent, system)
-        employed = agent.monetary > 0 and self._work_or_found(agent, system)
-        if not employed and agent.harvested < agent.need and agent.food < agent.reserve * agent.need:
-            SettlerElement._wander(agent, system, agent.sight)
+        employed = system.get_parameter('monetary') > 0 and self._work_or_found(agent, system)
+        if not employed and agent.harvested < need and agent.food < system.get_parameter('reserve') * need:
+            SettlerElement._wander(agent, system, system.get_parameter('sight'))
         agent.harvested = 0.0
 
 
@@ -555,18 +541,6 @@ class BusinessElement(Element):
         revenue:
             The sales of the step.
 
-        interest:
-            The interest rate of loans per step.
-
-        repayment:
-            The share of the principal repaid per step.
-
-        adjustment:
-            The relative step of a change of price or wage.
-
-        stock_limit:
-            The stock above which the firm lowers its price and lays off.
-
         values:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
@@ -595,10 +569,6 @@ class BusinessElement(Element):
         workers: Annotated[object, NN] = 1.0,
         vacancies: Annotated[object, NN] = 1.0,
         revenue: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        interest: Annotated[object, RealSet.closed_open(0, oo)] = 0.003,
-        repayment: Annotated[object, RealSet.closed_open(0, oo)] = 0.004,
-        adjustment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        stock_limit: Annotated[object, RealSet.closed_open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -613,10 +583,6 @@ class BusinessElement(Element):
         self.workers = workers
         self.vacancies = vacancies
         self.revenue = revenue
-        self.interest = interest
-        self.repayment = repayment
-        self.adjustment = adjustment
-        self.stock_limit = stock_limit
 
     @staticmethod
     def _get_people_by_id(system: SystemView) -> dict[int, SettlerView]:
@@ -637,7 +603,9 @@ class BusinessElement(Element):
 class ProductionInteraction(Interaction):
     """Production of every firm: harvest with its workers, pay wages and the bank, and adjust.
 
-    It is the rule of `BusinessElement` in the phase of work, run by each firm in turn.
+    It is the rule of `BusinessElement` in the phase of work, run by each firm in turn. Every worker brings `labour`
+    and earns its `need` of food as wages, and every firm pays the interest and a share of the principal of its loans.
+    A firm that sold out raises its price by the `adjustment`, and one with a stock above `stock_limit` lowers it.
 
     Args:
         label:
@@ -649,6 +617,24 @@ class ProductionInteraction(Interaction):
         phase:
             The phase the firms produce in, or `None` for the default phase.
 
+        labour:
+            The labour of a worker in a step.
+
+        need:
+            The food a worker eats in a step, which its wage covers.
+
+        interest:
+            The interest rate of loans per step.
+
+        repayment:
+            The share of the principal repaid per step.
+
+        adjustment:
+            The relative step of a change of price or wage.
+
+        stock_limit:
+            The stock above which a firm lowers its price and lays off.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import ProductionInteraction
         >>> ProductionInteraction('production', phase='work').phase
@@ -657,10 +643,28 @@ class ProductionInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'businesses', phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'businesses',
+        phase: str | None = None,
+        labour: Annotated[float, RealSet.open(0, oo)] = 5.0,
+        need: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        interest: Annotated[float, RealSet.closed_open(0, oo)] = 0.003,
+        repayment: Annotated[float, RealSet.closed_open(0, oo)] = 0.004,
+        adjustment: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        stock_limit: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
+        self.labour = labour
+        self.need = need
+        self.interest = interest
+        self.repayment = repayment
+        self.adjustment = adjustment
+        self.stock_limit = stock_limit
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of production of every firm.
@@ -678,26 +682,33 @@ class ProductionInteraction(Interaction):
             transfer(bank, agent, amount, 'money')
             transfer(agent, bank, amount, 'loans')
 
-    def _pay_debt(self, agent: BusinessView, bank: CentralBankView) -> None:
+    def _pay_debt(self, agent: BusinessView, bank: CentralBankView, system: SystemView) -> None:
         """Pay the interest and the repayment of the debt.
 
         The firm borrows anew what it lacks.
         """
         debt = -agent.loans
-        interest, principal = agent.interest * debt, agent.repayment * debt
+        interest, principal = system.get_parameter('interest') * debt, system.get_parameter('repayment') * debt
         self._borrow(agent, bank, interest + principal - agent.money)
         transfer(agent, bank, interest + principal, 'money')
         transfer(bank, agent, principal, 'loans')
 
-    def _adjust(self, agent: BusinessView, workers: list[SettlerView], patch: PlotView, sold_out: bool) -> None:
+    def _adjust(
+        self,
+        agent: BusinessView,
+        workers: list[SettlerView],
+        patch: PlotView,
+        sold_out: bool,
+        system: SystemView,
+    ) -> None:
         """Adjust the price, the wage, and the workforce.
 
         They follow the stock, the labour, and the sales.
         """
-        step = agent.adjustment
+        step = system.get_parameter('adjustment')
         if sold_out:
             agent.price *= 1 + step
-        if agent.stock > agent.stock_limit:
+        if agent.stock > system.get_parameter('stock_limit'):
             agent.price *= 1 - step
             agent.vacancies = 0.0
             if len(workers) > 1:
@@ -707,7 +718,7 @@ class ProductionInteraction(Interaction):
             agent.wage *= 1 + step
         if agent.revenue < agent.wage * len(workers):
             agent.wage *= 1 - step
-        wanted = math.ceil((patch.capacity + patch.resistance) / workers[0].labour) if workers else 1
+        wanted = math.ceil((patch.capacity + patch.resistance) / system.get_parameter('labour')) if workers else 1
         agent.vacancies = float(max(wanted - len(workers), 0))
 
     def _produce(self, agent: BusinessView, system: SystemView) -> None:
@@ -729,7 +740,7 @@ class ProductionInteraction(Interaction):
         sold_out = agent.stock <= 0
         for worker in workers:
             worker.move_to(agent.location)
-        labour = sum(worker.labour for worker in workers)
+        labour = system.get_parameter('labour') * len(workers)
         harvest = min(patch.food, max(labour - patch.resistance, 0.0))
         patch.food -= harvest
         agent.stock += harvest
@@ -737,9 +748,9 @@ class ProductionInteraction(Interaction):
         self._borrow(agent, bank, bill - agent.money)
         for worker in workers:
             transfer(agent, worker, agent.wage, 'money')
-            worker.harvested = worker.need
-        self._pay_debt(agent, bank)
-        self._adjust(agent, workers, patch, sold_out)
+            worker.harvested = system.get_parameter('need')
+        self._pay_debt(agent, bank, system)
+        self._adjust(agent, workers, patch, sold_out, system)
         agent.workers, agent.revenue = float(len(workers)), 0.0
         owner = agent.get_referenced('owner')
         if not isinstance(owner, SettlerView) and workers:
@@ -752,8 +763,8 @@ class ProductionInteraction(Interaction):
 class CommonsInteraction(Interaction):
     """Harvest of the hunter-gatherers.
 
-    The adults of a patch harvest `min(food, labour - resistance)`, and everyone on the patch, child or adult, gets an
-    equal share.
+    The adults of a patch, the people of the age of `maturity` or older, harvest `min(food, labour - resistance)` with
+    the `labour` of each, and everyone on the patch, child or adult, gets an equal share.
 
     Args:
         label:
@@ -761,6 +772,12 @@ class CommonsInteraction(Interaction):
 
         people:
             The path of the group of people.
+
+        labour:
+            The labour of an adult in a step.
+
+        maturity:
+            The age of adulthood.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CommonsInteraction
@@ -775,9 +792,13 @@ class CommonsInteraction(Interaction):
         label: str,
         *,
         people: Role,
+        labour: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        maturity: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
     ) -> None:
         super().__init__(label)
         self.people = people
+        self.labour = labour
+        self.maturity = maturity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the system in the phase `work`.
@@ -801,7 +822,8 @@ class CommonsInteraction(Interaction):
             cells.setdefault(SettlerElement._get_cell(person), []).append(person)
         for group in cells.values():
             patch = SettlerElement._get_patch_here(group[0])
-            labour = sum(person.labour for person in group if person.age >= person.maturity)
+            maturity = system.get_parameter('maturity')
+            labour = system.get_parameter('labour') * sum(person.age >= maturity for person in group)
             harvest = min(patch.food, max(labour - patch.resistance, 0.0))
             patch.food -= harvest
             for person in group:
@@ -889,11 +911,52 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
 
     They buy in random order, from stocked shops. A matching of the people, who request their `shortfall` of food for
     `reserve` steps within the budget of their money, with the firms, which provide their stock at their price. The
-    market reads the `shortfall` of a person as `reserve * need - food`, and a purchase lowers it by raising the food.
-    Every purchase moves the money to the firm, which books it as revenue, and the food to the buyer. Build it with
-    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction.score,
-    'value': 'provider'}`, whose score prefers the lowest price. Besides the reporters of a matching, the reporter `gdp`
-    sums the value of the sales of a step.
+    market reads the `shortfall` of a person as `reserve * need - food`, and a purchase lowers it by raising the food,
+    and it reads the `reserve` of a person, the highest price it pays, as the number `reserve`. Every purchase moves the
+    money to the firm, which books it as revenue, and the food to the buyer. Build it with `rule='partner'` and
+    `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}`,
+    whose score prefers the lowest price. Besides the reporters of a matching, the reporter `gdp` sums the value of the
+    sales of a step. It takes the arguments of `MatchingInteraction`, and the need and the reserve of the people.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        requesters:
+            The path of the people.
+
+        providers:
+            The path of the firms.
+
+        rule:
+            The rule of the matching, as `MatchingInteraction` takes it.
+
+        rule_params:
+            The settings of the rule, or `None`.
+
+        reserve:
+            The names of the reserves of the people and of the firms.
+
+        quantity:
+            The names of the quantities of the people and of the firms.
+
+        cap:
+            The name of the budget of a person.
+
+        transfers:
+            The values a sale moves and their signs.
+
+        phase:
+            The phase the market runs in, or `None` for the default phase.
+
+        on_match:
+            The function a sale calls, or `None`.
+
+        need:
+            The food a person eats in a step.
+
+        steps:
+            The steps of food a person buys up to, and the highest price it pays.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FoodMarketInteraction
@@ -905,6 +968,39 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     """
 
     _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'gdp')
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        requesters: Role,
+        providers: Role,
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
+        reserve: str | tuple[str, str] = 'reserve',
+        quantity: str | tuple[str, str] = 'quantity',
+        cap: str = 'cap',
+        transfers: Sequence[tuple[str, int]] = (),
+        phase: str | None = None,
+        on_match: Callable[..., None] | None = None,
+        need: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        steps: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+    ) -> None:
+        super().__init__(
+            label,
+            requesters=requesters,
+            providers=providers,
+            rule=rule,
+            rule_params=rule_params,
+            reserve=reserve,
+            quantity=quantity,
+            cap=cap,
+            transfers=transfers,
+            phase=phase,
+            on_match=on_match,
+        )
+        self.need = need
+        self.steps = steps
 
     @staticmethod
     def score(person: object, firm: object) -> float:
@@ -963,15 +1059,16 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         super()._report_matches(matches, unmatched, system)
         system.report('gdp', sum(quantity * value for _, _, quantity, value in matches))
 
-    @staticmethod
-    def _get_shortfall(person: SettlerView) -> float:
-        """Return the food a person lacks for `reserve` steps."""
-        return person.reserve * person.need - person.food
+    def _get_shortfall(self, person: SettlerView) -> float:
+        """Return the food a person lacks for `steps` steps."""
+        return self.steps * self.need - person.food
 
     def _read(self, agent: AgentViewProtocol, name: str, default: float) -> float:
-        """Return a state of an agent, or the `shortfall` of a person."""
+        """Return a state of an agent, the `shortfall` of a person, or the `reserve` price of a person."""
         if name == 'shortfall':
             return self._get_shortfall(cast(SettlerView, agent))
+        if name == 'reserve' and isinstance(agent, SettlerView):
+            return self.steps
         return super()._read(agent, name, default)
 
     def _settle(self, match: Match, system: SystemView) -> None:
@@ -981,7 +1078,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
             requester, _, quantity, _ = match
             person = cast(SettlerView, requester)
             shortfall = self._get_shortfall(person) - quantity
-            person.food = person.reserve * person.need - shortfall
+            person.food = self.steps * self.need - shortfall
 
 
 class LabourMarketInteraction(MatchingInteraction[SystemView]):
@@ -991,7 +1088,45 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
     vacancies: a person whose `hireable` limit admits a job takes the firm of the highest wage within its sight that
     still has a vacancy, and moves to it. The market reads the `hireable` limit of a person as unlimited for an
     unemployed adult and as none otherwise. Build it with `rule='partner'` and `rule_params={'candidates': sight,
-    'choice': 'score', 'score': LabourMarketInteraction.score, 'value': 'provider'}`.
+    'choice': 'score', 'score': LabourMarketInteraction.score, 'value': 'provider'}`. It takes the arguments of
+    `MatchingInteraction` and the age of adulthood.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        requesters:
+            The path of the people.
+
+        providers:
+            The path of the firms.
+
+        rule:
+            The rule of the matching, as `MatchingInteraction` takes it.
+
+        rule_params:
+            The settings of the rule, or `None`.
+
+        reserve:
+            The names of the reserves of the people and of the firms.
+
+        quantity:
+            The names of the quantities of the people and of the firms.
+
+        cap:
+            The name of the budget of a person.
+
+        transfers:
+            The values a hire moves and their signs.
+
+        phase:
+            The phase the market runs in, or `None` for the default phase.
+
+        on_match:
+            The function a hire calls, or `None`.
+
+        maturity:
+            The age from which a person takes a job.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LabourMarketInteraction
@@ -1007,6 +1142,37 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         ... ).providers
         'businesses'
     """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        requesters: Role,
+        providers: Role,
+        rule: str | Pairing = 'random-search',
+        rule_params: Mapping[str, object] | None = None,
+        reserve: str | tuple[str, str] = 'reserve',
+        quantity: str | tuple[str, str] = 'quantity',
+        cap: str = 'cap',
+        transfers: Sequence[tuple[str, int]] = (),
+        phase: str | None = None,
+        on_match: Callable[..., None] | None = None,
+        maturity: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
+    ) -> None:
+        super().__init__(
+            label,
+            requesters=requesters,
+            providers=providers,
+            rule=rule,
+            rule_params=rule_params,
+            reserve=reserve,
+            quantity=quantity,
+            cap=cap,
+            transfers=transfers,
+            phase=phase,
+            on_match=on_match,
+        )
+        self.maturity = maturity
 
     @staticmethod
     def score(person: object, firm: object) -> float:
@@ -1050,7 +1216,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         """Return a state of an agent, or the `hireable` limit of the jobs a person accepts."""
         if name == 'hireable':
             person = cast(SettlerView, agent)
-            return math.inf if person.employer < 0 and person.age >= person.maturity else -math.inf
+            return math.inf if person.employer < 0 and person.age >= self.maturity else -math.inf
         return super()._read(agent, name, default)
 
 
@@ -1124,10 +1290,18 @@ class MetaphoriaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Gooding 2019
@@ -1197,7 +1371,9 @@ class MetaphoriaSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1207,7 +1383,9 @@ class MetaphoriaSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_people = n_people
         self.economy = economy
@@ -1263,7 +1441,6 @@ class MetaphoriaSystem(BaseSystem):
             food=capacity,
             capacity=capacity,
             resistance=rng.uniform(0.0, self.max_resistance, len(sites)),
-            regrowth=self.regrowth,
             values=dict(zip(axes, np.array(sites).T, strict=True)),
             n_members=len(sites),
             space=space,
@@ -1275,10 +1452,6 @@ class MetaphoriaSystem(BaseSystem):
         people = SettlerElement(
             'people',
             age=rng.integers(15, 40, self.n_people).astype(float),
-            need=self.need,
-            labour=self.labour,
-            monetary=float(self.economy == 'monetary'),
-            sight=SIGHT,
             **traits,
             values=dict(zip(axes, cells.T, strict=True)),
             n_members=self.n_people,
@@ -1287,8 +1460,6 @@ class MetaphoriaSystem(BaseSystem):
         firms = rng.integers(0, shape, size=(self.n_firms, len(shape)))
         businesses = BusinessElement(
             'businesses',
-            interest=self.interest,
-            repayment=self.repayment,
             values=dict(zip(axes, firms.T, strict=True)),
             n_members=self.n_firms,
             space=space,
@@ -1311,6 +1482,21 @@ class MetaphoriaSystem(BaseSystem):
             phase='hiring',
             on_match=LabourMarketInteraction.hire,
         )
+        living = LivingInteraction(
+            'living',
+            phase='living',
+            need=self.need,
+            sight=SIGHT,
+            monetary=float(self.economy == 'monetary'),
+        )
+        production = ProductionInteraction(
+            'production',
+            phase='work',
+            labour=self.labour,
+            need=self.need,
+            interest=self.interest,
+            repayment=self.repayment,
+        )
         shops = FoodMarketInteraction(
             'shops',
             requesters='people',
@@ -1328,6 +1514,7 @@ class MetaphoriaSystem(BaseSystem):
             transfers=(('money', -1),),
             phase='market',
             on_match=FoodMarketInteraction._sell,
+            need=self.need,
         )
         dividends = Interaction(
             'dividends',
@@ -1335,7 +1522,7 @@ class MetaphoriaSystem(BaseSystem):
             laws=lambda s: [UpdateLaw(s, MetaphoriaSystem._pay_dividends, phase='banking')],
         )
         exchange: list[BaseInteraction] = (
-            [CommonsInteraction('commons', people='people')]
+            [CommonsInteraction('commons', people='people', labour=self.labour)]
             if self.economy == 'hunter_gatherer'
             else [jobs, dividends, shops]
         )
@@ -1347,12 +1534,12 @@ class MetaphoriaSystem(BaseSystem):
                     'regrowth',
                     target='patches',
                     state='food',
-                    growth='regrowth',
+                    growth=self.regrowth,
                     relative=True,
                     phase='growth',
                 ),
-                LivingInteraction('living', phase='living'),
-                *([ProductionInteraction('production', phase='work')] if self.economy == 'monetary' else []),
+                living,
+                *([production] if self.economy == 'monetary' else []),
                 *exchange,
                 EstateInteraction('census', people='people'),
             ],

@@ -100,17 +100,16 @@ class ForagerElement(Element):
 
 @runtime_checkable
 class SugarPatchView(AgentViewProtocol, Protocol):
-    """Patch as the rules see it: its `sugar`, its `capacity`, and its `growback`."""
+    """Patch as the rules see it: its `sugar` and its `capacity`."""
 
     sugar: float
     capacity: float
-    growback: float
 
 
 class SugarPatchElement(Element):
     """Cell of the landscape whose sugar grows back up to its capacity.
 
-    The sugar grows back by a fixed amount a step. The growback is a `RegrowthInteraction` of the group of patches.
+    The sugar grows back by a fixed amount a step, which the `RegrowthInteraction` of the group of patches holds.
 
     Args:
         label:
@@ -121,9 +120,6 @@ class SugarPatchElement(Element):
 
         capacity:
             The most sugar the patch holds.
-
-        growback:
-            The sugar that grows back in a step.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -148,7 +144,6 @@ class SugarPatchElement(Element):
         *,
         sugar: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         capacity: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        growback: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -156,7 +151,6 @@ class SugarPatchElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
         self.capacity = capacity
-        self.growback = growback
 
 
 def _get_gini(wealth: object) -> float:
@@ -222,10 +216,18 @@ class SugarscapeSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Argun et al. 2021 sec. 16.2
@@ -321,7 +323,9 @@ class SugarscapeSystem(BaseSystem):
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -331,7 +335,9 @@ class SugarscapeSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.n_foragers = n_foragers
@@ -389,7 +395,6 @@ class SugarscapeSystem(BaseSystem):
             'patches',
             sugar=capacity,
             capacity=capacity,
-            growback=self.growback,
             values={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
@@ -409,7 +414,7 @@ class SugarscapeSystem(BaseSystem):
             elements=[patches, foragers],
             interactions=[
                 *self._get_foraging(),
-                RegrowthInteraction('growback', target='patches', state='sugar', growth='growback', phase='growth'),
+                RegrowthInteraction('growback', target='patches', state='sugar', growth=self.growback, phase='growth'),
             ],
             space=space,
             solver=MesaSolver(phases={'foraging': {}, 'growth': {}}),

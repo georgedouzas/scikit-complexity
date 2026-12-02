@@ -20,6 +20,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import step, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ...general.dynamics import StockFlowSystem
@@ -189,18 +190,26 @@ class BathtubSystem(StockFlowSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
-        >>> BathtubSystem(water=20.0).prepare().system_.elements[0].values['water']
-        20.0
+        >>> BathtubSystem(inflow=4.0).prepare().system_.get_params()['faucet__inflow']
+        4.0
     """
 
     _topics = ('stocks and flows', 'system dynamics', 'ode')
@@ -218,7 +227,9 @@ class BathtubSystem(StockFlowSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='tub',
@@ -229,7 +240,9 @@ class BathtubSystem(StockFlowSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.water = water
         self.inflow = inflow
@@ -242,12 +255,23 @@ class BathtubSystem(StockFlowSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the stocks and parameters that have them, by name."""
+        """Return the allowed values of the water."""
         return {
             'water': RealSet.closed_open(0, oo),
-            'inflow': RealSet.closed_open(0, oo),
-            'outflow': RealSet.closed_open(0, oo),
         }
+
+    def _check(self) -> None:
+        """Raise an error for a negative inflow or outflow.
+
+        Raises:
+            ValidationError:
+                The inflow or the outflow is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('inflow', self.inflow), ('outflow', self.outflow)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_quantities(self) -> dict[str, str]:
         """Return the quantity every stock holds, by name."""
@@ -265,8 +289,8 @@ class BathtubSystem(StockFlowSystem):
     def _get_flows(self) -> FlowTable:
         """Return the faucet and drain flows of the tub."""
         return {
-            'faucet': (None, 'water', lambda s: s.target.inflow * step(s.t, INFLOW_START)),
-            'drain': ('water', None, lambda s: where(s.target.water > 0, s.target.outflow, 0)),
+            'faucet': (None, 'water', lambda s: s.inflow * step(s.t, INFLOW_START)),
+            'drain': ('water', None, lambda s: where(s.target.water > 0, s.outflow, 0)),
         }
 
 
@@ -315,10 +339,18 @@ class CascadeClassifierSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Barsky 2020
@@ -345,7 +377,9 @@ class CascadeClassifierSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -355,7 +389,9 @@ class CascadeClassifierSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_stages = n_stages
         self.k = k

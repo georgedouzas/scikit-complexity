@@ -113,11 +113,18 @@ class GrayScottSystem(ReactionDiffusionSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Gray and Scott 1984
@@ -133,13 +140,13 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     @staticmethod
     def _get_u_diffusion(s: SimpleNamespace) -> Expression:
-        """Return the diffusion coefficient `Du` of the sites."""
-        return s.target.Du
+        """Return the diffusion coefficient `Du` of the diffusion."""
+        return s.Du
 
     @staticmethod
     def _get_v_diffusion(s: SimpleNamespace) -> Expression:
-        """Return the diffusion coefficient `Dv` of the sites."""
-        return s.target.Dv
+        """Return the diffusion coefficient `Dv` of the diffusion."""
+        return s.Dv
 
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
@@ -161,7 +168,9 @@ class GrayScottSystem(ReactionDiffusionSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = GRAY_SCOTT_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='cells',
@@ -172,7 +181,9 @@ class GrayScottSystem(ReactionDiffusionSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape: Sequence[int] = shape
         self.Du = Du
@@ -266,11 +277,18 @@ class BrusselatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Prigogine and Lefever 1968
@@ -331,7 +349,9 @@ class BrusselatorSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = BRUSSELATOR_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -341,7 +361,9 @@ class BrusselatorSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.a = a
@@ -427,11 +449,18 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the problem
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Schnakenberg 1979
@@ -440,7 +469,7 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
-        >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.elements[0].values['Dv']
+        >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.get_params()['v_diffusion__Dv']
         40.0
     """
 
@@ -462,7 +491,9 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = SCHNAKENBERG_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='cells',
@@ -473,7 +504,9 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape: Sequence[int] = shape
         self.a = a

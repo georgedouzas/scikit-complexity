@@ -25,6 +25,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
@@ -52,7 +53,6 @@ class EaterView(AgentViewProtocol, Protocol):
     calories: float
     bmi: float
     day: float
-    reach: float
 
 
 class RestaurantView(AgentViewProtocol, Protocol):
@@ -144,9 +144,6 @@ class EaterElement(Element):
         day:
             The number of days lived in the system.
 
-        reach:
-            The distance within which a person looks for a restaurant.
-
         values:
             Further values by name, such as the position `x` and `y` of every member.
 
@@ -179,7 +176,6 @@ class EaterElement(Element):
         calories: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bmi: Annotated[object, RealSet.open(0, oo)] = 24.0,
         day: Annotated[object, NN] = 0.0,
-        reach: Annotated[object, RealSet.open(0, oo)] = 30.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -195,7 +191,6 @@ class EaterElement(Element):
         self.calories = calories
         self.bmi = bmi
         self.day = day
-        self.reach = reach
 
     @staticmethod
     def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
@@ -469,10 +464,18 @@ class ObesitySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Lynch et al. 2019
@@ -503,7 +506,9 @@ class ObesitySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -513,13 +518,27 @@ class ObesitySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_people = n_people
         self.n_places = n_places
         self.size = size
         self.reach = reach
         self.activity = activity
+
+    def _check(self) -> None:
+        """Raise an error for a reach that is not positive.
+
+        Raises:
+            ValidationError:
+                The reach is not positive, named in the message.
+        """
+        super()._check()
+        if self.reach <= 0:
+            error_msg = f'The reach of the system {self.label!r} must be positive, not {self.reach!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _eat(system: SystemView) -> None:
@@ -528,7 +547,16 @@ class ObesitySystem(BaseSystem):
         restaurants = cast(list[RestaurantView], system.get_agents('restaurants'))
         found = cast(
             Meals,
-            list(pairs(people, restaurants, system.random_state, 'partners', candidates='reach', fallback='nearest')),
+            list(
+                pairs(
+                    people,
+                    restaurants,
+                    system.random_state,
+                    'partners',
+                    candidates=system.get_parameter('reach'),
+                    fallback='nearest',
+                ),
+            ),
         )
         for index in system.random_state.permutation(len(found)):
             eater, restaurant = found[int(index)]
@@ -564,7 +592,6 @@ class ObesitySystem(BaseSystem):
             male=male,
             habit=np.arange(self.n_people) % 3,
             bmi=weight / (height / 100) ** 2,
-            reach=self.reach,
             values={'x': home[:, 0], 'y': home[:, 1]},
             n_members=self.n_people,
             space=space,
@@ -589,6 +616,7 @@ class ObesitySystem(BaseSystem):
                 Interaction(
                     f'meal_{phase}',
                     roles={'people': 'people', 'restaurants': 'restaurants'},
+                    params={'reach': self.reach},
                     laws=partial(self._get_meals, phase=phase),
                 ),
             ]

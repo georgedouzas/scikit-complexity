@@ -398,10 +398,18 @@ class RlcCircuitSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Kirchhoff 1845
@@ -431,7 +439,9 @@ class RlcCircuitSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -441,7 +451,9 @@ class RlcCircuitSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.q = q
         self.current = current
@@ -514,10 +526,18 @@ class ChuaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ParameterError:
@@ -552,7 +572,9 @@ class ChuaSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -562,7 +584,9 @@ class ChuaSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -648,11 +672,18 @@ class MixedModeChuaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Krupa, Popović, and Kopell 2008
@@ -686,7 +717,9 @@ class MixedModeChuaSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = MIXED_MODE_CHUA_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -696,7 +729,9 @@ class MixedModeChuaSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.y = y
@@ -780,10 +815,18 @@ class MemristorOscillatorSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Muthuswamy and Chua 2010
@@ -791,7 +834,7 @@ class MemristorOscillatorSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristorOscillatorSystem
-        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.elements[0].values['L']
+        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.get_params()['i_rate__L']
         2.0
     """
 
@@ -814,7 +857,9 @@ class MemristorOscillatorSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='circuit',
@@ -825,7 +870,9 @@ class MemristorOscillatorSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.v = v
         self.i = i
@@ -855,9 +902,9 @@ class MemristorOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'v': lambda s: s.target.i / s.target.C,
-            'i': lambda s: -(s.target.v + s.target.beta * (s.target.w**2 - 1) * s.target.i) / s.target.L,
-            'w': lambda s: -s.target.i - s.target.alpha * s.target.w + s.target.w * s.target.i,
+            'v': lambda s: s.target.i / s.C,
+            'i': lambda s: -(s.target.v + s.beta * (s.target.w**2 - 1) * s.target.i) / s.L,
+            'w': lambda s: -s.target.i - s.alpha * s.target.w + s.target.w * s.target.i,
         }
 
 
@@ -907,10 +954,18 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - van der Pol 1926
@@ -918,7 +973,7 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import TunnelDiodeOscillatorSystem
-        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.elements[0].values['alpha']
+        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.get_params()['V_rate__alpha']
         2.0
     """
 
@@ -940,7 +995,9 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='circuit',
@@ -951,7 +1008,9 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.V = V
         self.i = i
@@ -979,8 +1038,8 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'V': lambda s: -(s.target.gamma * s.target.V**3 - s.target.alpha * s.target.V + s.target.i) / s.target.C,
-            'i': lambda s: s.target.V / s.target.L,
+            'V': lambda s: -(s.gamma * s.target.V**3 - s.alpha * s.target.V + s.target.i) / s.C,
+            'i': lambda s: s.target.V / s.L,
         }
 
 
@@ -1033,10 +1092,18 @@ class ImpulsiveCircuitsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
@@ -1066,7 +1133,9 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1076,7 +1145,9 @@ class ImpulsiveCircuitsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.x = x
         self.current = current

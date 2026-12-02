@@ -41,13 +41,9 @@ RULE_DEFAULTS = {
 
 @runtime_checkable
 class ResidentView(AgentViewProtocol, Protocol):
-    """View of a resident of the Schelling system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a resident of the Schelling system, with its kind as an attribute."""
 
     kind: float
-    threshold: float
 
 
 class ResidentElement(Element):
@@ -61,9 +57,6 @@ class ResidentElement(Element):
 
         kind:
             The kind of the resident, 0 or 1.
-
-        threshold:
-            The smallest share of neighbours of the same kind that keeps a resident in place.
 
         n_members:
             The number of members, or `None` for one.
@@ -82,19 +75,17 @@ class ResidentElement(Element):
         label: str,
         *,
         kind: Annotated[object, NN] = 0.0,
-        threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.kind = kind
-        self.threshold = threshold
 
 
 class RelocationInteraction(MovementInteraction):
     """Relocation of the Schelling system.
 
     Every step every resident, in random order, moves to a random empty cell when the share of its neighbours of its own
-    kind is below its threshold. With `choices`, the Big Sort of Bishop's hypothesis, every resident moves with the
+    kind is below the threshold. With `choices`, the Big Sort of Bishop's hypothesis, every resident moves with the
     probability `probability` whatever its neighbours, to the cell with the highest share of neighbours of its own kind
     among `choices` random empty cells, the first of them on ties.
 
@@ -115,6 +106,9 @@ class RelocationInteraction(MovementInteraction):
         phase:
             The phase of the step the relocation runs in, or `None` for the default phase.
 
+        threshold:
+            The smallest share of neighbours of the same kind that keeps a resident in place.
+
     Examples:
         >>> from skcomplex.systems.social.segregation import RelocationInteraction
         >>> RelocationInteraction('relocation', target='residents').target
@@ -129,9 +123,11 @@ class RelocationInteraction(MovementInteraction):
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         choices: int | None = None,
         phase: str | None = None,
+        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label, target=target, probability=probability, phase=phase)
         self.choices = choices
+        self.threshold = threshold
 
     def _get_destination(self, agent: AgentViewProtocol, system: SystemViewProtocol, occupied: set[object]) -> object:
         """Return a random empty cell for a resident with too few similar neighbours.
@@ -146,7 +142,7 @@ class RelocationInteraction(MovementInteraction):
         if not neighbors:
             return None
         similar = sum(neighbor.kind == agent.kind for neighbor in neighbors) / len(neighbors)
-        return system.get_random_empty_cell() if similar < agent.threshold else None
+        return system.get_random_empty_cell() if similar < system.get_parameter('threshold') else None
 
     def _get_sorted_destination(self, resident: ResidentView, system: SystemView) -> object:
         """Return the empty cell with the highest share of similar neighbours.
@@ -420,11 +416,18 @@ class SchellingSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses, a `MesaSolver` that visits the
-            dwellers under the rule `'blocks'`.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
         ValidationError:
@@ -464,7 +467,9 @@ class SchellingSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -474,7 +479,9 @@ class SchellingSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.density = density
@@ -503,8 +510,8 @@ class SchellingSystem(BaseSystem):
                 f'Use {", ".join(RULES[self.rule]) or "none"}.'
             )
             raise ValidationError(error_msg)
-        for parameter in ('density', 'minority', 'threshold'):
-            value = getattr(self, parameter)
+        shares = (('density', self.density), ('minority', self.minority), ('threshold', self.threshold))
+        for parameter, value in shares:
             if not 0 <= value <= 1:
                 error_msg = f'The {parameter} of {name} must lie in [0, 1], not {value!r}.'
                 raise ValidationError(error_msg)
@@ -527,10 +534,10 @@ class SchellingSystem(BaseSystem):
         width, height = (int(length) for length in self.shape)
         size = int(width * height * self.density)
         kinds = (rng.random(size) < self.minority).astype(float)
-        residents = ResidentElement('residents', kind=kinds, threshold=self.threshold, n_members=size)
+        residents = ResidentElement('residents', kind=kinds, n_members=size)
         settings = self._get_rule_params()
         relocation = (
-            RelocationInteraction('relocation', target='residents')
+            RelocationInteraction('relocation', target='residents', threshold=self.threshold)
             if self.rule == 'threshold'
             else RelocationInteraction(
                 'relocation',
