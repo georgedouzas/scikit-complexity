@@ -11,6 +11,7 @@ from collections.abc import Hashable, Mapping, Sequence
 from typing import cast
 
 import numpy as np
+from sklearn.base import clone
 
 from ...errors import ValidationError
 from ...types import IntTuple
@@ -182,12 +183,8 @@ class Neighborhood(BaseNeighborhood):
             offsets:
                 The offsets in the order laws read them, or `None`.
         """
-        self.prepare()
-        if self.kind == 'lattice':
-            return self.offsets_
-        if self.kind == 'radius':
-            return self._get_radius_offsets(n_dim)
-        return None
+        offsets = clone(self).prepare().offsets_
+        return self._get_radius_offsets(n_dim) if self.kind == 'radius' else offsets
 
     def _join_slots(self, base: Hashable, slot: Hashable) -> Hashable:
         """Return the sum of an offset and the base offset it is read after, on a lattice.

@@ -34,12 +34,10 @@ from sage.symbolic.function import BuiltinFunction
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine._utils import components_of, domain_of
-from ..engine.compile import BaseCompiler
-from ..engine.compile._pass_compiler import PassCompiler
-from ..engine.problems import BaseProblem, CompositeSystem, Problem
+from ..engine.problems import BaseProblem, Problem
 from ..engine.problems._operator_problem import OperatorProblem
 from ..engine.problems._transfer_network import TransferNetwork
-from ..engine.runtime._simulations import Simulation
+from ..engine.runtime._utils import compile_problem
 from ..enums import FormKind
 from ..errors import AnalysisError, ConservationError
 from ..types import Array, ComplexArray
@@ -373,7 +371,7 @@ def symbolic(
     source = _composite(source)
     params = _get_kind_params('symbolic', kind, kind_params, KINDS)
     system = _read_system(source)
-    compiled = system if isinstance(system, BaseProblem) else _get_compiler_of(system).prepare(system).apply().problem_
+    compiled = system if isinstance(system, BaseProblem) else compile_problem(system)[0]
     if not isinstance(compiled, Problem | OperatorProblem):
         error_msg = (
             f'The system compiles to the {compiled.form} form, which has no equations. Simulate it and analyse its '
@@ -395,12 +393,6 @@ def symbolic(
     if kind == 'solve':
         return SymbolicResult(solutions=_solve(problem, use_initial_state=params['use_initial_state']))
     return SymbolicResult(inflows=_conservation(problem))
-
-
-def _get_compiler_of(system: CompositeSystem) -> BaseCompiler:
-    """Return the compiler an element of a system names, or the general one."""
-    named = Simulation._get_named_compiler(system)
-    return named if isinstance(named, BaseCompiler) else PassCompiler()
 
 
 def _operator_problem(problem: BaseProblem) -> OperatorProblem:

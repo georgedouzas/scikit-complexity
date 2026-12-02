@@ -155,7 +155,7 @@ class TrajectoryResult:
         """
         if name in self._get_agent_names():
             return self._get_agent_values(name)
-        name = Layout._get_internal_name(name)
+        name = Layout.get_internal_name(name)
         if self.problem.states.has(name):
             entry = self.problem.states.get_entry(name)
             return self._get_present(name, entry.read(np.asarray(self.problem.states.read(self.states, name))))
@@ -173,7 +173,7 @@ class TrajectoryResult:
         reporter_names = list(self.reporters[0]) if self.reporters else []
         observable_names = list(self.observables[0]) if self.observables else []
         names = [
-            Layout._get_display_name(item)
+            Layout.get_display_name(item)
             for item in [*self.problem.states.names, *self.problem.parameters.names, *reporter_names, *observable_names]
         ]
         names = list(dict.fromkeys([*names, *self._get_agent_names()]))
@@ -242,7 +242,7 @@ class TrajectoryResult:
         reporters = list(self.reporters[0]) if self.reporters else []
         observables = list(self.observables[0]) if self.observables else []
         names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
-        return list(dict.fromkeys([*(Layout._get_display_name(name) for name in names), *self._get_agent_names()]))
+        return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def get_agent_locations(self, group: str) -> list[AnyArray]:
         """Return the locations of the agents of a group.

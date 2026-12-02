@@ -249,7 +249,10 @@ class WordKernel(BaseKernel):
             )
             raise RewritingError(error_msg)
         printer = ExpressionPrinter(time=time, compiled=True).prepare([*variables, *symbols])
-        compiled = ExpressionPrinter._get_function_of(printer.apply(values).code_)
+        compiled = printer.apply(values).code_
+        if not callable(compiled):
+            error_msg = f'A compiled printer returns a function, not a {type(compiled).__name__}.'
+            raise TypeError(error_msg)
 
         def evaluate(*arguments: object) -> Arrays:
             result = compiled(*arguments)

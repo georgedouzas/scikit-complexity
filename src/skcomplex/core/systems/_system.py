@@ -258,7 +258,7 @@ class System(BaseSystem):
         for symbol, read in kernel.reads.items():
             entry = read.read.entry
             if entry is not None:
-                names[str(symbol)] = f'{Layout._get_display_name(entry.name)}{indices.get(read.side, "")}'
+                names[str(symbol)] = f'{Layout.get_display_name(entry.name)}{indices.get(read.side, "")}'
         argument = self._get_readable(kernel.argument, names)
         weight = '' if str(kernel.weight) == '1' else f', weights={self._get_readable(kernel.weight, names)}'
         return f"neighbors({argument}{weight}, kind='{kernel.kind}')"
@@ -271,7 +271,7 @@ class System(BaseSystem):
         `life(neighbors(cells.alive, kind='each'))`, and the rules of one state run one after the other.
         """
         names = {entry.name: entry.generic_names for entry in entries}
-        display = Layout._get_display_name
+        display = Layout.get_display_name
         rules: dict[str, list[str]] = {}
         for step in getattr(problem, 'lattice', None) or ():
             if not isinstance(step, RuleKernel):
@@ -288,7 +288,7 @@ class System(BaseSystem):
         parameters = getattr(problem, 'parameters', None)
         state_entries = list(states.entries) if states is not None else []
         parameter_entries = list(parameters.entries) if parameters is not None else []
-        display = Layout._get_display_name
+        display = Layout.get_display_name
         agents = [display(f'{group.path}.{name}') for group in getattr(problem, 'agents', ()) for name in group.states]
         names = [display(name) for entry in state_entries for name in entry.generic_names]
         self.states_ = tuple(dict.fromkeys([*names, *agents]))
@@ -299,7 +299,7 @@ class System(BaseSystem):
             for entry in [*state_entries, *parameter_entries]
             if entry.name in symbols
             for item, name in zip(
-                Problem._get_real_components_of(symbols[entry.name]),
+                Problem.get_real_components_of(symbols[entry.name]),
                 entry.generic_names,
                 strict=False,
             )

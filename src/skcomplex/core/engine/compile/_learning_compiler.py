@@ -379,7 +379,7 @@ class _LearningCompiler(BaseCompiler):
         The function is a value of its states and parameters.
         """
         if observable.group is None:
-            namespace = ObservableEvaluator._get_namespace_of(problem)
+            namespace = problem.get_namespace()
             expression = self._get_evaluated(observable, namespace)
             return self._get_printed(observable.label, expression, self._get_scalar_reads(problem), problem.time)
         element = next((item for item in problem.elements if item.path == observable.group), None)

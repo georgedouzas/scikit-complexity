@@ -380,7 +380,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in
         an entity path.
         """
-        return f'{path}/{rr.escape_entity_path_part(Layout._get_display_name(state))}'
+        return f'{path}/{rr.escape_entity_path_part(Layout.get_display_name(state))}'
 
     @staticmethod
     def _log_scalars(recording: rr.RecordingStream, path: str, value: object) -> None:

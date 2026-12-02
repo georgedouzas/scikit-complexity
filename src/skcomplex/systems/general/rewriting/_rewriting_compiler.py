@@ -72,7 +72,7 @@ class RewritingCompiler(BaseCompiler):
             fix = 'Prepare the system, which compiles it with PassCompiler.'
             return [Issue('compiler', system.label, message, fix)]
         try:
-            FlattenPass._flatten_system(system)
+            FlattenPass.flatten_system(system)
         except SkcomplexError as error:
             fix = 'Pass elements, groups, interactions, and systems as children.'
             return [self._get_issue_of(error, system.label, 'structure', fix)]
@@ -202,13 +202,14 @@ class RewritingCompiler(BaseCompiler):
             names = {}
             for name, (domain, value) in RewritingCompiler._get_arguments_of(interaction).items():
                 number = np.asarray(value)
-                if number.ndim or not Entry._contains(domain, value):
+                dotted = f'{path}.{name}'
+                entry = Entry(dotted, len(entries), (), domain)
+                if number.ndim or not entry.contains(value):
                     error_msg = f'{path}.{name} = {value!r} is not a number in the {domain} domain.'
                     raise ValidationError(error_msg)
-                dotted = f'{path}.{name}'
                 names[name] = RewritingCompiler._get_symbol(f'{name}_{path}'.replace('/', '_').replace('-', '_'))
                 symbols[dotted] = names[name]
-                entries.append(Entry(dotted, len(entries), (), domain))
+                entries.append(entry)
                 values.append(float(number))
             namespaces[path] = SimpleNamespace(**names, t=RewritingCompiler._get_symbol('t'))
         return entries, values, namespaces, symbols
@@ -329,7 +330,7 @@ class RewritingCompiler(BaseCompiler):
             >>> str(problem.form), problem.states.names
             ('rewriting system', ['algae.A', 'algae.B', 'algae.size'])
         """
-        nodes = FlattenPass._flatten_system(system)
+        nodes = FlattenPass.flatten_system(system)
         rewritten = {node.path: node for node in nodes if RewritingCompiler._get_structure_of(type(node.component))}
         interactions = {
             node.path: (node.scope, node.component) for node in nodes if isinstance(node.component, BaseInteraction)

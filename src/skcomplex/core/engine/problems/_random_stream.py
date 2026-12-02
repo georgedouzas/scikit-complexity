@@ -30,7 +30,8 @@ class RandomStream:
         True
     """
 
-    generator_: np.random.Generator | None = None
+    def __init__(self) -> None:
+        self._generator: np.random.Generator | None = None
 
     def bind(self, generator: np.random.Generator) -> Self:
         """Bind the generator of a solver.
@@ -43,7 +44,7 @@ class RandomStream:
             stream:
                 The stream.
         """
-        self.generator_ = generator
+        self._generator = generator
         return self
 
     @property
@@ -52,10 +53,10 @@ class RandomStream:
 
         Reading it outside a run raises an error.
         """
-        if self.generator_ is None:
+        if self._generator is None:
             error_msg = (
                 'A function with `random=True` asks for the random stream outside a run. A solver binds the stream '
                 'when it prepares, so run the law through a simulation.'
             )
             raise ValidationError(error_msg)
-        return self.generator_
+        return self._generator

@@ -60,7 +60,7 @@ def test_quantum_compiler_adds_generators_and_dissipators():
     compiler = QuantumCompiler().prepare(_qubit(DriveInteraction('drive', target='q'))).apply()
     problem = compiler.problem_
     assert issubclass(QuantumCompiler, OperatorCompiler)
-    assert np.allclose(problem._get_generator_at(0.0, problem.initial_parameters).toarray(), [[0, 1], [1, 0]])
+    assert np.allclose(problem.get_generator_at(0.0, problem.initial_parameters).toarray(), [[0, 1], [1, 0]])
     assert len(problem.dissipators) == 1
     assert not problem.pure
 

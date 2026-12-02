@@ -163,6 +163,9 @@ CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
 SOLVERS = Path('core') / 'engine' / 'solvers'
 GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
 CORE_DEPTH = 3
+HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
+HOOK = 'hook'
+CORE = 'skcomplex.core'
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
 COMPONENTS_ROOT = Path('core') / 'components'
 COMPONENTS_TYPES = 'types.py'
@@ -996,6 +999,167 @@ def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
     return [
         f'{path.relative_to(root)}:{line}: imports the private name {module}'
         for path, line, module in _foreign_private_imports(source, GUARDED_PACKAGES)
+    ]
+
+
+def _package_of(module: str, source: Path) -> str:
+    """Return the package of the library that a dotted name belongs to.
+
+    It is the package of the core that holds it, such as `skcomplex.core.engine`, the core itself for its root modules,
+    `skcomplex.systems` for every module of the systems, and the name itself outside the library.
+    """
+    pieces = module.split('.')
+    if pieces[:2] == ['skcomplex', 'systems']:
+        return SYSTEMS
+    if pieces[:2] != ['skcomplex', 'core']:
+        return module
+    if len(pieces) > CORE_DEPTH - 1 and (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
+        return '.'.join(pieces[:CORE_DEPTH])
+    return CORE
+
+
+def _class_definitions(tree: ast.Module) -> Iterator[tuple[str, list[str], set[str]]]:
+    """Return every class of a module with the names of its bases and the private names it defines.
+
+    The private names are its methods, its class attributes, and the attributes its methods set on `self`. A protocol
+    describes objects of other libraries, such as the nodes of a reservoir, so it defines none.
+    """
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef) or 'Protocol' in map(_base_name, node.bases):
+            continue
+        names = set()
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
+                names.add(item.name)
+                names.update(
+                    target.attr
+                    for target in ast.walk(item)
+                    if isinstance(target, ast.Attribute)
+                    and isinstance(target.ctx, ast.Store)
+                    and ast.unparse(target.value) == 'self'
+                )
+            elif isinstance(item, ast.Assign | ast.AnnAssign):
+                targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+                names.update(target.id for target in targets if isinstance(target, ast.Name))
+        yield node.name, [_base_name(base) for base in node.bases], {name for name in names if _is_private(name)}
+
+
+def _hook_classes(classes: dict[str, tuple[str, list[str]]]) -> set[str]:
+    """Return the classes whose private names are hooks: those of the hook packages and every class derived from one.
+
+    The root modules of the core hold the shared bases of every class, so their private names are hooks, but a class
+    derived from them is not a hook class for that.
+    """
+    hooks = {name for name, (package, _) in classes.items() if package in HOOK_PACKAGES}
+    grown = True
+    while grown:
+        added = {name for name, (_, bases) in classes.items() if name not in hooks and hooks.intersection(bases)}
+        hooks |= added
+        grown = bool(added)
+    return hooks
+
+
+def _receiver_name(node: ast.expr) -> str | None:
+    """Return the name a receiver is read from, such as `Layout` of `Layout` and `PassCompiler` of `PassCompiler()`."""
+    if isinstance(node, ast.Call):
+        node = node.func
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _private_owners(
+    modules: list[tuple[Path, str, ast.Module]],
+    source: Path,
+) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Return the package of every class, `HOOK` for a hook class, and the owners of every private name of a class.
+
+    The private names of the classes users extend, the components and the systems of the core with every class derived
+    from them wherever it lives, and the bases of the root modules of the core, are the hooks through which the library
+    drives what users write, so their owner is `HOOK`.
+    """
+    classes: dict[str, tuple[str, list[str]]] = {}
+    definitions: list[tuple[str, str, set[str]]] = []
+    for _, module, tree in modules:
+        for name, bases, names in _class_definitions(tree):
+            classes[name] = (_package_of(module, source), bases)
+            definitions.append((name, _package_of(module, source), names))
+    hooks = _hook_classes(classes) | {name for name, (package, _) in classes.items() if package == CORE}
+    defined: dict[str, set[str]] = {}
+    for name, package, names in definitions:
+        for item in names:
+            defined.setdefault(item, set()).add(HOOK if name in hooks else package)
+    return {name: HOOK if name in hooks else package for name, (package, _) in classes.items()}, defined
+
+
+def _foreign_private_reads(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
+    """Return every private attribute a module of the packages reads on a class of another package.
+
+    Hooks may be read by every package, and any other private name of the engine, the analysis, the experiments or the
+    systems only inside its package. A receiver that names an imported class belongs to that class. Any other receiver
+    belongs to the classes that define the name, and is foreign only when none of them is a hook class or a class of
+    the reader's package, so the check reports no read of a name it cannot place.
+    """
+    modules = [
+        (path, _module_name(path, source), _read_tree(path))
+        for package in packages
+        for path in sorted((source / package.replace('.', '/')).rglob('*.py'))
+    ]
+    classes, defined = _private_owners(modules, source)
+    found = []
+    for path, module, tree in modules:
+        own = _package_of(module, source)
+        bindings = _imported_bindings(tree, module, path.name == '__init__.py')
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute) or not _is_private(node.attr):
+                continue
+            if ast.unparse(node.value) in (*OWN_RECEIVERS, 'type(self)'):
+                continue
+            receiver = _receiver_name(node.value)
+            bound = receiver in bindings and receiver in classes
+            owners = {classes[receiver]} if bound else defined.get(node.attr, set())
+            if owners and HOOK not in owners and own not in owners:
+                found.append((path, node.lineno, f'{ast.unparse(node.value)}.{node.attr}'))
+    return found
+
+
+def check_no_package_reads_a_private_attribute_of_another(root: Path) -> list[str]:
+    """Return every private method or attribute a module reads on a class of another package of the library."""
+    return [
+        f'{path.relative_to(root)}:{line}: reads the private attribute {name} of another package'
+        for path, line, name in _foreign_private_reads(root / 'src', GUARDED_PACKAGES)
+    ]
+
+
+def _learned_defaults(path: Path) -> list[tuple[int, str]]:
+    """Return every class attribute of a module that gives a learned attribute, one ending in `_`, a default value.
+
+    An annotation alone declares the type of what `_prepare` sets and is no default.
+    """
+    found = []
+    for node in ast.walk(_read_tree(path)):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.Assign):
+                targets = item.targets
+            elif isinstance(item, ast.AnnAssign) and item.value is not None:
+                targets = [item.target]
+            else:
+                continue
+            found += [
+                (item.lineno, f'{node.name}.{target.id}')
+                for target in targets
+                if isinstance(target, ast.Name) and target.id.endswith('_') and target.id.strip('_')
+                if DUNDER.fullmatch(target.id) is None
+            ]
+    return found
+
+
+def check_no_class_gives_a_learned_attribute_a_default(root: Path) -> list[str]:
+    """Return every class of the library that gives a learned attribute a default, so it exists before `prepare`."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} has a class default, but only `_prepare` sets a learned attribute'
+        for path in sorted((root / SOURCE).rglob('*.py'))
+        for line, name in _learned_defaults(path)
     ]
 
 
@@ -2601,6 +2765,60 @@ def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
     return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.core.engine',)), expected)
 
 
+def check_foreign_private_reads_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a private method of another package is named, and hooks and own names are not."""
+    core = folder / 'skcomplex' / 'core'
+    for package in ('engine', 'components', 'analysis'):
+        (core / package).mkdir(parents=True)
+    _write_module(core / 'components', '_laws', 'class BaseLaw:\n    def _get_targets(self):\n        pass\n')
+    _write_module(
+        core / 'engine',
+        '_layout',
+        """
+        from ..components._laws import BaseLaw
+
+
+        class Layout:
+            def _get_name(self):
+                pass
+
+
+        class RuleLaw(BaseLaw):
+            def _get_rule(self):
+                pass
+        """,
+    )
+    path = _write_module(
+        core / 'analysis',
+        '_rules',
+        """
+        from ..engine._layout import Layout, RuleLaw
+
+
+        class Reader:
+            def _get_own(self, law):
+                return Layout()._get_name(), law._get_targets(), RuleLaw._get_rule(law), self._get_own(law)
+        """,
+    )
+    expected = [(path, 7, 'Layout()._get_name')]
+    return _expected('_foreign_private_reads', _foreign_private_reads(folder, ('skcomplex.core',)), expected)
+
+
+def check_learned_defaults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a learned attribute with a class default is named, and an annotation alone not."""
+    path = _write_module(
+        folder,
+        '_kernel',
+        """
+        class Kernel:
+            values_: list[float]
+            paths_: tuple[int, ...] | None = None
+            _cache = None
+        """,
+    )
+    return _expected('_learned_defaults', _learned_defaults(path), [(4, 'Kernel.paths_')])
+
+
 def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
     """Return a finding unless the run settings a system class gives as class attributes are named, and no other."""
     path = _write_module(
@@ -2718,6 +2936,8 @@ SELF_CHECKS = (
     check_part_names_are_named,
     check_concept_faults_are_named,
     check_foreign_private_imports_are_named,
+    check_foreign_private_reads_are_named,
+    check_learned_defaults_are_named,
 )
 CHECKS = (
     check_tests_mirror_the_sources,
@@ -2731,6 +2951,8 @@ CHECKS = (
     check_documents_show_only_public_names,
     check_core_never_imports_the_systems,
     check_no_package_imports_a_private_name_of_another,
+    check_no_package_reads_a_private_attribute_of_another,
+    check_no_class_gives_a_learned_attribute_a_default,
     check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
     check_concept_packages_hold_only_their_concept,

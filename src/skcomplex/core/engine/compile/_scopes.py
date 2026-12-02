@@ -212,13 +212,13 @@ class ScopesPass(BasePass):
         label = ', '.join(member.node.path for member in members)
         symbols = {}
         for variable, value in members[index].symbols.items():
-            for column, item in enumerate(Problem._get_real_components_of(value)):
+            for column, item in enumerate(Problem.get_real_components_of(value)):
                 references = tuple(
-                    member.references[Problem._get_real_components_of(member.symbols[variable])[column]]
+                    member.references[Problem.get_real_components_of(member.symbols[variable])[column]]
                     for member in members
                 )
                 symbols[item] = _SetSymbol(
-                    Problem._get_real_components_of(members[0].symbols[variable])[column],
+                    Problem.get_real_components_of(members[0].symbols[variable])[column],
                     references,
                     label,
                 )

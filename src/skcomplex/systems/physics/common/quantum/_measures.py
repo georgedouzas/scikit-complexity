@@ -345,7 +345,7 @@ def _lowest_states(
     They are found through QuTiP, within a basis.
     """
     dimension = math.prod(problem.dimensions)
-    matrix = problem._get_generator_at(0.0, p)
+    matrix = problem.get_generator_at(0.0, p)
     indices = np.arange(dimension) if basis is None else np.asarray(basis, dtype=np.intp)
     matrix = sp.csr_array(matrix[indices][:, indices])
     count = min(k, indices.size)

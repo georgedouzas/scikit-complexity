@@ -142,7 +142,7 @@ class KernelScope:
 
     def _get_target_references(self, target: object) -> list[Reference]:
         """Return the references of the state components a law targets."""
-        components = Problem._get_real_components_of(target)
+        components = Problem.get_real_components_of(target)
         found = [self.references.get(component) for component in components]
         references = [reference for reference in found if reference is not None and reference.is_state]
         if len(references) != len(components):

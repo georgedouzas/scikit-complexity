@@ -962,7 +962,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             apply = self._get_network_inverse(space, screening)
         elif isinstance(space, PhaseSpace) and (kind != 'fixed' or isinstance(value, float)):
             fill = float(value) if isinstance(value, float) else 0.0
-            apply = self._get_over_positions(space, self._get_lattice_inverse(space.position, screening, kind, fill))
+            apply = self._get_over_positions(space, self._get_lattice_inverse(space.position_, screening, kind, fill))
         elif isinstance(space, LatticeSpace) and (kind != 'fixed' or isinstance(value, float)):
             apply = self._get_lattice_inverse(space, screening, kind, float(value) if isinstance(value, float) else 0.0)
         else:
@@ -1103,7 +1103,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         if kind == 'fixed' and not isinstance(value, float):
             error_msg = f'A law of {self.spec.owner} convolves {operand}, which needs a number outside fixed edges.'
             raise ValidationError(error_msg)
-        lattice = space.position if isinstance(space, PhaseSpace) else space
+        lattice = space.position_ if isinstance(space, PhaseSpace) else space
         window = self._get_kernel_weights(kernel, lattice, radius, wrapped=False)
         window = np.reshape(window, window.shape + (1,) * (space.n_dim_ - window.ndim))
         if kind == 'periodic' and max(window.shape) > SMALL_KERNEL:

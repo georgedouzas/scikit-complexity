@@ -237,7 +237,7 @@ class CensusPass(BasePass):
             programs = any(isinstance(law, _LinearProgramLaw) for law in laws)
             rows = RowsPass._get_settled(spec, list(laws)).rows if programs else spec.rows
             for law in laws:
-                items = [item for target in law._get_targets() for item in Problem._get_real_components_of(target)]
+                items = [item for target in law._get_targets() for item in Problem.get_real_components_of(target)]
                 references = [spec.references.get(item) for item in items if isinstance(item, Expression)]
                 targets = tuple(dict.fromkeys(item.entry for item in references if item is not None))
                 targets = targets or CensusPass._get_equation_targets(spec, law)
@@ -1034,7 +1034,7 @@ class CensusPass(BasePass):
                 An interaction reads a name that the element bound to a role does not have.
         """
         try:
-            return BasePass._get_laws_of(component, spec.namespace) if isinstance(component, BaseInteraction) else []
+            return BasePass.get_laws_of(component, spec.namespace) if isinstance(component, BaseInteraction) else []
         except AttributeError as error:
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):

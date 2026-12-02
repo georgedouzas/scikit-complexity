@@ -183,12 +183,12 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         try:
             system = self._copy_with_observables(system, self.observables)
         except ValidationError as error:
-            self.system_ = self._get_declared_system(system)
+            self._set_declared_system(system)
             self.report_ = _ValidationReport(
                 (Issue('observable-path', system.label, str(error), 'Label observables by their path.'),),
             )
             return
-        self.system_ = self._get_declared_system(system)
+        self._set_declared_system(system)
         roles = self._get_domain_issues(self.system_)
         self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
 
@@ -208,9 +208,9 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
                 return found
         return []
 
-    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
-        """Return the system with declarations for its plain elements."""
-        return system
+    def _set_declared_system(self, system: CompositeSystem) -> None:
+        """Set `system_`, the system with declarations for its plain elements."""
+        self.system_ = system
 
     def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system that the compiler finds before compiling it.
@@ -601,7 +601,7 @@ class BasePass(BaseConfig[Compilation, None]):
         return dataclasses.replace(law, **changes)
 
     @staticmethod
-    def _get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
+    def get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
         """Return the laws the engine runs for an interaction on a namespace.
 
         A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law

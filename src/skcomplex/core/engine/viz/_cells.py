@@ -88,7 +88,7 @@ class CellVisual(BaseVisual):
         }:
             error_msg = f'CellVisual logs a group on the edges or hyperedges of a CellComplexSpace, not {element.path}.'
             raise ValidationError(error_msg)
-        lattice = space.space
+        lattice = space.space_
         if isinstance(lattice, LatticeSpace) and (
             len(set(self.plane)) != PLANE_AXES or not all(0 <= axis < lattice.n_dim_ for axis in self.plane)
         ):
@@ -153,7 +153,7 @@ class CellVisual(BaseVisual):
         period: float | None,
     ) -> None:
         """Log the values of the edges as colored segments."""
-        lattice = space.space
+        lattice = space.space_
         found = self._get_lattice_segments(space, lattice) if isinstance(lattice, LatticeSpace) else None
         links, segments = found if found is not None else self._get_network_segments(space)
         colors = self._get_colors_for(values[links], period)
@@ -216,8 +216,8 @@ class CellVisual(BaseVisual):
 
         They are an image on a lattice and polygons on a network.
         """
-        if isinstance(space.space, LatticeSpace):
-            self._log_image(recording, path, space, space.space, (values, period))
+        if isinstance(space.space_, LatticeSpace):
+            self._log_image(recording, path, space, space.space_, (values, period))
             return
         self._log_polygons(recording, path, space, (values, period))
 

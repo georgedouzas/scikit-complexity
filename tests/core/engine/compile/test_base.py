@@ -140,7 +140,7 @@ def test_update_of_a_group_with_a_function_is_an_agent_rule():
     """Test that an update law whose target is a bound group runs its function for every member of the role."""
     walkers = SimpleNamespace(x=var('x'))
     interaction = RuleInteraction('shift', target='walkers', rule=_shift)
-    laws = BasePass._get_laws_of(interaction, SimpleNamespace(target=walkers))
+    laws = BasePass.get_laws_of(interaction, SimpleNamespace(target=walkers))
     assert [(law.function, law.members, law.phase) for law in laws] == [(_shift, 'target', 'move')]
 
 
@@ -175,7 +175,7 @@ class ParityInteraction(Interaction):
 def test_update_with_a_neighborhood_is_a_local_rule():
     """Test that an update law with a neighbourhood runs as a local rule of the states of the cells."""
     alive = var('alive')
-    laws = BasePass._get_laws_of(ParityInteraction('parity'), SimpleNamespace(target=SimpleNamespace(alive=alive)))
+    laws = BasePass.get_laws_of(ParityInteraction('parity'), SimpleNamespace(target=SimpleNamespace(alive=alive)))
     assert [(law.targets, law.label) for law in laws] == [(alive, '')]
     assert isinstance(laws[0].rule, TotalisticRule)
 
@@ -184,4 +184,4 @@ def test_local_rule_with_a_setting_of_one_member_raises():
     """Test that a local rule rejects a phase, which only an update of one member takes."""
     interaction = ParityInteraction('parity', phase='move')
     with pytest.raises(ValidationError, match='neighbourhood and phase'):
-        BasePass._get_laws_of(interaction, SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))
+        BasePass.get_laws_of(interaction, SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))

@@ -496,8 +496,6 @@ class KuramotoSystem(BaseSystem):
             )
             for source, target in pairs
         ]
-        if not self.observables:
-            self.observables_ = (Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels)),)
         return System(self.label, elements=elements, interactions=interactions)
 
     def _prepare(self, context: None = None) -> None:
@@ -518,6 +516,9 @@ class KuramotoSystem(BaseSystem):
         omegas = states.normal(self.omega, self.sigma, self.n_oscillators)
         if self.tau > 0:
             self.system_ = self._get_delayed(phases, omegas, graph)
+            if not self.observables:
+                labels = [element.label for element in self.system_.elements]
+                self.observables_ = (Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels)),)
             return
         if not self.observables:
             self.observables_ = tuple(order_parameter('order', 'oscillators'))

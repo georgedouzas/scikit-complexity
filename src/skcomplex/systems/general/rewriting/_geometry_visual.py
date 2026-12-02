@@ -87,7 +87,7 @@ class GeometryVisual(BaseVisual):
                 The frame.
         """
         for state, name in element.states.items():
-            BaseVisual._log_scalars(recording, f'{element.path}/counts/{state}', frame.get_value(name))
+            self._log_scalars(recording, f'{element.path}/counts/{state}', frame.get_value(name))
         structure = frame.structures.get(element.path)
         if not isinstance(structure, BaseStructure):
             return
@@ -97,7 +97,7 @@ class GeometryVisual(BaseVisual):
             recording.log(element.path, rr.Image(pixels))
             return
         strips, values = self._strips(structure)
-        colors = BaseVisual._get_colors_of(values, 0.0, max(float(values.max(initial=0.0)), 1.0))
+        colors = self._get_colors_of(values, 0.0, max(float(values.max(initial=0.0)), 1.0))
         dimension = strips[0].shape[1] if strips else 2
         archetype = rr.LineStrips3D if dimension == SPACE_DIMENSION else rr.LineStrips2D
         recording.log(element.path, archetype(strips, colors=colors))

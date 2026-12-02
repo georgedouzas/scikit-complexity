@@ -386,7 +386,7 @@ class ObservableEvaluator:
             del done
             values = {**states.get_values(x), **parameters.get_values(p)}
             local = {
-                Layout._get_display_name(name.removeprefix(prefix)): item
+                Layout.get_display_name(name.removeprefix(prefix)): item
                 for name, item in values.items()
                 if name.startswith(prefix)
             }
@@ -402,7 +402,7 @@ class ObservableEvaluator:
             for entry in layout.entries:
                 if entry.members is not None or entry.name not in self.problem.symbols:
                     continue
-                for column, item in enumerate(Problem._get_real_components_of(self.problem.symbols[entry.name])):
+                for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[entry.name])):
                     sources[item] = (name, entry.start + column)
         return sources
 
@@ -504,7 +504,7 @@ class ObservableEvaluator:
             for index, other in enumerate(self.getters_)
             if other.startswith(prefix) and '/' not in other[len(prefix) :]
         }
-        namespace = self._get_namespace_of(self.problem, scope)
+        namespace = self.problem.get_namespace(scope)
         for other, item in earlier.items():
             setattr(namespace, other[len(prefix) :], item)
         expression = self._read_derivatives(path, observable.expression, namespace)
@@ -729,7 +729,7 @@ class ObservableEvaluator:
         for name in names.values():
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
-            for column, item in enumerate(Problem._get_real_components_of(self.problem.symbols[name])):
+            for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[name])):
                 indices = (entry.start + np.arange(size) * entry.columns + column).astype(np.intp)
                 members[item] = _Read(is_state, indices, entry, column, entry.columns)
         namespace = SimpleNamespace(
@@ -1088,65 +1088,6 @@ class ObservableEvaluator:
             if layout.has(name):
                 return layout.get_entry(name)
         return None
-
-    @staticmethod
-    def _get_tree(items: Mapping[str, object], **root: object) -> SimpleNamespace:
-        """Return nested namespaces from paths such as `forest/foxes.n` mapped to values.
-
-        Extra values go at the root.
-
-        Args:
-            items:
-                The values, by their path from the root.
-
-            **root:
-                The extra values of the root namespace, such as the time.
-
-        Returns:
-            namespace:
-                The namespace of every element and nested system, with the extra values.
-        """
-        systems: dict[str, dict[str, object]] = {}
-        elements: dict[str, dict[str, object]] = {}
-        for path, value in items.items():
-            head, slash, rest = path.partition('/')
-            if slash:
-                systems.setdefault(head, {})[rest] = value
-                continue
-            element, _, variable = path.partition('.')
-            elements.setdefault(element, {})[variable] = value
-        namespaces = {name: SimpleNamespace(**values) for name, values in elements.items()}
-        namespaces.update({name: ObservableEvaluator._get_tree(values) for name, values in systems.items()})
-        return SimpleNamespace(**namespaces, **root)
-
-    @staticmethod
-    def _get_namespace_of(problem: BaseProblem, scope: str = '') -> SimpleNamespace:
-        """Return the namespace of the states and parameters of a system.
-
-        They are those of its single elements and interactions. The namespace nests the symbols by their dotted names,
-        so `s.plant.x` is the state `plant.x`, and `s.forest.foxes.n` the state `forest/foxes.n`. It also holds the time
-        `s.t`.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            scope:
-                The path of the nested system whose symbols the namespace holds, empty for the root.
-
-        Returns:
-            namespace:
-                The namespace.
-        """
-        prefix = f'{scope}/' if scope else ''
-        items: dict[str, object] = {
-            name[len(prefix) :]: problem.symbols[name]
-            for name in problem.symbols
-            if name.startswith(prefix)
-            and (entry := ObservableEvaluator._get_entry_of(problem, name)) is not None
-            and entry.members is None
-        }
-        return ObservableEvaluator._get_tree(items, t=problem.time)
 
     @staticmethod
     def _join(scope: str, path: str) -> str:

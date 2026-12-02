@@ -378,13 +378,6 @@ def test_observable_evaluator_lowers_field_operators():
     np.testing.assert_allclose(stencil, values, atol=1e-12)
 
 
-def test_observable_evaluator_get_namespace_of():
-    """Test `ObservableEvaluator._get_namespace_of` on a small case."""
-    system = System(elements=[PopulationElement('rabbits')])
-    problem = PassCompiler().prepare(system).apply().problem_
-    assert str(ObservableEvaluator._get_namespace_of(problem).rabbits.x) == 'x_rabbits'
-
-
 def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
     problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).apply().problem_

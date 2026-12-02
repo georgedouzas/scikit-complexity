@@ -215,7 +215,7 @@ class PointsVisual(BaseVisual):
     @staticmethod
     def _get_path(element: CompiledElement, name: str) -> str:
         """Return the dotted name of a state or a parameter, such as the velocity `x'`."""
-        name = Layout._get_internal_name(name)
+        name = Layout.get_internal_name(name)
         return element.states.get(name) or element.parameters[name]
 
     def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:

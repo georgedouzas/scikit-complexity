@@ -178,7 +178,7 @@ def section(
     for name in names:
         read = np.asarray([problem.states.read(row, name) for row in states], dtype=float)
         size = problem.states.get_entry(name).size
-        values[Layout._get_display_name(name)] = read.reshape(len(times), -1) if size > 1 else read.reshape(-1)
+        values[Layout.get_display_name(name)] = read.reshape(len(times), -1) if size > 1 else read.reshape(-1)
     return SectionResult(times, states, values)
 
 

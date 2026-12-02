@@ -58,7 +58,7 @@ class FlattenPass(BasePass):
     def _apply(self, inputs: object = None) -> None:
         """Flatten the system into its nodes."""
         compilation = self.compilation_
-        compilation.nodes = self._flatten_system(compilation.system)
+        compilation.nodes = self.flatten_system(compilation.system)
 
     @staticmethod
     def _get_same_network(first: NetworkSpace, second: NetworkSpace) -> bool:
@@ -466,8 +466,11 @@ class FlattenPass(BasePass):
         return nodes
 
     @staticmethod
-    def _flatten_system(system: CompositeSystem, scope: str = '', space: BaseSpace | None = None) -> list[_Node]:
+    def flatten_system(system: CompositeSystem, scope: str = '', space: BaseSpace | None = None) -> list[_Node]:
         """Return the elements and interactions of a system tree with their paths.
+
+        A compiler of a system package, such as one of words or patches, reads the components of the tree from it, as
+        the passes after this one do.
 
         Args:
             system:
@@ -481,7 +484,8 @@ class FlattenPass(BasePass):
 
         Returns:
             nodes:
-                The elements and interactions, in tree order, none of them marked as an agent yet.
+                The elements and interactions, in tree order, each with its `path`, its `scope` and its `component`,
+                none of them marked as an agent yet.
 
         Raises:
             ValidationError:

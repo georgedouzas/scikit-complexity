@@ -16,7 +16,7 @@ from ...errors import ValidationError
 from ...types import Observable
 from .._utils import vector
 from ..enums import ReadKind
-from ..problems import Problem
+from ..problems import BaseProblem, Problem
 from ..problems._reference import Reference
 from ._compilation import _Block, _Declarations, _Node
 from ._observables import Declared, ObservableEvaluator
@@ -120,10 +120,10 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                     references.update(
                         {
                             item: block.references[item]
-                            for item in Problem._get_real_components_of(block.symbols[variable])
+                            for item in Problem.get_real_components_of(block.symbols[variable])
                         },
                     )
-        namespace = ObservableEvaluator._get_tree(items, t=self.declarations.time)
+        namespace = BaseProblem._get_tree(items, t=self.declarations.time)
         for other, (other_scope, earlier) in self.live.items():
             if other == path:
                 break

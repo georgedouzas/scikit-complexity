@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field
+from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
@@ -229,6 +230,60 @@ class BaseProblem:
         Adaptive parameters are states that a schedule may set.
         """
         return {}
+
+    def get_namespace(self, scope: str = '') -> SimpleNamespace:
+        """Return the namespace of the symbols that observables read.
+
+        The symbols are those of the states and parameters of its single elements and interactions. The namespace nests
+        them by their dotted names, so `s.plant.x` is the state `plant.x`, and `s.forest.foxes.n` the state
+        `forest/foxes.n`. It also holds the time `s.t`.
+
+        Args:
+            scope:
+                The path of the nested system whose symbols the namespace holds, empty for the root.
+
+        Returns:
+            namespace:
+                The namespace.
+        """
+        prefix = f'{scope}/' if scope else ''
+        entries = {entry.name: entry for layout in (self.states, self.parameters) for entry in layout.entries}
+        items: dict[str, object] = {
+            name[len(prefix) :]: self.symbols[name]
+            for name in self.symbols
+            if name.startswith(prefix) and name in entries and entries[name].members is None
+        }
+        return self._get_tree(items, t=self.time)
+
+    @staticmethod
+    def _get_tree(items: Mapping[str, object], **root: object) -> SimpleNamespace:
+        """Return nested namespaces from paths such as `forest/foxes.n` mapped to values.
+
+        Extra values go at the root.
+
+        Args:
+            items:
+                The values, by their path from the root.
+
+            **root:
+                The extra values of the root namespace, such as the time.
+
+        Returns:
+            namespace:
+                The namespace of every element and nested system, with the extra values.
+        """
+        systems: dict[str, dict[str, object]] = {}
+        elements: dict[str, dict[str, object]] = {}
+        for path, value in items.items():
+            head, slash, rest = path.partition('/')
+            if slash:
+                systems.setdefault(head, {})[rest] = value
+                continue
+            element, _, variable = path.partition('.')
+            elements.setdefault(element, {})[variable] = value
+        namespaces = {name: SimpleNamespace(**values) for name, values in elements.items()}
+        namespaces.update({name: BaseProblem._get_tree(values) for name, values in systems.items()})
+        return SimpleNamespace(**namespaces, **root)
 
     def get_lattice_shape(self, name: str) -> tuple[int, ...] | None:
         """Return the lattice shape of a state that lives on the sites of a lattice.

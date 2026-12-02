@@ -159,7 +159,7 @@ class NeighborhoodKernel(BaseKernel):
     """
 
     values_: None
-    paths_: tuple[Indices, Indices, Array] | None = None
+    paths_: tuple[Indices, Indices, Array] | None
 
     def __init__(
         self,
@@ -187,6 +187,10 @@ class NeighborhoodKernel(BaseKernel):
         self.time = time
         self.coefficients = coefficients
         self.hyperedge = hyperedge
+
+    def _prepare(self, context: object | None) -> None:
+        """Start a run with no shortest paths reduction kept."""
+        self.paths_ = None
 
     @functools.cached_property
     def _symbols(self) -> list[Expression]:

@@ -103,7 +103,7 @@ class FunctionsPass(BasePass):
                 if entry not in declarations.states:
                     continue
                 components = block.symbols[variable]
-                for column, component in enumerate(Problem._get_real_components_of(components)):
+                for column, component in enumerate(Problem.get_real_components_of(components)):
                     key = (entry.name, column)
                     if key in excluded:
                         continue

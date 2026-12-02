@@ -576,7 +576,7 @@ def _get_declared(source: DataSource) -> DataSource:
     Any other source is returned as it is.
     """
     source = _composite(source)
-    return PassCompiler()._get_declared_system(source) if isinstance(source, CompositeSystem) else source
+    return PassCompiler().prepare(source).system_ if isinstance(source, CompositeSystem) else source
 
 
 def _get_second(source: DataSource) -> CompositeSystem:

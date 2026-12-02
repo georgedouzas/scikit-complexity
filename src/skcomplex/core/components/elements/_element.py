@@ -14,6 +14,7 @@ from typing import Annotated, Any, ClassVar, Self, get_args, get_origin
 import numpy as np
 from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
+from sklearn.base import clone
 
 from ..._tags import Tags
 from ...errors import ValidationError
@@ -222,7 +223,7 @@ class Element(BaseElement):
         if isinstance(type(self)._get_specs().get('on'), _State | _Parameter):
             return
         on = getattr(self, 'on', None)
-        if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in space.prepare().graphs_)):
+        if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
             return
         error_msg = (
             f'Element {self.label!r} has on = {on!r}, but on is the part of a network space that holds one member '

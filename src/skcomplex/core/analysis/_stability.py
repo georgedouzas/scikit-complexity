@@ -389,7 +389,7 @@ def stability(
         if not isinstance(system, System) or not isinstance(source, CompositeSystem):
             error_msg = f'A dispersion relation is computed from a system, not from {type(system).__name__}.'
             raise AnalysisError(error_msg)
-        declared = PassCompiler()._get_declared_system(source)
+        declared = PassCompiler().prepare(source).system_
         waves, magnitudes, growth_rates, frequencies, uniform = _dispersion_relation(declared, params['at'])
         return StabilityResult(
             wavenumbers=waves,
@@ -663,7 +663,7 @@ def _linearised_rates(
         roles = {
             name: SimpleNamespace(**names, **parameters) for name in declarations_of(interaction, VariableKind.ROLE)
         }
-        for law in BasePass._get_laws_of(interaction, SimpleNamespace(**roles, **own, t=time)):
+        for law in BasePass.get_laws_of(interaction, SimpleNamespace(**roles, **own, t=time)):
             _add_rate(rates, names, law, field.label)
     return {name: rates[name] for name in states if name in rates}, names, values
 
