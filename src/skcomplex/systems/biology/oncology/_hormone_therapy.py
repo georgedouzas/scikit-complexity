@@ -223,7 +223,7 @@ class IntermittentSuppressionElement(Element):
     the serum androgen `du/dt = -du (U - U0) - U0 du u`. The therapy `u` turns 1 when the PSA `x1 AD + x2 AI` rises
     through `h1` and 0 when it falls through `h0`.
 
-    The element holds the states and the values `x1` and `x2` and has no laws of its own. The interactions of
+    The element holds the states and has no laws of its own. The interactions of
     `IdetaIntermittentAndrogenSystem` hold the parameters.
 
     Args:
@@ -242,12 +242,6 @@ class IntermittentSuppressionElement(Element):
         u:
             The initial therapy, 1 on and 0 off.
 
-        x1:
-            The PSA per dependent cell.
-
-        x2:
-            The PSA per independent cell.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import IntermittentSuppressionElement
         >>> IntermittentSuppressionElement('tumour').AD
@@ -262,16 +256,12 @@ class IntermittentSuppressionElement(Element):
         AI: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 30.0,
         u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.AD = AD
         self.AI = AI
         self.U = U
         self.u = u
-        self.x1 = x1
-        self.x2 = x2
 
 
 class PiecewiseLinearProstateElement(Element):
@@ -300,15 +290,6 @@ class PiecewiseLinearProstateElement(Element):
         u:
             The initial therapy, 1 on and 0 off.
 
-        x1:
-            The PSA per dependent cell.
-
-        x2:
-            The PSA per adapted cell.
-
-        x3:
-            The PSA per mutated cell.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import PiecewiseLinearProstateElement
         >>> PiecewiseLinearProstateElement('tumour').u
@@ -323,18 +304,12 @@ class PiecewiseLinearProstateElement(Element):
         AIR: Annotated[float, RealSet.closed_open(0, oo)] = 0.778,
         AII: Annotated[float, RealSet.closed_open(0, oo)] = 0.382,
         u: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.AD = AD
         self.AIR = AIR
         self.AII = AII
         self.u = u
-        self.x1 = x1
-        self.x2 = x2
-        self.x3 = x3
 
 
 class PiecewiseLinearAndrogenInteraction(Interaction):
@@ -541,6 +516,9 @@ class TherapySwitchInteraction(Interaction):
         direction:
             The direction of the crossing, 1 for a rising and -1 for a falling signal.
 
+        params:
+            The parameters the signal reads as `s.<name>`, by name, or `None` for none.
+
     Raises:
         ValidationError:
             The direction is not -1, 0, or 1, or the signal is not a function.
@@ -564,8 +542,9 @@ class TherapySwitchInteraction(Interaction):
         value: float = 1.0,
         state: str = 'u',
         direction: int = 1,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.signal = signal
         self.threshold = threshold
@@ -876,6 +855,12 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         h1:
             The PSA above which the therapy starts.
 
+        x1:
+            The PSA per dependent cell.
+
+        x2:
+            The PSA per independent cell.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -921,14 +906,28 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
 
     @staticmethod
-    def _get_switches(signal: Callable[[SimpleNamespace], object], h0: float, h1: float) -> list[BaseInteraction]:
+    def _get_switches(
+        signal: Callable[[SimpleNamespace], object],
+        h0: float,
+        h1: float,
+        weights: Mapping[str, float],
+    ) -> list[BaseInteraction]:
         """Return the relay with hysteresis of a signal that starts and stops the therapy.
 
-        The relay starts the therapy above `h1` and stops it below `h0`.
+        The relay starts the therapy above `h1` and stops it below `h0`, and both switches hold the PSA weights the
+        signal reads.
         """
         return [
-            TherapySwitchInteraction('on', target='tumour', signal=signal, threshold=h1, value=1.0, direction=1),
-            TherapySwitchInteraction('off', target='tumour', signal=signal, threshold=h0, value=0.0, direction=-1),
+            TherapySwitchInteraction(
+                label,
+                target='tumour',
+                signal=signal,
+                threshold=threshold,
+                value=value,
+                direction=direction,
+                params=dict(weights),
+            )
+            for label, threshold, value, direction in (('on', h1, 1.0, 1), ('off', h0, 0.0, -1))
         ]
 
     def __init__(
@@ -949,6 +948,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         du: float = 0.08,
         h0: float = 10.0,
         h1: float = 15.0,
+        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 600.0,
@@ -987,6 +988,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         self.du = du
         self.h0 = h0
         self.h1 = h1
+        self.x1 = x1
+        self.x2 = x2
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Ideta system of intermittent androgen suppression.
@@ -1003,9 +1006,10 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             U=self.U0,
         )
         switches = IdetaIntermittentAndrogenSystem._get_switches(
-            lambda s: s.target.x1 * s.target.AD + s.target.x2 * s.target.AI,
+            lambda s: s.x1 * s.target.AD + s.x2 * s.target.AI,
             self.h0,
             self.h1,
+            {'x1': self.x1, 'x2': self.x2},
         )
         interactions = [
             Interaction(
@@ -1945,6 +1949,15 @@ class PiecewiseLinearIASSystem(BaseSystem):
         h1:
             The PSA above which the therapy starts.
 
+        x1:
+            The PSA per dependent cell.
+
+        x2:
+            The PSA per adapted cell.
+
+        x3:
+            The PSA per mutated cell.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -1999,6 +2012,9 @@ class PiecewiseLinearIASSystem(BaseSystem):
         patient: int = 1,
         h0: float = 4.0,
         h1: float = 10.0,
+        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 1500.0,
@@ -2025,6 +2041,9 @@ class PiecewiseLinearIASSystem(BaseSystem):
         self.patient = patient
         self.h0 = h0
         self.h1 = h1
+        self.x1 = x1
+        self.x2 = x2
+        self.x3 = x3
 
     def _check(self) -> None:
         """Raise an error for an argument of the system that is invalid.
@@ -2060,9 +2079,10 @@ class PiecewiseLinearIASSystem(BaseSystem):
             u=float(self.h1 < AD + AIR + AII),
         )
         switches = IdetaIntermittentAndrogenSystem._get_switches(
-            lambda s: s.target.x1 * s.target.AD + s.target.x2 * s.target.AIR + s.target.x3 * s.target.AII,
+            lambda s: s.x1 * s.target.AD + s.x2 * s.target.AIR + s.x3 * s.target.AII,
             self.h0,
             self.h1,
+            {'x1': self.x1, 'x2': self.x2, 'x3': self.x3},
         )
         dynamics = PiecewiseLinearAndrogenInteraction(
             'dynamics',
