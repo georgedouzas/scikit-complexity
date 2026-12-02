@@ -19,3 +19,11 @@ def test_duplication_deletion_settles_at_the_connectance_of_jensen():
     expected = (new * (n_nodes - 2) + parent) / (n_nodes - 1 + (new - inherit) * (n_nodes - 2))
     assert {len(trajectory.get_network(frame).nodes) for frame in frames} == {n_nodes}
     assert np.mean(connectance) == pytest.approx(expected, rel=0.15)
+
+
+def test_duplication_deletion_holds_the_kill_on_the_death():
+    """Test that the deletion probability is a parameter of the death, so no node leaves when it is set to 0."""
+    built = DuplicationDeletionSystem(n_nodes=20, kill=0.5, random_state=0).prepare().system_
+    assert built.get_params()['death__kill'] == 0.5
+    trajectory = built.set_params(death__kill=0.0).prepare().simulate(until=10)
+    assert len(trajectory.get_network(-1).nodes) == 30

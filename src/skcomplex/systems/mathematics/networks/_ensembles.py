@@ -117,9 +117,10 @@ class InterdependenceInteraction(Interaction):
 
 
 class EnsembleNodeElement(Element):
-    """Node of a random graph, with its degree and its probability to add an edge.
+    """Node of a random graph, with its degree and its place on a ring.
 
-    The edge goes to a random node, once per step.
+    The linking of `RandomGraphEnsemblesSystem` holds the probability `rate` that a node adds an edge to a random node,
+    once per step.
 
     Args:
         label:
@@ -127,9 +128,6 @@ class EnsembleNodeElement(Element):
 
         degree:
             The number of edges of the node, read at the start of every step.
-
-        rate:
-            The probability that the node adds an edge to a random node in a step.
 
         position:
             The place of the node on the ring of a Watts-Strogatz or a Newman-Watts graph.
@@ -139,8 +137,8 @@ class EnsembleNodeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import EnsembleNodeElement
-        >>> EnsembleNodeElement('nodes', rate=0.1).rate
-        0.1
+        >>> EnsembleNodeElement('nodes', degree=2.0).degree
+        2.0
     """
 
     _visual = DEGREE_VISUAL
@@ -150,13 +148,11 @@ class EnsembleNodeElement(Element):
         label: str,
         *,
         degree: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         position: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.degree = degree
-        self.rate = rate
         self.position = position
 
 
@@ -542,9 +538,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         )
 
     @staticmethod
-    def _get_variable_network(space: NetworkSpace, rate: float = 0.0) -> list[Element]:
+    def _get_variable_network(space: NetworkSpace) -> list[Element]:
         """Return the groups on the nodes and the edges of a network, which grow and shrink with it."""
-        return [EnsembleNodeElement('nodes', rate=rate, space=space), Element('links', space=space, on='edges')]
+        return [EnsembleNodeElement('nodes', space=space), Element('links', space=space, on='edges')]
 
     def _check_ensemble(self) -> None:
         """Raise an error for an unknown ensemble, a directed ensemble other than Erdős-Rényi, or too few steps.
@@ -585,13 +581,12 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         if self.ensemble == 'erdos_renyi':
             space = NetworkSpace(nx.empty_graph(self.n_nodes, create_using=nx.DiGraph if self.directed else nx.Graph))
             rate = self.mean_degree / self.steps if self.directed else self.mean_degree / 2 / self.steps
-            groups = RandomGraphEnsemblesSystem._get_variable_network(space, rate)
+            groups = RandomGraphEnsemblesSystem._get_variable_network(space)
             linking = Interaction(
                 'linking',
                 roles={'target': 'nodes'},
-                laws=lambda s: [
-                    UpdateLaw(None, s.target.rate, request='add-edge', request_params={'direction': 'out'}),
-                ],
+                params={'rate': rate},
+                laws=lambda s: [UpdateLaw(None, s.rate, request='add-edge', request_params={'direction': 'out'})],
             )
             self.system_ = System(
                 self.label,

@@ -164,7 +164,8 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         replacement = Interaction(
             'turnover',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, self.turnover, request='replace-node', request_params={'one': True})],
+            params={'turnover': self.turnover},
+            laws=lambda s: [UpdateLaw(None, s.turnover, request='replace-node', request_params={'one': True})],
         )
         space = NetworkSpace(graph)
         nodes = ClosingNodeElement('nodes', space=space)
