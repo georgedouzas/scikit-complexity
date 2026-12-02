@@ -31,7 +31,7 @@ initial opinions. The study uses 100 agents.
 ```python
 from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
 
-opinions_model = DeffuantSystem(100, confidence=0.2, convergence=0.5, random_state=0)
+opinions_model = DeffuantSystem(n_agents=100, confidence=0.2, convergence=0.5, random_state=0)
 tags = opinions_model.prepare().get_tags().system_tags
 [element.label for element in opinions_model.prepare().system_.elements], sorted(tags.time), tags.randomness
 ```
@@ -92,7 +92,7 @@ def large_clusters(trajectory):
 
 bounds = np.array([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5])
 swept = sweep(
-    DeffuantSystem(100), {'confidence': bounds}, replicates=4, scoring={'clusters': large_clusters}, random_state=0
+    DeffuantSystem(n_agents=100, random_state=0), {'confidence': bounds}, replicates=4, scoring={'clusters': large_clusters}, random_state=0
 )
 counts = swept['score_clusters'].reshape(len(bounds), 4)
 counts.mean(axis=1).tolist(), np.floor(1 / (2 * bounds)).tolist()
@@ -120,7 +120,7 @@ from skcomplex.core.types import Observable
 spread = Observable('spread', group='people', variable='opinion', kind='var')
 ranges = {'confidence': (0.1, 0.5), 'convergence': (0.1, 0.5)}
 effects = sensitivity(
-    DeffuantSystem(100, observables=[spread]),
+    DeffuantSystem(n_agents=100, observables=[spread], random_state=0),
     ranges,
     scoring='spread',
     method='morris',

@@ -23,7 +23,7 @@ def _network(kind: str, source: object, random_state: int | None = None, **setti
 
 def _schelling_contacts() -> nx.Graph:
     """Return the network of neighbouring residents of a relaxed Schelling system, with their groups."""
-    trajectory = SchellingSystem(width=30, height=30, random_state=0).prepare().simulate(until=100)
+    trajectory = SchellingSystem(shape=(30, 30), random_state=0).prepare().simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
     cells = {tuple(int(item) for item in place): index for index, place in enumerate(residents.locations)}
     group = next(iter(residents.values.values()))
@@ -231,7 +231,7 @@ def test_transitivity_against_average_clustering():
 
 def test_sampled_paths_of_a_large_graph():
     """Test that sampled sources estimate the mean path length within 2 percent and bound the diameter from below."""
-    graph = ConfigurationModelSystem(n_nodes=1000, exponent=2.5).prepare().system_.space.graph
+    graph = ConfigurationModelSystem(n_nodes=1000, exponent=2.5, random_state=0).prepare().system_.space.graph
     exact = _network('summary', graph, measures=['paths'])
     sampled = _network('summary', graph, measures=['paths'], n_samples=200, random_state=0)
     assert sampled.path_length[0] == pytest.approx(exact.path_length[0], rel=0.02)

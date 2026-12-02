@@ -16,7 +16,8 @@ def test_default_cascade_spreads_along_a_chain_of_exposures():
     assert full.get_values('cascade.defaults')[-1] == 3
     assert _agents(full, 'banks', 5)['equity'][1:] == pytest.approx([-1.0, -1.0])
     partial = _run(
-        DefaultCascadeSystem(liabilities=chain, equity=[1.0, 4.0, 4.0], threshold=0.5, recovery=0.5, random_state=0), 5,
+        DefaultCascadeSystem(liabilities=chain, equity=[1.0, 4.0, 4.0], threshold=0.5, recovery=0.5, random_state=0),
+        5,
     )
     assert partial.get_values('cascade.defaults')[-1] == 1
     assert _agents(partial, 'banks', 5)['equity'][1] == pytest.approx(1.5)

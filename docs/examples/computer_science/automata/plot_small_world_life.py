@@ -20,7 +20,7 @@ from skcomplex.systems.computer_science.automata import SmallWorldLifeSystem
 SYSTEM = 'small_world_life'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SmallWorldLifeSystem(random_state=0).set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = SmallWorldLifeSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # Density against the rewiring probability

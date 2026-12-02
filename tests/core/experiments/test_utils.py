@@ -45,10 +45,10 @@ def test_seeds_of_a_generator_follow_those_of_its_seed():
     assert get_seeds(generator, 3) != get_seeds(0, 3)
 
 
-def test_a_seed_becomes_the_seed_of_a_system_that_takes_one():
-    """Test that a seed sets `random_state` on a system that takes it, and leaves another system as it is."""
+def test_a_seed_becomes_the_seed_of_a_system():
+    """Test that a seed sets `random_state` on every system, stochastic or not."""
     assert build_system(SIRSystem(), {}, 5).random_state == 5
-    assert 'random_state' not in build_system(LogisticGrowthSystem(), {}, 5).get_params(deep=False)
+    assert build_system(LogisticGrowthSystem(), {}, 5).random_state == 5
 
 
 def test_settings_of_a_method_update_its_defaults():

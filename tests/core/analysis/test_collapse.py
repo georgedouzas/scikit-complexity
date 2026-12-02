@@ -83,7 +83,7 @@ def test_scaling_collapse_same_on_two_transitions(ising_magnetizations):
 @pytest.mark.slow
 def test_two_time_correlation_aging_on_two_domains():
     """Test that an Ising quench and the trap system age: correlations grow with the age and collapse on tau / t_w."""
-    system = IsingSystem(size=256, temperature=1.0, sampler='glauber').prepare()
+    system = IsingSystem(shape=256, temperature=1.0, sampler='glauber').prepare()
     # One quench gives a ratio spread between 0.01 and 0.13 by seed, so the curves average four seeded quenches.
     quenches = [system.set_params(random_state=seed).prepare().simulate(until=400, dt=1) for seed in range(4, 8)]
     runs = [quench.get_lattice('spins.spin') for quench in quenches]

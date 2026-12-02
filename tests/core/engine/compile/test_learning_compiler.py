@@ -17,7 +17,7 @@ from ....conftest import CallableGrowthInteraction, HoldingElement
 
 def _elman(**changes):
     """Return a small Elman network whose solver takes some changed settings."""
-    system = ElmanNetworkSystem(n_bits=60).prepare().system_
+    system = ElmanNetworkSystem(n_bits=60, random_state=0).prepare().system_
     system.solver.set_params(**changes)
     return system
 

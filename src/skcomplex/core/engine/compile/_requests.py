@@ -29,7 +29,7 @@ class SplitRequestsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).compilation_
         >>> [spec.owner for spec, _ in compilation.apart]
         ['growth']
     """
@@ -81,7 +81,7 @@ class MaskRequestsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
         >>> [spec.owner for spec, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """
@@ -213,7 +213,7 @@ class RequestJumpsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
         >>> compilation.request_jumps
         {}
     """

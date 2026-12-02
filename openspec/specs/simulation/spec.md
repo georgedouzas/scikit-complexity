@@ -389,7 +389,7 @@ group size.
 - **THEN** the opinions of the first frame equal `x0`
 
 #### Scenario: Node of walkers
-- **WHEN** a `NetworkRandomWalkSystem` of 5 walkers is simulated with `initial_state={'walkers.node': [0, 0, 1, 1, 2]}`
+- **WHEN** a `RandomWalkSystem(walk='network')` of 5 walkers is simulated with `initial_state={'walkers.node': [0, 0, 1, 1, 2]}`
 - **THEN** the walkers sit at those nodes in the first frame
 
 #### Scenario: Wrong length

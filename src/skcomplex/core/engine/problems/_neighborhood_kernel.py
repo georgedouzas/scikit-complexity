@@ -152,7 +152,7 @@ class NeighborhoodKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> problem = BarabasiAlbertSystem().prepare().simulate(until=0).problem
+        >>> problem = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
         ('sum', 'nodes')

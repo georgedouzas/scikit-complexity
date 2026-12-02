@@ -301,7 +301,7 @@ def test_check_tags_of_systems_against_the_compiled_problem(name):
 
 def test_check_tags_of_a_stochastic_system_choose_its_solver():
     """Test that a stochastic system of jumps is stochastic before and after it is prepared, and runs on Gillespie."""
-    system = SIRSystem(stochastic=True)
+    system = SIRSystem(mode='jump')
     assert system.get_tags().system_tags.randomness in {None, 'stochastic'}
     learned = system.prepare().get_tags().system_tags
     assert (learned.randomness, learned.form, type(system.solver_).__name__) == (

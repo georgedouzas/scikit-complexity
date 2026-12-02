@@ -173,7 +173,7 @@ def test_mesh_pattern():
 
 @pytest.mark.parametrize(
     'system',
-    [HeatDiffusionSystem((12, 12)), HeatLShapeSystem(2)],
+    [HeatDiffusionSystem(shape=(12, 12)), HeatLShapeSystem(refine=2)],
     ids=['lattice', 'mesh'],
 )
 def test_pattern_agrees_with_split_solver(system):
@@ -190,7 +190,7 @@ def test_pattern_agrees_with_split_solver(system):
     ('system', 'block'),
     [
         (_pair_ring(12), 12),
-        (KuramotoSivashinskySystem(16), 16),
+        (KuramotoSivashinskySystem(n_modes=16), 16),
     ],
     ids=['pairs', 'spectral'],
 )
@@ -211,7 +211,7 @@ def _relative_error(problem, rng):
 
 def test_exact_jacobian_of_gray_scott():
     """Test that the exact Jacobian of Gray-Scott on a 64 by 64 lattice agrees with central finite differences."""
-    problem = _problem(GrayScottSystem((64, 64), backend=NumpyBackend()))
+    problem = _problem(GrayScottSystem(shape=(64, 64), backend=NumpyBackend()))
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
 
 

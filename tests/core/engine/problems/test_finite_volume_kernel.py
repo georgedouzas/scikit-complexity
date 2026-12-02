@@ -57,7 +57,7 @@ def _volume(system):
 
 def test_max_speed_matches_numerical_eigenvalues():
     """Test that the closed-form speeds of the dam break agree with the numerical eigenvalues."""
-    problem, volume = _volume(ShallowWaterSystem(200))
+    problem, volume = _volume(ShallowWaterSystem(n_cells=200))
     rng = np.random.default_rng(0)
     depth, discharge = volume.starts
     x = problem.initial_state.copy()
@@ -72,7 +72,9 @@ def test_max_speed_matches_numerical_eigenvalues():
 
 def _timed_dam_break(closed):
     """Return the time and the final state of the dam break on 1600 cells, with closed-form or numerical speeds."""
-    problem = ShallowWaterSystem(1600, solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
+    problem = (
+        ShallowWaterSystem(n_cells=1600, solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
+    )
     if not closed:
         problem.volumes[0].set_params(speeds=())
     solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
@@ -94,7 +96,7 @@ def test_run_is_faster_with_closed_form_speeds():
 
 def test_run_keeps_burgers_shock_conservative_and_monotone():
     """Test that the Burgers shock keeps its total and forms no new extrema with the closed-form speeds."""
-    system = BurgersSystem(400).prepare()
+    system = BurgersSystem(n_cells=400).prepare()
     initial = np.asarray(system.system_.elements[0].u)
     _, volume = _volume(system)
     values = system.simulate(until=2.0, dt=2.0).states[-1]
@@ -122,7 +124,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
 
 def test_max_speed_rejects_states_outside_the_hyperbolic_region():
     """Test that non-real closed-form speeds raise a solver error naming the field."""
-    problem, volume = _volume(ShallowWaterSystem(20))
+    problem, volume = _volume(ShallowWaterSystem(n_cells=20))
     x = problem.initial_state.copy()
     x[volume.starts[0] : volume.starts[0] + 20] = -1.0
     with pytest.raises(SolverError, match='channel'):

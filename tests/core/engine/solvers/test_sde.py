@@ -16,11 +16,8 @@ from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step, WienerProcess
-from skcomplex.systems.economics.finance import (
-    AssetElement,
-    GeometricBrownianMotionInteraction,
-    GeometricBrownianMotionSystem,
-)
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 
 
 class DriveInteraction(Interaction):

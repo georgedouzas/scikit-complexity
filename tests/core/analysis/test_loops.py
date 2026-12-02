@@ -85,7 +85,7 @@ def test_members_of_a_group_are_nodes_with_the_signs_of_the_jacobian():
     by `1 + 0.5 - 2 = -0.5`, and the second harms the first while the first feeds the second, a balancing loop of gain
     `0.5 * (-0.5) = -0.25`.
     """
-    system = GeneralizedLotkaVolterraSystem([1.0, 1.0], b=[1.0, 1.0], a=[[-1.0, -0.5], [0.5, -1.0]]).prepare().system_
+    system = GeneralizedLotkaVolterraSystem(x=[1.0, 1.0], b=[1.0, 1.0], a=[[-1.0, -0.5], [0.5, -1.0]]).prepare().system_
     analysis = _loops(system)
     assert _found(analysis) == {
         ('species.x[0]',): 'balancing',

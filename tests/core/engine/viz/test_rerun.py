@@ -176,7 +176,7 @@ def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     _run(
-        HigherOrderRandomLotkaVolterraSystem(4).prepare().system_,
+        HigherOrderRandomLotkaVolterraSystem(n_species=4).prepare().system_,
         RerunObserver('test', save_path=tmp_path / 'run.rrd'),
         until=0.2,
     )
@@ -310,7 +310,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
-    IdealGasSystem(10_000, random_state=0).prepare().simulate(until=0.02, dt=0.01, observers=[observer])
+    IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(until=0.02, dt=0.01, observers=[observer])
     batches = [entry for entry in logged if entry[0] == 'gas']
     assert len(batches) == 3
     assert all(name == 'Points2D' and len(positions) == 10_000 for _, name, positions in batches)
@@ -360,7 +360,7 @@ def _agent_logs(monkeypatch, tmp_path, system, until=2):
 
 def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
     """Test that Schelling residents are logged as one Points2D batch per frame at their cells."""
-    logged = _agent_logs(monkeypatch, tmp_path, SchellingSystem(20, 20, random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, SchellingSystem(shape=(20, 20), random_state=0).prepare().system_)
     batches = [archetype for path, archetype in logged if path == 'residents']
     assert len(batches) == 3
     assert all(type(archetype).__name__ == 'Points2D' for archetype in batches)
@@ -369,7 +369,7 @@ def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
 
 def test_voter_network_logs_graph_with_opinion_colors(monkeypatch, tmp_path):
     """Test that a voter network is logged as graph edges once and colored graph nodes every frame."""
-    logged = _agent_logs(monkeypatch, tmp_path, VoterSystem(nx.cycle_graph(10), random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, VoterSystem(graph=nx.cycle_graph(10), random_state=0).prepare().system_)
     kinds = [type(archetype).__name__ for path, archetype in logged if path == 'voters']
     assert kinds.count('GraphEdges') == 1
     assert kinds.count('GraphNodes') == 3

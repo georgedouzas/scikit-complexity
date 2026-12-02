@@ -86,11 +86,12 @@ from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     LogisticGrowthInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem, PredationInteraction
+from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
 from skcomplex.systems.computer_science.common.automata import CayleySpace, CayleyVisual, MemoryNeighborhood
-from skcomplex.systems.economics.finance import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 from skcomplex.systems.physics.common.particles import ConstantForceInteraction
@@ -866,7 +867,7 @@ class RecorderInteraction(Interaction):
         (
             System(
                 elements=[AmountElement('I', x=5), AmountElement('R')],
-                interactions=[RecoveryInteraction('rec', infected='I', recovered='R', stochastic=True)],
+                interactions=[RecoveryInteraction('rec', infected='I', recovered='R', mode='jump')],
             ),
             FormKind.JUMP,
         ),
@@ -1038,7 +1039,7 @@ def test_compiler_jump_stoichiometry():
     """Test that jump changes become rows of the stoichiometry matrix."""
     system = System(
         elements=[AmountElement('S', x=9), AmountElement('I', x=1)],
-        interactions=[InfectionInteraction('inf', susceptible='S', infected='I', beta=0.5, stochastic=True)],
+        interactions=[InfectionInteraction('inf', susceptible='S', infected='I', beta=0.5, mode='jump')],
     )
     problem = PassCompiler().prepare(system).apply().problem_
     assert problem.stoichiometry.tolist() == [[-1.0, 1.0]]

@@ -402,7 +402,7 @@ class TrajectoryResult:
 
         Examples:
             >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-            >>> trajectory = IsingSystem(5, random_state=0).prepare().simulate(until=1)
+            >>> trajectory = IsingSystem(shape=5, random_state=0).prepare().simulate(until=1)
             >>> network = trajectory.get_network(0)
             >>> network.nodes.size, network.sources.size
             (25, 50)

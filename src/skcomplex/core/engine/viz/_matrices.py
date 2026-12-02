@@ -55,7 +55,7 @@ class MatrixVisual(BaseVisual):
     Examples:
         >>> from skcomplex.core.engine.viz import MatrixVisual
         >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> problem = ElmanNetworkSystem(n_bits=30).prepare().simulate(until=0).problem
+        >>> problem = ElmanNetworkSystem(n_bits=30, random_state=0).prepare().simulate(until=0).problem
         >>> MatrixVisual('A', path='net/recurrence').prepare(problem).name_
         'net/recurrence.A'
     """

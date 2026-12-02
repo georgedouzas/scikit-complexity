@@ -9,7 +9,7 @@ from skcomplex.systems.computer_science.automata import GameOfLifeSystem, SmallW
 
 def test_small_world_life_without_rewiring_is_the_game_of_life():
     """Test that on the unrewired Moore network the automaton follows the Game of Life on the torus."""
-    trajectory = SmallWorldLifeSystem(random_state=0).set_params(random_state=0).prepare().simulate(until=40)
+    trajectory = SmallWorldLifeSystem(random_state=0).prepare().simulate(until=40)
     alive = trajectory.get_values('cells.alive')
     lattice = (
         GameOfLifeSystem(shape=(50, 50), initial=alive[0].reshape(50, 50), random_state=0)

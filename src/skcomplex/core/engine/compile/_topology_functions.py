@@ -53,7 +53,7 @@ class TopologyFunctionsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
         >>> [request.owner for request in compilation.topology.requests]
         ['growth']
     """

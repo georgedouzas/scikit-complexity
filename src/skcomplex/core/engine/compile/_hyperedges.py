@@ -47,9 +47,9 @@ class HyperedgeTables:
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.social.spreading import SimplicialContagionSystem
-        >>> compilation = PassCompiler().prepare(SimplicialContagionSystem()).compilation_
+        >>> compilation = PassCompiler().prepare(SimplicialContagionSystem(random_state=0)).compilation_
         >>> [spec.rows for spec, _ in compilation.specs if spec.hyperedge == 'hyperedge']
-        [1918, 414]
+        [1835, 364]
     """
 
     @staticmethod

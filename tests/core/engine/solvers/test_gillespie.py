@@ -29,7 +29,7 @@ def test_gillespie_conserves_individuals():
     """Test that recoveries move individuals without creating or destroying them."""
     system = System(
         elements=[AmountElement('I', x=50), AmountElement('R')],
-        interactions=[RecoveryInteraction('rec', infected='I', recovered='R', gamma=0.5, stochastic=True)],
+        interactions=[RecoveryInteraction('rec', infected='I', recovered='R', gamma=0.5, mode='jump')],
     )
     problem = system.prepare()._problem
     stepper = GillespieSolver()
@@ -45,8 +45,8 @@ def _epidemic(backend):
     return System(
         elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0003, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0003, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
         ],
         solver=GillespieSolver(),
         backend=backend,
@@ -72,7 +72,7 @@ def test_compiled_gillespie_runs_serial_kernels():
 
 def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
-    trajectory = SIRSystem(stochastic=True, random_state=1).prepare().simulate(until=60, record_draws=True)
+    trajectory = SIRSystem(mode='jump', random_state=1).prepare().simulate(until=60, record_draws=True)
     problem = trajectory.problem
     rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))
@@ -97,7 +97,7 @@ def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     """Test the replayed log-likelihood against the closed form of a jump process path."""
     trajectory, infection = _sir_firings()
     beta, gamma = 0.0004, 0.15
-    replayed = SIRSystem(stochastic=True, beta=beta, gamma=gamma).prepare().simulate(until=60, replay=trajectory)
+    replayed = SIRSystem(mode='jump', beta=beta, gamma=gamma).prepare().simulate(until=60, replay=trajectory)
     np.testing.assert_array_equal(replayed.states, trajectory.states)
     susceptible, infected, last, expected = 990.0, 10.0, 0.0, 0.0
     for fired_at, law in zip(trajectory.draws.firing_times, trajectory.draws.firing_laws, strict=True):

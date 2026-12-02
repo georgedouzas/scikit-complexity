@@ -20,7 +20,7 @@ from skcomplex.systems.computer_science.automata import DNAComputationSystem
 SYSTEM = 'dna_computation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DNAComputationSystem(random_state=0).set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = DNAComputationSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The filters

@@ -109,7 +109,7 @@ def test_neighborhoods_are_ordered():
 
 def test_rule_30_matches_published_pattern():
     """Test that rule 30 from a single live cell reproduces its space-time diagram for 15 steps."""
-    trajectory = ElementaryAutomatonSystem(30, size=41).prepare().simulate(until=15, dt=1)
+    trajectory = ElementaryAutomatonSystem(rule=30, size=41).prepare().simulate(until=15, dt=1)
     assert np.array_equal(trajectory.get_lattice('cells.alive').astype(int), _rule_30(15, 41))
 
 
@@ -117,7 +117,7 @@ def test_glider_moves_diagonally():
     """Test that a glider on a periodic 20 x 20 lattice has the same shape one cell further after 4 steps."""
     glider = np.zeros((20, 20))
     glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-    trajectory = GameOfLifeSystem((20, 20), initial=glider).prepare().simulate(until=4, dt=1)
+    trajectory = GameOfLifeSystem(shape=(20, 20), initial=glider, random_state=0).prepare().simulate(until=4, dt=1)
     cells = trajectory.get_lattice('cells.alive')
     assert np.array_equal(cells[-1], np.roll(glider, (1, 1), axis=(0, 1)))
     assert not np.array_equal(cells[2], cells[0])
@@ -126,8 +126,10 @@ def test_glider_moves_diagonally():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_lookup_rules_agree_across_backends(backend):
     """Test that the fused and the NumPy lookup rules give the same Game of Life."""
-    trajectory = GameOfLifeSystem((30, 30), backend=backend()).prepare().simulate(until=20, dt=1)
-    reference = GameOfLifeSystem((30, 30), backend=NumpyBackend()).prepare().simulate(until=20, dt=1)
+    trajectory = GameOfLifeSystem(shape=(30, 30), backend=backend(), random_state=0).prepare().simulate(until=20, dt=1)
+    reference = (
+        GameOfLifeSystem(shape=(30, 30), backend=NumpyBackend(), random_state=0).prepare().simulate(until=20, dt=1)
+    )
     assert np.array_equal(trajectory.states, reference.states)
 
 
@@ -222,9 +224,9 @@ def test_unknown_schedule_is_rejected():
 
 def test_forest_fire_is_reproducible():
     """Test that two forest fires with the same seed give identical lattices at every step."""
-    first = ForestFireSystem((30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
-    second = ForestFireSystem((30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
-    third = ForestFireSystem((30, 30), random_state=8).prepare().simulate(until=30, dt=1).states
+    first = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    second = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(until=30, dt=1).states
+    third = ForestFireSystem(shape=(30, 30), random_state=8).prepare().simulate(until=30, dt=1).states
     assert np.array_equal(first, second)
     assert not np.array_equal(first, third)
 
@@ -303,7 +305,7 @@ def test_relaxation_records_avalanches():
 
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
-    trajectory = SandpileSystem((20, 20), random_state=0).prepare().simulate(until=5000, dt=5000)
+    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(until=5000, dt=5000)
     assert trajectory.events
     for event in trajectory.events:
         assert len(event.profile) == event.duration
@@ -316,7 +318,7 @@ def test_activity_of_two_fires_that_never_touch_gives_two_events():
     cover = np.ones((5, 9))
     cover[:, 4] = 0.0
     cover[2, 0] = cover[2, 8] = 2.0
-    forest = ForestFireSystem((5, 9), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+    forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0).prepare()
     trajectory = forest.simulate(until=20, dt=1, initial_state={'forest.cover': cover.ravel()})
     assert [event.label for event in trajectory.events] == ['fire', 'fire']
     assert sum(event.size for event in trajectory.events) == 40
@@ -408,7 +410,7 @@ def test_monte_carlo_energy_change_is_symbolic():
 def test_samplers_order_cold_ising(sampler):
     """Test that every sampler keeps a cold Ising lattice ordered and disorders a hot one."""
     cold = (
-        IsingSystem(16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
+        IsingSystem(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
@@ -416,7 +418,7 @@ def test_samplers_order_cold_ising(sampler):
         )
     )
     hot = (
-        IsingSystem(16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
+        IsingSystem(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(
             until=200,
@@ -430,12 +432,12 @@ def test_samplers_order_cold_ising(sampler):
 def test_temperature_changes_live():
     """Test that raising the temperature of an ordered lattice during a run disorders it."""
     trajectory = (
-        IsingSystem(16, temperature=0.5, initial='up', random_state=0)
+        IsingSystem(shape=16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
             until=200,
             dt=50,
-            schedule={'spins.temperature': lambda time: 0.5 if time < 100 else 20.0},
+            schedule={'sampling.temperature': lambda time: 0.5 if time < 100 else 20.0},
         )
     )
     magnetization = np.abs(trajectory.get_values('spins.spin').mean(axis=1))
@@ -445,7 +447,7 @@ def test_temperature_changes_live():
 
 def test_monte_carlo_wraps_angles_after_every_sweep():
     """Test that Monte Carlo rotations of the XY system keep every angle in (-π, π]."""
-    values = XYSystem(16).prepare().simulate(until=50).get_values('spins.theta')
+    values = XYSystem(shape=16).prepare().simulate(until=50).get_values('spins.theta')
     assert np.all((values > -np.pi) & (values <= np.pi))
 
 

@@ -31,7 +31,7 @@ class TowardsPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem()).apply().compilation_
+        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
         >>> [spec.owner for spec, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """

@@ -20,8 +20,8 @@ from skcomplex.systems.biology.common.populations import (
     LogisticGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import PredationInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HarvestingSystem
 
@@ -331,7 +331,7 @@ def test_split_lotka_volterra_converges():
 
 def test_mixed_trajectory_holds_states_and_agents():
     """Test that a co-simulation trajectory returns ODE states per frame and agent states per agent."""
-    trajectory = HarvestingSystem(5).prepare().simulate(until=10)
+    trajectory = HarvestingSystem(n_farmers=5).prepare().simulate(until=10)
     assert trajectory.get_values('land/stock.n').shape == (11,)
     snapshot = trajectory.get_agents('village/farmers', 10)
     assert len(snapshot.values['wealth']) == 5
@@ -348,7 +348,7 @@ def test_cosimulation_is_reproducible():
 def test_live_parameter_reaches_partitions():
     """Test that a parameter change during a run applies inside the partitions."""
     trajectory = (
-        HarvestingSystem(10, effort=0.05)
+        HarvestingSystem(n_farmers=10, effort=0.05)
         .prepare()
         .simulate(
             until=30,

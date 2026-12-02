@@ -787,7 +787,7 @@ import networkx as nx
 from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
 
 cells = NetworkDynamicalSystem(
-    nx.cycle_graph(4),
+    graph=nx.cycle_graph(4),
     states={'v': [1.0, 0.0, 0.0, 0.0]},
     equations={'v': lambda s: -s.target.v / s.target.tau},
     coupling={'v': lambda s: s.member.g * (s.other.v - s.member.v)},
@@ -804,7 +804,7 @@ Heat that flows between three rooms in a row is diffusion on a path graph, with 
 
 ```python continuation
 rooms = NetworkDynamicalSystem(
-    nx.path_graph(3),
+    graph=nx.path_graph(3),
     states={'u': [3.0, 0.0, 0.0]},
     equations={'u': lambda s: 0 * s.target.u},
     coupling={'u': lambda s: s.other.u - s.member.u},
@@ -1077,7 +1077,7 @@ message
 The message reads "The step `best` of 'forage' maximizes a score. Pass `score(agent, cell, system)`." The fix is a
 score, such as the food in a cell.
 
-**A field realization.** `ZoneCouplingInteraction` of biology and the boids of `Boids3dSystem` move agents by forces
+**A field realization.** `ZoneCouplingInteraction` of biology and the boids of `BoidsSystem` move agents by forces
 of their own. A short realization fixes the step of a foraging animal.
 
 ```python continuation
@@ -1161,19 +1161,19 @@ tract_in_metres = translate(projected, -low_x, -low_y)
 The tract spans about 21000 metres from west to east and 22000 metres from south to north.
 
 `KauaiPopulationSystem` of `skcomplex.systems.social.organizations` places one agent per resident of the census
-regions of the synthetic island of its package, and `Boids3dSystem` of `skcomplex.systems.biology.collective_behaviour`
-flies in a periodic cube.
+regions of the synthetic island of its package, and `BoidsSystem(n_dim=3)` of
+`skcomplex.systems.biology.collective_behaviour` flies in a periodic cube.
 
 ```python
-from skcomplex.systems.biology.collective_behaviour import Boids3dSystem
+from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.social.organizations import KauaiPopulationSystem
 
-system = KauaiPopulationSystem(populations=(10, 5, 0)).prepare().system_
-system.elements[0].n_members, list(system.space.regions), Boids3dSystem(n_boids=10).prepare().system_.space.extent
+system = KauaiPopulationSystem(populations=(10, 5, 0), random_state=0).prepare().system_
+system.elements[0].n_members, list(system.space.regions), BoidsSystem(n_dim=3, n_boids=10).prepare().system_.space.extent
 ```
 
 The island holds 15 agents, its space has the layers `boundary`, `places`, and `facilities` and one region per census
-tract, `census_0` to `census_2`, and the boids fly in a cube of side 20.
+tract, `census_0` to `census_2`, and the boids fly in a cube of side 30.
 
 ## ChoiceInteraction
 

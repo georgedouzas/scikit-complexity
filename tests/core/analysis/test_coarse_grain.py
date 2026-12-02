@@ -161,7 +161,7 @@ def test_coarse_grain_needs_blocks_that_divide_the_lattice():
 
 def test_coarse_grain_gives_the_blocks_of_every_frame_of_a_trajectory():
     """Test that a trajectory of an Ising lattice gives one lattice of block spins per frame."""
-    trajectory = IsingSystem(8, temperature=2.0, random_state=0).prepare().simulate(until=2)
+    trajectory = IsingSystem(shape=8, temperature=2.0, random_state=0).prepare().simulate(until=2)
     field = coarse_grain(trajectory, blocks=2).field
     assert field.shape == (3, 4, 4)
     assert set(np.unique(field)) <= {-1.0, 1.0}

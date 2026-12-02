@@ -124,7 +124,7 @@ def test_correlation_function_of_smoothed_noise():
 def test_correlation_length_ising_lattice_above_its_critical_temperature():
     """Test that 128 by 128 Ising lattices at temperatures 2.5 and 3 give the exact length within 15 percent."""
     for temperature in (2.5, 3.0):
-        system = IsingSystem(size=128, temperature=temperature, random_state=0).prepare()
+        system = IsingSystem(shape=128, temperature=temperature, random_state=0).prepare()
         trajectory = system.simulate(until=1500, dt=1)
         frames = np.asarray(trajectory.get_lattice('spins.spin'), dtype=float)[500::5]
         length = _correlation('length', frames, per_frame=True).length
@@ -140,7 +140,7 @@ def test_correlation_length_reaction_diffusion_field():
 
 def test_correlation_length_of_a_trajectory_reads_the_last_frame():
     """Test that a field trajectory gives the length of its last frame, or of every frame."""
-    trajectory = IsingSystem(size=32, temperature=3.0, random_state=0).prepare().simulate(until=20, dt=1)
+    trajectory = IsingSystem(shape=32, temperature=3.0, random_state=0).prepare().simulate(until=20, dt=1)
     frames = np.asarray(trajectory.get_lattice('spins.spin'), dtype=float)
     assert _correlation('length', trajectory).length == _correlation('length', frames[-1]).length
     assert (
@@ -154,7 +154,7 @@ def test_overlap_of_ising_replicas():
     overlaps = {}
     for temperature in (1.5, 5.0):
         replicas = [
-            IsingSystem(size=32, temperature=temperature, initial='up', random_state=seed)
+            IsingSystem(shape=32, temperature=temperature, initial='up', random_state=seed)
             .prepare()
             .simulate(
                 until=500,

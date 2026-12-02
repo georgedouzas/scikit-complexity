@@ -107,7 +107,7 @@ def test_jacobian_and_nullclines():
 def test_jump_process_has_no_vector_field():
     """Test that stochastic jump systems are rejected."""
     with pytest.raises(AnalysisError, match='jump process'):
-        _stability(SIRSystem(stochastic=True).prepare().system_)
+        _stability(SIRSystem(mode='jump').prepare().system_)
 
 
 def _hawks_and_doves(V=2.0, C=3.0, size=2):
@@ -257,8 +257,8 @@ def test_stability_gives_exact_multipliers_of_float_parameters():
 def test_stability_of_a_normal_form_written_as_a_dynamical_system():
     """Test that the pitchfork normal form gives two stable branches around an unstable origin, in order."""
     pitchfork = DynamicalSystem(
-        {'m': 0.1},
-        {'m': lambda s: s.target.a * s.target.m - s.target.b * s.target.m**3},
+        states={'m': 0.1},
+        equations={'m': lambda s: s.target.a * s.target.m - s.target.b * s.target.m**3},
         parameters={'a': 1.0, 'b': 4.0},
     )
     result = stability(pitchfork)

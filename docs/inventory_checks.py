@@ -53,7 +53,7 @@ def _systems() -> dict[str, type[BaseSystem]]:
     """Return the class of every ready-made system by its inventory name.
 
     The inventory name is its class name without `System` in snake case. An acronym stays one word, so `GrayScottSystem`
-    is `gray_scott` and `BrusselatorODESystem` is `brusselator_ode`.
+    is `gray_scott` and `FisherKPPSystem` is `fisher_kpp`.
     """
     return {CLASS_WORDS.sub('_', name.removesuffix('System')).lower(): cls for name, cls in all_systems()}
 

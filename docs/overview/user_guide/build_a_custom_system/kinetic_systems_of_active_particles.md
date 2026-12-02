@@ -382,7 +382,7 @@ over these five cells on the ball of radius 4.
 ```python
 from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
 
-majority = FreeGroupAutomatonSystem(radius=4).prepare()
+majority = FreeGroupAutomatonSystem(radius=4, random_state=0).prepare()
 tree = majority.system_.elements[0].space.prepare()
 tree.ball_sizes_, majority.simulate(until=3, dt=1).get_values('cells.alive').shape
 ```
@@ -400,7 +400,7 @@ from sage.all__sagemath_gap import PermutationGroup
 
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
-shift = SelfIndexedShiftSystem(PermutationGroup([[(1, 2)], [(1, 2, 3)]]), radius=None)
+shift = SelfIndexedShiftSystem(group=PermutationGroup([[(1, 2)], [(1, 2, 3)]]), radius=None, random_state=0)
 shift.prepare().system_.elements[0].space.prepare().words_
 ```
 
@@ -447,8 +447,8 @@ from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSyste
 
 libgap.LoadPackage('automgrp')
 grigorchuk = libgap.AutomatonGroup('a = (1, 1)(1, 2), b = (a, c), c = (a, d), d = (1, b)')
-ball = GrigorchukAutomatonSystem(radius=6).prepare().system_.elements[0].space.prepare()
-level = SelfIndexedShiftSystem(libgap.PermGroupOnLevel(grigorchuk, 3), radius=None)
+ball = GrigorchukAutomatonSystem(radius=6, random_state=0).prepare().system_.elements[0].space.prepare()
+level = SelfIndexedShiftSystem(group=libgap.PermGroupOnLevel(grigorchuk, 3), radius=None, random_state=0)
 quotient = level.prepare().system_.elements[0].space.prepare()
 ball.ball_sizes_, quotient.size_
 ```

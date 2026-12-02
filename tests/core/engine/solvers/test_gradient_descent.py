@@ -29,7 +29,7 @@ LOSS = Observable('error', 0.0)
 
 def _elman(**settings):
     """Return the system of an Elman network that trains."""
-    return ElmanNetworkSystem(**settings).prepare().system_
+    return ElmanNetworkSystem(**{'random_state': 0, **settings}).prepare().system_
 
 
 def _solver(**arguments):

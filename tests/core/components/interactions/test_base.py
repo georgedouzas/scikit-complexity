@@ -82,7 +82,13 @@ CUSTOM_VARIANTS = {
     'imitation rule': lambda spec: ImitationInteraction('imitation', target='players', rule=spec),
     'evolution selection': lambda spec: EvolutionInteraction('evolution', target='agents', selection=spec),
     'evolution replacement': lambda spec: EvolutionInteraction('evolution', target='agents', replacement=spec),
-    'cascade mode': lambda spec: TopplingInteraction('cascade', target='sites', state='h', threshold=4, mode=spec),
+    'cascade relaxation': lambda spec: TopplingInteraction(
+        'cascade',
+        target='sites',
+        state='h',
+        threshold=4,
+        relaxation=spec,
+    ),
 }
 
 
@@ -369,7 +375,7 @@ UNHANDLED_VARIANTS = {
     ),
     'cascade': (
         lambda: _run_variant(
-            TopplingInteraction('cascade', target='nodes', state='s', threshold=4, mode=FixedVariant()),
+            TopplingInteraction('cascade', target='nodes', state='s', threshold=4, relaxation=FixedVariant()),
         ),
         '_relax',
     ),

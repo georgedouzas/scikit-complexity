@@ -126,7 +126,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).compilation_
         >>> list(FieldLowering(compilation.specs[0][0]).prepare(compilation).fields_)
-        ['plate.u', 'plate.D']
+        ['plate.u']
     """
 
     fields_: Mapping[str, FieldElement]

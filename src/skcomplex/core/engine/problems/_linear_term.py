@@ -52,7 +52,7 @@ class LinearTerm:
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> term = HeatDiffusionSystem().prepare().simulate(until=0).problem.linear[0]
         >>> term.chain, str(term.coefficient)
-        ((('laplacian', 0),), 'D_plate')
+        ((('laplacian', 0),), '1.0')
     """
 
     target: Reference

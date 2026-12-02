@@ -61,7 +61,7 @@ from skcomplex.systems.physics.synchronization import (
     NonlocalRingChimeraSystem,
     SwarmalatorsSystem,
 )
-from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterSystem
+from skcomplex.systems.social.opinion_dynamics import VoterSystem
 from skcomplex.systems.social.spreading import SimonYuleSystem
 
 from ...conftest import _queue_run
@@ -181,7 +181,7 @@ def test_jump_path_of_an_array_of_states():
 
 def test_fields_of_a_lattice():
     """Test that the frames of a 64 by 64 Ising run of 100 frames have the lattice shape."""
-    trajectory = IsingSystem(size=64, random_state=0).prepare().simulate(until=99)
+    trajectory = IsingSystem(shape=64, random_state=0).prepare().simulate(until=99)
     frames = _read_fields(trajectory, 'spins.spin')
     assert frames.shape == (100, 64, 64)
     np.testing.assert_array_equal(frames, trajectory.get_lattice('spins.spin'))
@@ -300,7 +300,7 @@ def test_networks_of_a_network_space():
 
 def test_networks_of_a_changing_network_snapshot():
     """Test that a snapshot of a network whose topology changes is read as its graph."""
-    trajectory = CoevolvingVoterSystem(random_state=0).prepare().simulate(until=2.0)
+    trajectory = VoterSystem(network='coevolving', random_state=0).prepare().simulate(until=2.0)
     snapshot = trajectory.get_network(-1)
     graph = _read_networks(snapshot)[0]
     assert sorted(graph.nodes()) == snapshot.nodes.tolist()
@@ -320,7 +320,7 @@ def test_surface_holds_analysis_functions_and_results():
 
 def test_a_system_class_is_read_as_the_composite_of_its_components():
     """Test that a system class that builds its components is read as its composite, other sources as they are."""
-    composite = _composite(BrusselatorSystem((8,)))
+    composite = _composite(BrusselatorSystem(shape=(8,)))
     assert [element.label for element in composite.elements] == ['cells']
     assert 'autocatalysis' in [interaction.label for interaction in composite.interactions]
     values = np.zeros(3)
@@ -340,7 +340,7 @@ def test_every_analysis_carries_valid_tags():
 
 def test_lyapunov_of_a_stochastic_system_names_the_randomness():
     """Test that the Lyapunov exponents of a stochastic system, or of a trajectory of one, raise an error naming it."""
-    system = WeakeningOrnsteinUhlenbeckSystem(4, random_state=0)
+    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=4, random_state=0)
     for source in (system, system.prepare().simulate(until=1.0)):
         with pytest.raises(TagError, match='lyapunov does not fit the randomness stochastic'):
             lyapunov(source)

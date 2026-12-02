@@ -61,7 +61,7 @@ def test_signature_analysis_of_a_jump_path():
 
 def test_signature_analysis_of_a_field():
     """Test that a field gives the structure factor of its last frame with a length."""
-    found = _signatures(IsingSystem(size=32, random_state=0).prepare().simulate(until=10))
+    found = _signatures(IsingSystem(shape=32, random_state=0).prepare().simulate(until=10))
     (signature,) = [item for item in found if item.kind == 'field']
     assert signature.ylabel == 'S(k)'
     assert {'correlation length', 'peak wavelength'} & set(signature.values)

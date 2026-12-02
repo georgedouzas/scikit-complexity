@@ -133,7 +133,7 @@ def test_traits_visual_shows_chosen_statistics_first():
 
 def test_traits_visual_can_show_the_histogram_first():
     """Test that a traits visual can put the histogram of its trait before its time series."""
-    problem = _problem_of(DeffuantSystem())
+    problem = _problem_of(DeffuantSystem(random_state=0))
     views = (
         HistogramVisual(color_by='opinion', histogram_first=True, path=problem.agents[0].path).prepare(problem).views_
     )
@@ -158,7 +158,7 @@ def test_agents_visual_logs_one_dimensional_positions_as_series(log_agents):
 
 def test_charbonneau_traffic_has_a_space_time_view():
     """Test that the cars of Charbonneau's traffic system keep the agents visual and get a space-time view."""
-    problem = _problem_of(CharbonneauTrafficSystem())
+    problem = _problem_of(CharbonneauTrafficSystem(random_state=0))
     visual = _agents_visual(problem)
     assert not isinstance(visual, HistogramVisual)
     views = visual.views_

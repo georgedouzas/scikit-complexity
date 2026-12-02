@@ -255,8 +255,8 @@ def _epidemic():
     return System(
         elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
         interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, stochastic=True),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, stochastic=True),
+            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, mode='jump'),
+            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
         ],
     )
 

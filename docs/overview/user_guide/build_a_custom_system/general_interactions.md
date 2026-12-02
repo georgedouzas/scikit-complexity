@@ -141,9 +141,9 @@ This section writes differential equations, with or without noise, from rates, p
 Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with an
 `EquationInteraction`.
 
-`EquationInteraction(target, state, equation, noise=None, convention='ito', time='continuous')` adds the rate
-`equation(s)`, and the noise `noise(s) dW`, to a state, or to its derivative of order `k` when the state is named with
-`k` primes, such as `"x''"`.
+`EquationInteraction(label, target=..., state=..., equation=..., noise=None, convention='ito', time='continuous')`
+adds the rate `equation(s)`, and the noise `noise(s) dW`, to a state, or to its derivative of order `k` when the state
+is named with `k` primes, such as `"x''"`.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -188,7 +188,8 @@ round(float(newton.simulate(until=3.1416, dt=0.01).get_values('point.x')[-1][0])
 
 The point starts at 1.0 and reaches -1.0 after half a period `pi` of the harmonic spring.
 
-`GradientInteraction(target, states, potential, sources=(), variational=False, conserved=False, inertia=False)` also
+`GradientInteraction(label, target=..., states=..., potential=..., sources=(), variational=False, conserved=False,
+inertia=False)` also
 gives the variational or conserved dynamics of a field.
 
 An interaction states Newton's or Hamilton's equations directly as rate laws written in Sage. Here a pendulum swings

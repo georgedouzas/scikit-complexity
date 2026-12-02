@@ -702,8 +702,8 @@ def _get_codes(configurations):
 
 def test_attractors_of_rule_90_on_a_ring():
     """Test that rule 90 maps every configuration of a ring of 8 to zero and has cycles of 1 or 2 on a ring of 6."""
-    eight = automaton(ElementaryAutomatonSystem(90, size=8), kind='attractors')
-    six = automaton(ElementaryAutomatonSystem(90, size=6), kind='attractors')
+    eight = automaton(ElementaryAutomatonSystem(rule=90, size=8), kind='attractors')
+    six = automaton(ElementaryAutomatonSystem(rule=90, size=6), kind='attractors')
     assert eight.attractors.size == 256
     assert [len(cycle) for cycle in eight.cycles] == [1]
     np.testing.assert_array_equal(eight.cycles[0], np.zeros((1, 8)))
@@ -713,7 +713,7 @@ def test_attractors_of_rule_90_on_a_ring():
 
 def test_attractors_match_the_iteration_of_every_configuration():
     """Test that the transients and cycle lengths of rule 30 on a ring of 10 are those of iterating each one."""
-    result = automaton(ElementaryAutomatonSystem(30, size=10), kind='attractors')
+    result = automaton(ElementaryAutomatonSystem(rule=30, size=10), kind='attractors')
     configurations = np.asarray(list(itertools.product((0, 1), repeat=10)))
 
     def step(cells):
@@ -743,7 +743,7 @@ def test_attractors_of_the_yeast_cell_cycle():
 
 def test_attractors_of_a_random_boolean_network_follow_its_tables():
     """Test that the attractors of a random Boolean network come from iterating its tables on every configuration."""
-    system = RandomBooleanNetworkSystem(10, 2, random_state=5)
+    system = RandomBooleanNetworkSystem(n_nodes=10, k=2, random_state=5)
     nodes = system.prepare().system_.elements[0]
     result = automaton(system, kind='attractors')
     configurations = np.asarray(list(itertools.product((0, 1), repeat=10)))
@@ -761,21 +761,21 @@ def test_attractors_of_a_random_boolean_network_follow_its_tables():
 def test_attractors_refuse_more_than_two_to_the_twenty_four_configurations():
     """Test that the attractors of a ring of 25 cells raise an error that names the number of configurations."""
     with pytest.raises(AnalysisError, match=r'2\^25 = 33554432 configurations'):
-        automaton(ElementaryAutomatonSystem(30, size=25), kind='attractors')
+        automaton(ElementaryAutomatonSystem(rule=30, size=25), kind='attractors')
 
 
 def test_attractors_refuse_a_network_that_draws():
     """Test that an annealed or asynchronous network maps no configuration to one image."""
     for options in ({'annealed': True}, {'update': 'asynchronous'}):
         with pytest.raises(AnalysisError, match='draws nothing'):
-            automaton(RandomBooleanNetworkSystem(6, 2, **options), kind='attractors')
+            automaton(RandomBooleanNetworkSystem(n_nodes=6, k=2, **options), kind='attractors')
 
 
 def test_difference_of_an_ordered_boolean_network_stays_small():
     """Test that one flipped node of a network with one input per node changes few nodes, unlike three inputs."""
     distances = {}
     for k in (1, 3):
-        system = RandomBooleanNetworkSystem(2000, k, random_state=2)
+        system = RandomBooleanNetworkSystem(n_nodes=2000, k=k, random_state=2)
         start = np.asarray(system.prepare().system_.elements[0].x)
         result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': 7, 'n_steps': 50})
         distances[k] = result.differences.sum(axis=1)
@@ -786,7 +786,7 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
 
 def test_difference_of_a_network_changes_several_nodes():
     """Test that the copies of a network start apart at every given node and follow its tables."""
-    system = RandomBooleanNetworkSystem(30, 2, random_state=1)
+    system = RandomBooleanNetworkSystem(n_nodes=30, k=2, random_state=1)
     nodes = system.prepare().system_.elements[0]
     start = np.zeros(30, dtype=int)
     result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': [0, 4, 9], 'n_steps': 3})

@@ -272,8 +272,8 @@ def test_laws_read_an_observable_of_time():
 
 def test_function_observable_reads_the_names_of_its_own_system():
     """Test that a function observable of a nested system reads its values by their names within that system."""
-    system = _composite(LatticeGaugeFieldsSystem(size=4))
-    observables = _tuned_observables(LatticeGaugeFieldsSystem(size=4))
+    system = _composite(LatticeGaugeFieldsSystem(shape=4))
+    observables = _tuned_observables(LatticeGaugeFieldsSystem(shape=4))
     alone = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     expected = ObservableEvaluator(alone).prepare().evaluate(0.0, alone.initial_state, alone.initial_parameters)
     system.label = 'system'

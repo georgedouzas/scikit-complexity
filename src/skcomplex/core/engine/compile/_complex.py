@@ -64,7 +64,7 @@ class LowerComplexPass(BasePass):
         >>> from sage.all__sagemath_symbolics import I
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.general.dynamics import DynamicalSystem
-        >>> system = DynamicalSystem({'z': 0.5 + 0.2j}, {'z': lambda s: I * s.target.z})
+        >>> system = DynamicalSystem(states={'z': 0.5 + 0.2j}, equations={'z': lambda s: I * s.target.z})
         >>> [law.target for _, laws, _ in PassCompiler().prepare(system).compilation_.lowered for law in laws]
         [z_state_re, z_state_im]
     """

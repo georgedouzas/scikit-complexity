@@ -51,7 +51,7 @@ def peak_time(trajectory):
 def test_scores_of_stochastic_sir_replicates():
     """Test that 20 stochastic SIR replicates give one peak and one peak time per run, from the series of that run."""
     scoring = {'peak': peak, 'peak_time': peak_time, 'I': infected}
-    result = ensemble(SIRSystem(stochastic=True), replicates=20, scoring=scoring, until=50, random_state=7)
+    result = ensemble(SIRSystem(mode='jump'), replicates=20, scoring=scoring, until=50, random_state=7)
     assert result['score_peak'].shape == (20,)
     np.testing.assert_array_equal(result['score_peak'], result['score_I'].max(axis=1))
     assert np.all((result['score_peak_time'] >= 0) & (result['score_peak_time'] <= 50))
@@ -74,8 +74,8 @@ def test_ensemble_of_ornstein_uhlenbeck_replicates():
 
 def test_replicates_are_independent_and_reproducible():
     """Test that no two of 20 stochastic replicates are identical, and that the seed reproduces them."""
-    first = ensemble(SIRSystem(stochastic=True), replicates=20, until=50, scoring={'I': infected}, random_state=7)
-    second = ensemble(SIRSystem(stochastic=True), replicates=20, until=50, scoring={'I': infected}, random_state=7)
+    first = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
+    second = ensemble(SIRSystem(mode='jump'), replicates=20, until=50, scoring={'I': infected}, random_state=7)
     assert len({tuple(series) for series in first['score_I']}) == 20
     np.testing.assert_array_equal(first['score_I'], second['score_I'])
 
@@ -106,14 +106,14 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
 
     monkeypatch.setattr(System, '_prepare', counted)
     scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
-    result = ensemble(PoissonProcessSystem(3), replicates=5, until=10, scoring=scoring, random_state=0)
+    result = ensemble(PoissonProcessSystem(n_processes=3), replicates=5, until=10, scoring=scoring, random_state=0)
     assert len(calls) == 5
     assert len({tuple(np.ravel(series)) for series in result['score_count']}) == 5
 
 
 def test_ensemble_gives_every_replicate_its_own_system_seed():
     """Test that Curie-Weiss replicates start from different spins and order with both signs, reproducibly."""
-    system = CurieWeissSystem(50, temperature=0.5)
+    system = CurieWeissSystem(n_spins=50, temperature=0.5)
     scoring = {'spins': lambda trajectory: trajectory.get_values('spins.spin')}
     result = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)
     again = ensemble(system, replicates=20, until=20.0, scoring=scoring, random_state=3)

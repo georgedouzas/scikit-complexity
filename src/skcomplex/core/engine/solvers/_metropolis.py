@@ -38,7 +38,7 @@ class MetropolisSolver(Solver):
         >>> from skcomplex.core.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = IsingSystem(size=8, temperature=1.0, solver=solver).prepare()
+        >>> system = IsingSystem(shape=8, temperature=1.0, solver=solver).prepare()
         >>> abs(float(system.simulate(until=50).get_values('spins.spin')[-1].mean()))
         1.0
     """

@@ -54,7 +54,7 @@ def test_views_of_builtin_visuals():
     lotka = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_
     gas = PassCompiler().prepare(IdealGasSystem(n_molecules=10, n_dim=3).prepare().system_).apply().problem_
     gray = PassCompiler().prepare(GrayScottSystem(shape=(16, 16)).prepare().system_).apply().problem_
-    voters = PassCompiler().prepare(VoterSystem().prepare().system_).apply().problem_
+    voters = PassCompiler().prepare(VoterSystem(random_state=0).prepare().system_).apply().problem_
     views = [
         ScalarsVisual(path=lotka.elements[0].path).prepare(lotka).views_[0],
         PointsVisual(position='x', states=(), path=gas.elements[0].path).prepare(gas).views_[0],

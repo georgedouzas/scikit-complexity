@@ -43,7 +43,7 @@ class ActivitiesPass(BasePass):
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
-        >>> compilation = PassCompiler().prepare(ForestFireSystem((4, 4)).prepare().system_).apply().compilation_
+        >>> compilation = PassCompiler().prepare(ForestFireSystem(shape=(4, 4)).prepare().system_).apply().compilation_
         >>> [recorder.label for recorder in compilation.problem.activities]
         ['fire']
     """

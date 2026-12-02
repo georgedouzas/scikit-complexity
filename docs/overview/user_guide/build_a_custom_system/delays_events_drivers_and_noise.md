@@ -276,7 +276,7 @@ This section lists ready-made systems to start from. Each uses delays, events, d
 class of the subfield of `skcomplex.systems` in brackets.
 
 - Delays, events, and drivers: `MackeyGlassSystem` (`biology.physiology`), `HutchinsonSystem` (`biology.ecology`),
-  `IntegrateAndFireSystem` and `IzhikevichSystem` (`biology.neuroscience`), `DelayedKuramotoSystem`
+  `IntegrateAndFireSystem` and `IzhikevichSystem` (`biology.neuroscience`), `KuramotoSystem` with a delay `tau`
   (`physics.synchronization`), `StochasticResonanceSystem` and `BrownianNearWallSystem` (`physics.soft_matter`), and
   `BouncingBallSystem`, `NewtonsCradleSystem`, and `CircularBilliardSystem` (`physics.mechanics`).
 - Noise: `BindingInteraction` and `DissociationInteraction` take `langevin=True` for chemical Langevin equations, as in

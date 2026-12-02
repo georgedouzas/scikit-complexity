@@ -338,7 +338,7 @@ class _CompiledRequest:
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> request = BarabasiAlbertSystem().prepare().simulate(until=0).problem.topology.requests[0]
+        >>> request = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem.topology.requests[0]
         >>> request.owner, request.rows
         ('growth', 'single')
     """
@@ -385,7 +385,7 @@ class TopologyKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> kernel = BarabasiAlbertSystem().prepare().simulate(until=0).problem.topology
+        >>> kernel = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=0).problem.topology
         >>> type(kernel).__name__, kernel.requests[0].owner
         ('TopologyKernel', 'growth')
     """

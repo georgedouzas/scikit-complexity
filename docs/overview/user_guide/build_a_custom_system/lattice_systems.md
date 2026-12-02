@@ -170,7 +170,7 @@ from skcomplex.systems.physics.criticality import ForestFireSystem
 
 cover = np.ones(100)
 cover[0] = 2
-forest = ForestFireSystem((10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
 (fire,) = forest.simulate(until=30, dt=1, initial_state={'forest.cover': cover}).events
 fire.size, fire.duration, fire.profile[:4]
 ```
@@ -365,7 +365,7 @@ from skcomplex.core.types import PowerSeries
 from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
-shift = SelfIndexedShiftSystem(SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0])
+shift = SelfIndexedShiftSystem(group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0)
 shift.prepare().simulate(until=1).get_values('cells.value')[-1].tolist()
 ```
 
@@ -496,7 +496,7 @@ In `physics/criticality` the list holds `FixedEnergySandpileSystem`, `ForestFire
 Other lattice systems, by subfield of `skcomplex.systems`, include these.
 
 - `computer_science.automata`: `ElementaryAutomatonSystem`, `GameOfLifeSystem`, and `LangtonsAntSystem`.
-- `physics.statistical_mechanics`: `IsingSystem`, `GraphIsingSystem`, `PottsSystem`, and `XYSystem`.
+- `physics.statistical_mechanics`: `IsingSystem`, on a lattice or a graph, `PottsSystem`, and `XYSystem`.
 - `physics.seismology`: `EarthquakesSystem`, and `physics.fluids`: `FHPLatticeGasSystem`.
 - `social.opinion_dynamics`: `MajorityRuleSystem`, `engineering.traffic`: `NagelSchreckenbergSystem`,
   `chemistry.kinetics`: `HodgepodgeSystem`, and `biology.evolution`: `BakSneppenSystem`.

@@ -27,8 +27,8 @@ from skcomplex.systems.biology.common.populations import (
     LogisticGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import PredationInteraction
 from skcomplex.systems.physics.common.particles import (
     LAMMPS_FIXES,
     ConstantForceInteraction,
@@ -246,7 +246,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
     """Test that LAMMPS walls keep atoms inside a reflecting box without the framework's boundary step."""
     problem = (
         PassCompiler()
-        .prepare(IdealGasSystem(500, kT=4.0, size=10.0, random_state=0).prepare().system_)
+        .prepare(IdealGasSystem(n_molecules=500, kT=4.0, size=10.0, random_state=0).prepare().system_)
         .apply()
         .problem_
     )
@@ -278,7 +278,7 @@ def test_lammps_forces_match_native(interaction):
 
 def test_lammps_thermostat_temperature_changes_live():
     """Test that raising the thermostat temperature during a LAMMPS run heats the gas towards it."""
-    gas = IdealGasSystem(1000, kT=1.0, size=30.0, random_state=0).prepare().system_
+    gas = IdealGasSystem(n_molecules=1000, kT=1.0, size=30.0, random_state=0).prepare().system_
     system = System(
         elements=gas.elements,
         interactions=[

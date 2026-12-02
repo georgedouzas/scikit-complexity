@@ -88,7 +88,7 @@ def ensemble(
     Examples:
         >>> from skcomplex.core.experiments import ensemble
         >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> result = ensemble(SIRSystem(stochastic=True), replicates=3, until=10, random_state=0)
+        >>> result = ensemble(SIRSystem(mode='jump'), replicates=3, until=10, random_state=0)
         >>> result['replicate'].tolist()
         [0, 1, 2]
     """

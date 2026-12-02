@@ -33,7 +33,7 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 
 def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
-    problem = PassCompiler().prepare(RayleighBenardSystem(1000.0, shape=(16, 16)).prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(RayleighBenardSystem(Ra=1000.0, shape=(16, 16)).prepare().system_).apply().problem_
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     noise = np.random.default_rng(0).standard_normal((2, 16, 16))
@@ -56,7 +56,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
     errors = []
     for refine in (2, 3, 4, 5):
         trajectory = (
-            (HeatLShapeSystem(refine).prepare().system_)
+            (HeatLShapeSystem(refine=refine).prepare().system_)
             .set_params(solver=SplitSolver(dt=10.0))
             .prepare()
             .simulate(
@@ -199,13 +199,13 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
         def log(self, path, archetype):
             self.logged.append((path, type(archetype).__name__))
 
-    trajectory = HeatLShapeSystem(1).prepare().simulate(until=0.1, dt=0.1)
+    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(until=0.1, dt=0.1)
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
-    HeatLShapeSystem(1).prepare().simulate(until=0.2, dt=0.1, observers=[observer])
+    HeatLShapeSystem(refine=1).prepare().simulate(until=0.2, dt=0.1, observers=[observer])
     assert observer.logged_frames_ == 3
 
 
@@ -225,7 +225,7 @@ def test_convection_onset():
     amplitudes = {}
     for rayleigh in (500.0, 1000.0):
         trajectory = (
-            (RayleighBenardSystem(rayleigh, shape=(16, 16)).prepare().system_)
+            (RayleighBenardSystem(Ra=rayleigh, shape=(16, 16)).prepare().system_)
             .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
             .prepare()
             .simulate(

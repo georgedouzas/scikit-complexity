@@ -77,9 +77,7 @@ def test_boolean_repressilator_oscillates_with_delay(delay):
 
 def _order(eta: float) -> float:
     """Return the time average of the absolute mean state over the last half of a run."""
-    trajectory = (
-        NoisyBooleanNetworkSystem(eta=eta, random_state=0).set_params(random_state=0).prepare().simulate(until=200)
-    )
+    trajectory = NoisyBooleanNetworkSystem(eta=eta, random_state=0).prepare().simulate(until=200)
     return float(np.abs(trajectory.get_values('nodes.sigma').mean(axis=1)[100:]).mean())
 
 

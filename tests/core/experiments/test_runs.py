@@ -103,7 +103,7 @@ def test_default_scoring_reads_the_last_value_of_every_state():
 
 def test_series_of_one_length_are_stacked():
     """Test that a scorer that returns a series gives one row per run."""
-    result = ensemble(SIRSystem(stochastic=True), replicates=3, scoring={'I': infected}, until=10, dt=1.0)
+    result = ensemble(SIRSystem(mode='jump'), replicates=3, scoring={'I': infected}, until=10, dt=1.0)
     assert result['score_I'].shape == (3, 11)
 
 
@@ -117,7 +117,7 @@ def test_invalid_scoring_is_rejected():
 
 def test_replicates_share_their_seed_across_rows():
     """Test that every row of a replicate runs with its seed, and the replicates with seeds of their own."""
-    result = sweep(SIRSystem(stochastic=True), {'gamma': [0.1, 0.2]}, replicates=2, until=5, random_state=0)
+    result = sweep(SIRSystem(mode='jump'), {'gamma': [0.1, 0.2]}, replicates=2, until=5, random_state=0)
     assert result['random_state'].tolist()[:2] == result['random_state'].tolist()[2:]
     assert result['random_state'][0] != result['random_state'][1]
 
@@ -127,7 +127,7 @@ def test_serial_and_process_runs_are_identical():
     """Test that 20 stochastic runs with seed 7 give identical scores serially and on processes."""
     results = [
         ensemble(
-            SIRSystem(stochastic=True),
+            SIRSystem(mode='jump'),
             replicates=20,
             scoring={'peak': peak, 'I': infected},
             until=50,
@@ -144,7 +144,7 @@ def test_thread_runs_equal_serial_runs():
     """Test that runs on threads give the same results as serial runs."""
     scoring = {'I': infected}
     results = [
-        ensemble(SIRSystem(stochastic=True), replicates=4, until=20, scoring=scoring, random_state=7, executor=item)
+        ensemble(SIRSystem(mode='jump'), replicates=4, until=20, scoring=scoring, random_state=7, executor=item)
         for item in ('serial', 'thread')
     ]
     np.testing.assert_array_equal(results[0]['score_I'], results[1]['score_I'])
@@ -175,9 +175,9 @@ def test_unknown_names_are_rejected():
 def test_invalid_settings_are_rejected():
     """Test that zero replicates and an unknown executor raise errors naming them."""
     with pytest.raises(ValidationError, match='replicates = 0'):
-        ensemble(SIRSystem(stochastic=True), replicates=0)
+        ensemble(SIRSystem(mode='jump'), replicates=0)
     with pytest.raises(ValidationError, match="executor = 'gpu'"):
-        ensemble(SIRSystem(stochastic=True), replicates=1, executor='gpu')
+        ensemble(SIRSystem(mode='jump'), replicates=1, executor='gpu')
 
 
 def test_a_system_of_the_library_runs_as_an_instance_or_its_class():

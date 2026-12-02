@@ -38,7 +38,7 @@ from skcomplex.core.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
-lattice = IsingSystem(16, temperature=1.8, initial='up')
+lattice = IsingSystem(shape=16, temperature=1.8, initial='up')
 tags = lattice.prepare().get_tags().system_tags
 order = []
 for temperature in (1.8, 3.0):

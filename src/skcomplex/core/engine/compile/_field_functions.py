@@ -51,7 +51,7 @@ class FieldFunctionsPass(BasePass):
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).apply().compilation_
         >>> compilation.functions.equations
-        {'plate.u[i]': D_plate*laplacian(u_plate)}
+        {'plate.u[i]': 1.0*laplacian(u_plate)}
     """
 
     def _get_reads(self) -> tuple[str, ...]:

@@ -160,7 +160,7 @@ def test_spectrum_of_a_spectral_field_with_the_default_modes():
 @pytest.mark.slow
 def test_largest_exponent_of_kuramoto_sivashinsky_at_length_22():
     """Test that Kuramoto Sivashinsky on a line of length 22 has a largest exponent near 0.04."""
-    system = KuramotoSivashinskySystem(modes=24, length=22.0)
+    system = KuramotoSivashinskySystem(n_modes=24, length=22.0)
     exponents = _spectrum(system, kind_params={'n_exponents': 1, 'until': 200, 'dt': 0.02, 'transient': 50})
     assert exponents[0] == pytest.approx(0.04, abs=0.02)
 

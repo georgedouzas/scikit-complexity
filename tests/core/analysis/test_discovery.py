@@ -23,7 +23,7 @@ def _names(analyses: list) -> set[tuple[str, str | None]]:
 
 def test_discovery_of_a_lattice_system():
     """Test that an Ising system lists the structure factor, correlation length, clusters, and variance-mean law."""
-    discovery = _discover(IsingSystem(size=16).prepare().system_)
+    discovery = _discover(IsingSystem(shape=16).prepare().system_)
     assert discovery.kinds == ['field']
     assert {
         ('spectrum', 'structure-factor'),

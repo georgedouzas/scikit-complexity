@@ -977,7 +977,7 @@ def test_two_dimensional_space_keeps_recorded_trajectories():
     """Test that a system on a two-dimensional continuous space repeats the trajectories recorded before the change."""
     recorded = json.loads((files(__package__) / RECORDED_BOIDS).read_text())
     for _ in range(2):
-        trajectory = BoidsSystem(10, random_state=0).prepare().simulate(until=20, dt=1)
+        trajectory = BoidsSystem(n_boids=10, random_state=0).prepare().simulate(until=20, dt=1)
         for frame, values in recorded.items():
             snapshot = trajectory.get_agents('flock', int(frame))
             assert snapshot.ids.tolist() == values['ids']

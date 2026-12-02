@@ -23,7 +23,7 @@ def _neighbors(kind: str, source: object, **settings: object) -> NeighborsResult
 
 def _schelling_grid(side: int) -> np.ndarray:
     """Return the groups of a relaxed Schelling system with tolerance 0.5 on a grid, `EMPTY` for empty cells."""
-    system = SchellingSystem(width=side, height=side, threshold=0.5, random_state=0)
+    system = SchellingSystem(shape=(side, side), threshold=0.5, random_state=0)
     trajectory = system.prepare().simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
     group = next(iter(residents.values.values()))
@@ -77,7 +77,7 @@ def test_like_neighbor_share_same_index_on_two_domains():
     """Test that a relaxed Schelling system and a quenched Ising lattice exceed 0.75, unlike random arrangements."""
     rng = np.random.default_rng(0)
     schelling = _schelling_grid(40)
-    quench = IsingSystem(size=64, temperature=1.0).prepare().simulate(until=200, dt=1)
+    quench = IsingSystem(shape=64, temperature=1.0).prepare().simulate(until=200, dt=1)
     ising = quench.get_lattice('spins.spin')[-1]
     for grid, empty in ((schelling, EMPTY), (ising, None)):
         assert _neighbors('like-share', grid, empty=empty).share[0] > 0.75
@@ -118,7 +118,7 @@ def test_radius_pairs_cross_a_periodic_edge():
 
 def test_radius_pairs_of_every_frame_of_a_flock():
     """Test that the pairs of a Vicsek flock are the agents within the radius at every frame, as its network."""
-    trajectory = VicsekSystem(80, size=5.0, random_state=0).prepare().simulate(until=2)
+    trajectory = VicsekSystem(n_particles=80, size=5.0, random_state=0).prepare().simulate(until=2)
     result = _neighbors('radius', trajectory, r_max=1.0)
     assert len(result.pairs) == trajectory.times.size
     assert result.degrees.shape == (trajectory.times.size, 80)

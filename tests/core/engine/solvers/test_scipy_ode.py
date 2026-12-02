@@ -26,7 +26,7 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.biology.ecology import FisherKPPSystem
-from skcomplex.systems.biology.physiology import FitzhughNagumoSystem
+from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
 from skcomplex.systems.chemistry.kinetics import NanoparticleCoronaSystem
 from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem, TakensBogdanovFormSystem
 from skcomplex.systems.physics.heat import HeatDiffusionSystem
@@ -267,13 +267,13 @@ def test_default_solver_follows_fast_exponential_growth():
 
 def test_default_solver_steps_large_diffusive_fields_explicitly():
     """Test that a large field whose frames span a few stable steps runs with RK45, not a costly implicit method."""
-    problem = FitzhughNagumoSystem().prepare().system_._problem
+    problem = FitzhughNagumoSystem(shape=(100, 100)).prepare().system_._problem
     assert _stepped_solver(problem, 4, 2.0).method_ == 'RK45'
 
 
 def _stiff_fisher_problem():
     """Return Fisher-KPP on 4000 points whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(STIFF_SIZE, D=1.0, spacing=0.05, backend=NumpyBackend()).prepare().system_._problem
+    return FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05, backend=NumpyBackend()).prepare().system_._problem
 
 
 def _counted(problem):
@@ -300,7 +300,7 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
 
 def _event_run(jacobian):
     """Return the duration and the event time of stiff Fisher-KPP that stops when its total grows by half."""
-    fisher = FisherKPPSystem(STIFF_SIZE, D=1.0, spacing=0.05).prepare().system_
+    fisher = FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05).prepare().system_
     line = fisher.elements[0]
     level = 1.5 * line.values['u'].sum()
     system = System(
@@ -357,7 +357,7 @@ class LevelInteraction(Interaction):
 
 def _stiff_fisher(size=SIZE):
     """Return Fisher-KPP whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(size, D=1.0, spacing=0.05).prepare().system_._problem
+    return FisherKPPSystem(length=size, D=1.0, spacing=0.05).prepare().system_._problem
 
 
 def _advance(problem, until=1.0, p=None, **options):
@@ -531,7 +531,7 @@ def test_dense_pattern_is_not_passed():
 @pytest.mark.parametrize('jacobian', ['auto', 'exact', 'dense'])
 def test_explicit_methods_ignore_the_option(jacobian):
     """Test that RK45 builds no structure and returns the same trajectory with every option."""
-    problem = FisherKPPSystem(100).prepare().system_._problem
+    problem = FisherKPPSystem(length=100).prepare().system_._problem
     state, stepper = _advance(problem, method='RK45', jacobian=jacobian)
     reference, _ = _advance(problem, method='RK45')
     assert stepper.jacobian_pattern_ is None
@@ -541,7 +541,7 @@ def test_explicit_methods_ignore_the_option(jacobian):
 
 def test_unknown_option_raises():
     """Test that an unknown Jacobian option or method raises an error that names the option and lists the choices."""
-    problem = FisherKPPSystem(10).prepare().system_._problem
+    problem = FisherKPPSystem(length=10).prepare().system_._problem
     with pytest.raises(ValidationError, match=r"jacobian of ScipyODESolver.*'auto', 'exact', 'dense'"):
         ScipyODESolver(jacobian='sparse').prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(ValidationError, match=r'method of ScipyODESolver.*BDF'):
@@ -551,7 +551,7 @@ def test_unknown_option_raises():
 def test_unknown_method_raises_when_the_system_is_prepared():
     """Test that a system with a solver of an unknown method fails at `prepare`, before it compiles or simulates."""
     with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
-        FisherKPPSystem(10, solver=ScipyODESolver(method='bogus')).prepare()
+        FisherKPPSystem(length=10, solver=ScipyODESolver(method='bogus')).prepare()
 
 
 def test_exact_option_with_callable_law_raises_on_initialize():

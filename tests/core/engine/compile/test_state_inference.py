@@ -936,7 +936,7 @@ class Percolation(Interaction):
 
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
-    ready = TriadicPercolationSystem(500, p=0.5).prepare().system_
+    ready = TriadicPercolationSystem(n_nodes=500, p=0.5, random_state=0).prepare().system_
     expected = ready.set_params(random_state=0).prepare().simulate(until=10).get_values('nodes.active')
     space, signs = ready.elements[0].space, ready.elements[1].sign
     nodes = Element('nodes', values={'active': 1}, space=space)

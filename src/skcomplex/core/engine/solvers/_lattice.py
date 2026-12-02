@@ -31,7 +31,7 @@ class LatticeSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import LatticeSolver
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> system = ElementaryAutomatonSystem(30, size=11, solver=LatticeSolver()).prepare()
+        >>> system = ElementaryAutomatonSystem(rule=30, size=11, solver=LatticeSolver()).prepare()
         >>> system.simulate(until=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """

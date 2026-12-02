@@ -195,7 +195,7 @@ reactions = {
     'feeding': ({'prey': 1, 'predators': 1}, {'prey': 1, 'predators': 2}, 0.024),
     'deaths': ({'predators': 1}, {}, 0.80),
 }
-island = ReactionNetworkSystem({'prey': 30, 'predators': 4}, reactions, mode='jump')
+island = ReactionNetworkSystem(species={'prey': 30, 'predators': 4}, reactions=reactions, mode='jump')
 runs = ensemble(island, replicates=20, until=10, dt=1.0, scoring={'lynx': lynx}, random_state=0)
 values = runs['score_lynx']
 values.shape, int((values[:, -1] == 0).sum())

@@ -214,7 +214,7 @@ def test_activity_and_shapes_of_two_avalanches():
 @pytest.mark.slow
 def test_activity_spectrum_of_a_sandpile():
     """Test that the fast-time activity of a sandpile has a round per round and per avalanche, and red power."""
-    records = SandpileSystem((50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
+    records = SandpileSystem(shape=(50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
     activity = _events('activity', records)
     assert activity.activity.size == sum(record.duration for record in records) + len(records)
     power = spectrum(activity.activity, kind_params={'segment_length': 8192})

@@ -22,7 +22,7 @@ from skcomplex.core.types import Role
 from skcomplex.systems.biology.common.populations import LogisticGrowthInteraction, PopulationElement
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import RecoveryInteraction
-from skcomplex.systems.economics.finance import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.mathematics.fractals import KochCurveSystem
 from skcomplex.systems.physics.common.particles import (
@@ -92,7 +92,7 @@ def test_equations_of_discrete_map_gives_next_value():
 
 def test_equations_of_group_with_pair_forces_are_of_order_two():
     """Test that a group with pair forces has one second order equation per component of its position."""
-    system = LennardJonesFluidSystem(16).prepare().system_
+    system = LennardJonesFluidSystem(n_particles=16).prepare().system_
     equations = symbolic(system).equations
     t = system.prepare()._problem.time
     assert list(equations) == ['fluid.x[i, 0]', 'fluid.x[i, 1]']
@@ -103,7 +103,7 @@ def test_equations_of_jump_process_raises_error():
     """Test that jump processes have no symbolic equations."""
     system = System(
         elements=[AmountElement('I', x=1), AmountElement('R')],
-        interactions=[RecoveryInteraction('r', infected='I', recovered='R', stochastic=True)],
+        interactions=[RecoveryInteraction('r', infected='I', recovered='R', mode='jump')],
     )
     with pytest.raises(AnalysisError, match='jump process'):
         symbolic(system)

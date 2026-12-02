@@ -87,14 +87,14 @@ def _bursty_expression(rng: np.random.Generator, samples: int) -> np.ndarray:
 def test_moment_ratio_of_any_sample():
     """Test the moment ratio of the magnetisation samples of an Ising system and of the returns of a market system."""
     ordered = (
-        IsingSystem(size=16, temperature=1.5, initial='up', random_state=0)
+        IsingSystem(shape=16, temperature=1.5, initial='up', random_state=0)
         .prepare()
         .simulate(
             until=300,
             dt=1,
         )
     )
-    hot = IsingSystem(size=16, temperature=20.0, random_state=0).prepare().simulate(until=300, dt=1)
+    hot = IsingSystem(shape=16, temperature=20.0, random_state=0).prepare().simulate(until=300, dt=1)
     magnetisations = np.column_stack(
         [trajectory.get_lattice('spins.spin')[50:].mean(axis=(1, 2)) for trajectory in (ordered, hot)],
     )
