@@ -61,7 +61,7 @@ sample = np.linspace(1.05, 1.99, 20)
 exponents = [
     lyapunov(
         TentMapSystem(),
-        kind_params={'until': 2000, 'parameters': {'map.mu': mu}},
+        kind_params={'until': 2000, 'parameters': {'x_map.mu': mu}},
     ).exponents[0]
     for mu in sample
 ]

@@ -97,7 +97,7 @@ def test_parameters_substitute_before_solving():
     """Test that parameter values given by path give numeric fixed points."""
     points = _stability(
         LorenzSystem(),
-        kind_params={'parameters': {'lorenz.rho': 28.0, 'lorenz.beta': 8 / 3}},
+        kind_params={'parameters': {'flow.rho': 28.0, 'flow.beta': 8 / 3}},
     ).fixed_points
     assert sorted(round(float(point['lorenz.z']), 6) for point in points) == [0.0, 27.0, 27.0]
 
@@ -105,7 +105,7 @@ def test_parameters_substitute_before_solving():
 def test_volume_preservation():
     """Test that the frictionless harmonic oscillator has divergence 0 and Lorenz contracts volumes."""
     assert _stability(HarmonicOscillatorSystem().prepare().system_).divergence == 0
-    sigma, beta = SR.var('sigma_lorenz'), SR.var('beta_lorenz')
+    sigma, beta = SR.var('sigma_flow'), SR.var('beta_flow')
     assert bool(_stability(LorenzSystem()).divergence == -sigma - beta - 1)
 
 
