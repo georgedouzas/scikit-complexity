@@ -31,7 +31,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import SpaceError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.relativity import SpacetimeSpace
 
 COUPLING = 8 * math.pi
@@ -487,10 +487,8 @@ class LemaitreTolmanBondiSpace(SpacetimeSpace):
 class HomogeneousUniverseElement(Element):
     """Homogeneous universe of matter, radiation, and vacuum energy.
 
-    The universe has the scale factor `a`, and its rate is the derivative `a'`.
-
-    The densities are measured by their parameters `Ω` today, at `a = 1`, relative to the critical density
-    `3 H0² / κ`: matter dilutes as `a⁻³`, radiation as `a⁻⁴`, and the vacuum energy of a cosmological constant stays.
+    The universe has the scale factor `a`, and its rate is the derivative `a'`. The densities of its matter, radiation,
+    and vacuum energy belong to the source of the Einstein equations that moves it.
 
     Args:
         label:
@@ -499,25 +497,13 @@ class HomogeneousUniverseElement(Element):
         a:
             The initial scale factor.
 
-        H0:
-            The Hubble constant today.
-
-        omega_matter:
-            The density parameter of matter.
-
-        omega_radiation:
-            The density parameter of radiation.
-
-        omega_lambda:
-            The density parameter of the cosmological constant.
-
         values:
             Further values by name, such as the initial rate `a'` of the scale factor, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import HomogeneousUniverseElement
-        >>> HomogeneousUniverseElement('universe', omega_radiation=1e-4).omega_radiation
-        0.0001
+        >>> HomogeneousUniverseElement('universe', a=0.5).a
+        0.5
     """
 
     def __init__(
@@ -525,18 +511,10 @@ class HomogeneousUniverseElement(Element):
         label: str,
         *,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        H0: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        omega_matter: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        omega_radiation: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        omega_lambda: float = 0.7,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.a = a
-        self.H0 = H0
-        self.omega_matter = omega_matter
-        self.omega_radiation = omega_radiation
-        self.omega_lambda = omega_lambda
 
 
 class DustShellElement(Element):
@@ -609,6 +587,21 @@ class FLRWCosmologySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -628,47 +621,89 @@ class FLRWCosmologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FLRWCosmologySystem
-        >>> system = FLRWCosmologySystem(1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
+        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
         >>> float(system.simulate(until=0.1).get_values("universe.a'")[0])
         1.0
     """
 
     _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
-    until = 2.0
-    dt = 0.02
 
     def __init__(
         self,
-        a: float = 0.3,
         *,
+        a: float = 0.3,
         H0: float = 1.0,
         omega_matter: float = 0.3,
         omega_radiation: float = 0.0,
         omega_lambda: float = 0.7,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2.0,
+        dt: float | None = 0.02,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACCURATE,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.a = a
         self.H0 = H0
         self.omega_matter = omega_matter
         self.omega_radiation = omega_radiation
         self.omega_lambda = omega_lambda
 
-    @staticmethod
-    def _get_perfect_fluid(s: SimpleNamespace) -> Matrix:
+    def _get_perfect_fluid(self, s: SimpleNamespace) -> Matrix:
         """Return the mixed energy-momentum tensor `diag(-rho, p, p, p)`.
 
-        The tensor is that of matter, radiation, and vacuum at rest.
+        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by their parameters
+        today relative to the critical density `3 H0² / κ`.
         """
-        universe = s.target
-        critical = 3 * universe.H0**2 / COUPLING
-        matter = universe.omega_matter / universe.a**3
-        radiation = universe.omega_radiation / universe.a**4
-        density = critical * (matter + radiation + universe.omega_lambda)
-        pressure = critical * (radiation / 3 - universe.omega_lambda)
+        a = s.target.a
+        critical = 3 * self.H0**2 / COUPLING
+        matter = self.omega_matter / a**3
+        radiation = self.omega_radiation / a**4
+        density = critical * (matter + radiation + self.omega_lambda)
+        pressure = critical * (radiation / 3 - self.omega_lambda)
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
+
+    def _get_curvature(self) -> float:
+        """Return the curvature density parameter, what the density parameters leave of 1."""
+        return 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
+
+    def _get_square(self) -> float:
+        """Return the squared expansion rate that the Friedmann constraint gives at the starting scale factor."""
+        return self.H0**2 * (
+            self.omega_matter / self.a
+            + self.omega_radiation / self.a**2
+            + self.omega_lambda * self.a**2
+            + self._get_curvature()
+        )
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The scale factor and the density parameters give a negative squared expansion rate, named in the
+                message.
+        """
+        super()._check()
+        square = self._get_square()
+        if square < 0:
+            error_msg = (
+                f'The a and the density parameters of {self._get_owner()} give a negative squared expansion rate '
+                f'{square} at a = {self.a}. Choose a and the density parameters for which it is positive.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a homogeneous universe whose expansion follows from the Einstein equations.
@@ -678,35 +713,22 @@ class FLRWCosmologySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        curvature = 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
-        square = self.H0**2 * (
-            self.omega_matter / self.a + self.omega_radiation / self.a**2 + self.omega_lambda * self.a**2 + curvature
-        )
-        if square < 0:
-            error_msg = (
-                f'The Friedmann constraint gives a negative squared expansion rate {square} at a = {self.a}. Choose a '
-                'and the density parameters for which it is positive.'
-            )
-            raise ValidationError(error_msg)
+        square = self._get_square()
         universe = HomogeneousUniverseElement(
             'universe',
             a=self.a,
-            H0=self.H0,
-            omega_matter=self.omega_matter,
-            omega_radiation=self.omega_radiation,
-            omega_lambda=self.omega_lambda,
             values={"a'": math.sqrt(square)},
         )
         einstein = EinsteinFieldEquationsInteraction(
             'einstein',
             target='universe',
             states='a',
-            space=RobertsonWalkerSpace(k=-curvature * self.H0**2),
+            space=RobertsonWalkerSpace(k=-self._get_curvature() * self.H0**2),
             components=[(1, 1)],
             source=self._get_perfect_fluid,
             coupling=COUPLING,
         )
-        self.system_ = System(self.label, elements=[universe], interactions=[einstein], solver=ACCURATE)
+        self.system_ = System(self.label, elements=[universe], interactions=[einstein])
 
 
 class OppenheimerSnyderCollapseSystem(BaseSystem):
@@ -737,6 +759,21 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -756,28 +793,55 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import OppenheimerSnyderCollapseSystem
-        >>> round(float(OppenheimerSnyderCollapseSystem(4).prepare().system_.elements[0].energy[-1]), 3)
+        >>> round(float(OppenheimerSnyderCollapseSystem(n_shells=4).prepare().system_.elements[0].energy[-1]), 3)
         -0.1
     """
 
     _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
-    until = 34.5
-    dt = 0.1
 
     def __init__(
         self,
-        n_shells: int = 32,
         *,
+        n_shells: int = 32,
         radius: float = 10.0,
         mass: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 34.5,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACCURATE,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_shells = n_shells
         self.radius = radius
         self.mass = mass
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The radius is inside the Schwarzschild radius, named in the message.
+        """
+        super()._check()
+        if self.radius <= 2 * self.mass:
+            error_msg = (
+                f'The radius of {self._get_owner()} is {self.radius!r}, inside the Schwarzschild radius 2 M = '
+                f'{2 * self.mass}. Give a larger radius.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a ball of dust shells that collapses under its own gravity.
@@ -787,12 +851,6 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.radius <= 2 * self.mass:
-            error_msg = (
-                f'The radius {self.radius} is inside the Schwarzschild radius 2 M = {2 * self.mass}. Give a larger '
-                'radius.'
-            )
-            raise ValidationError(error_msg)
         radii = self.radius * np.arange(1, self.n_shells + 1) / self.n_shells
         energies = -self.mass * radii**2 / self.radius**3
         ball = DustShellElement(
@@ -810,4 +868,4 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             coupling=COUPLING,
             axes={1: 0},
         )
-        self.system_ = System(self.label, elements=[ball], interactions=[einstein], solver=ACCURATE)
+        self.system_ = System(self.label, elements=[ball], interactions=[einstein])
