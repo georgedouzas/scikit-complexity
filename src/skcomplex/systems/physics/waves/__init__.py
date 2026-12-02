@@ -3,7 +3,6 @@
 The package covers strings, chains of springs, quantum wave packets, and abelian and non-abelian lattice gauge fields.
 """
 
-from ..common.fields import WilsonSamplingInteraction
 from ._charged import ChargedSchrodingerSystem, ChargedWaveFunctionElement, MinimalCouplingInteraction
 from ._gauge_fields import (
     GaugeLinkElement,
@@ -63,6 +62,5 @@ __all__: list[str] = [
     'WaveFunctionElement',
     'WaveStringElement',
     'WaveTensionInteraction',
-    'WilsonSamplingInteraction',
     'gauge_observables',
 ]

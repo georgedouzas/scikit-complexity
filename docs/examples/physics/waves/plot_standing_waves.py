@@ -18,7 +18,7 @@ from skcomplex.systems.physics.waves import StandingWavesSystem
 
 SYSTEM = 'standing_waves'
 
-system = StandingWavesSystem(n_sites=99, length=2.0, c=1.0, mode=3, amplitude=1.0)
+system = StandingWavesSystem(n_sites=99, length=2.0, c=1.0, harmonic=3, amplitude=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(observers=[observer])
 

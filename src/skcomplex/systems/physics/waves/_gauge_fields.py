@@ -194,7 +194,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
     the sites and a transverse wave. In two dimensions the U(1) mean plaquette at large size is `I_1(beta) / I_0(beta)`.
 
     Args:
-        size:
+        shape:
             The number of sites along every axis.
 
         dimension:
@@ -218,11 +218,23 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         amplitude:
             The amplitude of the initial transverse wave, with Hamiltonian dynamics.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial link angles.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -240,16 +252,14 @@ class LatticeGaugeFieldsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
-        >>> [element.label for element in LatticeGaugeFieldsSystem(4).prepare().system_.elements]
+        >>> [element.label for element in LatticeGaugeFieldsSystem(shape=4).prepare().system_.elements]
         ['links']
-        >>> system = LatticeGaugeFieldsSystem(4, dynamics='hamiltonian').prepare().system_
+        >>> system = LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian').prepare().system_
         >>> [element.label for element in system.elements]
         ['links', 'charges']
     """
 
     _topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
-    until = 5000
-    dt = 1
 
     @staticmethod
     def _get_mean_plaquette(faces: scipy.sparse.csr_array, t: float, values: Mapping[str, object]) -> float:
@@ -297,8 +307,8 @@ class LatticeGaugeFieldsSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 32,
         *,
+        shape: int = 32,
         dimension: int = 2,
         n: int | None = None,
         beta: float = 2.0,
@@ -306,13 +316,26 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         charges: Sequence[float] | None = None,
         angles: Sequence[float] | None = None,
         amplitude: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.dimension = dimension
         self.n = n
         self.beta = beta
@@ -320,7 +343,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         self.charges = charges
         self.angles = angles
         self.amplitude = amplitude
-        self.random_state = random_state
 
     def _get_maxwell_system(self, space: CellComplexSpace) -> System:
         """Return a lattice Maxwell field on the links.
@@ -328,12 +350,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         The field comes from static charges and a transverse wave.
         """
         density = np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
-        if density.size != space.size_ or abs(density.sum()) > NEUTRAL_TOTAL:
-            error_msg = (
-                f'The charges are {density.size} values of total {density.sum()}, but a periodic lattice takes one '
-                f'charge per site of its {space.size_} sites, of total 0.'
-            )
-            raise ValidationError(error_msg)
         place = cast(LatticeSpace, space.space)
         sources = space.edges_[None][0]
         along_last = space.link_axes_ == place.n_dim_ - 1
@@ -397,22 +413,38 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             ),
         ]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The dynamics are unknown, or the charges do not hold one value per site of total 0.
+        """
+        super()._check()
+        owner = self._get_owner()
+        if self.dynamics not in DYNAMICS:
+            error_msg = f'The dynamics of {owner} is {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
+            raise ValidationError(error_msg)
+        if self.charges is None:
+            return
+        density = np.asarray(self.charges, dtype=float)
+        sites = self.shape**self.dimension
+        if density.size != sites or abs(density.sum()) > NEUTRAL_TOTAL:
+            error_msg = (
+                f'The charges of {owner} are {density.size} values of total {density.sum()}, but a periodic lattice '
+                f'takes one charge per site of its {sites} sites, of total 0.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the link variables on the cell complex of a periodic lattice, sampled or evolved in real time.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The dynamics are unknown, or the charges do not hold one value per site of total 0.
         """
         super()._prepare(context)
-        if self.dynamics not in DYNAMICS:
-            error_msg = f'Unknown dynamics {self.dynamics!r}. Use one of {", ".join(DYNAMICS)}.'
-            raise ValidationError(error_msg)
-        space = CellComplexSpace(LatticeSpace((self.size,) * self.dimension)).prepare()
+        space = CellComplexSpace(LatticeSpace((self.shape,) * self.dimension)).prepare()
         if not self.observables:
             self.observables_ = tuple(self._get_gauge_observables(space))
         if self.dynamics == 'hamiltonian':

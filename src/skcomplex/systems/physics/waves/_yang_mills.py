@@ -352,14 +352,14 @@ class LatticeYangMillsSystem(BaseSystem):
     are independent, and the SU(2) mean plaquette at large size is `I_2(beta) / I_1(beta)`.
 
     Args:
-        size:
+        shape:
             The number of sites along every axis but the last.
 
         dimension:
             The number of axes of the lattice.
 
         extent:
-            The number of sites along the last axis, or `None` for `size`.
+            The number of sites along the last axis, or `None` for `shape`.
 
         colors:
             The degree `N` of the group SU(N), 2 or 3.
@@ -377,11 +377,23 @@ class LatticeYangMillsSystem(BaseSystem):
             The initial link matrices, one `N` by `N` complex matrix per link, or `None` for matrices drawn from the
             Haar measure of the group.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial link matrices.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -401,15 +413,13 @@ class LatticeYangMillsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import LatticeYangMillsSystem
-        >>> [element.label for element in LatticeYangMillsSystem(2, dimension=2).prepare().system_.elements]
+        >>> [element.label for element in LatticeYangMillsSystem(shape=2, dimension=2).prepare().system_.elements]
         ['links']
-        >>> type(LatticeYangMillsSystem(2, dimension=2, colors=3).prepare().system_.elements[0]).__name__
+        >>> type(LatticeYangMillsSystem(shape=2, dimension=2, colors=3).prepare().system_.elements[0]).__name__
         'ColorLinkElement'
     """
 
     _topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
-    until = 100
-    dt = 1
 
     @staticmethod
     def _get_mean_plaquette(
@@ -441,8 +451,8 @@ class LatticeYangMillsSystem(BaseSystem):
 
     def __init__(
         self,
-        size: int = 6,
         *,
+        shape: int = 6,
         dimension: int = 4,
         extent: int | None = None,
         colors: int = 2,
@@ -450,13 +460,26 @@ class LatticeYangMillsSystem(BaseSystem):
         width: float = 0.5,
         hits: int = 4,
         links: npt.ArrayLike | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.dimension = dimension
         self.extent = extent
         self.colors = colors
@@ -464,7 +487,6 @@ class LatticeYangMillsSystem(BaseSystem):
         self.width = width
         self.hits = hits
         self.links = links
-        self.random_state = random_state
 
     @staticmethod
     def _get_yang_mills_observables(space: CellComplexSpace, group: MatrixGroup) -> list[Observable]:
@@ -477,38 +499,55 @@ class LatticeYangMillsSystem(BaseSystem):
             Observable('polyakov_loop', function=partial(LatticeYangMillsSystem._get_polyakov_loop, space, group)),
         ]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of colors is not 2 or 3, or the initial links do not fit the lattice and the group.
+        """
+        super()._check()
+        owner = self._get_owner()
+        if self.colors not in LINKS:
+            error_msg = (
+                f'The colors of {owner} is {self.colors!r}. The lattice gauge group is SU(2) or SU(3), so give 2 or 3.'
+            )
+            raise ValidationError(error_msg)
+        if self.links is None:
+            return
+        _, group = LINKS[self.colors]
+        count = self._get_space().incidences_[0].shape[0]
+        matrices = np.asarray(self.links, dtype=complex)
+        if matrices.shape != (count, self.colors, self.colors) or not np.allclose(
+            group.get_projection_of(matrices),
+            matrices,
+        ):
+            error_msg = (
+                f'The links of {owner} are {matrices.shape[0]} matrices of the shape {matrices.shape[1:]}, but the '
+                f'lattice takes {count} matrices of SU({self.colors}), one per link.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_space(self) -> CellComplexSpace:
+        """Return the prepared cell complex of the periodic lattice, longer along time when an extent is given."""
+        shape = (self.shape,) * (self.dimension - 1) + (self.shape if self.extent is None else self.extent,)
+        return CellComplexSpace(LatticeSpace(shape)).prepare()
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The number of colors is not 2 or 3, or the initial links do not fit the lattice and the group.
         """
         super()._prepare(context)
-        if self.colors not in LINKS:
-            error_msg = f'The lattice gauge group is SU(2) or SU(3), so colors is 2 or 3, but got {self.colors!r}.'
-            raise ValidationError(error_msg)
         element, group = LINKS[self.colors]
-        shape = (self.size,) * (self.dimension - 1) + (self.size if self.extent is None else self.extent,)
-        space = CellComplexSpace(LatticeSpace(shape)).prepare()
+        space = self._get_space()
         count = space.incidences_[0].shape[0]
         if self.links is None:
             matrices = group.get_uniform_of(check_random_state(self.random_state), count)
         else:
             matrices = np.asarray(self.links, dtype=complex)
-        if matrices.shape != (count, self.colors, self.colors) or not np.allclose(
-            group.get_projection_of(matrices),
-            matrices,
-        ):
-            error_msg = (
-                f'The initial links are {matrices.shape[0]} matrices of the shape {matrices.shape[1:]}, but the '
-                f'lattice takes {count} matrices of SU({self.colors}), one per link.'
-            )
-            raise ValidationError(error_msg)
         group_links = element('links', U=group.get_components_of(matrices), space=space, on='edges')
         sampling = WilsonSamplingInteraction(
             'wilson',

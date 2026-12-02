@@ -19,7 +19,7 @@ from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
 
 SYSTEM = 'lattice_gauge_fields'
 
-system = LatticeGaugeFieldsSystem(size=16, random_state=0)
+system = LatticeGaugeFieldsSystem(shape=16, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
 trajectory = system.prepare().simulate(until=400, observers=[observer])
 series = trajectory.get_values('mean_plaquette')

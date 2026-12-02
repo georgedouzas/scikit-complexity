@@ -45,14 +45,16 @@ def test_gauge_transformation_of_the_initial_links_keeps_the_plaquette_series():
     angles = _random_angles(space)
     series = []
     for initial in (angles, _gauge_transform(angles, space)):
-        trajectory = LatticeGaugeFieldsSystem(16, angles=initial, random_state=2).prepare().simulate(until=200, dt=1)
+        trajectory = (
+            LatticeGaugeFieldsSystem(shape=16, angles=initial, random_state=2).prepare().simulate(until=200, dt=1)
+        )
         series.append(trajectory.get_values('mean_plaquette'))
     assert np.abs(series[0] - series[1]).max() < 1e-12
 
 
 def test_z_n_links_stay_on_the_angles_of_the_group():
     """Test that Z_3 links sampled by heat bath keep the angles of the group."""
-    system = LatticeGaugeFieldsSystem(6, n=3, random_state=0)
+    system = LatticeGaugeFieldsSystem(shape=6, n=3, random_state=0)
     states = system.prepare().simulate(until=5, dt=1).get_values('links.theta')
     assert set(np.round(np.mod(states[-1], 2 * np.pi) / (2 * np.pi / 3), 6)) <= {0.0, 1.0, 2.0}
 
@@ -72,13 +74,13 @@ def test_maxwell_dynamics_conserve_the_gauss_law_and_the_energy():
 def test_maxwell_dynamics_reject_charges_that_a_periodic_lattice_cannot_hold(charges):
     """Test that charges of a total other than 0, or not one per site, raise an error."""
     with pytest.raises(ValidationError, match='total 0'):
-        LatticeGaugeFieldsSystem(4, dynamics='hamiltonian', charges=charges).prepare()
+        LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian', charges=charges).prepare()
 
 
 def test_unknown_dynamics_raise_an_error():
     """Test that an unknown dynamics raises an error."""
-    with pytest.raises(ValidationError, match='Unknown dynamics'):
-        LatticeGaugeFieldsSystem(4, dynamics='quantum').prepare()
+    with pytest.raises(ValidationError, match='The dynamics of'):
+        LatticeGaugeFieldsSystem(shape=4, dynamics='quantum').prepare()
 
 
 @pytest.mark.parametrize('extents', [(1, 1), (2, 2)])
@@ -134,7 +136,7 @@ def test_gauss_residual_reads_the_charges():
 
 def test_gauge_observables_reads_a_trajectory():
     """Test that a trajectory gives one value per frame."""
-    system = LatticeGaugeFieldsSystem(4, random_state=0)
+    system = LatticeGaugeFieldsSystem(shape=4, random_state=0)
     trajectory = system.prepare().simulate(until=3, dt=1)
     result = gauge_observables(trajectory, kind='wilson', space=_space(4), variables='links.theta')
     assert result.value.shape == (4,)

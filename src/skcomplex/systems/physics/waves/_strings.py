@@ -7,7 +7,7 @@ The module covers chains of masses on springs, guitar strings, and standing wave
 # License: MIT
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -25,9 +25,11 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.gradients import GradientInteraction
 from ..common.particles import MassPointElement
+
+SPRING_CHAIN_SOLVER = SymplecticSolver(dt=0.01)
 
 
 class WaveStringElement(Element):
@@ -358,6 +360,21 @@ class SpringChainSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for velocity Verlet with the step 0.01.
 
@@ -369,18 +386,16 @@ class SpringChainSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringChainSystem
-        >>> len(SpringChainSystem(4).prepare().system_.interactions)
+        >>> len(SpringChainSystem(n_masses=4).prepare().system_.interactions)
         5
     """
 
     _topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_masses: int = 15,
         *,
+        n_masses: int = 15,
         length: float = 1.0,
         k: float = 1.0,
         mass: float = 0.01,
@@ -389,10 +404,24 @@ class SpringChainSystem(BaseSystem):
         amplitude: float = 0.0,
         omega: float = 2.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SPRING_CHAIN_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_masses = n_masses
         self.length = length
         self.k = k
@@ -457,7 +486,6 @@ class SpringChainSystem(BaseSystem):
             elements=masses,
             interactions=[*anchors, *springs],
             space=ContinuousSpace(n_dim=2),
-            solver=SymplecticSolver(dt=0.01),
         )
 
 
@@ -467,8 +495,8 @@ class StandingWavesSystem(BaseSystem):
     The string vibrates as a standing wave.
 
     The displacement follows the wave equation `u'' = c² laplacian(u)` on a lattice whose edges hold the string at
-    zero. The string starts at rest in the mode `amplitude sin(mode pi (x +
-    length / 2) / length)`, which oscillates in place with the period `2 length / (mode c)`, up to the discretization.
+    zero. The string starts at rest in the mode `amplitude sin(harmonic pi (x + length / 2) / length)`, which oscillates
+    in place with the period `2 length / (harmonic c)`, up to the discretization.
     The system has the displacement `string.u` and the velocity `string.u'`.
 
     Args:
@@ -481,7 +509,7 @@ class StandingWavesSystem(BaseSystem):
         c:
             The speed of the waves.
 
-        mode:
+        harmonic:
             The number of half wavelengths along the string.
 
         amplitude:
@@ -489,6 +517,21 @@ class StandingWavesSystem(BaseSystem):
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -501,32 +544,44 @@ class StandingWavesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
-        >>> trajectory = StandingWavesSystem(9).prepare().simulate(until=0.1)
+        >>> trajectory = StandingWavesSystem(n_sites=9).prepare().simulate(until=0.1)
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """
 
     _topics = ('waves', 'field', 'pde', 'normal modes')
-    until = 4.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_sites: int = 99,
         *,
+        n_sites: int = 99,
         length: float = 2.0,
         c: float = 1.0,
-        mode: int = 1,
+        harmonic: int = 1,
         amplitude: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 4.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.length = length
         self.c = c
-        self.mode = mode
+        self.harmonic = harmonic
         self.amplitude = amplitude
 
     def _prepare(self, context: None = None) -> None:
@@ -539,7 +594,7 @@ class StandingWavesSystem(BaseSystem):
         super()._prepare(context)
         spacing = self.length / (self.n_sites + 1)
         positions = spacing * np.arange(1, self.n_sites + 1)
-        shape = self.amplitude * np.sin(self.mode * math.pi * positions / self.length)
+        shape = self.amplitude * np.sin(self.harmonic * math.pi * positions / self.length)
         space = LatticeSpace(self.n_sites, spacing=spacing, boundary='fixed', fill=0.0)
         self.system_ = System(
             self.label,
