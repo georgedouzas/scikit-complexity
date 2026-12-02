@@ -259,7 +259,12 @@ class MatrixGroup:
         phase = np.exp(1j * np.angle(np.linalg.det(unitary)) / self.degree)
         return unitary / phase[..., None, None]
 
-    def get_near_identity_of(self, rng: np.random.Generator, width: float, count: int) -> ComplexArray:
+    def get_near_identity_of(
+        self,
+        random_state: int | np.random.Generator | None,
+        width: float,
+        count: int,
+    ) -> ComplexArray:
         """Return random matrices of the group near the identity.
 
         They are `exp(i width H)` for random Hermitian `H`. The entries of `H` are standard normal up to Hermitian
@@ -267,8 +272,8 @@ class MatrixGroup:
         symmetric.
 
         Args:
-            rng:
-                The random generator.
+            random_state:
+                The seed or the generator of the draws, or `None` for fresh entropy.
 
             width:
                 The spread of the matrices around the identity.
@@ -283,10 +288,11 @@ class MatrixGroup:
         Examples:
             >>> import numpy as np
             >>> from skcomplex.core.types import MatrixGroup
-            >>> moves = MatrixGroup('SU', 3).get_near_identity_of(np.random.default_rng(0), 0.1, 4)
+            >>> moves = MatrixGroup('SU', 3).get_near_identity_of(0, 0.1, 4)
             >>> bool(np.allclose(np.linalg.det(moves), 1.0))
             True
         """
+        rng = check_random_state(random_state)
         shape = (count, self.degree, self.degree)
         draws = rng.normal(size=shape) + 1j * rng.normal(size=shape)
         hermitian = (draws + np.conj(np.swapaxes(draws, -1, -2))) / 2
@@ -297,15 +303,15 @@ class MatrixGroup:
         rotations = (vectors * np.exp(1j * width * values)[:, None, :]) @ np.conj(np.swapaxes(vectors, -1, -2))
         return np.asarray(rotations, dtype=complex)
 
-    def get_uniform_of(self, rng: np.random.Generator, count: int) -> ComplexArray:
+    def get_uniform_of(self, random_state: int | np.random.Generator | None, count: int) -> ComplexArray:
         """Return matrices drawn from the Haar measure of the group.
 
         SciPy draws unitary matrices from the Haar measure of `U(n)`, and dividing by the principal `n`-th root of the
         determinant keeps the Haar measure of `SU(n)`.
 
         Args:
-            rng:
-                The random generator.
+            random_state:
+                The seed or the generator of the draws, or `None` for fresh entropy.
 
             count:
                 The number of matrices.
@@ -317,10 +323,11 @@ class MatrixGroup:
         Examples:
             >>> import numpy as np
             >>> from skcomplex.core.types import MatrixGroup
-            >>> draws = MatrixGroup('SU', 2).get_uniform_of(np.random.default_rng(0), 5)
+            >>> draws = MatrixGroup('SU', 2).get_uniform_of(0, 5)
             >>> draws.shape, bool(np.allclose(np.linalg.det(draws), 1.0))
             ((5, 2, 2), True)
         """
+        rng = check_random_state(random_state)
         if self.degree == 1:
             unitary = np.exp(2j * np.pi * rng.random(count)).reshape(count, 1, 1)
         else:

@@ -141,6 +141,14 @@ def test_draws_stay_in_the_group(group):
     assert np.abs(moves - np.eye(group.degree)).max() < 0.2
 
 
+@pytest.mark.parametrize('group', GROUPS, ids=str)
+def test_draws_take_a_seed_or_a_generator(group):
+    """Test that a seed draws the same matrices as the generator it seeds."""
+    assert np.array_equal(group.get_uniform_of(3, 4), group.get_uniform_of(np.random.default_rng(3), 4))
+    near = group.get_near_identity_of(np.random.default_rng(3), 0.1, 4)
+    assert np.array_equal(group.get_near_identity_of(3, 0.1, 4), near)
+
+
 def test_haar_draws_of_su2_have_the_moments_of_the_measure():
     """Test that the trace of 20000 SU(2) draws has mean 0 within 0.02 and mean square 1 within 0.03."""
     traces = np.trace(MatrixGroup('SU', 2).get_uniform_of(np.random.default_rng(2), 20000), axis1=1, axis2=2).real
