@@ -6,6 +6,7 @@ The module covers ice-albedo feedback, latitudinal heat transport, and Daisyworl
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -284,6 +285,21 @@ class EnergyBalanceSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -304,13 +320,11 @@ class EnergyBalanceSystem(BaseSystem):
     """
 
     _topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
-    until = 500.0
-    dt = 5.0
 
     def __init__(
         self,
-        T: float = 290.0,
         *,
+        T: float = 290.0,
         s: float = 1.0,
         epsilon: float = 0.65,
         sigma: float = 1.6e-10,
@@ -319,10 +333,24 @@ class EnergyBalanceSystem(BaseSystem):
         T_ice: float = 263.0,
         width: float = 4.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.T = T
         self.s = s
         self.epsilon = epsilon
@@ -390,6 +418,21 @@ class BudykoSellersSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -404,30 +447,42 @@ class BudykoSellersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
-        >>> trajectory = BudykoSellersSystem(10).prepare().simulate(until=2.0)
+        >>> trajectory = BudykoSellersSystem(n_bands=10).prepare().simulate(until=2.0)
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """
 
     _topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
-    until = 100.0
-    dt = 2.0
 
     def __init__(
         self,
+        *,
         n_bands: int = 30,
         T: float = 15.0,
-        *,
         Q: float = 334.4,
         A: float = 203.3,
         B: float = 2.09,
         D: float = 0.649,
         C: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_bands = n_bands
         self.T = T
         self.Q = Q
@@ -498,6 +553,21 @@ class DaisyworldSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -515,22 +585,33 @@ class DaisyworldSystem(DynamicalSystem):
     """
 
     _topics = ('ode', 'regulation', 'Gaia', 'vegetation')
-    until = 100.0
-    dt = 0.5
-    observables = (Observable('temperature', _get_daisyworld_temperature),)
 
     def __init__(
         self,
+        *,
         white: float = 0.2,
         black: float = 0.2,
-        *,
         L: float = 1.0,
         gamma: float = 0.3,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (Observable('temperature', _get_daisyworld_temperature),),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            solver=solver,
+            backend=backend,
+        )
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.white = white
         self.black = black
         self.L = L

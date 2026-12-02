@@ -4,8 +4,13 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
+import numpy as np
+
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.types import Observable
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -34,6 +39,21 @@ class SoilTemperatureSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -51,21 +71,33 @@ class SoilTemperatureSystem(DynamicalSystem):
     """
 
     _topics = ('discrete map', 'coupled maps', 'chaos', 'land surface')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
+        *,
         x: float = 0.3,
         y: float = 0.1,
-        *,
         r: float = 3.8,
         epsilon: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label=label, solver=solver, backend=backend)
+        super().__init__(
+            label=label,
+            random_state=random_state,
+            solver=solver,
+            backend=backend,
+        )
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.x = x
         self.y = y
         self.r = r

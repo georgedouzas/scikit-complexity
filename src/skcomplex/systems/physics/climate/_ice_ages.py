@@ -6,8 +6,10 @@ The module covers glacial cycles and the excitable carbon cycle.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
 from ....core.components.elements import Element
@@ -17,7 +19,7 @@ from ....core.components.laws.utils import hill
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class SaltzmanMaaschElement(Element):
@@ -177,6 +179,21 @@ class SaltzmanGlaciationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -194,15 +211,13 @@ class SaltzmanGlaciationSystem(BaseSystem):
     """
 
     _topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
-    until = 50.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = -0.2,
         y: float = 1.0,
         z: float = 0.0,
-        *,
         p: float = 1.0,
         q: float = 2.5,
         r: float = 1.3,
@@ -210,10 +225,24 @@ class SaltzmanGlaciationSystem(BaseSystem):
         u: float = 0.2,
         nu: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -385,6 +414,21 @@ class CarbonCycleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -402,21 +446,33 @@ class CarbonCycleSystem(BaseSystem):
     """
 
     _topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         c: float = 83.58,
         w: float = 2050.0,
-        *,
         c_x: float = 55.0,
         nu: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.c = c
         self.w = w
         self.c_x = c_x
@@ -537,6 +593,21 @@ class VanDerPolIceAgesSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -554,23 +625,35 @@ class VanDerPolIceAgesSystem(BaseSystem):
     """
 
     _topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
-    until = 400.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         x: float = 0.0,
         y: float = 1.0,
-        *,
         alpha: float = 30.0,
         beta: float = 0.75,
         gamma: float = 0.0,
         tau: float = 35.09,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.alpha = alpha

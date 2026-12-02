@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -16,7 +17,7 @@ from ....core.components.spaces import ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class Lorenz84Element(Element):
@@ -215,6 +216,21 @@ class Lorenz84System(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -232,24 +248,36 @@ class Lorenz84System(BaseSystem):
     """
 
     _topics = ('chaos', 'ode', 'atmosphere', 'general circulation')
-    until = 100.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         x: float = 1.0,
         y: float = 1.0,
         z: float = 1.0,
-        *,
         a: float = 0.25,
         b: float = 4.0,
         F: float = 8.0,
         G: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.z = z
@@ -296,6 +324,21 @@ class Lorenz96System(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -308,25 +351,37 @@ class Lorenz96System(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import Lorenz96System
-        >>> Lorenz96System(6).prepare().system_.space.n_dim
+        >>> Lorenz96System(n_sites=6).prepare().system_.space.n_dim
         6
     """
 
     _topics = ('chaos', 'ode', 'atmosphere', 'spatiotemporal chaos', 'data assimilation')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
-        n_sites: int = 20,
         *,
+        n_sites: int = 20,
         F: float = 8.0,
         perturbation: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.F = F
         self.perturbation = perturbation
@@ -439,6 +494,21 @@ class GeodynamoSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -456,23 +526,35 @@ class GeodynamoSystem(BaseSystem):
     """
 
     _topics = ('chaos', 'ode', 'geomagnetism', 'reversals')
-    until = 500.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         Q: float = 0.1,
         D: float = 0.1,
         V: float = 0.1,
-        *,
         mu: float = 0.119,
         nu: float = 0.1,
         Gamma: float = 0.9,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.Q = Q
         self.D = D
         self.V = V

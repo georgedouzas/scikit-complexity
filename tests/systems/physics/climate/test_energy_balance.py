@@ -17,8 +17,8 @@ def test_ice_albedo_bistability():
 
 def test_budyko_sellers_has_ice_caps_and_a_snowball():
     """Test that present insolation keeps both a climate with polar ice caps and a snowball Earth."""
-    capped = _run_default(BudykoSellersSystem(18), until=40.0, dt=4.0).get_values('bands.T')[-1]
-    snowball = _run_default(BudykoSellersSystem(18, T=-50.0), until=40.0, dt=4.0).get_values('bands.T')[-1]
+    capped = _run_default(BudykoSellersSystem(n_bands=18), until=40.0, dt=4.0).get_values('bands.T')[-1]
+    snowball = _run_default(BudykoSellersSystem(n_bands=18, T=-50.0), until=40.0, dt=4.0).get_values('bands.T')[-1]
     assert capped[0] > 20.0 > -10.0 > capped[-1]
     assert np.all(np.diff(capped) < 0)
     assert np.all(snowball < -10.0)
@@ -30,13 +30,13 @@ def test_daisyworld_regulates_temperature():
         DaisyworldSystem(),
         until=100.0,
         dt=1.0,
-        observables=DaisyworldSystem.observables,
+        observables=DaisyworldSystem().observables,
     )
     bare = _run_default(
         DaisyworldSystem(white=0.0, black=0.0),
         until=1.0,
         dt=1.0,
-        observables=DaisyworldSystem.observables,
+        observables=DaisyworldSystem().observables,
     )
     assert planet.get_values('planet.white')[-1] > 0.1
     assert planet.get_values('planet.black')[-1] > 0.1

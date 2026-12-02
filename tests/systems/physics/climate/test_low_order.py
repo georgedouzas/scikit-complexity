@@ -16,9 +16,9 @@ def test_lorenz_84_relaxes_to_the_hadley_circulation():
 
 def test_lorenz_96_steady_state_is_unstable():
     """Test that the uniform state `F` of Lorenz-96 is kept exactly and that a small perturbation of it grows."""
-    steady = _run_default(Lorenz96System(8, perturbation=0.0), until=2.0, dt=0.5).get_values('ring.x')
+    steady = _run_default(Lorenz96System(n_sites=8, perturbation=0.0), until=2.0, dt=0.5).get_values('ring.x')
     assert np.allclose(steady, 8.0)
-    perturbed = _run_default(Lorenz96System(8), until=5.0, dt=0.5).get_values('ring.x')
+    perturbed = _run_default(Lorenz96System(n_sites=8), until=5.0, dt=0.5).get_values('ring.x')
     assert np.abs(perturbed[-1] - 8.0).max() > 1.0
 
 

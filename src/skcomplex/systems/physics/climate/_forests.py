@@ -6,9 +6,11 @@ A tropical forest warms its soil, alone or coupled with the mitigation of a popu
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, exp, oo
 from sage.sets.real_set import RealSet
 
@@ -18,14 +20,14 @@ from ....core.components.laws import RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 
 class ForestCoverElement(Element):
-    """Vegetation cover of a tropical forest and the temperature of its soil.
+    """Vegetation cover of a tropical forest.
 
-    The cover `v` runs from 0 for bare soil to 1 for full forest. Bare soil is warmer than forest by `a`, so the local
-    temperature is `T = Tv + a (1 - v)`. `ForestGrowthInteraction` gives the growth of the cover.
+    The cover `v` runs from 0 for bare soil to 1 for full forest. `ForestGrowthInteraction` gives the growth of the
+    cover at the temperature of the soil.
 
     Args:
         label:
@@ -34,30 +36,15 @@ class ForestCoverElement(Element):
         v:
             The initial vegetation cover.
 
-        Tv:
-            The ambient temperature, the temperature under full forest cover, in degrees Celsius.
-
-        a:
-            The warming of bare soil over forest.
-
     Examples:
         >>> from skcomplex.systems.physics.climate import ForestCoverElement
-        >>> ForestCoverElement('forest').Tv
-        30.0
+        >>> ForestCoverElement('forest', v=0.5).v
+        0.5
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        v: Annotated[float, RealSet.closed(0, 1)] = 0.8,
-        Tv: float = 30.0,
-        a: float = 5.0,
-    ) -> None:
+    def __init__(self, label: str, *, v: Annotated[float, RealSet.closed(0, 1)] = 0.8) -> None:
         super().__init__(label)
         self.v = v
-        self.Tv = Tv
-        self.a = a
 
 
 class MitigatorsElement(Element):
@@ -87,7 +74,8 @@ class ForestGrowthInteraction(Interaction):
     """Logistic growth of the cover of a forest under its disturbance.
 
     The cover `v` of the target follows `v' = g v (1 - v) - gamma v`, with the growth rate `g = g0 (1 - ((T - Topt) /
-    beta)²)` at the local temperature `T = Tv + a (1 - v)` of the forest, which peaks at `Topt`.
+    beta)²)` at the local temperature `T = Tv + a (1 - v)` of the forest, which peaks at `Topt`. Bare soil is warmer
+    than forest by `a`.
 
     Args:
         label:
@@ -95,6 +83,12 @@ class ForestGrowthInteraction(Interaction):
 
         target:
             The path of the forest.
+
+        Tv:
+            The ambient temperature, the temperature under full forest cover, in degrees Celsius.
+
+        a:
+            The warming of bare soil over forest.
 
         g0:
             The largest growth rate.
@@ -116,16 +110,13 @@ class ForestGrowthInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    @staticmethod
-    def _get_temperature(forest: SimpleNamespace, cover: Expression) -> Expression:
-        """Return the local temperature `Tv + a (1 - v)` of a forest of a given cover."""
-        return forest.Tv + forest.a * (1 - cover)
-
     def __init__(
         self,
         label: str,
         *,
         target: Role,
+        Tv: float = 30.0,
+        a: float = 5.0,
         g0: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 10.0,
         Topt: float = 28.0,
@@ -133,6 +124,8 @@ class ForestGrowthInteraction(Interaction):
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.Tv = Tv
+        self.a = a
         self.g0 = g0
         self.beta = beta
         self.Topt = Topt
@@ -151,7 +144,7 @@ class ForestGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         forest = context.target
-        temperature = self._get_temperature(forest, forest.v)
+        temperature = context.Tv + context.a * (1 - forest.v)
         growth = context.g0 * (1 - ((temperature - context.Topt) / context.beta) ** 2)
         rate = growth * self._get_efficiency(context) * forest.v * (1 - forest.v) - context.gamma * forest.v
         self.laws_ = [RateLaw(forest.v.diff(context.t), rate)]
@@ -171,6 +164,12 @@ class MitigatedForestGrowthInteraction(ForestGrowthInteraction):
 
         mitigators:
             The path of the population whose share of mitigators helps the forest.
+
+        Tv:
+            The ambient temperature, the temperature under full forest cover, in degrees Celsius.
+
+        a:
+            The warming of bare soil over forest.
 
         g0:
             The largest growth rate.
@@ -196,12 +195,14 @@ class MitigatedForestGrowthInteraction(ForestGrowthInteraction):
         *,
         target: Role,
         mitigators: Role,
+        Tv: float = 30.0,
+        a: float = 5.0,
         g0: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 10.0,
         Topt: float = 28.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
     ) -> None:
-        super().__init__(label, target=target, g0=g0, beta=beta, Topt=Topt, gamma=gamma)
+        super().__init__(label, target=target, Tv=Tv, a=a, g0=g0, beta=beta, Topt=Topt, gamma=gamma)
         self.mitigators = mitigators
 
     def _get_efficiency(self, context: SimpleNamespace) -> Expression | float:
@@ -216,7 +217,8 @@ class MitigationInteraction(Interaction):
     The share `x` of the target follows `x' = x (1 - x) (-alpha + f + delta (2 x - 1))`, with the cost of mitigation
     `alpha`, the strength `delta` of the social norm, and the cost of warming `f = fmax / (1 + exp(-w (Tf - Tc)))`. The
     perceived warming `Tf = tf / tp (T(t) - T(t - tp))` projects the warming of the forest over the last `tp` years
-    over `tf` years.
+    over `tf` years. The local temperature `T = Tv + a (1 - v)` of the forest warms by `a` per cover lost, so the
+    warming reads only `a`.
 
     Args:
         label:
@@ -227,6 +229,9 @@ class MitigationInteraction(Interaction):
 
         forest:
             The path of the forest whose warming the population perceives.
+
+        a:
+            The warming of bare soil over forest.
 
         alpha:
             The cost of mitigation.
@@ -263,6 +268,7 @@ class MitigationInteraction(Interaction):
         *,
         target: Role,
         forest: Role,
+        a: float = 5.0,
         alpha: float = 1.0,
         delta: float = 1.0,
         fmax: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
@@ -274,6 +280,7 @@ class MitigationInteraction(Interaction):
         super().__init__(label)
         self.target = target
         self.forest = forest
+        self.a = a
         self.alpha = alpha
         self.delta = delta
         self.fmax = fmax
@@ -292,14 +299,7 @@ class MitigationInteraction(Interaction):
         super()._prepare(context)
         people, forest, t = context.target, context.forest, context.t
         past = forest.v(t=t - context.tp)
-        perceived = (
-            context.tf
-            / context.tp
-            * (
-                ForestGrowthInteraction._get_temperature(forest, forest.v)
-                - ForestGrowthInteraction._get_temperature(forest, past)
-            )
-        )
+        perceived = context.tf / context.tp * context.a * (past - forest.v)
         cost = context.fmax / (1 + exp(-context.w * (perceived - context.Tc)))
         rate = people.x * (1 - people.x) * (-context.alpha + cost + context.delta * (2 * people.x - 1))
         self.laws_ = [RateLaw(people.x.diff(t), rate)]
@@ -342,6 +342,21 @@ class ForestDiebackSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -355,18 +370,16 @@ class ForestDiebackSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import ForestDiebackSystem
-        >>> ForestDiebackSystem(Tv=33.0).prepare().system_.elements[0].Tv
+        >>> ForestDiebackSystem(Tv=33.0).prepare().system_.interactions[0].Tv
         33.0
     """
 
     _topics = ('tipping points', 'vegetation', 'bistability', 'hysteresis', 'ode')
-    until = 200.0
-    dt = 0.5
 
     def __init__(
         self,
-        v: float = 0.8,
         *,
+        v: float = 0.8,
         Tv: float = 30.0,
         g0: float = 2.0,
         beta: float = 10.0,
@@ -374,10 +387,24 @@ class ForestDiebackSystem(BaseSystem):
         a: float = 5.0,
         gamma: float = 0.2,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.v = v
         self.Tv = Tv
         self.g0 = g0
@@ -397,6 +424,8 @@ class ForestDiebackSystem(BaseSystem):
         growth = ForestGrowthInteraction(
             'growth',
             target='forest',
+            Tv=self.Tv,
+            a=self.a,
             g0=self.g0,
             beta=self.beta,
             Topt=self.Topt,
@@ -404,7 +433,7 @@ class ForestDiebackSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[ForestCoverElement('forest', v=self.v, Tv=self.Tv, a=self.a)],
+            elements=[ForestCoverElement('forest', v=self.v)],
             interactions=[growth],
         )
 
@@ -458,6 +487,21 @@ class SocialForestDiebackSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -475,14 +519,12 @@ class SocialForestDiebackSystem(BaseSystem):
     """
 
     _topics = ('tipping points', 'vegetation', 'social dynamics', 'replicator', 'delay', 'dde')
-    until = 200.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         v: float = 0.8,
         x: float = 0.5,
-        *,
         Tv: float = 30.0,
         Tc: float = 1.0,
         alpha: float = 1.0,
@@ -492,10 +534,24 @@ class SocialForestDiebackSystem(BaseSystem):
         tp: float = 10.0,
         tf: float = 15.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.v = v
         self.x = x
         self.Tv = Tv
@@ -529,6 +585,9 @@ class SocialForestDiebackSystem(BaseSystem):
         )
         self.system_ = System(
             self.label,
-            elements=[ForestCoverElement('forest', v=self.v, Tv=self.Tv), MitigatorsElement('people', x=self.x)],
-            interactions=[MitigatedForestGrowthInteraction('growth', target='forest', mitigators='people'), mitigation],
+            elements=[ForestCoverElement('forest', v=self.v), MitigatorsElement('people', x=self.x)],
+            interactions=[
+                MitigatedForestGrowthInteraction('growth', target='forest', mitigators='people', Tv=self.Tv),
+                mitigation,
+            ],
         )

@@ -6,6 +6,7 @@ The module covers stochastic climate and the delayed oscillator of El Niño.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -19,7 +20,9 @@ from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
+
+HASSELMANN_SOLVER = SDESolver(dt=0.01)
 
 
 class ClimateAnomalyElement(Element):
@@ -122,6 +125,18 @@ class HasselmannSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -139,25 +154,35 @@ class HasselmannSystem(BaseSystem):
     """
 
     _topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
-    until = 100.0
-    dt = 0.1
 
     def __init__(
         self,
-        T: float = 0.0,
         *,
+        T: float = 0.0,
         lam: float = 0.5,
         sigma: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        solver: BaseSolver | str = 'auto',
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = HASSELMANN_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.T = T
         self.lam = lam
         self.sigma = sigma
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the anomaly damped by its feedback under weather noise.
@@ -171,7 +196,6 @@ class HasselmannSystem(BaseSystem):
             self.label,
             elements=[ClimateAnomalyElement('ocean', T=self.T)],
             interactions=[ClimateFeedbackInteraction('feedback', target='ocean', lam=self.lam, sigma=self.sigma)],
-            solver=SDESolver(dt=0.01),
         )
 
 
@@ -243,6 +267,21 @@ class ENSOSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -261,20 +300,32 @@ class ENSOSystem(BaseSystem):
     """
 
     _topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
-    until = 200.0
-    dt = 0.5
 
     def __init__(
         self,
-        T: float = 0.1,
         *,
+        T: float = 0.1,
         alpha: float = 0.75,
         delta: float = 6.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.T = T
         self.alpha = alpha
         self.delta = delta
