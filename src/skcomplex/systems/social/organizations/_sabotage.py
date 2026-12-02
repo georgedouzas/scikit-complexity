@@ -18,6 +18,7 @@ from ....core.components.spaces import LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
@@ -32,7 +33,7 @@ HIRE_RESETS = ('disgruntlement', 'stress', 'skill', 'days', 'mean_feeling', 'fir
 class EmployeeView(AgentViewProtocol, Protocol):
     """View of an employee of the insider sabotage system.
 
-    Its states and parameters are attributes.
+    Its states are attributes.
     """
 
     predisposed: float
@@ -46,19 +47,6 @@ class EmployeeView(AgentViewProtocol, Protocol):
     mean_feeling: float
     expectation: float
     feeling: float
-    turnover: float
-    culture: float
-    change: float
-    primacy: float
-    consistency: float
-    recency: float
-    affect_weight: float
-    alpha_seen: float
-    lambda_seen: float
-    alpha_unseen: float
-    lambda_unseen: float
-    skill_growth: float
-    skill_variance: float
 
 
 class EmployeeElement(Element):
@@ -67,9 +55,10 @@ class EmployeeElement(Element):
     The risk is `R = P + D + S + K + A`: the predisposition `P`, the disgruntlement `D` of predisposed employees whose
     daily feeling about the organization falls short of their expectation, the stress `S` raised by seeing a supervisor,
     the skill `K` that grows every day, and the fixed affect `A`. The expectation weighs the first, the mean, and the
-    latest feeling. Every day an employee wanders to an adjacent cell and leaves with probability `turnover / 365`,
-    replaced by a new hire. In `InsiderSabotageSystem`, a movement, a map of every state, and a life cycle that renews
-    the employees who leave run these steps in turn in the activation of every employee.
+    latest feeling. Every day an employee wanders to an adjacent cell and leaves with the daily probability of the
+    yearly turnover, replaced by a new hire. In `InsiderSabotageSystem`, a movement, a map of every state, and a life
+    cycle that renews the employees who leave run these steps in turn in the activation of every employee, and they hold
+    the parameters of the feelings, the stress, the skill, and the turnover.
 
     Args:
         label:
@@ -107,6 +96,64 @@ class EmployeeElement(Element):
 
         feeling:
             The latest feeling.
+
+        n_members:
+            The number of members, or `None` for one.
+
+    Examples:
+        >>> from skcomplex.systems.social.organizations import EmployeeElement
+        >>> group = EmployeeElement('employees', affect=0.5, n_members=10)
+        >>> group.label, group.n_members
+        ('employees', 10)
+    """
+
+    _visual = ('agents', {'color_by': 'risk', 'color_range': (0.0, 5.0)})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        predisposed: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
+        disgruntlement: object = 0.0,
+        stress: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        skill: object = 0.0,
+        affect: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
+        risk: object = 0.5,
+        days: Annotated[object, NN] = 0.0,
+        first: object = 0.0,
+        mean_feeling: object = 0.0,
+        expectation: object = 0.0,
+        feeling: object = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.predisposed = predisposed
+        self.disgruntlement = disgruntlement
+        self.stress = stress
+        self.skill = skill
+        self.affect = affect
+        self.risk = risk
+        self.days = days
+        self.first = first
+        self.mean_feeling = mean_feeling
+        self.expectation = expectation
+        self.feeling = feeling
+
+
+class InsiderSabotageSystem(BaseSystem):
+    """The insider sabotage system of employees whose risk of sabotage builds up.
+
+    The risk builds up over the days of a year. The system has the groups `employees` and `supervisors`.
+
+    Args:
+        shape:
+            The numbers of rows and columns of the torus.
+
+        n_employees:
+            The number of employees.
+
+        n_supervisors:
+            The number of supervisors.
 
         turnover:
             The yearly share of employees who leave.
@@ -147,93 +194,6 @@ class EmployeeElement(Element):
         skill_variance:
             The variance of the daily growth of skill.
 
-        n_members:
-            The number of members, or `None` for one.
-
-    Examples:
-        >>> from skcomplex.systems.social.organizations import EmployeeElement
-        >>> group = EmployeeElement('employees', affect=0.5, n_members=10)
-        >>> group.label, group.n_members
-        ('employees', 10)
-    """
-
-    _visual = ('agents', {'color_by': 'risk', 'color_range': (0.0, 5.0)})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        predisposed: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        disgruntlement: object = 0.0,
-        stress: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        skill: object = 0.0,
-        affect: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        risk: object = 0.5,
-        days: Annotated[object, NN] = 0.0,
-        first: object = 0.0,
-        mean_feeling: object = 0.0,
-        expectation: object = 0.0,
-        feeling: object = 0.0,
-        turnover: Annotated[object, RealSet.closed_open(0, oo)] = 0.15,
-        culture: object = 0.8,
-        change: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        primacy: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        consistency: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        recency: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        affect_weight: object = 1.0,
-        alpha_seen: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        lambda_seen: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        alpha_unseen: Annotated[object, RealSet.closed_open(0, oo)] = 0.25,
-        lambda_unseen: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        skill_growth: object = 0.001,
-        skill_variance: Annotated[object, RealSet.closed_open(0, oo)] = 0.0005,
-        n_members: int | None = None,
-    ) -> None:
-        super().__init__(label, n_members=n_members)
-        self.predisposed = predisposed
-        self.disgruntlement = disgruntlement
-        self.stress = stress
-        self.skill = skill
-        self.affect = affect
-        self.risk = risk
-        self.days = days
-        self.first = first
-        self.mean_feeling = mean_feeling
-        self.expectation = expectation
-        self.feeling = feeling
-        self.turnover = turnover
-        self.culture = culture
-        self.change = change
-        self.primacy = primacy
-        self.consistency = consistency
-        self.recency = recency
-        self.affect_weight = affect_weight
-        self.alpha_seen = alpha_seen
-        self.lambda_seen = lambda_seen
-        self.alpha_unseen = alpha_unseen
-        self.lambda_unseen = lambda_unseen
-        self.skill_growth = skill_growth
-        self.skill_variance = skill_variance
-
-
-class InsiderSabotageSystem(BaseSystem):
-    """The insider sabotage system of employees whose risk of sabotage builds up.
-
-    The risk builds up over the days of a year. The system has the groups `employees` and `supervisors`.
-
-    Args:
-        shape:
-            The numbers of rows and columns of the torus.
-
-        n_employees:
-            The number of employees.
-
-        n_supervisors:
-            The number of supervisors.
-
-        turnover:
-            The yearly share of employees who leave.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -253,10 +213,18 @@ class InsiderSabotageSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Ardiles Cruz et al. 2019
@@ -278,6 +246,18 @@ class InsiderSabotageSystem(BaseSystem):
         n_employees: int = 130,
         n_supervisors: int = 3,
         turnover: float = 0.15,
+        culture: float = 0.8,
+        change: float = 0.05,
+        primacy: float = 1.0,
+        consistency: float = 1.0,
+        recency: float = 1.0,
+        affect_weight: float = 1.0,
+        alpha_seen: float = 0.5,
+        lambda_seen: float = 1.0,
+        alpha_unseen: float = 0.25,
+        lambda_unseen: float = 0.0,
+        skill_growth: float = 0.001,
+        skill_variance: float = 0.0005,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 365,
@@ -285,7 +265,9 @@ class InsiderSabotageSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -295,12 +277,52 @@ class InsiderSabotageSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.n_employees = n_employees
         self.n_supervisors = n_supervisors
         self.turnover = turnover
+        self.culture = culture
+        self.change = change
+        self.primacy = primacy
+        self.consistency = consistency
+        self.recency = recency
+        self.affect_weight = affect_weight
+        self.alpha_seen = alpha_seen
+        self.lambda_seen = lambda_seen
+        self.alpha_unseen = alpha_unseen
+        self.lambda_unseen = lambda_unseen
+        self.skill_growth = skill_growth
+        self.skill_variance = skill_variance
+
+    def _check(self) -> None:
+        """Raise an error for a negative rate, weight, level, or variance.
+
+        Raises:
+            ValidationError:
+                The turnover, the variance of the feeling, a weight of the expectation, a rate or a level of the
+                stress, or the variance of the skill is negative, named in the message.
+        """
+        super()._check()
+        rates = (
+            ('turnover', self.turnover),
+            ('change', self.change),
+            ('primacy', self.primacy),
+            ('consistency', self.consistency),
+            ('recency', self.recency),
+            ('alpha_seen', self.alpha_seen),
+            ('lambda_seen', self.lambda_seen),
+            ('alpha_unseen', self.alpha_unseen),
+            ('lambda_unseen', self.lambda_unseen),
+            ('skill_variance', self.skill_variance),
+        )
+        for name, value in rates:
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     @staticmethod
     def _feel(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -310,7 +332,8 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed:
             return float(agent.feeling)
-        return float(system.random_state.normal(agent.culture, np.sqrt(agent.change)))
+        culture, change = system.get_parameter('culture'), system.get_parameter('change')
+        return float(system.random_state.normal(culture, np.sqrt(change)))
 
     @staticmethod
     def _remember_first(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -328,7 +351,7 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed or agent.days == 0:
             return float(agent.disgruntlement)
-        return float((agent.expectation - agent.feeling) * agent.affect_weight)
+        return float((agent.expectation - agent.feeling) * system.get_parameter('affect_weight'))
 
     @staticmethod
     def _count_day(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -351,8 +374,10 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed:
             return float(agent.expectation)
-        weights = agent.primacy + agent.consistency + agent.recency
-        weighted = agent.primacy * agent.first + agent.consistency * agent.mean_feeling + agent.recency * agent.feeling
+        primacy, consistency = system.get_parameter('primacy'), system.get_parameter('consistency')
+        recency = system.get_parameter('recency')
+        weights = primacy + consistency + recency
+        weighted = primacy * agent.first + consistency * agent.mean_feeling + recency * agent.feeling
         return float(weighted / weights)
 
     @staticmethod
@@ -363,18 +388,14 @@ class InsiderSabotageSystem(BaseSystem):
         """
         supervised = any(other.group != agent.group for other in [*agent.get_neighbors(), *agent.get_agents_here()])
         if supervised:
-            return float(agent.alpha_seen * (agent.lambda_seen - agent.stress))
-        return float(agent.alpha_unseen * (agent.lambda_unseen - agent.stress))
+            return float(system.get_parameter('alpha_seen') * (system.get_parameter('lambda_seen') - agent.stress))
+        return float(system.get_parameter('alpha_unseen') * (system.get_parameter('lambda_unseen') - agent.stress))
 
     @staticmethod
     def _learn(agent: EmployeeView, system: SystemViewProtocol) -> float:
         """Return the growth of the skill of an employee in a day."""
-        return float(system.random_state.normal(agent.skill_growth, np.sqrt(agent.skill_variance)))
-
-    @staticmethod
-    def _leave(agent: EmployeeView, system: SystemViewProtocol) -> float:
-        """Return the daily probability that an employee leaves."""
-        return float(agent.turnover / DAYS_PER_YEAR)
+        growth, variance = system.get_parameter('skill_growth'), system.get_parameter('skill_variance')
+        return float(system.random_state.normal(growth, np.sqrt(variance)))
 
     @staticmethod
     def _hire(agent: EmployeeView | None, system: SystemViewProtocol) -> dict[str, object]:
@@ -422,18 +443,35 @@ class InsiderSabotageSystem(BaseSystem):
             predisposed=predisposed,
             affect=affect,
             risk=predisposed + affect,
-            turnover=self.turnover,
             n_members=self.n_employees,
         )
         supervisors = Element('supervisors', n_members=self.n_supervisors)
         wandering = MovementInteraction('wandering', target='supervisors', schedule='member')
         work = [
             MovementInteraction('working', target='employees', schedule='member'),
-            Interaction('workday', roles={'target': 'employees'}, laws=lambda s: [UpdateLaw(s.target, self._work)]),
+            Interaction(
+                'workday',
+                roles={'target': 'employees'},
+                params={
+                    'culture': self.culture,
+                    'change': self.change,
+                    'primacy': self.primacy,
+                    'consistency': self.consistency,
+                    'recency': self.recency,
+                    'affect_weight': self.affect_weight,
+                    'alpha_seen': self.alpha_seen,
+                    'lambda_seen': self.lambda_seen,
+                    'alpha_unseen': self.alpha_unseen,
+                    'lambda_unseen': self.lambda_unseen,
+                    'skill_growth': self.skill_growth,
+                    'skill_variance': self.skill_variance,
+                },
+                laws=lambda s: [UpdateLaw(s.target, self._work)],
+            ),
             BirthDeathInteraction(
                 'turnover',
                 target='employees',
-                death=self._leave,
+                death=self.turnover / DAYS_PER_YEAR,
                 renew=True,
                 values=self._hire,
                 schedule='member',

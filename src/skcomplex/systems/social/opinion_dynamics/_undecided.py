@@ -88,23 +88,10 @@ class UndecidedFlowsElement(Element):
         support:
             The number `B` of agents for.
 
-        omega:
-            The rate `omega` at which an undecided agent joins either side.
-
-        gamma:
-            The rate `gamma` at which an agent against becomes undecided.
-
-        eta:
-            The rate `eta` at which an agent for becomes undecided.
-
-        drive:
-            The exponent of `C` in the flows into the undecided group, 0 for constant rates and 1 for rates in
-            proportion to the undecided.
-
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsElement
-        >>> UndecidedFlowsElement('population').omega
-        1.0
+        >>> UndecidedFlowsElement('population').undecided
+        100.0
     """
 
     def __init__(
@@ -114,19 +101,11 @@ class UndecidedFlowsElement(Element):
         against: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
         undecided: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 100.0,
         support: Annotated[object, RealSet.closed_open(0, oo), Quantity('agents')] = 0.0,
-        omega: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        gamma: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
-        drive: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
     ) -> None:
         super().__init__(label)
         self.against = against
         self.undecided = undecided
         self.support = support
-        self.omega = omega
-        self.gamma = gamma
-        self.eta = eta
-        self.drive = drive
 
 
 class ThreeStateOpinionSystem(BaseSystem):
@@ -170,10 +149,18 @@ class ThreeStateOpinionSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Jensen 2023
@@ -207,7 +194,9 @@ class ThreeStateOpinionSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -217,7 +206,9 @@ class ThreeStateOpinionSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_agents = n_agents
         self.degree = degree
@@ -264,11 +255,12 @@ class ThreeStateOpinionSystem(BaseSystem):
 
 
 def _get_critical_size(s: SimpleNamespace) -> Expression:
-    """Return the critical size `N_c = omega (1 / gamma + 1 / eta)`.
+    """Return the critical size `N_c = omega (1 / gamma + 1 / eta)`, with the rates of the flows of the system.
 
     It is the critical size of the flows driven by the undecided.
     """
-    return s.omega * (1 / s.gamma + 1 / s.eta)
+    flows = s.flows
+    return flows.omega * (1 / flows.gamma + 1 / flows.eta)
 
 
 class UndecidedFlowsSystem(BaseSystem):
@@ -321,22 +313,30 @@ class UndecidedFlowsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Jensen 2023
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsSystem
-        >>> UndecidedFlowsSystem(driven=False).prepare().system_.elements[0].drive
+        >>> UndecidedFlowsSystem(driven=False).prepare().system_.get_params()['flows__drive']
         0.0
     """
 
     _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
-    _observables = (Observable('critical_size', _get_critical_size, element='population'),)
+    _observables = (Observable('population.critical_size', _get_critical_size),)
 
     def __init__(
         self,
@@ -353,7 +353,9 @@ class UndecidedFlowsSystem(BaseSystem):
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -363,7 +365,9 @@ class UndecidedFlowsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_agents = n_agents
         self.omega = omega
@@ -374,22 +378,22 @@ class UndecidedFlowsSystem(BaseSystem):
     @staticmethod
     def _get_joining_against(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents against, `omega C`."""
-        return s.target.omega * s.target.undecided
+        return s.omega * s.target.undecided
 
     @staticmethod
     def _get_joining_support(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents for, `omega C`."""
-        return s.target.omega * s.target.undecided
+        return s.omega * s.target.undecided
 
     @staticmethod
     def _get_doubting_against(s: SimpleNamespace) -> Expression:
         """Return the flow of agents against into the undecided, `gamma A C^drive`."""
-        return s.target.gamma * s.target.against * s.target.undecided**s.target.drive
+        return s.gamma * s.target.against * s.target.undecided**s.drive
 
     @staticmethod
     def _get_doubting_support(s: SimpleNamespace) -> Expression:
         """Return the flow of agents for into the undecided, `eta B C^drive`."""
-        return s.target.eta * s.target.support * s.target.undecided**s.target.drive
+        return s.eta * s.target.support * s.target.undecided**s.drive
 
     @staticmethod
     def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
@@ -424,10 +428,11 @@ class UndecidedFlowsSystem(BaseSystem):
         population = UndecidedFlowsElement(
             'population',
             undecided=self.n_agents,
-            omega=self.omega,
-            gamma=self.gamma,
-            eta=self.eta,
-            drive=1.0 if self.driven else 0.0,
         )
-        flows = Interaction('flows', roles={'target': 'population'}, laws=self._get_flows)
+        flows = Interaction(
+            'flows',
+            roles={'target': 'population'},
+            params={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
+            laws=self._get_flows,
+        )
         self.system_ = System(self.label, elements=[population], interactions=[flows])

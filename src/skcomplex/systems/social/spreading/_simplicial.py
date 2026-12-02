@@ -44,15 +44,12 @@ class InfectiveElement(Element):
         infected:
             The initial state, 0 or 1, one per node or shared.
 
-        recovery:
-            The rate at which an infected node recovers.
-
         space:
             The network with one node per site, or `None` for one node.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import InfectiveElement
-        >>> InfectiveElement('node').recovery
+        >>> InfectiveElement('node', infected=1.0).infected
         1.0
     """
 
@@ -63,16 +60,14 @@ class InfectiveElement(Element):
         label: str,
         *,
         infected: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        recovery: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.recovery = recovery
 
 
 class RecoveryInteraction(Interaction):
-    """Recovery of an infected node at the rate `recovery` of the nodes.
+    """Recovery of an infected node at the rate `recovery`.
 
     Args:
         label:
@@ -80,6 +75,9 @@ class RecoveryInteraction(Interaction):
 
         target:
             The path of the group of nodes.
+
+        recovery:
+            The rate at which an infected node recovers.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import RecoveryInteraction
@@ -89,9 +87,16 @@ class RecoveryInteraction(Interaction):
 
     _law_classes = (JumpLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        recovery: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.recovery = recovery
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the recovery of an infected node as the law.
@@ -103,7 +108,7 @@ class RecoveryInteraction(Interaction):
         super()._prepare(context)
         node = context.target
         self.laws_: list[BaseLaw] = [
-            JumpLaw(node.recovery * where(node.infected == 1, 1, 0), {node.infected: -1}),
+            JumpLaw(context.recovery * where(node.infected == 1, 1, 0), {node.infected: -1}),
         ]
 
 
@@ -225,10 +230,18 @@ class SimplicialContagionSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Iacopini et al. 2019
@@ -263,7 +276,9 @@ class SimplicialContagionSystem(BaseSystem):
         observables: Sequence[Observable] = (Observable('prevalence', group='nodes', variable='infected'),),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -273,7 +288,9 @@ class SimplicialContagionSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_nodes = n_nodes
         self.infectivity = infectivity
@@ -317,7 +334,6 @@ class SimplicialContagionSystem(BaseSystem):
         nodes = InfectiveElement(
             'nodes',
             infected=infected,
-            recovery=self.recovery,
             space=NetworkSpace(graph, hyperedges=hyperedges),
         )
         infection = SimplicialInfectionInteraction(
@@ -329,5 +345,5 @@ class SimplicialContagionSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[nodes],
-            interactions=[RecoveryInteraction('recovery', target='nodes'), infection],
+            interactions=[RecoveryInteraction('recovery', target='nodes', recovery=self.recovery), infection],
         )

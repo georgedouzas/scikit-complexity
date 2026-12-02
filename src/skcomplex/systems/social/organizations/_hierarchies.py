@@ -24,24 +24,19 @@ from ....core.types import Observable, Role, check_random_state
 
 @runtime_checkable
 class ContenderView(AgentViewProtocol, Protocol):
-    """View of an agent of the Bonabeau hierarchy system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the Bonabeau hierarchy system, with its strength as an attribute."""
 
     strength: float
-    eta: float
-    relaxation: float
 
 
 class ContenderElement(Element):
     """Agent of the Bonabeau system.
 
-    It wanders on a grid and fights the agents it runs into. Every step an agent's strength relaxes by the factor
-    `1 - relaxation`, and the agent tries to step into a random neighbouring cell. An attacker beats the occupant with
-    probability `1 / (1 + exp(eta * (h_occupant - h_attacker)))`, the winner gains 1 and the loser loses 1, and a
-    winning attacker swaps places with the occupant. Agents differ only by their strength, so the swap exchanges their
-    strengths.
+    It wanders on a grid and fights the agents it runs into, by the rule of `WanderInteraction`, which holds `eta` and
+    `relaxation`. Every step an agent's strength relaxes by the factor `1 - relaxation`, and the agent tries to step
+    into a random neighbouring cell. An attacker beats the occupant with probability `1 / (1 + exp(eta * (h_occupant -
+    h_attacker)))`, the winner gains 1 and the loser loses 1, and a winning attacker swaps places with the occupant.
+    Agents differ only by their strength, so the swap exchanges their strengths.
 
     Args:
         label:
@@ -49,12 +44,6 @@ class ContenderElement(Element):
 
         strength:
             The initial strength `h`.
-
-        eta:
-            The sensitivity of the outcome of a fight to the strength difference.
-
-        relaxation:
-            The fraction of its strength an agent loses every step.
 
         x:
             The column of the cell of the contender on a lattice, one per contender or shared.
@@ -82,8 +71,6 @@ class ContenderElement(Element):
         label: str,
         *,
         strength: object = 0.0,
-        eta: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        relaxation: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         x: object = 0,
         y: object = 0,
         n_members: int | None = None,
@@ -91,8 +78,6 @@ class ContenderElement(Element):
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.strength = strength
-        self.eta = eta
-        self.relaxation = relaxation
         self.x = x
         self.y = y
 
@@ -112,6 +97,12 @@ class WanderInteraction(Interaction):
         target:
             The path of the group of contenders.
 
+        eta:
+            The sensitivity of the outcome of a fight to the strength difference.
+
+        relaxation:
+            The fraction of its strength an agent loses every step.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import WanderInteraction
         >>> WanderInteraction('wander', target='contenders').target
@@ -121,9 +112,18 @@ class WanderInteraction(Interaction):
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        eta: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
+        relaxation: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.eta = eta
+        self.relaxation = relaxation
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the wander and fight of every contender as the rule.
@@ -138,7 +138,7 @@ class WanderInteraction(Interaction):
     def _fight(self, agent: ContenderView, occupant: ContenderView, system: SystemView) -> None:
         """Fight the occupant of a cell and take its place on a win."""
         wins = system.random_state.random() < 1 / (
-            1 + np.exp(np.clip(agent.eta * (occupant.strength - agent.strength), -50, 50))
+            1 + np.exp(np.clip(system.get_parameter('eta') * (occupant.strength - agent.strength), -50, 50))
         )
         if wins:
             agent.strength, occupant.strength = occupant.strength - 1, agent.strength + 1
@@ -157,7 +157,7 @@ class WanderInteraction(Interaction):
             system:
                 The system.
         """
-        agent.strength *= 1 - agent.relaxation
+        agent.strength *= 1 - system.get_parameter('relaxation')
         cells = agent.get_neighbor_cells()
         cell = cells[int(system.random_state.integers(len(cells)))]
         occupants = [
@@ -209,10 +209,18 @@ class BonabeauHierarchiesSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bonabeau, Theraulaz, and Deneubourg 1995
@@ -242,7 +250,9 @@ class BonabeauHierarchiesSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -252,7 +262,9 @@ class BonabeauHierarchiesSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.shape = shape
         self.density = density
@@ -266,8 +278,6 @@ class BonabeauHierarchiesSystem(BaseSystem):
         cells = check_random_state(self.random_state).permutation(self.shape[0] * self.shape[1])[:size]
         contenders = ContenderElement(
             'contenders',
-            eta=self.eta,
-            relaxation=self.relaxation,
             x=np.asarray(cells) % self.shape[0],
             y=np.asarray(cells) // self.shape[0],
             n_members=size,
@@ -276,5 +286,5 @@ class BonabeauHierarchiesSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[contenders],
-            interactions=[WanderInteraction('wander', target='contenders')],
+            interactions=[WanderInteraction('wander', target='contenders', eta=self.eta, relaxation=self.relaxation)],
         )

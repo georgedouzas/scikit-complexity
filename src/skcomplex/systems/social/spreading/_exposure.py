@@ -40,16 +40,13 @@ class ParticipantElement(Element):
         infected:
             The initial state, 0 or 1, one per participant or shared.
 
-        recovery:
-            The probability that an infected participant recovers in a step.
-
         space:
             The network with one participant per node, or `None` for one participant.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import ParticipantElement
-        >>> ParticipantElement('participant').recovery
-        0.05
+        >>> ParticipantElement('participant', infected=1.0).infected
+        1.0
     """
 
     _visual = ('sites', {'states': ['infected'], 'low': 0.0, 'high': 1.0})
@@ -59,12 +56,10 @@ class ParticipantElement(Element):
         label: str,
         *,
         infected: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        recovery: Annotated[float, RealSet.closed(0, 1)] = 0.05,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.infected = infected
-        self.recovery = recovery
 
 
 class ExposureInteraction(Interaction):
@@ -73,8 +68,7 @@ class ExposureInteraction(Interaction):
     The infected participants are susceptible, and the time is discrete. An environment, a hyperedge, gives each
     susceptible member the dose `rate * rho ** exponent`, where `rho` is the share of the other members that are
     infected, and the doses of the environments of a participant add up to `D`. In every step a susceptible participant
-    is infected with probability `1 - exp(-D)`, and an infected one recovers with probability `recovery`, a parameter of
-    the participants.
+    is infected with probability `1 - exp(-D)`, and an infected one recovers with probability `recovery`.
 
     Args:
         label:
@@ -82,6 +76,9 @@ class ExposureInteraction(Interaction):
 
         target:
             The path of the participants on the network.
+
+        recovery:
+            The probability that an infected participant recovers in a step.
 
         rate:
             The dose of an environment whose other members are all infected.
@@ -105,11 +102,13 @@ class ExposureInteraction(Interaction):
         target: Role,
         rate: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
         exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        recovery: Annotated[float, RealSet.closed(0, 1)] = 0.05,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.rate = rate
         self.exponent = exponent
+        self.recovery = recovery
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next state of every participant, from the sum of the doses of its environments, as the law.
@@ -126,7 +125,10 @@ class ExposureInteraction(Interaction):
         exposure = draw('exposure', 'uniform')
         infection = where(exposure < 1 - exp(-dose), 1, 0)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(member.infected, where(member.infected == 1, where(exposure < member.recovery, 0, 1), infection)),
+            UpdateLaw(
+                member.infected,
+                where(member.infected == 1, where(exposure < context.recovery, 0, 1), infection),
+            ),
         ]
 
 
@@ -186,10 +188,18 @@ class HypergraphExposureSisSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - St-Onge et al. 2021
@@ -220,7 +230,9 @@ class HypergraphExposureSisSystem(BaseSystem):
         observables: Sequence[Observable] = (Observable('prevalence', group='participants', variable='infected'),),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -230,7 +242,9 @@ class HypergraphExposureSisSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_nodes = n_nodes
         self.sizes = sizes
@@ -253,8 +267,13 @@ class HypergraphExposureSisSystem(BaseSystem):
         participants = ParticipantElement(
             'participants',
             infected=infected,
-            recovery=self.recovery,
             space=NetworkSpace(xgi.to_graph(hypergraph), hyperedges=hypergraph),
         )
-        exposure = ExposureInteraction('exposure', target='participants', rate=self.rate, exponent=self.exponent)
+        exposure = ExposureInteraction(
+            'exposure',
+            target='participants',
+            rate=self.rate,
+            exponent=self.exponent,
+            recovery=self.recovery,
+        )
         self.system_ = System(self.label, elements=[participants], interactions=[exposure])

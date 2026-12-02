@@ -22,13 +22,9 @@ from ....core.types import Observable, Role
 
 
 class GrowingWordView(AgentViewProtocol, Protocol):
-    """View of a word of the Simon system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a word of the Simon system, with its count as an attribute."""
 
     count: float
-    innovation: float
 
 
 class GrowingWordElement(Element):
@@ -42,9 +38,6 @@ class GrowingWordElement(Element):
 
         count:
             The number of occurrences, one per word or shared.
-
-        innovation:
-            The probability that the next word of the text is new.
 
         n_members:
             The number of words, or `None` for one.
@@ -61,12 +54,10 @@ class GrowingWordElement(Element):
         label: str,
         *,
         count: Annotated[object, NN] = 1.0,
-        innovation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.count = count
-        self.innovation = innovation
 
 
 class WritingInteraction(Interaction):
@@ -81,6 +72,9 @@ class WritingInteraction(Interaction):
 
         target:
             The path of the group of words.
+
+        innovation:
+            The probability that the next word of the text is new.
 
         words_per_step:
             The number of words written per step.
@@ -101,10 +95,12 @@ class WritingInteraction(Interaction):
         *,
         target: Role,
         words_per_step: int = 100,
+        innovation: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.words_per_step = words_per_step
+        self.innovation = innovation
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the writing as the rule of the system.
@@ -126,7 +122,7 @@ class WritingInteraction(Interaction):
         words = cast(list[GrowingWordView], system.get_agents('target'))
         if not words:
             return
-        innovation = words[0].innovation
+        innovation = system.get_parameter('innovation')
         counts = [int(word.count) for word in words]
         tokens = np.repeat(np.arange(len(counts)), counts).tolist()
         for _ in range(self.words_per_step):
@@ -179,10 +175,18 @@ class SimonYuleSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Simon 1955
@@ -209,7 +213,9 @@ class SimonYuleSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -219,7 +225,9 @@ class SimonYuleSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.innovation = innovation
         self.words_per_step = words_per_step
@@ -227,9 +235,16 @@ class SimonYuleSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        words = GrowingWordElement('words', count=1.0, innovation=self.innovation, n_members=1)
+        words = GrowingWordElement('words', count=1.0, n_members=1)
         self.system_ = System(
             self.label,
             elements=[words],
-            interactions=[WritingInteraction('writing', target='words', words_per_step=self.words_per_step)],
+            interactions=[
+                WritingInteraction(
+                    'writing',
+                    target='words',
+                    words_per_step=self.words_per_step,
+                    innovation=self.innovation,
+                ),
+            ],
         )

@@ -32,14 +32,10 @@ POSITIVE = (1.0, 1.0, -1.0)
 
 
 class ThinkerView(AgentViewProtocol, Protocol):
-    """View of an agent of the cognitive consistency system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the cognitive consistency system, with its states as attributes."""
 
     valences: Array
     attitude: float
-    decay: float
 
 
 class ThinkerElement(Element):
@@ -56,9 +52,6 @@ class ThinkerElement(Element):
 
         attitude:
             The attitude of the agent, the valence of the concept X once the belief network settles.
-
-        decay:
-            The fraction of every valence lost per update of the belief network.
 
         n_members:
             The number of members, or `None` for one.
@@ -78,13 +71,11 @@ class ThinkerElement(Element):
         *,
         valences: npt.ArrayLike = 0.0,
         attitude: object = 0.0,
-        decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.valences = valences
         self.attitude = attitude
-        self.decay = decay
 
 
 def _settle_once(valences: Array, decay: float) -> Array:
@@ -144,6 +135,9 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         target:
             The path of the group of thinkers.
 
+        decay:
+            The fraction of every valence lost per update of the belief network.
+
         phase:
             The phase of the step the conversations run in, or `None` for the default phase.
 
@@ -159,8 +153,10 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         *,
         target: Role,
         phase: str | None = None,
+        decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
+        self.decay = decay
 
     def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Let the first member speak to a random neighbour.
@@ -181,7 +177,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         topic = TOPICS[int(system.random_state.integers(len(TOPICS)))]
         valences = np.array(hearer.valences, dtype=np.float64)
         valences[topic] = (valences[topic] + np.asarray(speaker.valences, dtype=np.float64)[topic]) / 2
-        settled = settle(valences, hearer.decay)
+        settled = settle(valences, system.get_parameter('decay'))
         hearer.valences, hearer.attitude = settled, float(settled[1])
 
 
@@ -220,10 +216,18 @@ class CognitiveConsistencySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Lakkaraju and Speed 2019
@@ -252,7 +256,9 @@ class CognitiveConsistencySystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -262,7 +268,9 @@ class CognitiveConsistencySystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.graph = graph
         self.positive = positive
@@ -280,12 +288,11 @@ class CognitiveConsistencySystem(BaseSystem):
             'thinkers',
             valences=valences,
             attitude=valences[:, 1],
-            decay=self.decay,
             n_members=size,
         )
         self.system_ = System(
             self.label,
             elements=[thinkers],
-            interactions=[ConversationsInteraction('talks', target='thinkers')],
+            interactions=[ConversationsInteraction('talks', target='thinkers', decay=self.decay)],
             space=NetworkSpace(graph),
         )

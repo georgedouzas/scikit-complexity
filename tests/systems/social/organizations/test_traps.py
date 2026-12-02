@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from skcomplex.core.analysis import loops
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems.social.organizations import (
     DriftToLowPerformanceSystem,
     EscalationSystem,
@@ -85,3 +86,30 @@ def test_traps_hold_their_rates_and_times_on_the_flows():
     assert PolicyResistanceSystem().prepare().system_.get_params()['actions__intensification_time'] == 10.0
     drift = DriftToLowPerformanceSystem(bias=0.2).prepare().system_.get_params()
     assert (drift['flows__bias'], drift['flows__erosion']) == (0.2, 1.0)
+
+
+def test_traps_hold_the_goals_margins_and_perceptions_on_their_interactions():
+    """Test that the goals, margins, and delays the elements held are parameters the observables follow."""
+    escalation = EscalationSystem().prepare().system_
+    assert escalation.get_params()['build__perception_delay'] == 1.0
+    wider = escalation.set_params(build__margin=0.5).prepare().simulate(until=5.0, dt=5.0)
+    assert wider.get_values('race.desired_a')[0] == pytest.approx(1.5 * 10.5)
+    policy = PolicyResistanceSystem(goals=(60.0, 20.0, 40.0)).prepare().system_
+    assert policy.get_params()['actions__goal_a'] == 60.0
+    assert policy.prepare().simulate(until=1.0, dt=1.0).get_values('standoff.compromise')[0] == pytest.approx(40.0)
+
+
+@pytest.mark.parametrize(
+    ('system', 'name', 'value'),
+    [
+        (SuccessToTheSuccessfulSystem, 'lifetime', 0.0),
+        (ShiftingTheBurdenSystem, 'build_time', 0.0),
+        (EscalationSystem, 'margin', -0.1),
+        (PolicyResistanceSystem, 'strengths', (0.1, -0.1, 0.1)),
+        (DriftToLowPerformanceSystem, 'bias', 1.0),
+    ],
+)
+def test_traps_reject_parameters_out_of_their_bounds(system, name, value):
+    """Test that `prepare` rejects a parameter of a trap outside the bounds it had on the element."""
+    with pytest.raises(ValidationError, match=name):
+        system(**{name: value}).prepare()
