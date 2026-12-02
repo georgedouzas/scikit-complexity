@@ -21,6 +21,8 @@ from skcomplex.core.errors import ConservationError, TagError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable
 
+LEAKY_INVARIANTS = {'tank.level': 1e-9}
+
 
 def _decay(label: str = 'decay', target: str = 'tank', k: float = 1.0) -> Interaction:
     """Return an interaction that makes the level of a tank decay at the rate `k`."""
@@ -63,7 +65,6 @@ def _level(namespace):
 
 
 LEAKY_OBSERVABLES = (Observable('level', _level, element='tank'),)
-LEAKY_INVARIANTS = {'tank.level': 1e-9}
 
 
 class LeakySystem(BaseSystem):

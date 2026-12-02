@@ -56,7 +56,7 @@ the mean of `|m|` after 100 sweeps stays at 0.96 at `T = 1.8`, below `T_c`, and 
 The susceptibility measures how strongly the magnetization fluctuates. For a lattice of `N = L^2` spins it is
 `chi = N (<m^2> - <|m|>^2) / T`, where the brackets are means over the sweeps of a run. It peaks at the transition, and
 on a finite lattice the peak sits a little above `T_c` and moves towards it as the lattice grows.
-[sweep][skcomplex.core.experiments.sweep] runs a grid of the side `size` and the `temperature`, two replicates per pair.
+[sweep][skcomplex.core.experiments.sweep] runs a grid of the side `shape` and the `temperature`, two replicates per pair.
 The system records the observable of the magnetization through its parameter `observables`, and a scorer returns
 the first, second, and fourth moments of `|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack
 into one row per run.
@@ -80,7 +80,7 @@ sizes = np.array([8, 16, 32])
 temperatures = np.round(np.arange(1.9, 2.95, 0.1), 2)
 swept = sweep(
     IsingSystem(initial='up', observables=[magnetization]),
-    {'size': sizes, 'temperature': temperatures},
+    {'shape': sizes, 'temperature': temperatures},
     replicates=2,
     until=1500,
     scoring={'moments': moments},

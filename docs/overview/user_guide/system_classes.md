@@ -176,10 +176,10 @@ Vaccination lowers the peak of the epidemic from 304 to 132 infected people. The
 parent, so every function of the library takes it.
 
 ```python continuation
-stochastic = vaccinated.set_params(stochastic=True)
+stochastic = vaccinated.set_params(mode='jump')
 stochastic.get_tags().system_tags.randomness, stochastic.set_params(random_state=0).prepare().simulate().get_values('I.x').max()
 ```
 
-With `stochastic=True` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The
+With `mode='jump'` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The
 [contributing guide](../../development/contributing.md#adding-a-system-to-the-catalog) shows how a system class of
 your own joins the catalog, with its field, topics, references, tests, and gallery example.

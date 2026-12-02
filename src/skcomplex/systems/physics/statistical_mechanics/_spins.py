@@ -9,6 +9,7 @@ The module covers the Ising, Potts, and XY spin systems, with their spins and th
 import math
 from collections.abc import Mapping, Sequence
 from functools import partial
+from numbers import Integral
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -424,7 +425,7 @@ class IsingSystem(systems.BaseSystem):
                 The shape is invalid, named in the message.
         """
         sides = shape if isinstance(shape, Sequence) else (shape,)
-        if not sides or not all(isinstance(side, int) and side > 0 for side in sides):
+        if not sides or not all(isinstance(side, Integral) and int(side) > 0 for side in sides):
             error_msg = f'The shape of {owner} is {shape!r}. Give a positive side or a sequence of positive sides.'
             raise ValidationError(error_msg)
 

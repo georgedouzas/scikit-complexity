@@ -18,8 +18,9 @@ from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
     MortalityInteraction,
     PopulationElement,
+    PredationInteraction,
 )
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem, PredationInteraction
+from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.finance import OrderBookSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
@@ -55,8 +56,8 @@ def _undeclared_laws(compiled: object) -> list[str]:
 
 def test_tuned_solver_depends_on_the_model_parameters():
     """Test that a system class whose tuned solver depends on its model parameters gives it for these."""
-    assert ActiveGelsSystem((4, 4)).prepare().solver_.dt == 5e-4
-    polar = ActiveGelsSystem((4, 4), order='polar').prepare()
+    assert ActiveGelsSystem(shape=(4, 4)).prepare().solver_.dt == 5e-4
+    polar = ActiveGelsSystem(shape=(4, 4), order='polar').prepare()
     assert polar.solver_.dt == 0.05
     assert polar.simulate(until=2.0).times[-1] == 2.0
 
@@ -202,10 +203,9 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
     observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    dt = system.dt or 1.0
-    until = CONFORMANCE_FRAMES * dt if system.until is None else min(system.until, CONFORMANCE_FRAMES * dt)
-    if 'random_state' in built.get_params(deep=False):
-        built.set_params(random_state=0)
+    dt = built.dt or 1.0
+    until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
+    built.set_params(random_state=0)
     trajectory = built.prepare().simulate(until, observers=[observer])
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem

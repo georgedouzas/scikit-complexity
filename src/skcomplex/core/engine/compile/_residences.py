@@ -38,12 +38,11 @@ class ResidencesPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.components.laws.utils import residence
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.general.dynamics import DynamicalSystem
         >>> equations = {'x': lambda s: residence(s.target.x)}
         >>> system = DynamicalSystem(states={'x': 0.0}, equations=equations, time='discrete')
-        >>> [entry.name for entry in PassCompiler().prepare(system).compilation_.layout.states]
-        ['state.x', '__residence_0.previous', '__residence_0.count']
+        >>> system.prepare().states_
+        ('state.x', '__residence_0.previous', '__residence_0.count')
     """
 
     def _get_reads(self) -> tuple[str, ...]:
