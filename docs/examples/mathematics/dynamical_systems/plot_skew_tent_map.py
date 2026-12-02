@@ -39,7 +39,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = SkewTentMapSystem(n_points=100, a=0.3, random_state=0).prepare().simulate(40, observers=[observer])
+trajectory = SkewTentMapSystem(n_points=100, a=0.3, random_state=0).prepare().simulate(until=40, observers=[observer])
 occupied = [np.histogram(row, bins=25, range=(0, 1))[0] > 0 for row in trajectory.get_values('points.x')[:30]]
 image = np.where(np.array(occupied).T[::-1, :, None], [255, 170, 40], [20, 20, 30]).astype(np.uint8)
 observer.recording_.log('spreading', rr.Image(image.repeat(12, axis=0).repeat(12, axis=1)), static=True)

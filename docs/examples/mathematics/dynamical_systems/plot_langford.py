@@ -49,7 +49,7 @@ observer.recording_.flush()
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True, sharey=True)
 for axis, f in zip(axes, (0.0, 0.1), strict=True):
-    run = LangfordSystem(f=f).prepare().simulate(600, dt=0.01)
+    run = LangfordSystem(f=f).prepare().simulate(until=600, dt=0.01)
     z = run.get_values('langford.z')[5000:]
     maxima = z[find_peaks(z)[0]]
     axis.plot(maxima[:-1], maxima[1:], '.', markersize=3)

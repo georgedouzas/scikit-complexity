@@ -44,7 +44,7 @@ trajectory = FermiUlamMapSystem().prepare().simulate(observers=[observer])
 orbits = []
 for u in np.linspace(0.1, 1.5, 12):
     for theta in np.linspace(0.0, 2 * np.pi, 4, endpoint=False):
-        trajectory = FermiUlamMapSystem(u=u, theta=theta).prepare().simulate(400)
+        trajectory = FermiUlamMapSystem(u=u, theta=theta).prepare().simulate(until=400)
         orbits.append(np.column_stack([trajectory.get_values('map.theta'), trajectory.get_values('map.u')]))
 points = np.concatenate(orbits)
 points = points[points[:, 1] < 1.6]
@@ -64,7 +64,7 @@ observer.recording_.flush()
 fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
 for axis, epsilon in zip(axes, (0.05, 0.1, 0.2), strict=True):
     for u in np.linspace(0.05, 1.5, 15):
-        trajectory = FermiUlamMapSystem(u=u, theta=1.0, epsilon=epsilon).prepare().simulate(500)
+        trajectory = FermiUlamMapSystem(u=u, theta=1.0, epsilon=epsilon).prepare().simulate(until=500)
         axis.plot(trajectory.get_values('map.theta'), trajectory.get_values('map.u'), ',')
     axis.set_ylim(0, 1.6)
     axis.set_xlabel('phase θ')

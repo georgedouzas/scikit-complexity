@@ -36,7 +36,7 @@ observer = RerunObserver(
     interval=3,
 )
 schedule = {'cusp_form.beta1': beta1_at}
-trajectory = system.prepare().simulate(PERIOD, dt=1.0, observers=[observer], schedule=schedule)
+trajectory = system.prepare().simulate(until=PERIOD, dt=1.0, observers=[observer], schedule=schedule)
 
 # %%
 # Hysteresis loop
@@ -49,7 +49,7 @@ fine = (
     CuspFormSystem(x=-1.0, beta1=-0.6, beta2=1.0)
     .prepare()
     .simulate(
-        PERIOD,
+        until=PERIOD,
         dt=0.1,
         schedule={'cusp_form.beta1': beta1_at},
     )

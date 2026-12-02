@@ -45,7 +45,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint,
 trajectory = CatMapSystem().prepare().simulate(observers=[observer])
 grid = np.linspace(0.4, 0.6, 40)
 starts = np.array([(x, y) for x in grid for y in grid])
-runs = [CatMapSystem(x=x, y=y).prepare().simulate(6) for x, y in starts]
+runs = [CatMapSystem(x=x, y=y).prepare().simulate(until=6) for x, y in starts]
 x = np.array([run.get_values('map.x') for run in runs])
 y = np.array([run.get_values('map.y') for run in runs])
 colors = plt.get_cmap('plasma')((starts[:, 0] - 0.4) / 0.2)[:, :3]
