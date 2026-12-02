@@ -6,7 +6,7 @@ A speed adaptation brings a speed or a flow towards a desired one over an adapta
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 
 from .....core import Tags
@@ -26,7 +26,8 @@ class SpeedAdaptationInteraction(Interaction):
     time and an additive noise of amplitude `sigma`, the value follows the Ornstein-Uhlenbeck process
     `dx = (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. The value is a state of
     the target, such as the flow `Q` of a road, or the speed `"x'"` of a car, the derivative of its position. A goal, a
-    time, or a noise is a number or a function of the namespace of the interaction, whose target is `s.target`.
+    time, or a noise is a number or a function of the namespace of the interaction, whose target is `s.target` and
+    whose entries of `params` are `s.<name>`.
 
     Args:
         label:
@@ -46,6 +47,9 @@ class SpeedAdaptationInteraction(Interaction):
 
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
+
+        params:
+            The model parameters that the goal, the time, or the noise read, by name, or `None` for none.
 
     Raises:
         ValidationError:
@@ -74,8 +78,9 @@ class SpeedAdaptationInteraction(Interaction):
         goal: Setting = 0.0,
         time: Setting = 1.0,
         noise: Setting | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.goal = goal

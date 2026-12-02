@@ -18,7 +18,9 @@ def test_traffic_density_equation_jams_above_threshold_density() -> None:
     spreads = []
     for density in (0.1, 0.5):
         system = (
-            TrafficDensityEquationSystem(n=50, length=25.0, density=density, D1=0.2, random_state=0).prepare().system_
+            TrafficDensityEquationSystem(n_cells=50, length=25.0, density=density, D1=0.2, random_state=0)
+            .prepare()
+            .system_
         )
         rho = system.simulate(until=300, dt=10.0).get_values('road.rho')
         spreads.append(rho[-1].std() / rho[0].std())

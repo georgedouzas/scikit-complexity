@@ -362,7 +362,7 @@ class TrafficDensityEquationSystem(BaseSystem):
     The system has the density `road.rho` and the flux `road.w`.
 
     Args:
-        n:
+        n_cells:
             The number of cells.
 
         length:
@@ -416,7 +416,7 @@ class TrafficDensityEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import TrafficDensityEquationSystem
-        >>> TrafficDensityEquationSystem(n=10, random_state=0).prepare().system_.interactions[0].D1
+        >>> TrafficDensityEquationSystem(n_cells=10, random_state=0).prepare().system_.interactions[0].D1
         0.2
     """
 
@@ -425,7 +425,7 @@ class TrafficDensityEquationSystem(BaseSystem):
     def __init__(
         self,
         *,
-        n: int = 100,
+        n_cells: int = 100,
         length: float = 50.0,
         density: float = 0.5,
         gamma: float = 1.0,
@@ -452,7 +452,7 @@ class TrafficDensityEquationSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.n = n
+        self.n_cells = n_cells
         self.length = length
         self.density = density
         self.gamma = gamma
@@ -465,8 +465,8 @@ class TrafficDensityEquationSystem(BaseSystem):
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n))
-        space = LatticeSpace(self.n, spacing=self.length / self.n)
+        rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n_cells))
+        space = LatticeSpace(self.n_cells, spacing=self.length / self.n_cells)
         road = TrafficMomentsElement('road', rho=rho, w=rho * self.u0 * (1 - rho / self.rho_max), space=space)
         moments = TrafficMomentsInteraction(
             'moments',
