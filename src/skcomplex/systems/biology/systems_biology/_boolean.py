@@ -241,7 +241,7 @@ class TruthTablesInteraction(Interaction):
         t: float,
         x: npt.ArrayLike,
         *columns: npt.ArrayLike,
-        rng: np.random.Generator | None = None,
+        random_state: np.random.Generator | None = None,
     ) -> IntArray:
         """Return the next values of the nodes.
 
@@ -249,16 +249,16 @@ class TruthTablesInteraction(Interaction):
         """
         values = np.asarray(x).astype(np.int64)
         size = values.shape[-1]
-        if self.annealed and rng is not None:
-            inputs, table = self._draw(size, rng)
+        if self.annealed and random_state is not None:
+            inputs, table = self._draw(size, random_state)
         else:
             inputs = np.stack([np.asarray(column) for column in columns[: self.k]], axis=-1).astype(np.int64)
             table = np.stack([np.asarray(column) for column in columns[self.k :]], axis=-1).astype(np.int64)
         weights = 2 ** np.arange(self.k - 1, -1, -1)
-        if self.update == 'synchronous' or rng is None:
+        if self.update == 'synchronous' or random_state is None:
             return table[np.arange(size), values[..., inputs] @ weights]
         values = values.copy()
-        for node in rng.integers(size, size=(size,)):
+        for node in random_state.integers(size, size=(size,)):
             values[node] = table[node, values[inputs[node]] @ weights]
         return values
 
