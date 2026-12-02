@@ -198,7 +198,7 @@ class DrugToxicitySystem(BaseSystem):
                 dose=lambda s: s.target.dose,
                 period=self.period,
                 width=self.width,
-                count=self.doses,
+                n_pulses=self.doses,
             ),
             ReactionInteraction(
                 'clearance',

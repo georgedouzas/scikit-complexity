@@ -24,7 +24,7 @@ def test_dosing_without_period_is_a_constant_input():
 
 def test_dosing_with_count_stops_after_the_last_infusion():
     """Test that a schedule of three infusions gives three doses and nothing after them."""
-    dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, width=1.0, count=3)
+    dosing = DosingInteraction('dosing', target='patient', state='x', dose=2.0, period=10.0, width=1.0, n_pulses=3)
     times, drug = _run(dosing)
     assert drug[-1] == pytest.approx(6.0, rel=1e-6)
     assert np.allclose(drug[times >= 21.0], 6.0, rtol=1e-6)

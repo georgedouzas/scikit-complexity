@@ -1458,7 +1458,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 period=self.period,
                 width=self.width,
                 start=self.start,
-                count=self.doses,
+                n_pulses=self.doses,
             ),
             ReactionInteraction(
                 'dendritic_kill',
@@ -1961,7 +1961,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 period=self.period,
                 width=self.width,
                 start=self.start,
-                count=self.doses,
+                n_pulses=self.doses,
             ),
             DosingInteraction('il2_influx', target='site', state='C', dose=lambda s: s.target.s3),
             ReactionInteraction(

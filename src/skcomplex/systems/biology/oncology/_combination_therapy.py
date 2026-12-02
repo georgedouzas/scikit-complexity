@@ -1152,7 +1152,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             Interaction(
                 'lymphocyte_production',
@@ -1185,7 +1185,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'chemo_clearance',
@@ -1201,7 +1201,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 period=tumour.period,
                 width=tumour.width,
                 start=tumour.start,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
         ]
         self.system_ = System(
@@ -2233,7 +2233,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 dose=lambda s: s.target.dose_an / tumour.width,
                 period=tumour.period,
                 width=tumour.width,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'elimination_an',
@@ -2272,7 +2272,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 dose=lambda s: s.target.dose_im / tumour.width,
                 period=tumour.period,
                 width=tumour.width,
-                count=tumour.doses,
+                n_pulses=tumour.doses,
             ),
             ReactionInteraction(
                 'elimination_im',
