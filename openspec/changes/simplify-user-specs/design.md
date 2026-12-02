@@ -1253,6 +1253,69 @@ future cases.
   in the docs, and local variables named `rng` stay. The model seeds of fitness landscapes, such as `seed` of the NK
   climbers, are parameters of the model and keep `np.random.default_rng`.
 
+### Physics (wave 3)
+
+- **Run settings and seeds (R2, R3, C1, S1).** Every physics system takes its model parameters by keyword, then
+  `label`, `random_state=None`, `until`, `dt`, `observables`, `invariants`, `solver` and `backend`, with its old class
+  values as the defaults. Seeds that defaulted to 0 or 1 default to `None`, so the tests and gallery scripts that need
+  one number seed the system themselves. `DynamicalSystem` does not take the run settings yet, so its four physics
+  subclasses set them after `super().__init__` until the shared step gives it the parameters.
+- **Tuned solvers as defaults.** A solver that `_prepare` built from constants alone became the default of `solver`,
+  held in a public module constant, since ruff refuses a call in a default (B008). A constant shared by several systems
+  of one module is named for the solver, such as `SDE_SOLVER`, and one of a single system for the system, such as
+  `KURAMOTO_SIVASHINSKY_SOLVER`. `simulate` copies the solver of every run, so the shared instance is never changed.
+  A solver that depends on a model parameter stays in `_prepare`, such as the step of `ActiveGelsSystem`, which
+  follows `order`, the Metropolis solvers of the Potts, XY and lattice gauge systems, which read `width` or
+  `dynamics`, the split solver of `SchrodingerSystem`, which only its field formulation takes, and the
+  noise-dependent solvers of the Lennard-Jones gas and of phase ordering. Passing `solver=` still replaces any of them.
+- **Checks (R1).** Every system that raised inside `_prepare` checks in `_check`, with errors that name the system and
+  the parameter: the geodesic systems, `FriedmannExpansionSystem`, `FLRWCosmologySystem`,
+  `OppenheimerSnyderCollapseSystem`, `SandpileSystem`, `ForestFireSystem`, `ActiveGelsSystem`, `VicsekSystem`,
+  `ActivePassiveFlockingSystem`, `VlasovEquationSystem`, `BilliardsSystem`, `ImpulsiveOscillatorSystem`,
+  `AnisotropicBrownianParticlesSystem`, `QuantumHeisenbergSystem`, `TopologicalKuramotoSystem`, `SchrodingerSystem`,
+  `LatticeYangMillsSystem`, `LatticeGaugeFieldsSystem`, `NBodySystem`, `SuteraFraedrichTippingSystem`,
+  `LeadingFollowingCascadeSystem`, `OscillatorDeathSystem` and `CurieWeissSystem`, besides the checks of the spins,
+  `KuramotoSystem` and `CoupledMapLatticesOnNetworksSystem`. A check that needs a derived number computes it in a
+  private method shared with `_prepare`, such as the squared expansion rate of the two Friedmann systems and the cell
+  complex of `LatticeYangMillsSystem`. String options that a component already checks when the system is prepared,
+  such as the noise `convention` of a `NoiseLaw` and the `tensor` and `root` of the Stokesian mobility, are left to the
+  component. The internal checks of the Einstein field equations and of the observables of
+  `ActivePassiveFlockingSystem` stay where they are, since they guard what the code builds, not a parameter.
+- **Names (N1).** `n` became `n_cells` in `BurgersSystem`, `ShallowWaterSystem`, `WaveBreakingSystem` and
+  `DiscreteVelocityBoltzmannSystem`, `modes` became `n_modes` in `KuramotoSivashinskySystem`, the `mode` of
+  `StandingWavesSystem` became `harmonic`, the `mode` of `TopplingInteraction` and `AvalancheInteraction` became
+  `relaxation`, with the constant `RELAXATIONS`, `T` became `temperature` in `TrapSystem`, `LandauRelaxationSystem` and
+  `LandauRelaxationInteraction`, the `N` of `EhrenfestMoveInteraction` became `n_balls`, as in its system, and the
+  `tolerance` of `StokesianMobilityInteraction` became `tol`. The `shape` of `BilliardsSystem`, which names a table and
+  not a lattice, became `table`, with the constant `TABLES`. Kept: the `modes` of `DecayingTurbulenceSystem`, a largest
+  wavenumber and not a count, the `n` of `LatticeGaugeFieldsSystem`, the order of the group `Z_n`, the `size` of the
+  active matter systems, the side of a continuous box, `kT`, the thermal energy, and `T` where it is the temperature
+  state of an element.
+- **Model parameters on interactions (S7).** The spins moved `J`, `h` and `temperature` onto the sampling interactions,
+  which derive from `ThermalSamplingInteraction`, and `SpinSamplingInteraction` went. The gravity `g` moved from the
+  pendulum and ball elements of mechanics, and from the values of the generic pendulum elements, onto the interactions
+  that read it, `PendulumSwingInteraction` of `common` included. `Tv` and `a` of the forests moved to
+  `ForestGrowthInteraction`, `r` and `epsilon` of `LogisticNodeElement` to `LogisticCouplingInteraction`, `rate` and
+  `tau` of the contact process to `ContactInfectionInteraction`, `growth` and `lightning` to `FireInteraction`, `alpha`
+  and `temperature` of the learning agents to `SKReinforcementInteraction`, `speed`, `tumble_rate` and `width` of the
+  tumblers to `RunAndTumbleInteraction`, `e` of the Sitnikov body, `alpha` of the dipole charges, the temperature of
+  the Brownian particles to `ThermalNoiseInteraction`, `mu`, `beta` and `kappa` to `StuartLandauInteraction` of
+  `common`, `temperature` and `tau0` of the traps to `TrapEscapeInteraction`, and the diffusivities and the constants of
+  the fluid, heat and gyre laws to the interactions that use them. A one-off `Interaction(laws=...)` takes no
+  parameter, so the systems that build one capture the number in the law, which compiles it as a constant. Rules of
+  agents read the interaction parameters from the interaction, fixed during a run. Per-member properties stay on
+  elements: masses, lengths, radii, natural frequencies, frictions, time scales, the escapement of the clocks, and the
+  constants that the observables, invariants or visuals of a system read from the element, such as `G` and `mu` of the
+  orbits, the constants of the active gels and nematics, the shape of the dumbbell, `Rd` of the gyres and the energy
+  sectors of the net energy system.
+- **Private hooks (S6).** `fly` of `BinaryCollisionsInteraction` and `walk` of `StickingWalkInteraction` became
+  `_fly` and `_walk`.
+- **Merges (W5).** `IsingSystem` takes `graph=None`, with `GraphIsingSystem` folded in, `KuramotoSystem` takes `graph`
+  and `tau`, with `KuramotoOnNetworksSystem` and `DelayedKuramotoSystem` folded in, and `VanDerPolSystem` takes the
+  force amplitude `A`, with `ForcedVanDerPolSystem` folded in. Their gallery scripts and inventory entries merged too.
+- **Duplicate name.** `nonlinear_oscillators` defines a `StuartLandauInteraction` beside the one of
+  `common/oscillators`, a candidate for the W5 step that follows the field agents.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
