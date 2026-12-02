@@ -8,7 +8,7 @@ The agents combine self-propulsion, flocking, noise, and a soft repulsion betwee
 
 import functools
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -247,11 +247,23 @@ class ActivePassiveFlockingSystem(BaseSystem):
         initial_speed:
             The largest size of a component of an initial velocity.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for Euler-Maruyama with the step `time_step`.
@@ -269,13 +281,11 @@ class ActivePassiveFlockingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
-        >>> [element.label for element in ActivePassiveFlockingSystem(114).prepare().system_.elements]
+        >>> [element.label for element in ActivePassiveFlockingSystem(n_agents=114).prepare().system_.elements]
         ['agents']
     """
 
     _topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
-    until = 50.0
-    dt = 0.5
 
     @staticmethod
     def _get_velocity_x(member: SimpleNamespace) -> Expression:
@@ -316,8 +326,8 @@ class ActivePassiveFlockingSystem(BaseSystem):
 
     def __init__(
         self,
-        n_agents: int = 342,
         *,
+        n_agents: int = 342,
         n_active: int = 45,
         size: float = 1.0,
         radius: float = 0.025,
@@ -330,12 +340,25 @@ class ActivePassiveFlockingSystem(BaseSystem):
         eta: float = 0.1,
         time_step: float = TIME_STEP,
         initial_speed: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.n_active = n_active
         self.size = size
@@ -349,7 +372,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         self.eta = eta
         self.time_step = time_step
         self.initial_speed = initial_speed
-        self.random_state = random_state
 
     @staticmethod
     def _get_repulsion_energy(
@@ -424,24 +446,29 @@ class ActivePassiveFlockingSystem(BaseSystem):
             ),
         ]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of active agents is not between 1 and `n_agents`.
+        """
+        super()._check()
+        if not 1 <= self.n_active <= self.n_agents:
+            error_msg = (
+                f'The n_active of {self._get_owner()} is {self.n_active!r} among {self.n_agents} agents. Give at least '
+                'one, and at most all.'
+            )
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the active and passive agents at random places and velocities in a periodic box.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The number of active agents is not between 1 and `n_agents`.
         """
         super()._prepare(context)
-        if not 1 <= self.n_active <= self.n_agents:
-            error_msg = (
-                f'The system has {self.n_active} active agents among {self.n_agents}. Give at least one, and at most '
-                'all.'
-            )
-            raise ValidationError(error_msg)
         rng = check_random_state(self.random_state)
         box = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
         agents = FlockingAgentElement(

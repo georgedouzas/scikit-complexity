@@ -7,7 +7,7 @@ The theory runs over position and orientation.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -24,6 +24,7 @@ from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
 ANTIPODAL = 1e-9
+BERTIN_DROZ_GREGOIRE_SOLVER = RungeKuttaSolver(dt=0.05)
 
 
 class AngularAlignmentInteraction(EncounterInteraction):
@@ -219,8 +220,20 @@ class BertinDrozGregoireSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for Runge-Kutta steps of 0.05.
@@ -234,19 +247,17 @@ class BertinDrozGregoireSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
-        >>> BertinDrozGregoireSystem(2, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> BertinDrozGregoireSystem(positions=2, angles=8).prepare().system_.elements[0].space.prepare().size_
         32
     """
 
     _topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
-    until = 0.5
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         positions: int = 4,
         angles: int = 16,
-        *,
         density: float = 1.0,
         speed: float = 1.0,
         interaction_range: float = 0.5,
@@ -254,12 +265,24 @@ class BertinDrozGregoireSystem(BaseSystem):
         noise: float = 0.5,
         perturbation: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
-        solver: BaseSolver | str = 'auto',
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BERTIN_DROZ_GREGOIRE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.observables = observables
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.angles = angles
         self.density = density
@@ -308,5 +331,4 @@ class BertinDrozGregoireSystem(BaseSystem):
                     noise=self.noise,
                 ),
             ],
-            solver=RungeKuttaSolver(dt=0.05),
         )

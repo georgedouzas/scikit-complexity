@@ -35,11 +35,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 system = VicsekSystem(n_particles=400, eta=0.1, random_state=0)
-observables = VicsekSystem.observables
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = (
-    system.set_params(random_state=0, observables=observables).prepare().simulate(until=150, observers=[observer])
-)
+trajectory = system.set_params(random_state=0).prepare().simulate(until=150, observers=[observer])
 
 # %%
 # Order against noise
@@ -53,7 +50,7 @@ orders = []
 for noise in noises:
     system_system = VicsekSystem(n_particles=400, eta=noise, random_state=1)
     run = (
-        system_system.set_params(random_state=1, observables=VicsekSystem.observables)
+        system_system.set_params(random_state=1)
         .prepare()
         .simulate(
             until=150,
@@ -98,7 +95,7 @@ topological = []
 for k in ks:
     system_system = VicsekSystem(n_particles=100, size=100.0, v0=1.0, neighbors=k, random_state=0)
     run = (
-        system_system.set_params(random_state=0, observables=VicsekSystem.observables)
+        system_system.set_params(random_state=0)
         .prepare()
         .simulate(
             until=300,

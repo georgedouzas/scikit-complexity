@@ -6,6 +6,7 @@ Contractile cells drag a viscoelastic gel, whose velocity solves a force balance
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -24,6 +25,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
+ACTIVE_VISCOELASTIC_GEL_SOLVER = RungeKuttaSolver(dt=0.005)
+
 
 class ContractileGelSiteElement(Element):
     """Sites of a one-dimensional active viscoelastic gel.
@@ -31,8 +34,8 @@ class ContractileGelSiteElement(Element):
     Every site has the density of contractile cells and the gel displacement.
 
     A site holds the density `c` of the cells and the displacement `u` of a Kelvin-Voigt gel of stiffness `E` and
-    viscosity `eta`, with friction `gamma` against a rigid substrate. The cells diffuse with the coefficient `D` and
-    exert the active stress `T0 c / (c + c_sat)`.
+    viscosity `eta`, with friction `gamma` against a rigid substrate. The cells exert the active stress
+    `T0 c / (c + c_sat)`.
 
     Args:
         label:
@@ -43,9 +46,6 @@ class ContractileGelSiteElement(Element):
 
         u:
             The initial displacement of the gel, one value per site or one for all.
-
-        D:
-            The diffusion coefficient of the cells.
 
         gamma:
             The friction of the gel with the substrate.
@@ -77,7 +77,6 @@ class ContractileGelSiteElement(Element):
         *,
         c: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         u: object = 0.0,
-        D: Annotated[float, RealSet.open(0, oo)] = 0.1,
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         eta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         E: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
@@ -88,7 +87,6 @@ class ContractileGelSiteElement(Element):
         super().__init__(label, space=space)
         self.c = c
         self.u = u
-        self.D = D
         self.gamma = gamma
         self.eta = eta
         self.E = E
@@ -158,11 +156,23 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         c_sat:
             The density at which the active stress is half its largest value.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial density.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for Runge-Kutta steps of 0.005.
@@ -176,26 +186,16 @@ class ActiveViscoelasticGelSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveViscoelasticGelSystem
-        >>> ActiveViscoelasticGelSystem(16).prepare().system_.elements[0].eta
+        >>> ActiveViscoelasticGelSystem(n_sites=16).prepare().system_.elements[0].eta
         1.0
     """
 
     _topics = ('active gel', 'contractile', 'viscoelastic', 'field', 'inversion', 'pattern formation', 'pde')
-    until = 30.0
-    dt = 0.1
-    observables = (
-        Observable(
-            'v',
-            _get_gel_velocity,
-            group='gel',
-            kind=_get_sites,
-        ),
-    )
 
     def __init__(
         self,
-        n_sites: int = 128,
         *,
+        n_sites: int = 128,
         length: float = 10.0,
         density: float = 1.0,
         perturbation: float = 0.01,
@@ -205,12 +205,25 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         E: float = 0.1,
         T0: float = 4.0,
         c_sat: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (Observable('v', _get_gel_velocity, group='gel', kind=_get_sites),),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACTIVE_VISCOELASTIC_GEL_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_sites = n_sites
         self.length = length
         self.density = density
@@ -221,18 +234,11 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         self.E = E
         self.T0 = T0
         self.c_sat = c_sat
-        self.random_state = random_state
 
     @staticmethod
     def _transport(s: SimpleNamespace) -> Expression:
         """Return the velocity of a site of the target gel."""
         return _get_gel_velocity(s.target)
-
-    @staticmethod
-    def _get_diffusion(s: SimpleNamespace) -> Expression:
-        """Return the diffusion coefficient of the cells."""
-        diffusion: Expression = s.target.D
-        return diffusion
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of contractile cells that concentrate by dragging the gel.
@@ -247,7 +253,6 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             'gel',
             c=self.density + self.perturbation * rng.standard_normal(self.n_sites),
             u=0.0,
-            D=self.D,
             gamma=self.gamma,
             eta=self.eta,
             E=self.E,
@@ -261,7 +266,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             state='c',
             drift=self._transport,
         )
-        diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self._get_diffusion)
+        diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self.D)
         displacement = Interaction(
             'displacement',
             roles={'target': 'gel'},
@@ -271,5 +276,4 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             self.label,
             elements=[gel],
             interactions=[transport, diffusion, displacement],
-            solver=RungeKuttaSolver(dt=0.005),
         )

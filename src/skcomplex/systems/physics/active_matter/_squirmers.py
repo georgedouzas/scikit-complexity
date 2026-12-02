@@ -7,6 +7,7 @@ The squirmers are coupled through the flows they stir in a Stokes fluid.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -21,7 +22,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.particles import StokesianMobilityInteraction
 
 POINTS = ('points', {'position': 'x', 'radius': 1.0})
@@ -195,11 +196,23 @@ class SquirmersSystem(BaseSystem):
         spacing:
             The spacing of the starting lattice.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the starting jitter and orientations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -215,36 +228,46 @@ class SquirmersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import SquirmersSystem
-        >>> SquirmersSystem(8, beta=2.0).prepare().system_.interactions[0].B2
+        >>> SquirmersSystem(n_squirmers=8, beta=2.0).prepare().system_.interactions[0].B2
         3.0
     """
 
     _topics = ('active matter', 'microswimmers', 'squirmers', 'hydrodynamics', 'stokes flow', 'pushers', 'pullers')
-    until = 40.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_squirmers: int = 27,
         *,
+        n_squirmers: int = 27,
         B1: float = 1.5,
         beta: float = -3.0,
         radius: float = 1.0,
         viscosity: float = 1.0,
         spacing: float = 5.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_squirmers = n_squirmers
         self.B1 = B1
         self.beta = beta
         self.radius = radius
         self.viscosity = viscosity
         self.spacing = spacing
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of spherical squirmers that swim at `2 B1 / 3`.

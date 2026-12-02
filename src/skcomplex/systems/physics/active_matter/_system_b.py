@@ -6,7 +6,7 @@ It is the conserved scalar field theory of motility-induced phase separation wit
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +22,9 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
+
+ACTIVE_SYSTEM_B_SOLVER = SDESolver(dt=0.02)
 
 
 class ActiveScalarElement(Element):
@@ -151,11 +153,23 @@ class ActiveSystemBSystem(BaseSystem):
         D:
             The temperature of the conserved noise.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial noise of amplitude 0.05 around the mean.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -170,7 +184,7 @@ class ActiveSystemBSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveSystemBSystem
-        >>> ActiveSystemBSystem((8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
+        >>> ActiveSystemBSystem(shape=(8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
         0.0
     """
 
@@ -183,31 +197,41 @@ class ActiveSystemBSystem(BaseSystem):
         'system b',
         'spde',
     )
-    until = 1500.0
-    dt = 30.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         mean: float = 0.4,
         kappa: float = 1.0,
         lam: float = 1.0,
         zeta: float = 4.0,
         D: float = 0.05,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 30.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACTIVE_SYSTEM_B_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.mean = mean
         self.kappa = kappa
         self.lam = lam
         self.zeta = zeta
         self.D = D
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Active System B+, the conserved field theory of the density of active particles.
@@ -232,6 +256,5 @@ class ActiveSystemBSystem(BaseSystem):
             self.label,
             elements=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape))],
             interactions=[currents],
-            solver=SDESolver(dt=0.02),
             backend=NumbaBackend(),
         )

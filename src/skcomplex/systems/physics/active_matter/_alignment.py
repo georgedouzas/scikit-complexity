@@ -7,6 +7,7 @@ A pairwise torque turns neighbours towards each other.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -28,6 +29,7 @@ HEADINGS = (
     'points',
     {'position': 'x', 'radius': 0.3, 'color_by': 'theta', 'color_range': (0.0, 2 * math.pi)},
 )
+ALIGNING_ACTIVE_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.05)
 
 
 class PolarAlignmentInteraction(Interaction):
@@ -140,11 +142,23 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         D_t:
             The translational diffusion coefficient.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the uniform initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -159,34 +173,44 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import AligningActiveBrownianParticlesSystem
-        >>> AligningActiveBrownianParticlesSystem(10, gamma=0.5).prepare().system_.interactions[0].gamma
+        >>> AligningActiveBrownianParticlesSystem(n_particles=10, gamma=0.5).prepare().system_.interactions[0].gamma
         0.5
     """
 
     _topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
-    until = 100.0
-    dt = 1.0
-    observables = (
-        Observable('mean_heading', _get_heading, group='swimmers'),
-        Observable('polarization', _get_polarization),
-    )
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         size: float = 20.0,
         speed: float = 1.0,
         gamma: float = 1.0,
         D_r: float = 0.1,
         d0: float = 1.0,
         D_t: float = 0.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (
+            Observable('mean_heading', _get_heading, group='swimmers'),
+            Observable('polarization', _get_polarization),
+        ),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ALIGNING_ACTIVE_BROWNIAN_PARTICLES_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.speed = speed
@@ -194,7 +218,6 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         self.D_r = D_r
         self.d0 = d0
         self.D_t = D_t
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of active Brownian particles in a periodic box whose headings align.
@@ -220,5 +243,4 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
                 ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=self.D_t, D_r=self.D_r),
                 SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
             ],
-            solver=SDESolver(dt=0.05),
         )

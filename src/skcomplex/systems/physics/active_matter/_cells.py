@@ -7,6 +7,7 @@ The cells are self-propelled discs whose headings turn towards the velocities th
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -26,6 +27,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Period, Role, check_random_state
 
 SOFTENING = 1e-12
+SZABO_CELLS_SOLVER = SDESolver(dt=0.01)
 
 
 class MotileCellElement(Element):
@@ -230,11 +232,23 @@ class SzaboCellsSystem(BaseSystem):
         F_adh:
             The largest adhesive force.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -248,22 +262,16 @@ class SzaboCellsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import SzaboCellsSystem
-        >>> SzaboCellsSystem(16, density=0.5).prepare().system_.elements[0].space.extent
+        >>> SzaboCellsSystem(n_cells=16, density=0.5).prepare().system_.elements[0].space.extent
         (5.656854249492381, 5.656854249492381)
     """
 
     _topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
-    until = 60.0
-    dt = 0.5
-    observables = (
-        Observable('mean_heading', _get_heading, group='cells'),
-        Observable('polarization', _get_polarization),
-    )
 
     def __init__(
         self,
-        n_cells: int = 200,
         *,
+        n_cells: int = 200,
         density: float = 1.0,
         eta: float = 0.6,
         v0: float = 1.0,
@@ -273,12 +281,28 @@ class SzaboCellsSystem(BaseSystem):
         R_0: float = 1.0,
         F_rep: float = 30.0,
         F_adh: float = 0.75,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 60.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (
+            Observable('mean_heading', _get_heading, group='cells'),
+            Observable('polarization', _get_polarization),
+        ),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SZABO_CELLS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_cells = n_cells
         self.density = density
         self.eta = eta
@@ -289,7 +313,6 @@ class SzaboCellsSystem(BaseSystem):
         self.R_0 = R_0
         self.F_rep = F_rep
         self.F_adh = F_adh
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the cells of Szabó et al. (2006) in a periodic box.
@@ -324,6 +347,5 @@ class SzaboCellsSystem(BaseSystem):
             self.label,
             elements=[cells],
             interactions=[motility],
-            solver=SDESolver(dt=0.01),
             backend=NumbaBackend(),
         )

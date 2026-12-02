@@ -7,6 +7,7 @@ Self-propelled particles align their headings when they meet.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -159,9 +160,9 @@ class BinaryCollisionsInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.fly)]
+        self.laws_ = [UpdateLaw(context, self._fly)]
 
-    def fly(self, system: SystemView) -> None:
+    def _fly(self, system: SystemView) -> None:
         """Move the particles for one unit of time.
 
         Every substep has self-diffusion and collisions.
@@ -253,11 +254,23 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         substeps:
             The number of substeps per unit of time.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the uniform initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -272,35 +285,45 @@ class BinaryCollisionFlockingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import BinaryCollisionFlockingSystem
-        >>> BinaryCollisionFlockingSystem(10).prepare().system_.interactions[0].sigma
+        >>> BinaryCollisionFlockingSystem(n_particles=10).prepare().system_.interactions[0].sigma
         0.3
     """
 
     _topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
-    until = 200
-    dt = 1
-    observables = (
-        Observable('mean_cos', _get_cosine, group='birds'),
-        Observable('mean_sin', _get_sine, group='birds'),
-        Observable('polarization', _get_polarization),
-    )
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 20.0,
         speed: float = 1.0,
         lam: float = 1.0,
         sigma: float = 0.3,
         d0: float = 0.5,
         substeps: int = 10,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (
+            Observable('mean_cos', _get_cosine, group='birds'),
+            Observable('mean_sin', _get_sine, group='birds'),
+            Observable('polarization', _get_polarization),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.speed = speed
@@ -308,7 +331,6 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         self.sigma = sigma
         self.d0 = d0
         self.substeps = substeps
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of self-propelled particles that flock through aligning binary collisions.

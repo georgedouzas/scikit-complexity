@@ -7,6 +7,7 @@ The polymers are chains of self-propelled beads bonded by springs.
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +23,9 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Period, Role, check_random_state
+from ....core.types import Observable, Period, Role, check_random_state
+
+ACTIVE_POLYMER_SOLVER = SDESolver(dt=0.005)
 
 
 class ActiveBeadElement(Element):
@@ -166,11 +169,23 @@ class ActivePolymerSystem(BaseSystem):
         D_r:
             The rotational diffusion coefficient.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial orientations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -185,34 +200,44 @@ class ActivePolymerSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePolymerSystem
-        >>> ActivePolymerSystem(5).prepare().simulate(until=1.0).get_values('chain.x').shape[-1]
+        >>> ActivePolymerSystem(n_beads=5).prepare().simulate(until=1.0).get_values('chain.x').shape[-1]
         5
     """
 
     _topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
-    until = 50.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_beads: int = 20,
         *,
+        n_beads: int = 20,
         v0: float = 1.0,
         k: float = 10.0,
         D_t: float = 0.1,
         D_r: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = ACTIVE_POLYMER_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_beads = n_beads
         self.v0 = v0
         self.k = k
         self.D_t = D_t
         self.D_r = D_r
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of an active polymer, a Rouse chain of active Brownian beads.
@@ -235,5 +260,4 @@ class ActivePolymerSystem(BaseSystem):
             self.label,
             elements=[chain],
             interactions=[rouse],
-            solver=SDESolver(dt=0.005),
         )

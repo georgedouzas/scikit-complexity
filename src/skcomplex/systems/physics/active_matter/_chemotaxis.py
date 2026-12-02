@@ -6,7 +6,7 @@ Cells climb the gradient of a chemical they secrete.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 
 class ChemotaxisElement(Element):
@@ -155,11 +155,23 @@ class KellerSegelSystem(BaseSystem):
         density:
             The mean cell density `rho_0`, perturbed by 1% noise, with the chemical at its uniform value `rho_0 / k`.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the noise.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -174,30 +186,41 @@ class KellerSegelSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import KellerSegelSystem
-        >>> KellerSegelSystem((8, 8), chi=0.5).prepare().system_.interactions[0].chi
+        >>> KellerSegelSystem(shape=(8, 8), chi=0.5).prepare().system_.interactions[0].chi
         0.5
     """
 
     _topics = ('field', 'chemotaxis', 'aggregation', 'collapse', 'pde')
-    until = 10.5
-    dt = 0.25
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         length: float = 32.0,
         D: float = 1.0,
         chi: float = 5.0,
         Dc: float = 1.0,
         k: float = 1.0,
         density: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.5,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.length = length
         self.D = D
@@ -205,7 +228,6 @@ class KellerSegelSystem(BaseSystem):
         self.Dc = Dc
         self.k = k
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the Keller-Segel system of diffusing cells that climb a chemical gradient.

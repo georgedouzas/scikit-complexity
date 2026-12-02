@@ -9,7 +9,7 @@ def test_binary_collision_flocking_orders_below_noise_threshold() -> None:
     """Particles flock at low noise and stay disordered above the largest threshold noise of about 0.90."""
     polarizations = []
     for sigma in (0.2, 1.0):
-        system = BinaryCollisionFlockingSystem(400, size=20.0, sigma=sigma, random_state=0)
+        system = BinaryCollisionFlockingSystem(n_particles=400, size=20.0, sigma=sigma, random_state=0)
         trajectory = system.prepare().simulate(until=200, dt=1)
         polarizations.append(_stationary_polarization(trajectory, 100))
     ordered, disordered = polarizations

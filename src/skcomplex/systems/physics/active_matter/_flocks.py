@@ -10,7 +10,7 @@ fewest past headings a predicted alignment fits a line through.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -450,9 +450,6 @@ class VicsekSystem(BaseSystem):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
-        random_state:
-            The seed or the generator of the uniform initial positions and headings.
-
         neighbors:
             The number of nearest particles a particle aligns with, or `None` for the particles within the unit
             distance.
@@ -469,8 +466,20 @@ class VicsekSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the uniform initial positions and headings.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
-            The observables compiled with the problem, or none for the tuned ones.
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -490,52 +499,78 @@ class VicsekSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> VicsekSystem(10).prepare().system_.elements[0].n_members
+        >>> VicsekSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
-        >>> VicsekSystem(10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
+        >>> VicsekSystem(n_particles=10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
         'nearest'
     """
 
     _topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
-    until = 200.0
-    dt = 1.0
-    observables: Sequence[Observable] = tuple(_get_orders('flock'))
 
     @staticmethod
     def _get_modulus(name: str, s: SimpleNamespace) -> Expression:
         """Return the modulus of an observable of a system."""
         return abs(getattr(s, name))
 
-    random_state: int | np.random.Generator | None
-
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 10.0,
         v0: float = 0.5,
         eta: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         neighbors: int | None = None,
         vision: float | None = None,
         delay: int = 0,
         memory: int = 5,
         label: str = 'system',
-        observables: Sequence[Observable] = (),
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
-        self.random_state = random_state
         self.neighbors = neighbors
         self.vision = vision
         self.delay = delay
         self.memory = memory
-        self.observables = observables
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ParameterError:
+                Both `neighbors` and `vision` are given, or the delay or the memory exceeds 25 past headings.
+        """
+        super()._check()
+        if self.neighbors is not None and self.vision is not None:
+            error_msg = (
+                f'The neighbors and the vision of {self._get_owner()} are both given. A Vicsek flock aligns with its '
+                'nearest neighbours or within a vision cone, not both.'
+            )
+            raise ParameterError(error_msg)
+        if abs(self.delay) > MEMORY or not FIT_POINTS <= self.memory <= MEMORY + 1:
+            error_msg = (
+                f'The delay {self.delay!r} and the memory {self.memory!r} of {self._get_owner()} need '
+                f'|delay| <= {MEMORY} and 2 <= memory <= {MEMORY + 1}.'
+            )
+            raise ParameterError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Vicsek particles in a periodic box.
@@ -543,21 +578,8 @@ class VicsekSystem(BaseSystem):
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ParameterError:
-                Both `neighbors` and `vision` are given, or the delay or the memory exceeds 25 past headings.
         """
         super()._prepare(context)
-        if self.neighbors is not None and self.vision is not None:
-            error_msg = 'A Vicsek flock aligns with its nearest neighbours or within a vision cone, not both.'
-            raise ParameterError(error_msg)
-        if abs(self.delay) > MEMORY or not FIT_POINTS <= self.memory <= MEMORY + 1:
-            error_msg = (
-                f'The delay {self.delay!r} and the memory {self.memory!r} need |delay| <= {MEMORY} and 2 <= memory <= '
-                f'{MEMORY + 1}.'
-            )
-            raise ParameterError(error_msg)
         neighborhood: BaseNeighborhood | None = None
         if self.neighbors is not None:
             neighborhood = Neighborhood('nearest', {'k': self.neighbors, 'center': True})
@@ -621,11 +643,23 @@ class GregoireChateSystem(BaseSystem):
         beta:
             The strength of the cohesion.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the uniform initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -639,39 +673,46 @@ class GregoireChateSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GregoireChateSystem
-        >>> GregoireChateSystem(10, beta=2.0).prepare().system_.interactions[1].beta
+        >>> GregoireChateSystem(n_particles=10, beta=2.0).prepare().system_.interactions[1].beta
         2.0
     """
 
     _topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
-    until = 300.0
-    dt = 1.0
-    observables: Sequence[Observable] = tuple(_get_orders('flock'))
-
-    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n_particles: int = 200,
         *,
+        n_particles: int = 200,
         size: float = 5.0,
         v0: float = 0.05,
         eta: float = 0.1,
         alpha: float = 1.0,
         beta: float = 0.5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
         self.alpha = alpha
         self.beta = beta
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
@@ -734,11 +775,23 @@ class GinelliNematicsSystem(BaseSystem):
         eta:
             The amplitude of the noise, as a fraction of `pi`.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the uniform initial positions and headings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -752,35 +805,42 @@ class GinelliNematicsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GinelliNematicsSystem
-        >>> GinelliNematicsSystem(10).prepare().system_.elements[0].eta
+        >>> GinelliNematicsSystem(n_particles=10).prepare().system_.elements[0].eta
         0.08
     """
 
     _topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
-    until = 300.0
-    dt = 1.0
-    observables: Sequence[Observable] = tuple(_get_orders('flock'))
-
-    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         size: float = 10.0,
         v0: float = 0.3,
         eta: float = 0.08,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = tuple(_get_orders('flock')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.v0 = v0
         self.eta = eta
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of polar particles with nematic alignment.

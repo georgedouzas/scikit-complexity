@@ -6,7 +6,7 @@ The module covers a dry active nematic and active nematic and polar gels.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -47,6 +47,7 @@ NEMATIC_ACTIVITY = 3.0
 NEMATIC_XI = 0.1
 NEMATIC_STEP = 5e-4
 POLAR_STEP = 0.05
+DRY_ACTIVE_NEMATICS_SOLVER = RungeKuttaSolver(dt=0.02)
 
 
 class NematicDensitySiteElement(Element):
@@ -609,11 +610,23 @@ class DryActiveNematicsSystem(BaseSystem):
         perturbation:
             The standard deviation of the initial noise of the density and the tensor.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial noise.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for RK4 with the step 0.02.
@@ -627,18 +640,16 @@ class DryActiveNematicsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import DryActiveNematicsSystem
-        >>> DryActiveNematicsSystem((8, 8)).prepare().system_.interactions[0].beta
+        >>> DryActiveNematicsSystem(shape=(8, 8)).prepare().system_.interactions[0].beta
         0.5
     """
 
     _topics = ('field', 'active matter', 'nematic', 'tensor', 'liquid crystal', 'giant number fluctuations', 'pde')
-    until = 100.0
-    dt = 5.0
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         density: float = 1.5,
         critical_density: float = 1.0,
         a: float = 1.0,
@@ -649,12 +660,25 @@ class DryActiveNematicsSystem(BaseSystem):
         current: float = 0.5,
         beta: float = 0.5,
         perturbation: float = 0.01,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = DRY_ACTIVE_NEMATICS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
         self.critical_density = critical_density
@@ -666,7 +690,6 @@ class DryActiveNematicsSystem(BaseSystem):
         self.current = current
         self.beta = beta
         self.perturbation = perturbation
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the noisy density and tensor with their alignment, energy, and current.
@@ -700,7 +723,6 @@ class DryActiveNematicsSystem(BaseSystem):
             self.label,
             elements=[nematic],
             interactions=interactions,
-            solver=RungeKuttaSolver(dt=0.02),
             backend=NumbaBackend(),
         )
 
@@ -790,11 +812,23 @@ class ActiveGelsSystem(BaseSystem):
             The standard deviation of the initial noise of the order parameter, or `None` for 0.1 for the nematic and
             0.01 for the polar gel.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial noise.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for RK4 with the step 5e-4 for the nematic and 0.05 for the polar
@@ -817,24 +851,18 @@ class ActiveGelsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveGelsSystem
-        >>> ActiveGelsSystem((8, 8), order='polar').prepare().system_.elements[0].zeta
+        >>> ActiveGelsSystem(shape=(8, 8), order='polar').prepare().system_.elements[0].zeta
         -0.5
         >>> ActiveGelsSystem(order='polar').prepare().system_.elements[0].space.shape
         (32, 32)
     """
 
     _topics = ('field', 'active matter', 'nematic', 'polar', 'tensor', 'gel', 'stokes flow', 'active turbulence', 'pde')
-    until = 0.5
-    dt = 0.025
-    observables = (
-        Observable('u_x', _get_velocity_x, group='gel', kind=_get_sites),
-        Observable('u_y', _get_velocity_y, group='gel', kind=_get_sites),
-    )
 
     def __init__(
         self,
-        shape: Sequence[int] | None = None,
         *,
+        shape: Sequence[int] | None = None,
         order: str = 'nematic',
         spacing: float | None = None,
         a: float | None = None,
@@ -846,12 +874,28 @@ class ActiveGelsSystem(BaseSystem):
         zeta: float | None = None,
         film: bool = False,
         perturbation: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.025,
+        observables: Sequence[Observable] = (
+            Observable('u_x', _get_velocity_x, group='gel', kind=_get_sites),
+            Observable('u_y', _get_velocity_y, group='gel', kind=_get_sites),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.order = order
         self.spacing = spacing
@@ -864,7 +908,6 @@ class ActiveGelsSystem(BaseSystem):
         self.zeta = zeta
         self.film = film
         self.perturbation = perturbation
-        self.random_state = random_state
 
     def _get_gel(self) -> Element:
         """Return the gel on its spectral lattice, from the tensor or the polarisation along the first axis."""
@@ -896,24 +939,29 @@ class ActiveGelsSystem(BaseSystem):
             return PolarGelSiteElement('gel', p=start, space=space, **constants)
         return NematicGelSiteElement('gel', Q=start, space=space, **constants)
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The order is unknown, or a nematic is asked to lie in a film.
+        """
+        super()._check()
+        if self.order not in GEL_ORDERS:
+            error_msg = f'The order of {self._get_owner()} is {self.order!r}. Use one of {", ".join(GEL_ORDERS)}.'
+            raise ValidationError(error_msg)
+        if self.film and self.order != 'polar':
+            error_msg = f'The film of {self._get_owner()} holds a polarisation at its walls. Use order=polar.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the gel and the flow of its order.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The order is unknown, or a nematic is asked to lie in a film.
         """
         super()._prepare(context)
-        if self.order not in GEL_ORDERS:
-            error_msg = f'The order of the gel is {self.order!r}. Use one of {", ".join(GEL_ORDERS)}.'
-            raise ValidationError(error_msg)
-        if self.film and self.order != 'polar':
-            error_msg = 'A film of the gel holds a polarisation at its walls. Use order=polar.'
-            raise ValidationError(error_msg)
         polar = self.order == 'polar'
         flow = (
             PolarGelFlowInteraction('flow', target='gel') if polar else NematicGelFlowInteraction('flow', target='gel')

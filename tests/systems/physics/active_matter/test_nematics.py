@@ -79,7 +79,7 @@ def test_molecular_field_is_the_negative_derivative_of_the_energy():
 @pytest.mark.slow
 def test_dry_active_nematics_conserves_the_density():
     """The total density stays constant within 1e-10 relative error over 100 time units."""
-    trajectory = DryActiveNematicsSystem((32, 32)).prepare().simulate(until=100.0, dt=20.0)
+    trajectory = DryActiveNematicsSystem(shape=(32, 32)).prepare().simulate(until=100.0, dt=20.0)
     totals = np.asarray(trajectory.get_values('nematic.rho')).sum(axis=1)
     assert np.max(np.abs(totals - totals[0])) < 1e-10 * totals[0]
     assert np.abs(np.asarray(trajectory.get_values('nematic.Q'))).max() > 0.1
@@ -89,7 +89,7 @@ def test_dry_active_nematics_conserves_the_density():
 def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     """A uniform passive nematic has no flow, and its scalar order relaxes to `sqrt(-2 a / c)`."""
     a, c = -0.5, 2.0
-    system = ActiveGelsSystem((8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RungeKuttaSolver(dt=0.05))
+    system = ActiveGelsSystem(shape=(8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RungeKuttaSolver(dt=0.05))
     trajectory = system.prepare().simulate(until=30.0, dt=10.0, initial_state={'gel.Q': np.tile([0.2, 0.0], (64, 1))})
     assert np.abs(np.asarray(trajectory.get_values('u_x'))).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('u_y'))).max() < 1e-8
@@ -105,7 +105,7 @@ def test_active_gels_polar_defaults_differ_from_the_nematic():
     assert polar.elements[0].space.spacing == 1.0
     assert np.abs(polar.elements[0].p[:, 1]).max() < 0.1
     assert polar.solver.dt == 0.05
-    nematic = ActiveGelsSystem((8, 8)).prepare().system_
+    nematic = ActiveGelsSystem(shape=(8, 8)).prepare().system_
     assert ActiveGelsSystem()._get_gel().space.shape == (128, 128)
     assert nematic.solver.dt == 5e-4
 
@@ -142,7 +142,7 @@ def _polar_film(zeta):
     """Return the kinetic energy of a polar film at an activity at every frame, with the threshold kept apart."""
     sites, width = 16, 16.0
     system = ActiveGelsSystem(
-        (4, sites),
+        shape=(4, sites),
         order='polar',
         spacing=2 * width / sites,
         film=True,

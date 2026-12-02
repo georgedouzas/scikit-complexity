@@ -7,7 +7,7 @@ The module covers motility-induced phase separation, living crystals, flocking, 
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,9 +23,14 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace,
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ...general.elements import PointElement
 from ..common.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
+
+MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER = SDESolver(dt=0.005)
+LIVING_CRYSTALS_SOLVER = SDESolver(dt=0.002)
+CUCKER_SMALE_FLOCKING_SOLVER = RungeKuttaSolver(dt=0.05)
+TONER_TU_SOLVER = SDESolver(dt=0.02)
 
 
 class PolarFluidElement(Element):
@@ -380,11 +385,23 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         k:
             The stiffness of the repulsion times the mobility.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and orientations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -399,13 +416,11 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import MotilityInducedPhaseSeparationSystem
-        >>> MotilityInducedPhaseSeparationSystem(16).prepare().system_.interactions[2].k
+        >>> MotilityInducedPhaseSeparationSystem(n_particles=16).prepare().system_.interactions[2].k
         50.0
     """
 
     _topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
-    until = 20.0
-    dt = 0.1
 
     @staticmethod
     def _get_disks(
@@ -446,24 +461,36 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
 
     def __init__(
         self,
-        n_particles: int = 400,
         *,
+        n_particles: int = 400,
         packing_fraction: float = 0.5,
         speed: float = 1.0,
         D_r: float = 0.01,
         k: float = 50.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.packing_fraction = packing_fraction
         self.speed = speed
         self.D_r = D_r
         self.k = k
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of repulsive active Brownian disks of unit diameter.
@@ -486,7 +513,6 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion],
-            solver=SDESolver(dt=0.005),
         )
 
 
@@ -521,11 +547,23 @@ class LivingCrystalsSystem(BaseSystem):
         k:
             The stiffness of the repulsion times the mobility.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and orientations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -539,30 +577,41 @@ class LivingCrystalsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import LivingCrystalsSystem
-        >>> LivingCrystalsSystem(16).prepare().system_.interactions[3].v0
+        >>> LivingCrystalsSystem(n_particles=16).prepare().system_.interactions[3].v0
         20.0
     """
 
     _topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
-    until = 20.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_particles: int = 100,
         *,
+        n_particles: int = 100,
         size: float = 50.0,
         speed: float = 3.0,
         D_r: float = 1.0,
         v0: float = 20.0,
         cutoff: float = 10.0,
         k: float = 200.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = LIVING_CRYSTALS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_particles = n_particles
         self.size = size
         self.speed = speed
@@ -570,7 +619,6 @@ class LivingCrystalsSystem(BaseSystem):
         self.v0 = v0
         self.cutoff = cutoff
         self.k = k
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of active colloids with phoretic attraction.
@@ -599,7 +647,6 @@ class LivingCrystalsSystem(BaseSystem):
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion, attraction],
-            solver=SDESolver(dt=0.002),
         )
 
 
@@ -636,11 +683,23 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         size:
             The side of the square in which the agents start.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions and velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for Runge-Kutta 4 with the step 0.05.
@@ -655,32 +714,42 @@ class CuckerSmaleFlockingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import CuckerSmaleFlockingSystem
-        >>> CuckerSmaleFlockingSystem(5).prepare().system_.interactions[0].n_agents
+        >>> CuckerSmaleFlockingSystem(n_agents=5).prepare().system_.interactions[0].n_agents
         5
     """
 
     _topics = ('flocking', 'ode', 'alignment', 'pair interaction')
-    until = 20.0
-    dt = 0.5
 
     def __init__(
         self,
-        n_agents: int = 50,
         *,
+        n_agents: int = 50,
         K: float = 1.0,
         beta: float = 0.25,
         size: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = CUCKER_SMALE_FLOCKING_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.K = K
         self.beta = beta
         self.size = size
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to agents at random places and velocities that align with all others.
@@ -712,7 +781,6 @@ class CuckerSmaleFlockingSystem(BaseSystem):
             elements=[birds],
             interactions=[alignment],
             space=plane,
-            solver=RungeKuttaSolver(dt=0.05),
         )
 
 
@@ -752,11 +820,23 @@ class TonerTuSystem(BaseSystem):
         spacing:
             The distance between sites.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial velocities.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -770,18 +850,16 @@ class TonerTuSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TonerTuSystem
-        >>> TonerTuSystem((8, 8)).prepare().simulate(until=1.0).get_values('flock.rho').shape
+        >>> TonerTuSystem(shape=(8, 8)).prepare().simulate(until=1.0).get_values('flock.rho').shape
         (3, 64)
     """
 
     _topics = ('field', 'flocking', 'hydrodynamics', 'pde')
-    until = 20.0
-    dt = 0.5
 
     def __init__(
         self,
-        shape: Sequence[int] = (32, 32),
         *,
+        shape: Sequence[int] = (32, 32),
         rho0: float = 1.0,
         rho_c: float = 0.5,
         a: float = 1.0,
@@ -790,12 +868,25 @@ class TonerTuSystem(BaseSystem):
         sigma: float = 0.5,
         D: float = 0.5,
         spacing: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = TONER_TU_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.rho0 = rho0
         self.rho_c = rho_c
@@ -805,7 +896,6 @@ class TonerTuSystem(BaseSystem):
         self.sigma = sigma
         self.D = D
         self.spacing = spacing
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice.
@@ -834,4 +924,4 @@ class TonerTuSystem(BaseSystem):
             sigma=self.sigma,
             D=self.D,
         )
-        self.system_ = System(self.label, elements=[flock], interactions=[flow], solver=SDESolver(dt=0.02))
+        self.system_ = System(self.label, elements=[flock], interactions=[flow])
