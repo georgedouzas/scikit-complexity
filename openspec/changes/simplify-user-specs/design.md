@@ -1461,6 +1461,58 @@ future cases.
   `NetworkDynamicalSystem` set `until`, `dt`, `observables`, `invariants` and `random_state` after
   `super().__init__()`, since those bases do not take them yet and `systems/general` belongs to another agent.
 
+### Integration of wave 3
+
+- **General bases.** `DynamicalSystem`, `ReactionNetworkSystem`, `ReactionDiffusionSystem`, `NetworkDynamicalSystem`
+  and `StockFlowSystem` already took the run settings from the fourth agent. A script moved the run settings that the
+  subclasses of biology, chemistry, economics and physics set after `super().__init__` into that call, in the order of
+  the plan, and replaced their hooks `_get_element_label` and `_get_time` that returned a constant by the keywords
+  `element=` and `time=` of the call, as the fourth agent did for its fields, so their inherited attributes tell the
+  truth.
+- **No class fallback.** `BaseSystem` holds no class `until`, `dt`, `observables` or `invariants`, and `_get_end`,
+  `_get_dt` and `_get_invariants` went. `simulate`, `_prepare` and the replicate builder of the experiments read the
+  parameters of the instance. The guide, the share page, the specs and the contribution guide describe the run
+  settings as parameters with tuned defaults, and their custom systems pass `until` and `dt` to `super().__init__`.
+- **Lattice gauge fields.** `LatticeGaugeFieldsSystem` overrode `_get_end` and `_get_dt` to run Hamiltonian dynamics to
+  50 at a step of 0.5 when `until` and `dt` were `None`. Its defaults are those of Monte Carlo dynamics, so the
+  override never fired, and a parameter that changes with another is not the scikit-learn way. The override went, its
+  docstring gives the Hamiltonian settings, and its test passes them.
+- **Translated modules.** The stock-and-flow translator writes `random_state`, `until=UNTIL`, `dt=SAVE_EVERY`,
+  `observables=OBSERVABLES` and `invariants` as parameters of the system class, with a module constant `OBSERVABLES`,
+  in place of class attributes, and the stock-flow subclass passes `element=` in place of `_get_element_label`.
+- **Convention check.** The defaults of the arguments of a method read their module functions as a value, as a class
+  attribute did, so a function that a default observable reduces with is no longer reported as owned by its system. A
+  self-check plants such a default.
+- **Spins (answer of the user, 2026-12-02).** `IsingSpinElement` and `IsingSamplingInteraction` moved from
+  `physics/common/spins` into `physics/statistical_mechanics/_spins.py`, the only module that uses them, and are
+  imported from `statistical_mechanics`. `common/spins` keeps `ThermalSamplingInteraction`, which two modules share.
+- **Van der Pol (W5, answer of the user).** `VanDerPolSystem` of `physics/nonlinear_oscillators` takes `order`, 1 by
+  default. Below 1 it runs the fractional oscillator `D^alpha x = y`, `D^alpha y = mu (1 - x²) y - x + A cos(omega t)`
+  with the states `x` and `y`, the force included, and `v` starts `y`. `FractionalVanDerPolInteraction` moved with it
+  into `_oscillators.py`, since a system module may not import another, and `FractionalVanDerPolSystem` went. The
+  fractional runs pass `until=40` and `dt=0.1`, the tuned settings of the old class. The gallery example became a
+  section of `plot_van_der_pol.py` without its own recording, and the inventory rows merged into `van_der_pol`.
+- **Rössler (W5, answer of the user).** `RosslerSystem` of `mathematics/dynamical_systems` takes `n_oscillators`, 1 by
+  default, `k` and `mismatch`. Above 1 it runs copies of the flow on a ring, coupled through `y`, with the states
+  `rossler_<i>.x`, `.y` and `.z`, which start at `x` and `y` drawn in `[-1, 1]` and at `z`. `RosslerInteraction` of
+  `mathematics/common/flows` takes the frequency `omega`, 1 by default, and `DiffusiveCouplingInteraction` moved from
+  `physics/synchronization/_chaos.py` into `_flows.py`, with `state='y'` by default, since a system module may not
+  import another. `CoupledRosslerSystem` went, and `RosslerOscillatorElement` and `RosslerFlowInteraction` stay for
+  `RosslerDrivenLorenzSystem`. The gallery example became a section of `plot_rossler.py`, and the inventory rows merged
+  into `rossler`.
+- **Shared files.** The tests of `tests/core`, the doctests of the core, the catalog test, the guide, the specs and the
+  gallery tools call the systems by keyword with their new names, `mode='jump'` for `stochastic=True`, and the merged
+  systems for the removed ones. Tests that relied on a default seed pass `random_state=0`. The redundant
+  `set_params(random_state=0)` after a seed in the constructor went. The doctests of the heat fields show the
+  diffusivity as the constant the physics agent captured in the law.
+- **Integer sides.** `IsingSystem` accepts a side of any integer type, since a sweep over sides from a NumPy array
+  passes `np.int64`, which the check of the physics agent refused.
+- **Catalog test.** The conformance test reads `until` and `dt` from the built system and seeds every system, since
+  every system takes `random_state`.
+- **Interaction parameters (answer of the user, 2026-12-02).** One-off `Interaction` takes a `params` argument for S7 in
+  wave 4, as `FunctionTransformer` takes `kw_args`, read by its laws and by `get_params`, so the model parameters of
+  the systems that use one-off interactions can move from their elements onto them. Task 7.3.4.1 holds it.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

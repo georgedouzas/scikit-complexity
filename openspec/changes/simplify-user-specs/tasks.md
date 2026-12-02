@@ -100,8 +100,11 @@
     - [x] 7.3.2.2 Analysis: kind settings in `kind_params`, one name per concept, plain results, trimmed union results
     - [x] 7.3.2.3 Experiments: scoring by name, no `solver=` or `observables=`, one executor and seeding, a dict result,
           the identification experiment
-  - [ ] 7.3.3 Wave 3, systems by field
+  - [x] 7.3.3 Wave 3, systems by field
   - [ ] 7.3.4 Wave 4, privacy, attribute rules and docs
+    - [ ] 7.3.4.1 S7 for one-off parts: give Interaction a params argument read by its laws and by get_params, as
+          FunctionTransformer takes kw_args, then move the model parameters of the systems that use one-off
+          interactions from their elements onto them
 
 ## 8. Class attributes and compatibility (asked by the user, 2026-11-29)
 
@@ -123,4 +126,4 @@
         analysis, experiments and systems the same way
   - [x] 8.3.8 Keep only `get_declarations()` public, make `get_domain_kind` private, make the solver helpers private in
         the solvers that use them, and stop the Mesa solver importing `_DrawFunction`
-  - [ ] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)
+  - [x] 8.3.5 Run settings as constructor parameters and catalog metadata off the class, in wave 3 (C1, C4)
