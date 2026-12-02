@@ -6,10 +6,11 @@ The resource is nonrenewable or renewable.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -20,7 +21,7 @@ from ....core.components.laws.utils import clip, series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Quantity
+from ....core.types import Observable, Quantity
 from ...general.dynamics import StockFlowSystem
 from ...general.dynamics.types import FlowTable
 
@@ -130,6 +131,21 @@ class OilEconomySystem(StockFlowSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -146,8 +162,6 @@ class OilEconomySystem(StockFlowSystem):
     """
 
     _topics = ('nonrenewable resource', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 1.0
 
     @staticmethod
     def _get_efficiency(holder: SimpleNamespace, yields: Sequence[float]) -> Expression:
@@ -172,19 +186,29 @@ class OilEconomySystem(StockFlowSystem):
 
     def __init__(
         self,
+        *,
         resource: float = 1000.0,
         capital: float = 5.0,
-        *,
         price: float = 3.0,
         cost: float = 0.1,
         growth_goal: float = 0.1,
         lifetime: float = 20.0,
         price_table: Sequence[float] | None = None,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.resource = resource
         self.capital = capital
         self.price = price
@@ -287,6 +311,21 @@ class FisheryCapitalSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -303,23 +342,35 @@ class FisheryCapitalSystem(BaseSystem):
     """
 
     _topics = ('renewable resource', 'system dynamics', 'ode')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         resource: float = 1000.0,
         capital: float = 5.0,
-        *,
         cost: float = 1.0,
         growth_goal: float = 0.1,
         lifetime: float = 20.0,
         yield_table: Sequence[float] = FISH_YIELD,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.resource = resource
         self.capital = capital
         self.cost = cost

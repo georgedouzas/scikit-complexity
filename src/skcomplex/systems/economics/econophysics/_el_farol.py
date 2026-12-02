@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
 
@@ -185,7 +185,7 @@ class ForecastingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.forecast, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._forecast, phase=self.phase)]
 
     def _get_history(self, system: SystemView) -> Array:
         """Return the attendances, after ten random weeks drawn at the first week."""
@@ -195,7 +195,7 @@ class ForecastingInteraction(Interaction):
             system.storage['seeded'] = seeded
         return np.concatenate([seeded, system.get_history(self._attendance)])
 
-    def forecast(self, agent: PredictorPoolView, system: SystemView) -> None:
+    def _forecast(self, agent: PredictorPoolView, system: SystemView) -> None:
         """Forecast next week's attendance with every predictor of the pool.
 
         Args:
@@ -208,7 +208,7 @@ class ForecastingInteraction(Interaction):
         agent.forecasts = forecasts(self._get_history(system))
 
     @staticmethod
-    def get_error(agent: PredictorPoolView, system: SystemView, index: int) -> float:
+    def _get_error(agent: PredictorPoolView, system: SystemView, index: int) -> float:
         """Return the absolute error of a predictor last week.
 
         Before the first attendance, it is its error so far.
@@ -322,9 +322,9 @@ class PredictingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.predict, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._predict, phase=self.phase)]
 
-    def predict(self, agent: PatronView, system: SystemView) -> None:
+    def _predict(self, agent: PatronView, system: SystemView) -> None:
         """Forecast the attendance with the most accurate predictor held.
 
         Args:
@@ -339,6 +339,9 @@ class PredictingInteraction(Interaction):
         mask = int(agent.predictors)
         held = [index for index in range(len(PREDICTORS)) if mask >> index & 1]
         agent.forecast = float(predicted[held[int(np.argmin(errors[held]))]])
+
+
+OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
 
 class ElFarolSystem(BaseSystem):
@@ -367,11 +370,23 @@ class ElFarolSystem(BaseSystem):
         discount:
             The weight of past errors in the accuracy of a predictor.
 
-        random_state:
-            The seed or generator of the predictors that every patron holds.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -386,32 +401,42 @@ class ElFarolSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import ElFarolSystem
-        >>> ElFarolSystem(10).prepare().system_.elements[0].n_members
+        >>> ElFarolSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
-    until = 200
-    observables = (Observable('attendance', group='patrons', variable='attends', kind='sum'),)
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         capacity: float = 60.0,
         n_predictors: int = 6,
         discount: float = 0.9,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.capacity = capacity
         self.n_predictors = n_predictors
         self.discount = discount
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
@@ -432,7 +457,7 @@ class ElFarolSystem(BaseSystem):
             'scoring',
             target='pool',
             scores='errors',
-            payoff=ForecastingInteraction.get_error,
+            payoff=ForecastingInteraction._get_error,
             rate=1 - self.discount,
             schedule='synchronous',
             phase='learn',

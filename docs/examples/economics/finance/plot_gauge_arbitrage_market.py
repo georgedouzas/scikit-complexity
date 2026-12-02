@@ -17,7 +17,7 @@ from skcomplex.systems.economics.finance import GaugeArbitrageMarketSystem
 
 SYSTEM = 'gauge_arbitrage_market'
 
-system = GaugeArbitrageMarketSystem(solver=RungeKuttaSolver(dt=0.02)).prepare()
+system = GaugeArbitrageMarketSystem(solver=RungeKuttaSolver(dt=0.02), random_state=0).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.simulate(observers=[observer])
 

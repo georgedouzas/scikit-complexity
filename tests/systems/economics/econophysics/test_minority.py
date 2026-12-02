@@ -7,7 +7,7 @@ from skcomplex.systems.economics.econophysics import (
 
 def _volatility(memory, n_agents=51, **options):
     """Return `sigma^2 / N` of the attendance of a minority game after a transient."""
-    system = MinorityGameSystem(n_agents, memory=memory, random_state=0, **options).prepare().system_
+    system = MinorityGameSystem(n_agents=n_agents, memory=memory, random_state=0, **options).prepare().system_
     attendance = system.set_params(random_state=0).prepare().simulate(until=400).get_values('game.attendance')
     return attendance[100:].var() / n_agents
 

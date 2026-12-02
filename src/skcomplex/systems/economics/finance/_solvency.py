@@ -6,7 +6,7 @@ The cascades run through interbank exposures.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, cast
 
 import numpy as np
@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.banking import BalanceSheetElement
 from ..common.banking._balance_sheet import DEFAULTED, DEFAULTING, SOLVENT, BalanceSheetView
 from ..common.policy import PolicyRuleInteraction
@@ -212,11 +212,23 @@ class DefaultCascadeSystem(BaseSystem):
         capital_ratio:
             The capital of a bank of the random network as a share of its assets.
 
-        random_state:
-            The seed or generator of the random network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -231,18 +243,18 @@ class DefaultCascadeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import DefaultCascadeSystem
-        >>> DefaultCascadeSystem([[0.0, 5.0], [0.0, 0.0]], [1.0, 2.0]).prepare().system_.elements[0].n_members
+        >>> system = DefaultCascadeSystem(liabilities=[[0.0, 5.0], [0.0, 0.0]], equity=[1.0, 2.0]).prepare().system_
+        >>> system.elements[0].n_members
         2
     """
 
     _topics = ('systemic risk', 'network', 'contagion', 'default cascade', 'agents')
-    until = 30
 
     def __init__(
         self,
+        *,
         liabilities: Sequence[Sequence[float]] | None = None,
         equity: Sequence[float] | None = None,
-        *,
         shocked: Sequence[int] = (0,),
         shock: float = 1.0,
         threshold: float = 0.0,
@@ -251,12 +263,25 @@ class DefaultCascadeSystem(BaseSystem):
         degree: float = 4.0,
         interbank_share: float = 0.2,
         capital_ratio: float = 0.04,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.liabilities = liabilities
         self.equity = equity
         self.shocked = shocked
@@ -267,7 +292,6 @@ class DefaultCascadeSystem(BaseSystem):
         self.degree = degree
         self.interbank_share = interbank_share
         self.capital_ratio = capital_ratio
-        self.random_state = random_state
 
     @staticmethod
     def _get_gai_kapadia_network(
@@ -351,11 +375,23 @@ class EisenbergNoeClearingSystem(BaseSystem):
         density:
             The probability of a liability between two banks of a random network.
 
-        random_state:
-            The seed or generator of a random network.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -369,32 +405,44 @@ class EisenbergNoeClearingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import EisenbergNoeClearingSystem
-        >>> system = EisenbergNoeClearingSystem([[0.0, 2.0], [1.0, 0.0]], [0.5, 1.0]).prepare().system_
+        >>> clearing = EisenbergNoeClearingSystem(liabilities=[[0.0, 2.0], [1.0, 0.0]], external=[0.5, 1.0])
+        >>> system = clearing.prepare().system_
         >>> system.elements[0].n_members
         2
     """
 
     _topics = ('systemic risk', 'network', 'clearing', 'payments', 'fixed point', 'agents')
-    until = 30
 
     def __init__(
         self,
+        *,
         liabilities: Sequence[Sequence[float]] | None = None,
         external: Sequence[float] | None = None,
-        *,
         n_banks: int = 50,
         density: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.liabilities = liabilities
         self.external = external
         self.n_banks = n_banks
         self.density = density
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

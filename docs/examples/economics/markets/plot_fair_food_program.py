@@ -19,7 +19,7 @@ from skcomplex.systems.economics.markets import FairFoodProgramSystem
 SYSTEM = 'fair_food_program'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = FairFoodProgramSystem().prepare().simulate(observers=[observer])
+trajectory = FairFoodProgramSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The tipping point

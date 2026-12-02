@@ -6,8 +6,10 @@ The traders switch between fundamentalism and chartism.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from ....core.components.laws.utils import draw, where
@@ -21,6 +23,9 @@ from ...general.dynamics.types import Equations
 def _get_share(s: SimpleNamespace) -> Expression:
     """Return the share of fundamentalists `n = k / N` of the market."""
     return s.k / s.n_traders
+
+
+OBSERVABLES = (Observable('fundamentalists', _get_share, element='market'),)
 
 
 class KirmanExchangeRateSystem(DynamicalSystem):
@@ -73,6 +78,21 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -90,15 +110,13 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     """
 
     _topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
-    until = 20000
     _draws = True
-    observables = (Observable('fundamentalists', _get_share, element='market'),)
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         k: int = 15,
-        *,
         n_traders: int = 30,
         r: float = 0.01,
         v: float = 0.5,
@@ -107,10 +125,20 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         epsilon: float = 0.005,
         delta: float = 0.01,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(label=label, solver=solver, backend=backend)
+        self.random_state = random_state
+        self.until = until
+        self.dt = dt
+        self.observables = observables
+        self.invariants = invariants
         self.x = x
         self.k = k
         self.n_traders = n_traders

@@ -164,6 +164,9 @@ class AdoptionInteraction(Interaction):
                 )
 
 
+OBSERVABLES = (Observable('share', group='households', variable='phone'),)
+
+
 class PhoneAdoptionSystem(BaseSystem):
     """Hamill and Gilbert's adoption of fixed-line phones by British households.
 
@@ -192,11 +195,23 @@ class PhoneAdoptionSystem(BaseSystem):
         class_incomes:
             The income scale of the upper, middle, and lower classes.
 
-        random_state:
-            The seed or generator of the incomes.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -209,34 +224,44 @@ class PhoneAdoptionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import PhoneAdoptionSystem
-        >>> PhoneAdoptionSystem((10, 10)).prepare().system_.elements[0].n_members
+        >>> PhoneAdoptionSystem(shape=(10, 10)).prepare().system_.elements[0].n_members
         100
     """
 
     _topics = ('diffusion', 'adoption', 'network effect', 'agents')
-    until = 50
-    observables = (Observable('share', group='households', variable='phone'),)
 
     def __init__(
         self,
-        shape: Sequence[int] = (30, 30),
         *,
+        shape: Sequence[int] = (30, 30),
         growth: float = 0.02,
         threshold: float = 1.2,
         initial_share: float = 0.1,
         class_incomes: Sequence[float] = (1.6, 1.0, 0.6),
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.growth = growth
         self.threshold = threshold
         self.initial_share = initial_share
         self.class_incomes = class_incomes
-        self.random_state = random_state
 
     @staticmethod
     def _get_social_classes(width: int, height: int) -> Array:

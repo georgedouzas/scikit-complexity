@@ -6,7 +6,7 @@ Its traders switch between forecasting heuristics.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -18,7 +18,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.agents import ChoiceInteraction
 from ..common.forecasting import heuristics
 from ..common.learning import PayoffLearningInteraction
@@ -139,9 +139,6 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the institution.
 
-        rule:
-            Unused, since the institution overrides `_act`.
-
         phase:
             The phase the institution clears in.
 
@@ -178,7 +175,6 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: Callable[[SystemView], None] | None = None,
         phase: str | None = None,
         traders: Role,
         rate: Annotated[float, RealSet.open(0, oo)] = 1.1,
@@ -188,7 +184,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         initial: float = 0.1,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.traders = traders
         self.rate = rate
         self.strength = strength
@@ -279,6 +275,18 @@ class BrockHommesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -290,17 +298,16 @@ class BrockHommesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BrockHommesSystem
-        >>> BrockHommesSystem(100).prepare().system_.elements[0].n_members
+        >>> BrockHommesSystem(n_traders=100).prepare().system_.elements[0].n_members
         100
     """
 
     _topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
-    until = 100
 
     def __init__(
         self,
-        n_traders: int = 1000,
         *,
+        n_traders: int = 1000,
         intensity: float = 1.0,
         rate: float = 1.1,
         strength: float = 1.2,
@@ -310,10 +317,23 @@ class BrockHommesSystem(BaseSystem):
         initial: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_traders = n_traders
         self.intensity = intensity
         self.rate = rate
@@ -322,7 +342,6 @@ class BrockHommesSystem(BaseSystem):
         self.risk = risk
         self.noise = noise
         self.initial = initial
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

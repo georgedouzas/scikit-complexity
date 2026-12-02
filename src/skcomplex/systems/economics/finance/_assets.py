@@ -4,11 +4,14 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
+
 import numpy as np
 
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.assets import AssetElement, GeometricBrownianMotionInteraction
 
 
@@ -33,6 +36,18 @@ class GeometricBrownianMotionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -49,25 +64,35 @@ class GeometricBrownianMotionSystem(BaseSystem):
     """
 
     _topics = ('asset', 'sde')
-    until = 1.0
-    dt = 0.01
 
     def __init__(
         self,
-        price: float = 100.0,
         *,
+        price: float = 100.0,
         mu: float = 0.05,
         sigma: float = 0.2,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 1.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.price = price
         self.mu = mu
         self.sigma = sigma
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

@@ -7,7 +7,7 @@ They choose under ethics, budget, and peer influence.
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
@@ -117,6 +117,9 @@ class ConsumerElement(Element):
         self.social_weight = social_weight
 
 
+OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
+
+
 class FairFoodSystem(BaseSystem):
     """The choice between fair-trade and regular food of consumers.
 
@@ -130,11 +133,8 @@ class FairFoodSystem(BaseSystem):
     `shopping`, and the share of fair food `fair_share`.
 
     Args:
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid.
 
         premium:
             The extra price of fair food over regular food, which costs one.
@@ -157,11 +157,23 @@ class FairFoodSystem(BaseSystem):
         high_budget:
             The highest budget.
 
-        random_state:
-            The seed or generator of the ethics and the budgets.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -174,19 +186,16 @@ class FairFoodSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodSystem
-        >>> FairFoodSystem(5, 4).prepare().system_.elements[0].n_members
+        >>> FairFoodSystem(shape=(5, 4)).prepare().system_.elements[0].n_members
         20
     """
 
     _topics = ('consumer choice', 'social influence', 'agents', 'grid')
-    until = 50
-    observables = (Observable('fair_share', group='consumers', variable='fair'),)
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: Sequence[int] = (20, 20),
         premium: float = 0.3,
         ethics_weight: float = 2.0,
         price_weight: float = 5.0,
@@ -194,14 +203,26 @@ class FairFoodSystem(BaseSystem):
         intensity: float = 1.0,
         low_budget: float = 1.0,
         high_budget: float = 3.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.premium = premium
         self.ethics_weight = ethics_weight
         self.price_weight = price_weight
@@ -209,7 +230,6 @@ class FairFoodSystem(BaseSystem):
         self.intensity = intensity
         self.low_budget = low_budget
         self.high_budget = high_budget
-        self.random_state = random_state
 
     @staticmethod
     def _get_utility(agent: ConsumerView, system: SystemView, option: float) -> float:
@@ -233,9 +253,9 @@ class FairFoodSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        size = self.width * self.height
-        space = LatticeSpace((self.width, self.height), boundary='periodic', capacity=1)
-        x, y = np.array([(x, y) for x in range(self.width) for y in range(self.height)]).T
+        size = self.shape[0] * self.shape[1]
+        space = LatticeSpace(tuple(self.shape), boundary='periodic', capacity=1)
+        x, y = np.array([(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]).T
         consumers = ConsumerElement(
             'consumers',
             ethics=rng.random(size),

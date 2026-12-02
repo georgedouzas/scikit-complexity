@@ -24,6 +24,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Member, Observable, Quantity, Role, check_random_state
 from ...general.matching import MatchingInteraction
@@ -33,7 +34,7 @@ from ..common.resources import RegrowthInteraction
 PROPENSITIES = {'fertility': 0.3, 'exploration': 1.0, 'enterprise': 0.3, 'restlessness': 0.1}
 ALIVE, STARVED, AGED = 0.0, 1.0, 2.0
 OLD_AGE_DEATH = 1 / 7
-MODES = ('hunter_gatherer', 'monetary')
+ECONOMIES = ('hunter_gatherer', 'monetary')
 PHASES = ('growth', 'work', 'banking', 'hiring', 'market', 'living', 'census')
 SIGHT = 5.0
 
@@ -440,7 +441,7 @@ class LivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.live, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._live, phase=self.phase)]
 
     def _feed_child(self, agent: SettlerView, system: SystemView) -> None:
         """Take food from the living parent and follow it."""
@@ -483,7 +484,7 @@ class LivingInteraction(Interaction):
         agent.employer = float(firm.id)
         return True
 
-    def live(self, agent: SettlerView, system: SystemView) -> None:
+    def _live(self, agent: SettlerView, system: SystemView) -> None:
         """Age, eat, die, have children, and move or work.
 
         Args:
@@ -669,7 +670,7 @@ class ProductionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.produce, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._produce, phase=self.phase)]
 
     def _borrow(self, agent: BusinessView, bank: CentralBankView, amount: float) -> None:
         """Borrow an amount the bank creates as money and records as a loan."""
@@ -709,7 +710,7 @@ class ProductionInteraction(Interaction):
         wanted = math.ceil((patch.capacity + patch.resistance) / workers[0].labour) if workers else 1
         agent.vacancies = float(max(wanted - len(workers), 0))
 
-    def produce(self, agent: BusinessView, system: SystemView) -> None:
+    def _produce(self, agent: BusinessView, system: SystemView) -> None:
         """Harvest with the workers, pay wages and the bank, and adjust.
 
         It then pays a dividend to the owner.
@@ -786,9 +787,9 @@ class CommonsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.harvest, phase='work')]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._harvest, phase='work')]
 
-    def harvest(self, system: SystemView) -> None:
+    def _harvest(self, system: SystemView) -> None:
         """Harvest every occupied patch and share the food among the people on it.
 
         Args:
@@ -856,7 +857,7 @@ class EstateInteraction(Interaction):
         if dead.money == 0 and dead.loans == 0:
             dead.remove()
 
-    def count(self, system: SystemView) -> None:
+    def _count(self, system: SystemView) -> None:
         """Count the births and deaths of the step and remove the dead.
 
         Args:
@@ -880,7 +881,7 @@ class EstateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.count, phase='census')]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._count, phase='census')]
 
 
 class FoodMarketInteraction(MatchingInteraction[SystemView]):
@@ -890,13 +891,13 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     `reserve` steps within the budget of their money, with the firms, which provide their stock at their price. The
     market reads the `shortfall` of a person as `reserve * need - food`, and a purchase lowers it by raising the food.
     Every purchase moves the money to the firm, which books it as revenue, and the food to the buyer. Build it with
-    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction.score,
+    `rule='partner'` and `rule_params={'candidates': sight, 'choice': 'score', 'score': FoodMarketInteraction._score,
     'value': 'provider'}`, whose score prefers the lowest price. Besides the reporters of a matching, the reporter `gdp`
     sums the value of the sales of a step.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import FoodMarketInteraction
-        >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction.score, 'value': 'provider'}
+        >>> params = {'candidates': 5.0, 'choice': 'score', 'score': FoodMarketInteraction._score, 'value': 'provider'}
         >>> FoodMarketInteraction(
         ...     'shops', requesters='people', providers='businesses', rule='partner', rule_params=params
         ... ).rule
@@ -906,7 +907,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
     _reports: ClassVar[tuple[str, ...]] = (*MatchingInteraction._reports, 'gdp')
 
     @staticmethod
-    def score(person: object, firm: object) -> float:
+    def _score(person: object, firm: object) -> float:
         """Return the score of a firm for a person, higher for a lower price.
 
         Args:
@@ -924,7 +925,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         return -float(firm.price) if isinstance(firm, BusinessView) else -math.inf
 
     @staticmethod
-    def sell(*, provider: object, quantity: float, value: float, **kwargs: object) -> None:
+    def _sell(*, provider: object, quantity: float, value: float, **kwargs: object) -> None:
         """Book the value of a sale as revenue of the firm.
 
         Args:
@@ -990,7 +991,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
     vacancies: a person whose `hireable` limit admits a job takes the firm of the highest wage within its sight that
     still has a vacancy, and moves to it. The market reads the `hireable` limit of a person as unlimited for an
     unemployed adult and as none otherwise. Build it with `rule='partner'` and `rule_params={'candidates': sight,
-    'choice': 'score', 'score': LabourMarketInteraction.score, 'value': 'provider'}`.
+    'choice': 'score', 'score': LabourMarketInteraction._score, 'value': 'provider'}`.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import LabourMarketInteraction
@@ -999,16 +1000,16 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         ...     requesters='people',
         ...     providers='businesses',
         ...     rule='partner',
-        ...     rule_params={'candidates': 5.0, 'choice': 'score', 'score': LabourMarketInteraction.score},
+        ...     rule_params={'candidates': 5.0, 'choice': 'score', 'score': LabourMarketInteraction._score},
         ...     reserve=('hireable', 'reserve'),
         ...     quantity=('quantity', 'vacancies'),
-        ...     on_match=LabourMarketInteraction.hire,
+        ...     on_match=LabourMarketInteraction._hire,
         ... ).providers
         'businesses'
     """
 
     @staticmethod
-    def score(person: object, firm: object) -> float:
+    def _score(person: object, firm: object) -> float:
         """Return the wage of a firm, the score by which a person prefers it.
 
         Args:
@@ -1026,7 +1027,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         return float(firm.wage) if isinstance(firm, BusinessView) else -math.inf
 
     @staticmethod
-    def hire(*, requester: object, provider: object, **kwargs: object) -> None:
+    def _hire(*, requester: object, provider: object, **kwargs: object) -> None:
         """Employ a matched person at its firm and move it there.
 
         Args:
@@ -1074,8 +1075,8 @@ class MetaphoriaSystem(BaseSystem):
         n_people:
             The initial number of adults.
 
-        mode:
-            `'hunter_gatherer'` or `'monetary'`.
+        economy:
+            The economy, `'hunter_gatherer'` or `'monetary'`.
 
         shape:
             The number of patches along each axis.
@@ -1104,11 +1105,23 @@ class MetaphoriaSystem(BaseSystem):
         n_firms:
             The number of firms of the monetary economy at the start, each without an owner until it has a worker.
 
-        random_state:
-            The seed or generator of the patches, the places, ages, and propensities of the people.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -1116,21 +1129,17 @@ class MetaphoriaSystem(BaseSystem):
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
-    Raises:
-        ValueError:
-            The mode is unknown.
-
     References:
         - Gooding 2019
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import MetaphoriaSystem
-        >>> [group.label for group in MetaphoriaSystem(10, mode='monetary', shape=(5, 5)).prepare().system_.elements]
+        >>> system = MetaphoriaSystem(n_people=10, economy='monetary', shape=(5, 5)).prepare().system_
+        >>> [group.label for group in system.elements]
         ['patches', 'people', 'businesses', 'bank']
     """
 
     _topics = ('agents', 'mortality', 'evolution', 'money', 'hunter-gatherers', 'stock-flow consistent')
-    until = 300
 
     @staticmethod
     def _get_bank_balance(bank: SimpleNamespace) -> float:
@@ -1169,9 +1178,9 @@ class MetaphoriaSystem(BaseSystem):
 
     def __init__(
         self,
-        n_people: int = 100,
         *,
-        mode: str = 'hunter_gatherer',
+        n_people: int = 100,
+        economy: str = 'hunter_gatherer',
         shape: Sequence[int] = (20, 20),
         max_food: float = 15.0,
         max_resistance: float = 5.0,
@@ -1181,14 +1190,27 @@ class MetaphoriaSystem(BaseSystem):
         interest: float = 0.003,
         repayment: float = 0.004,
         n_firms: int = 5,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_people = n_people
-        self.mode = mode
+        self.economy = economy
         self.shape = shape
         self.max_food = max_food
         self.max_resistance = max_resistance
@@ -1198,7 +1220,18 @@ class MetaphoriaSystem(BaseSystem):
         self.interest = interest
         self.repayment = repayment
         self.n_firms = n_firms
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an economy the system cannot take.
+
+        Raises:
+            ValidationError:
+                The economy is unknown, named in the message.
+        """
+        super()._check()
+        if self.economy not in ECONOMIES:
+            error_msg = f'The economy of the system {self.label!r} must be one of {ECONOMIES}, not {self.economy!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _pay_dividends(system: SystemView) -> None:
@@ -1219,9 +1252,6 @@ class MetaphoriaSystem(BaseSystem):
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         shape = self.shape
-        if self.mode not in MODES:
-            error_msg = f'Unknown mode {self.mode!r}. Use one of {MODES}.'
-            raise ValueError(error_msg)
         rng = check_random_state(self.random_state)
         shape = tuple(int(item) for item in shape)
         space = LatticeSpace(shape)
@@ -1247,7 +1277,7 @@ class MetaphoriaSystem(BaseSystem):
             age=rng.integers(15, 40, self.n_people).astype(float),
             need=self.need,
             labour=self.labour,
-            monetary=float(self.mode == 'monetary'),
+            monetary=float(self.economy == 'monetary'),
             sight=SIGHT,
             **traits,
             values=dict(zip(axes, cells.T, strict=True)),
@@ -1264,7 +1294,7 @@ class MetaphoriaSystem(BaseSystem):
             space=space,
         )
         bank = CentralBankElement('bank', values=dict.fromkeys(axes, 0), n_members=1, space=space)
-        economy = [businesses, bank] if self.mode == 'monetary' else []
+        economy = [businesses, bank] if self.economy == 'monetary' else []
         jobs = LabourMarketInteraction(
             'jobs',
             requesters='people',
@@ -1273,13 +1303,13 @@ class MetaphoriaSystem(BaseSystem):
             rule_params={
                 'candidates': SIGHT,
                 'choice': 'score',
-                'score': LabourMarketInteraction.score,
+                'score': LabourMarketInteraction._score,
                 'value': 'provider',
             },
             reserve=('hireable', 'reserve'),
             quantity=('quantity', 'vacancies'),
             phase='hiring',
-            on_match=LabourMarketInteraction.hire,
+            on_match=LabourMarketInteraction._hire,
         )
         shops = FoodMarketInteraction(
             'shops',
@@ -1289,7 +1319,7 @@ class MetaphoriaSystem(BaseSystem):
             rule_params={
                 'candidates': SIGHT,
                 'choice': 'score',
-                'score': FoodMarketInteraction.score,
+                'score': FoodMarketInteraction._score,
                 'value': 'provider',
             },
             reserve=('reserve', 'price'),
@@ -1297,7 +1327,7 @@ class MetaphoriaSystem(BaseSystem):
             cap='money',
             transfers=(('money', -1),),
             phase='market',
-            on_match=FoodMarketInteraction.sell,
+            on_match=FoodMarketInteraction._sell,
         )
         dividends = Interaction(
             'dividends',
@@ -1306,7 +1336,7 @@ class MetaphoriaSystem(BaseSystem):
         )
         exchange: list[BaseInteraction] = (
             [CommonsInteraction('commons', people='people')]
-            if self.mode == 'hunter_gatherer'
+            if self.economy == 'hunter_gatherer'
             else [jobs, dividends, shops]
         )
         self.system_ = System(
@@ -1322,7 +1352,7 @@ class MetaphoriaSystem(BaseSystem):
                     phase='growth',
                 ),
                 LivingInteraction('living', phase='living'),
-                *([ProductionInteraction('production', phase='work')] if self.mode == 'monetary' else []),
+                *([ProductionInteraction('production', phase='work')] if self.economy == 'monetary' else []),
                 *exchange,
                 EstateInteraction('census', people='people'),
             ],

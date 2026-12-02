@@ -7,7 +7,7 @@ Their production functions catalyse each other.
 # License: MIT
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
@@ -21,6 +21,7 @@ from ....core.components.spaces import NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 
 
 class TapCatalysisSystem(BaseSystem):
@@ -60,6 +61,18 @@ class TapCatalysisSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -76,28 +89,39 @@ class TapCatalysisSystem(BaseSystem):
     """
 
     _topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
-    until = 400
 
     def __init__(
         self,
-        m0: int = 10,
         *,
+        m0: int = 10,
         parents: int = 4,
         alpha: float = 0.01,
         goods: int = 1250,
         pc: float = 0.0044,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 400.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.m0 = m0
         self.parents = parents
         self.alpha = alpha
         self.goods = goods
         self.pc = pc
-        self.random_state = random_state
 
     def _get_combination_laws(self, order: int) -> Callable[[SimpleNamespace], list[JumpLaw]]:
         """Return the jump of new goods of `i` parents at the rate `alpha^i C(M, i)`.

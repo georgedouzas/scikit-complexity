@@ -117,8 +117,8 @@ def test_interest_rate_rule():
 
 def test_digital_market_closes_shops_and_lowers_prices():
     """Test that shopping online leaves fewer shops, a larger leader, and lower prices than shopping in person."""
-    local = ShopsSystem(online=0.0).prepare().simulate(until=100)
-    digital = ShopsSystem(online=1.0).prepare().simulate(until=100)
+    local = ShopsSystem(online=0.0, random_state=0).prepare().simulate(until=100)
+    digital = ShopsSystem(online=1.0, random_state=0).prepare().simulate(until=100)
     assert digital.get_values('open_shops')[-1] < local.get_values('open_shops')[-1]
     assert digital.get_values('concentration')[-1] > 2 * local.get_values('concentration')[-1]
     assert digital.get_values('mean_price')[50:].mean() < local.get_values('mean_price')[50:].mean()

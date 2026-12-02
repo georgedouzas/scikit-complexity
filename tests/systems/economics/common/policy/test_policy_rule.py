@@ -38,12 +38,11 @@ class ControllerInteraction(PolicyRuleInteraction):
         self,
         label: str,
         *,
-        rule=None,
         phase: str | None = None,
         rate: float = 0.0,
         target: float = 5.0,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.rate = rate
         self.target = target
 

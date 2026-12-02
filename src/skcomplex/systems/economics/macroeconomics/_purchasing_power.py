@@ -6,7 +6,7 @@ It runs under sector policies, decoupled by feedback.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 
@@ -90,7 +90,7 @@ class PurchasingPowerInteraction(Interaction):
         self.D = D
         self.feedback = feedback
 
-    def get_values(self, policy: Sequence[float], policy_time: Sequence[float]) -> dict[str, float]:
+    def _get_values(self, policy: Sequence[float], policy_time: Sequence[float]) -> dict[str, float]:
         """Return the values of the economy: the states `z_i`, with feedback `w_ik`, at zero, then the policies.
 
         Args:
@@ -118,7 +118,7 @@ class PurchasingPowerInteraction(Interaction):
         """Return the policies of the sectors, steps of their sizes at their times."""
         return [step(s.t, getattr(s, f'policy_time{i}'), getattr(s, f'policy{i}')) for i in range(1, SECTORS + 1)]
 
-    def get_outputs(self, s: SimpleNamespace) -> list[Expression]:
+    def _get_outputs(self, s: SimpleNamespace) -> list[Expression]:
         """Return the indices `y` of the sectors.
 
         Args:
@@ -138,7 +138,7 @@ class PurchasingPowerInteraction(Interaction):
             for i in range(SECTORS)
         ]
 
-    def get_inputs(self, s: SimpleNamespace) -> list[Expression]:
+    def _get_inputs(self, s: SimpleNamespace) -> list[Expression]:
         """Return the inputs `u` of the economy.
 
         They are the policies, or `D^-1 (y - C z)` with feedback.
@@ -154,7 +154,7 @@ class PurchasingPowerInteraction(Interaction):
         if not self.feedback:
             return self._get_policies(s)
         C, inverse = np.asarray(self.C), np.linalg.inv(np.asarray(self.D, dtype=float))
-        z, y = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self.get_outputs(s)
+        z, y = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_outputs(s)
         gaps = [y[i] - sum(C[i, k] * z[k] for k in range(SECTORS)) for i in range(SECTORS)]
         return [sum(inverse[i, k] * gaps[k] for k in range(SECTORS)) for i in range(SECTORS)]
 
@@ -168,7 +168,7 @@ class PurchasingPowerInteraction(Interaction):
         super()._prepare(context)
         s = SimpleNamespace(t=context.t, **vars(context.target))
         A, B = np.asarray(self.A), np.asarray(self.B)
-        z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self.get_inputs(s)
+        z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
         laws: list[BaseLaw] = [
             RateLaw(z[i], sum(A[i, k] * z[k] + B[i, k] * u[k] for k in range(SECTORS))) for i in range(SECTORS)
         ]
@@ -224,6 +224,21 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -240,8 +255,6 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
     """
 
     _topics = ('purchasing power', 'monetary policy', 'fiscal policy', 'decoupling', 'feedback', 'linear system', 'ode')
-    until = 15.0
-    dt = 0.05
 
     @staticmethod
     def _get_sector_value(
@@ -266,25 +279,39 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
                 partial(CategorizedPurchasingPowerSystem._get_sector_value, dynamics=dynamics, method=method, index=i),
                 element='economy',
             )
-            for name, method in (('y', 'get_outputs'), ('u', 'get_inputs'))
+            for name, method in (('y', '_get_outputs'), ('u', '_get_inputs'))
             for i in range(SECTORS)
         ]
 
     def __init__(
         self,
+        *,
         policy: Sequence[float] = (0.0, 0.0, 1.0),
         policy_time: Sequence[float] = (1.0, 1.0, 1.0),
-        *,
         feedback: bool = True,
         A: Sequence[Sequence[float]] = A_MATRIX,
         B: Sequence[Sequence[float]] = B_MATRIX,
         C: Sequence[Sequence[float]] = C_MATRIX,
         D: Sequence[Sequence[float]] = D_MATRIX,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 15.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.policy = policy
         self.policy_time = policy_time
         self.feedback = feedback
@@ -305,6 +332,6 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
             D=self.D,
             feedback=self.feedback,
         )
-        economy = Element('economy', values=dynamics.get_values(self.policy, self.policy_time))
+        economy = Element('economy', values=dynamics._get_values(self.policy, self.policy_time))
         self.system_ = System(self.label, elements=[economy], interactions=[dynamics])
         self.observables_ = tuple(CategorizedPurchasingPowerSystem._get_observables(self.system_))

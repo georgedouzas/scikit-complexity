@@ -15,7 +15,7 @@ def _distribution(prices: np.ndarray, alpha: float, beta: float, n_firms: int) -
 @pytest.mark.parametrize(('n_firms', 'alpha'), [(2, 0.25), (3, 0.2)])
 def test_oligopoly_equilibria_mixed_price(n_firms: int, alpha: float) -> None:
     """Test that the static system gives the equilibrium distribution on its support, at the profit `alpha`."""
-    trajectory = OligopolyEquilibriaSystem(n_firms, alpha=alpha).prepare().simulate(until=1.0)
+    trajectory = OligopolyEquilibriaSystem(n_firms=n_firms, alpha=alpha).prepare().simulate(until=1.0)
     beta = 1 - n_firms * alpha
     prices = trajectory.get_values('prices.price')[0]
     assert prices[0] == pytest.approx(alpha / (alpha + beta))
@@ -55,4 +55,4 @@ def test_oligopoly_equilibria_unknown_dynamics() -> None:
     with pytest.raises(ValidationError, match='dynamics'):
         OligopolyEquilibriaSystem(dynamics='best-reply').prepare()
     with pytest.raises(ValidationError, match='dynamics'):
-        OligopolyEquilibriaSystem(3, alpha=0.2, dynamics='fictitious-play').prepare()
+        OligopolyEquilibriaSystem(n_firms=3, alpha=0.2, dynamics='fictitious-play').prepare()

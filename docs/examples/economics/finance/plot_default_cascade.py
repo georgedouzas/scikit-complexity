@@ -20,7 +20,7 @@ from skcomplex.systems.economics.finance import DefaultCascadeSystem
 SYSTEM = 'default_cascade'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-DefaultCascadeSystem().prepare().simulate(observers=[observer])
+DefaultCascadeSystem(random_state=0).prepare().simulate(observers=[observer])
 
 # %%
 # The window of contagion

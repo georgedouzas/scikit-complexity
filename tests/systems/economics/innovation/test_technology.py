@@ -18,14 +18,14 @@ def _truth_table(arity, function):
 def test_nk_technology_costs_only_fall_and_fall_faster_for_modular_designs():
     """Test that the total cost never rises, and that it falls further when redesigns change fewer components."""
     modular = _run(
-        NkTechnologySystem(10, 1).prepare().system_,
+        NkTechnologySystem(n_components=10, d=1, random_state=0).prepare().system_,
         2000,
-        observables=NkTechnologySystem().prepare().observables_,
+        observables=NkTechnologySystem(random_state=0).prepare().observables_,
     ).get_values('total_cost')
     coupled = _run(
-        NkTechnologySystem(10, 4).prepare().system_,
+        NkTechnologySystem(n_components=10, d=4, random_state=0).prepare().system_,
         2000,
-        observables=NkTechnologySystem().prepare().observables_,
+        observables=NkTechnologySystem(random_state=0).prepare().observables_,
     ).get_values('total_cost')
     for costs in (modular, coupled):
         assert np.all(np.diff(costs) <= 1e-12)

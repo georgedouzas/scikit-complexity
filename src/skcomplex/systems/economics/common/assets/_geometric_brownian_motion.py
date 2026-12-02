@@ -44,7 +44,7 @@ class GeometricBrownianMotionInteraction(Interaction):
             The process of `process` that drives the price, or `None` without processes.
 
     Examples:
-        >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionInteraction
+        >>> from skcomplex.systems.economics.common.assets import GeometricBrownianMotionInteraction
         >>> GeometricBrownianMotionInteraction('gbm', target='stock', sigma=0.3).sigma
         0.3
         >>> market = ('market', 2, None)

@@ -11,7 +11,7 @@ def test_order_book_chartists_raise_volatility_and_conserve_holdings():
     """Test that chartists make returns more volatile and that trades keep the total money and shares."""
     returns = {}
     for chartists in (0.0, 0.5):
-        trajectory = OrderBookSystem(chartists=chartists, imitation=0.0).prepare().simulate(until=150)
+        trajectory = OrderBookSystem(chartists=chartists, imitation=0.0, random_state=0).prepare().simulate(until=150)
         prices = trajectory.get_values('book.price')[1:]
         returns[chartists] = np.diff(np.log(prices))
         traders = trajectory.get_agents('traders', 150).values

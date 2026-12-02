@@ -20,8 +20,8 @@ from skcomplex.systems.economics.finance import GuruOrderBookSystem
 SYSTEM = 'guru_order_book'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-GuruOrderBookSystem().prepare().simulate(observers=[observer])
-trajectory = GuruOrderBookSystem().prepare().simulate(until=1000)
+GuruOrderBookSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = GuruOrderBookSystem(random_state=0).prepare().simulate(until=1000)
 
 # %%
 # Coordination and fat tails

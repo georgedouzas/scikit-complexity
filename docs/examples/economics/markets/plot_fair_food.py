@@ -22,7 +22,7 @@ from skcomplex.systems.economics.markets import FairFoodSystem
 
 SYSTEM = 'fair_food'
 
-system = FairFoodSystem(width=20, height=20, random_state=0)
+system = FairFoodSystem(shape=(20, 20), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(until=30, observers=[observer])
 

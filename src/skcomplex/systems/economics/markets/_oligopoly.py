@@ -6,6 +6,7 @@ The pricing duopoly is discretised.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -386,6 +387,18 @@ class OligopolyEquilibriaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run, or `None` for none.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -427,8 +440,8 @@ class OligopolyEquilibriaSystem(BaseSystem):
 
     def __init__(
         self,
-        n_firms: int = 2,
         *,
+        n_firms: int = 2,
         alpha: float = 0.25,
         n_prices: int = 21,
         demand: float = 10.0,
@@ -439,10 +452,23 @@ class OligopolyEquilibriaSystem(BaseSystem):
         dynamics: str = 'static',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = None,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_firms = n_firms
         self.alpha = alpha
         self.n_prices = n_prices
@@ -452,7 +478,21 @@ class OligopolyEquilibriaSystem(BaseSystem):
         self.lambda_i = lambda_i
         self.lambda_j = lambda_j
         self.dynamics = dynamics
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for dynamics the system cannot take.
+
+        Raises:
+            ValidationError:
+                The dynamics is unknown, or fictitious play has other than two firms, named in the message.
+        """
+        super()._check()
+        if self.dynamics not in DYNAMICS or (self.dynamics == 'fictitious-play' and self.n_firms != DUOPOLY):
+            error_msg = (
+                f'The dynamics of the system {self.label!r} is {self.dynamics!r} with n_firms={self.n_firms!r}. Use '
+                f'one of {DYNAMICS}, and {DUOPOLY} firms under fictitious play.'
+            )
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _get_fictitious_play(label: str, prices: Array, alpha: float, beta: float) -> System:
@@ -496,12 +536,6 @@ class OligopolyEquilibriaSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters, with the observables of its dynamics."""
         super()._prepare(context)
-        if self.dynamics not in DYNAMICS or (self.dynamics == 'fictitious-play' and self.n_firms != DUOPOLY):
-            error_msg = (
-                f'OligopolyEquilibriaSystem has dynamics={self.dynamics!r} and n_firms={self.n_firms!r}. Use one of '
-                f'{DYNAMICS}, and {DUOPOLY} firms under fictitious play.'
-            )
-            raise ValidationError(error_msg)
         beta = 1 - self.n_firms * self.alpha
         prices = np.linspace(self.alpha / (self.alpha + beta), 1.0, self.n_prices)
         self.observables_ = (*self.observables_, *self._get_price_observables())

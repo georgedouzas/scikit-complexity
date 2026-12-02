@@ -7,7 +7,7 @@ The gurus are on a network that rewires towards wealth.
 # License: MIT
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -346,6 +346,14 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         system.report('guru_followers', float(followers.max()))
 
 
+OBSERVABLES = tuple(
+    [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
+)
+
+
+INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
+
+
 class GuruOrderBookSystem(BaseSystem):
     """The order-driven market of Grilli and Tedeschi.
 
@@ -386,11 +394,23 @@ class GuruOrderBookSystem(BaseSystem):
         opening:
             The price before the first day.
 
-        random_state:
-            The seed or generator of the volatilities and the initial links.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -403,33 +423,41 @@ class GuruOrderBookSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruOrderBookSystem
-        >>> GuruOrderBookSystem(10).prepare().system_.elements[0].n_members
+        >>> GuruOrderBookSystem(n_traders=10).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
-    until = 300
-    invariants: Mapping[str, float] | None = {f'total_{name}': 1e-6 for name in HOLDINGS}
-    observables = tuple(
-        [Observable(f'total_{name}', group='traders', variable=name, kind='sum') for name in HOLDINGS],
-    )
 
     def __init__(
         self,
-        n_traders: int = 100,
         *,
+        n_traders: int = 100,
         tau: int = 100,
         beta_step: float = 1.5,
         sigma: float = 0.01,
         cash: float = 1000.0,
         stocks: float = 100.0,
         opening: float = 10.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = INVARIANTS,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_traders = n_traders
         self.tau = tau
         self.beta_step = beta_step
@@ -437,7 +465,6 @@ class GuruOrderBookSystem(BaseSystem):
         self.cash = cash
         self.stocks = stocks
         self.opening = opening
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

@@ -6,6 +6,7 @@ The exchange has a saving propensity or a debt limit.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -20,6 +21,7 @@ from ....core.components.laws.utils import pairs, transfer
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
@@ -209,6 +211,9 @@ class SavingExchangeInteraction(Interaction):
         return (1 - self.saving) * (first.wealth - share * (first.wealth + second.wealth))
 
 
+OBSERVABLES = (Observable('variance', group='traders', variable='wealth', kind='var'),)
+
+
 class KineticWealthExchangeSystem(BaseSystem):
     """A kinetic wealth exchange system with a saving propensity or a debt limit.
 
@@ -239,6 +244,18 @@ class KineticWealthExchangeSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -256,44 +273,63 @@ class KineticWealthExchangeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KineticWealthExchangeSystem
-        >>> type(KineticWealthExchangeSystem(10, debt=2.0).prepare().system_.interactions[0]).__name__
+        >>> type(KineticWealthExchangeSystem(n_agents=10, debt=2.0).prepare().system_.interactions[0]).__name__
         'DebtExchangeInteraction'
     """
 
     _topics = ('wealth', 'agents', 'exchange', 'kinetic')
-    until = 200
-    observables = (Observable('variance', group='traders', variable='wealth', kind='var'),)
 
     def __init__(
         self,
-        n_agents: int = 500,
         *,
+        n_agents: int = 500,
         saving: float = 0.0,
         debt: float | None = None,
         wealth: float = 1.0,
         amount: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.saving = saving
         self.debt = debt
         self.wealth = wealth
         self.amount = amount
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a saving propensity the system cannot take.
+
+        Raises:
+            ValidationError:
+                The saving propensity is given with a debt limit or lies outside `[0, 1)`, named in the message.
+        """
+        super()._check()
+        if self.debt is not None and self.saving:
+            error_msg = f'The system {self.label!r} takes either the saving or the debt, not both.'
+            raise ValidationError(error_msg)
+        if not 0 <= self.saving < 1:
+            error_msg = f'The saving of the system {self.label!r} must lie in [0, 1), not {self.saving!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        if self.debt is not None and self.saving:
-            error_msg = 'Give either a saving propensity or a debt limit, not both.'
-            raise ValueError(error_msg)
-        if not 0 <= self.saving < 1:
-            error_msg = f'The saving propensity must lie in [0, 1), got {self.saving}.'
-            raise ValueError(error_msg)
         trades = (
             SavingExchangeInteraction('trades', target='traders', saving=self.saving)
             if self.debt is None

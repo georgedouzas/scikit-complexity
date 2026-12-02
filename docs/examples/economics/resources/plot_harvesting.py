@@ -21,7 +21,7 @@ from skcomplex.systems.economics.resources import HarvestingSystem
 SYSTEM = 'harvesting'
 EFFORT, R, K, UNTIL = 0.05, 1.0, 1000.0, 20
 
-system = HarvestingSystem(farmers=10, effort=EFFORT, r=R, K=K)
+system = HarvestingSystem(n_farmers=10, effort=EFFORT, r=R, K=K)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(until=UNTIL, observers=[observer])
 
@@ -35,7 +35,7 @@ trajectory = system.prepare().simulate(until=UNTIL, observers=[observer])
 villages = np.arange(1, 26, 2)
 stocks = np.array(
     [
-        HarvestingSystem(farmers=int(farmers), effort=EFFORT, r=R, K=K)
+        HarvestingSystem(n_farmers=int(farmers), effort=EFFORT, r=R, K=K)
         .prepare()
         .simulate(until=200)
         .get_values('land/stock.n')[-1]

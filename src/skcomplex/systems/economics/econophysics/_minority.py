@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast
@@ -18,8 +18,9 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import IntArray, Role, check_random_state
+from ....core.types import IntArray, Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction, EvolutionInteraction
 from ..common.learning import PayoffLearningInteraction
 
@@ -200,7 +201,7 @@ class MinorityGameInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.play, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._play, phase=self.phase)]
 
     def _get_table(self, code: float, system: SystemView) -> IntArray:
         """Return the table of a strategy, cached for the run in the state of the game."""
@@ -221,7 +222,7 @@ class MinorityGameInteraction(Interaction):
             system.storage['game'] = state
         return state
 
-    def play(self, system: SystemView) -> None:
+    def _play(self, system: SystemView) -> None:
         """Play one round, pay the agents, and update and report the history.
 
         Args:
@@ -242,7 +243,7 @@ class MinorityGameInteraction(Interaction):
         system.report('attendance', attendance)
         system.report('history', float(history))
 
-    def get_payoff(self, agent: MinorityPlayerView, system: SystemView, option: int) -> float:
+    def _get_payoff(self, agent: MinorityPlayerView, system: SystemView, option: int) -> float:
         """Return the virtual payoff of a strategy of an agent in the last round.
 
         It is `+1` if it played the winning side.
@@ -291,11 +292,23 @@ class MinorityGameSystem(BaseSystem):
         fraction:
             The fraction of poorest agents that take new strategies at an evolution.
 
-        random_state:
-            The seed or generator of the strategies.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -314,40 +327,60 @@ class MinorityGameSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import MinorityGameSystem
-        >>> MinorityGameSystem(11, memory=2).prepare().system_.interactions[1].memory
+        >>> MinorityGameSystem(n_agents=11, memory=2).prepare().system_.interactions[1].memory
         2
     """
 
     _topics = ('minority game', 'agents', 'inductive reasoning', 'evolution')
-    until = 500
 
     def __init__(
         self,
-        n_agents: int = 101,
         *,
+        n_agents: int = 101,
         memory: int = 3,
         evolutionary: bool = False,
         period: int = 50,
         fraction: float = 0.1,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.memory = memory
         self.evolutionary = evolutionary
         self.period = period
         self.fraction = fraction
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a number of agents the system cannot take.
+
+        Raises:
+            ValidationError:
+                The number of agents is even, named in the message.
+        """
+        super()._check()
+        if self.n_agents % 2 == 0:
+            error_msg = f'The n_agents of the system {self.label!r} must be odd, not {self.n_agents!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        if self.n_agents % 2 == 0:
-            error_msg = f'The minority game needs an odd number of agents, got {self.n_agents}.'
-            raise ValueError(error_msg)
         codes = check_random_state(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
         players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(
@@ -365,7 +398,7 @@ class MinorityGameSystem(BaseSystem):
             'scoring',
             target='players',
             scores=('first_score', 'second_score'),
-            payoff=game.get_payoff,
+            payoff=game._get_payoff,
             rule='cumulative',
             schedule='synchronous',
             phase='score',

@@ -6,7 +6,7 @@ The agents are connected.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -78,6 +78,9 @@ class NetworkSaverElement(Element):
         self.degree = degree
 
 
+OBSERVABLES = (Observable('mean_wealth', group='agents', variable='W'),)
+
+
 class BouchaudMezardWealthSystem(BaseSystem):
     """Bouchaud and Mezard's wealth dynamics.
 
@@ -112,8 +115,17 @@ class BouchaudMezardWealthSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
-            The observables compiled with the problem, or none for the tuned ones.
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -127,37 +139,44 @@ class BouchaudMezardWealthSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import BouchaudMezardWealthSystem
-        >>> BouchaudMezardWealthSystem(10).prepare().system_.elements[0].J
+        >>> BouchaudMezardWealthSystem(n_agents=10).prepare().system_.elements[0].J
         1.0
     """
 
     _topics = ('wealth', 'sde', 'network', 'pareto')
-    until = 1.0
-    dt = 0.1
-    observables: Sequence[Observable] = (Observable('mean_wealth', group='agents', variable='W'),)
 
     def __init__(
         self,
-        n_agents: int = 20,
         *,
+        n_agents: int = 20,
         graph: object = None,
         J: float = 1.0,
         sigma: float = 0.5,
         wealth: float | Sequence[float] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        observables: Sequence[Observable] = (),
+        until: float | None = 1.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = OBSERVABLES,
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.graph = graph
         self.J = J
         self.sigma = sigma
         self.wealth = wealth
-        self.random_state = random_state
-        self.observables = observables
 
     @staticmethod
     def _get_flow(member: SimpleNamespace, other: SimpleNamespace) -> Expression:

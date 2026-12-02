@@ -6,6 +6,7 @@ Tomato buyers and farms join a programme of fair wages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -18,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
@@ -97,9 +98,6 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         label:
             The label of the market.
 
-        rule:
-            Unused, since the market overrides `_act`.
-
         phase:
             The phase the market acts in, or `None` for the default phase.
 
@@ -124,13 +122,12 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        rule: None = None,
         phase: str | None = None,
         shops: Role,
         farms: Role,
         pressure: Annotated[float, RealSet.closed(0, 1)] = 0.001,
     ) -> None:
-        super().__init__(label, rule=rule, phase=phase)
+        super().__init__(label, phase=phase)
         self.shops = shops
         self.farms = farms
         self.pressure = pressure
@@ -219,11 +216,23 @@ class FairFoodProgramSystem(BaseSystem):
         pressure:
             The probability per period that a buyer outside the programme joins it at level 1.
 
-        random_state:
-            The seed or generator of the sizes of the buyers and farms.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -236,31 +245,42 @@ class FairFoodProgramSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodProgramSystem
-        >>> [group.n_members for group in FairFoodProgramSystem(5, 3).prepare().system_.elements]
+        >>> [group.n_members for group in FairFoodProgramSystem(n_shops=5, n_farms=3).prepare().system_.elements]
         [5, 3]
     """
 
     _topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
-    until = 5000
 
     def __init__(
         self,
+        *,
         n_shops: int = 30,
         n_farms: int = 20,
-        *,
         acres: float = 1000.0,
         pressure: float = 0.001,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 5000.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_shops = n_shops
         self.n_farms = n_farms
         self.acres = acres
         self.pressure = pressure
-        self.random_state = random_state
 
     @staticmethod
     def _get_sizes(count: int, acres: float, rng: np.random.Generator) -> tuple[Array, Array]:

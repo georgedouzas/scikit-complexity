@@ -6,6 +6,7 @@ The traders trade with and without budget constraints.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
@@ -19,8 +20,9 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.matching import MatchingInteraction
 from ..common.policy import PolicyRuleInteraction
 
@@ -242,9 +244,9 @@ class QuotingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.quote, phase=self.phase)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._quote, phase=self.phase)]
 
-    def quote(self, system: SystemView) -> None:
+    def _quote(self, system: SystemView) -> None:
         """Draw the bid of every buyer and then the ask of every seller.
 
         Args:
@@ -327,7 +329,7 @@ class DoubleAuctionSystem(BaseSystem):
         protocol:
             The protocol of the market, `'order_book'` or `'call_auction'`.
 
-        rounds:
+        n_rounds:
             The number of quoting rounds of a trading period.
 
         constrained:
@@ -336,11 +338,23 @@ class DoubleAuctionSystem(BaseSystem):
         ceiling:
             The highest price of the market.
 
-        random_state:
-            The seed or generator of the values and the costs.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -357,35 +371,58 @@ class DoubleAuctionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import DoubleAuctionSystem
-        >>> [group.n_members for group in DoubleAuctionSystem(10, 8).prepare().system_.elements]
+        >>> [group.n_members for group in DoubleAuctionSystem(n_buyers=10, n_sellers=8).prepare().system_.elements]
         [10, 8]
     """
 
     _topics = ('market', 'agents', 'double auction', 'zero intelligence')
-    until = 20
 
     def __init__(
         self,
+        *,
         n_buyers: int = 50,
         n_sellers: int = 50,
-        *,
         protocol: str = 'order_book',
-        rounds: int = 20,
+        n_rounds: int = 20,
         constrained: bool = True,
         ceiling: float = 200.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_buyers = n_buyers
         self.n_sellers = n_sellers
         self.protocol = protocol
-        self.rounds = rounds
+        self.n_rounds = n_rounds
         self.constrained = constrained
         self.ceiling = ceiling
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a protocol the system cannot take.
+
+        Raises:
+            ValidationError:
+                The protocol is unknown, named in the message.
+        """
+        super()._check()
+        if self.protocol not in PROTOCOLS:
+            error_msg = f'The protocol of the system {self.label!r} must be one of {PROTOCOLS}, not {self.protocol!r}.'
+            raise ValidationError(error_msg)
 
     @staticmethod
     def _record_profit(requester: object, provider: object, quantity: float, value: float, **kwargs: object) -> None:
@@ -400,9 +437,6 @@ class DoubleAuctionSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        if self.protocol not in PROTOCOLS:
-            error_msg = f'Unknown protocol {self.protocol!r}. Use one of {PROTOCOLS}.'
-            raise ValueError(error_msg)
         rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
@@ -439,5 +473,5 @@ class DoubleAuctionSystem(BaseSystem):
                 market,
                 AuctionLedgerInteraction('ledger', phase='close'),
             ],
-            solver=MesaSolver(phases={'trade': {'repeat': self.rounds}, 'close': {}}),
+            solver=MesaSolver(phases={'trade': {'repeat': self.n_rounds}, 'close': {}}),
         )

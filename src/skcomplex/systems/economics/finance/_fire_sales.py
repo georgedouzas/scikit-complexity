@@ -6,6 +6,7 @@ Their sales depress the prices of common assets.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
@@ -18,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.banking import BalanceSheetElement
 from ..common.banking._balance_sheet import DEFAULTED, SOLVENT, BalanceSheetView
 from ..common.policy import PolicyRuleInteraction
@@ -247,11 +248,23 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         selling:
             The rule of the banks, `'threshold'` or `'leverage'`.
 
-        random_state:
-            The seed or generator of the portfolios.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -265,31 +278,43 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import OverlappingPortfolioFireSalesSystem
-        >>> system = OverlappingPortfolioFireSalesSystem(10, 5, diversification=2).prepare().system_
+        >>> system = OverlappingPortfolioFireSalesSystem(n_banks=10, n_assets=5, diversification=2).prepare().system_
         >>> [group.n_members for group in system.elements]
         [10, 5]
     """
 
     _topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
-    until = 30
 
     def __init__(
         self,
+        *,
         n_banks: int = 100,
         n_assets: int = 100,
-        *,
         diversification: int = 10,
         leverage: float = 20.0,
         alpha: float = 1.0,
         shocked: int = 0,
         shock: float = 0.2,
         selling: str = 'threshold',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_banks = n_banks
         self.n_assets = n_assets
         self.diversification = diversification
@@ -298,7 +323,20 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         self.shocked = shocked
         self.shock = shock
         self.selling = selling
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a selling rule the system cannot take.
+
+        Raises:
+            ValidationError:
+                The selling rule is unknown, named in the message.
+        """
+        super()._check()
+        if self.selling not in SELLING_RULES:
+            error_msg = (
+                f'The selling of the system {self.label!r} must be one of {SELLING_RULES}, not {self.selling!r}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""

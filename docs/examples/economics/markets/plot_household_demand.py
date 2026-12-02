@@ -20,8 +20,8 @@ from skcomplex.systems.economics.markets import HouseholdDemandSystem
 SYSTEM = 'household_demand'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-utility = HouseholdDemandSystem().prepare().simulate(observers=[observer])
-practical = HouseholdDemandSystem(demand='elasticity').prepare().simulate(until=1)
+utility = HouseholdDemandSystem(random_state=0).prepare().simulate(observers=[observer])
+practical = HouseholdDemandSystem(demand='elasticity', random_state=0).prepare().simulate(until=1)
 
 # %%
 # Demand curves and who pays for a price rise

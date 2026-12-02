@@ -7,7 +7,7 @@ Diners choose among restaurants.
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, runtime_checkable
 
@@ -21,8 +21,9 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 
 STRATEGIES = ('random', 'crowd_avoiding')
@@ -211,11 +212,11 @@ class RestaurantsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.serve, phase=self.phase),
-            UpdateLaw(context, self.report, phase=self.phase),
+            UpdateLaw(context, self._serve, phase=self.phase),
+            UpdateLaw(context, self._report, phase=self.phase),
         ]
 
-    def serve(self, system: SystemViewProtocol) -> None:
+    def _serve(self, system: SystemViewProtocol) -> None:
         """Group the diners by their restaurant and serve every restaurant, in random order.
 
         The diners of a restaurant come in a random order, and the restaurants are visited in a random order.
@@ -233,9 +234,9 @@ class RestaurantsInteraction(Interaction):
             members = shared[value]
             groups.append([members[int(index)] for index in system.random_state.permutation(len(members))])
         for index in system.random_state.permutation(len(groups)):
-            self.act_on(groups[int(index)], system)
+            self._act_on(groups[int(index)], system)
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemViewProtocol) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemViewProtocol) -> None:
         """Tell every diner of a restaurant its crowd and serve the first diner.
 
         Args:
@@ -250,7 +251,7 @@ class RestaurantsInteraction(Interaction):
             member.crowd = float(len(diners))
             member.served = float(position == 0)
 
-    def report(self, system: SystemViewProtocol) -> None:
+    def _report(self, system: SystemViewProtocol) -> None:
         """Report the fraction of restaurants with at least one diner.
 
         Args:
@@ -280,11 +281,23 @@ class KolkataRestaurantSystem(BaseSystem):
         strategy:
             `'random'` or `'crowd_avoiding'`.
 
-        random_state:
-            The seed or generator of the first choices.
-
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -303,37 +316,58 @@ class KolkataRestaurantSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import KolkataRestaurantSystem
-        >>> type(KolkataRestaurantSystem(10, strategy='crowd_avoiding').prepare().system_.interactions[0]).__name__
+        >>> system = KolkataRestaurantSystem(n_agents=10, strategy='crowd_avoiding').prepare().system_
+        >>> type(system.interactions[0]).__name__
         'CrowdAvoidanceInteraction'
     """
 
     _topics = ('kolkata paise restaurant', 'agents', 'resource allocation', 'minority game')
-    until = 100
 
     def __init__(
         self,
-        n_agents: int = 100,
         *,
+        n_agents: int = 100,
         n_restaurants: int | None = None,
         strategy: str = 'random',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_agents = n_agents
         self.n_restaurants = n_restaurants
         self.strategy = strategy
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for a strategy the system cannot take.
+
+        Raises:
+            ValidationError:
+                The strategy is unknown, named in the message.
+        """
+        super()._check()
+        if self.strategy not in STRATEGIES:
+            error_msg = f'The strategy of the system {self.label!r} must be one of {STRATEGIES}, not {self.strategy!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
         n_restaurants = self.n_restaurants
-        if self.strategy not in STRATEGIES:
-            error_msg = f'Unknown strategy {self.strategy!r}. Use one of {STRATEGIES}.'
-            raise ValueError(error_msg)
         n_restaurants = self.n_agents if n_restaurants is None else n_restaurants
         options = [float(restaurant) for restaurant in range(n_restaurants)]
         choices = check_random_state(self.random_state).integers(n_restaurants, size=self.n_agents).astype(float)
