@@ -282,7 +282,7 @@ vectorised pass, and SHALL return the transient length and the attractor of ever
 their lengths and basin sizes. It SHALL raise an `AnalysisError` that names the count above `2^24` configurations.
 
 #### Scenario: Rule 90 on a ring
-- **WHEN** the attractors of `ElementaryAutomatonSystem(90, size=8)` are found
+- **WHEN** the attractors of `ElementaryAutomatonSystem(rule=90, n_cells=8)` are found
 - **THEN** the basin sizes sum to 256 and every cycle length divides the known periods of rule 90 on a ring of 8
 
 #### Scenario: Yeast cell cycle

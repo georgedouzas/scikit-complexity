@@ -702,8 +702,8 @@ def _get_codes(configurations):
 
 def test_attractors_of_rule_90_on_a_ring():
     """Test that rule 90 maps every configuration of a ring of 8 to zero and has cycles of 1 or 2 on a ring of 6."""
-    eight = automaton(ElementaryAutomatonSystem(rule=90, size=8), kind='attractors')
-    six = automaton(ElementaryAutomatonSystem(rule=90, size=6), kind='attractors')
+    eight = automaton(ElementaryAutomatonSystem(rule=90, n_cells=8), kind='attractors')
+    six = automaton(ElementaryAutomatonSystem(rule=90, n_cells=6), kind='attractors')
     assert eight.attractors.size == 256
     assert [len(cycle) for cycle in eight.cycles] == [1]
     np.testing.assert_array_equal(eight.cycles[0], np.zeros((1, 8)))
@@ -713,7 +713,7 @@ def test_attractors_of_rule_90_on_a_ring():
 
 def test_attractors_match_the_iteration_of_every_configuration():
     """Test that the transients and cycle lengths of rule 30 on a ring of 10 are those of iterating each one."""
-    result = automaton(ElementaryAutomatonSystem(rule=30, size=10), kind='attractors')
+    result = automaton(ElementaryAutomatonSystem(rule=30, n_cells=10), kind='attractors')
     configurations = np.asarray(list(itertools.product((0, 1), repeat=10)))
 
     def step(cells):
@@ -761,7 +761,7 @@ def test_attractors_of_a_random_boolean_network_follow_its_tables():
 def test_attractors_refuse_more_than_two_to_the_twenty_four_configurations():
     """Test that the attractors of a ring of 25 cells raise an error that names the number of configurations."""
     with pytest.raises(AnalysisError, match=r'2\^25 = 33554432 configurations'):
-        automaton(ElementaryAutomatonSystem(rule=30, size=25), kind='attractors')
+        automaton(ElementaryAutomatonSystem(rule=30, n_cells=25), kind='attractors')
 
 
 def test_attractors_refuse_a_network_that_draws():

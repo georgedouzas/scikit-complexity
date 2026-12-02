@@ -189,7 +189,7 @@ class AutomatonResult:
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=170, size=8)).injective
+        >>> automaton(ElementaryAutomatonSystem(rule=170, n_cells=8)).injective
         True
     """
 
@@ -307,7 +307,7 @@ def automaton(
     """Return a decision or a measure of a cellular automaton or subshift of a system.
 
     An automaton is a group of cells on a grid with one rule that updates every cell at once from its neighbours, such
-    as `ElementaryAutomatonSystem(rule=170, size=8)`, which shifts every cell left. A subshift is a group whose value
+    as `ElementaryAutomatonSystem(rule=170, n_cells=8)`, which shifts every cell left. A subshift is a group whose value
     lists forbidden patterns. A finite network is a system whose states take finitely many values and change by update
     laws, such as a Boolean network of genes. The function decides whether the rule loses information, finds a grid no
     grid leads to, builds the rule that undoes it, counts or samples the allowed grids, and maps every configuration to
@@ -370,7 +370,7 @@ def automaton(
     Examples:
         >>> from skcomplex.core.analysis import automaton
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=30, size=8), kind='injective').injective
+        >>> automaton(ElementaryAutomatonSystem(rule=30, n_cells=8), kind='injective').injective
         False
     """
     _validate_source(automaton, source)

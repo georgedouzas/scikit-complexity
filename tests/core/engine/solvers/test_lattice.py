@@ -109,7 +109,7 @@ def test_neighborhoods_are_ordered():
 
 def test_rule_30_matches_published_pattern():
     """Test that rule 30 from a single live cell reproduces its space-time diagram for 15 steps."""
-    trajectory = ElementaryAutomatonSystem(rule=30, size=41).prepare().simulate(until=15, dt=1)
+    trajectory = ElementaryAutomatonSystem(rule=30, n_cells=41).prepare().simulate(until=15, dt=1)
     assert np.array_equal(trajectory.get_lattice('cells.alive').astype(int), _rule_30(15, 41))
 
 

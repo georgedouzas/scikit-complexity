@@ -18,7 +18,7 @@ from skcomplex.systems.computer_science.automata import ElementaryAutomatonSyste
 SYSTEM = 'elementary_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ElementaryAutomatonSystem(rule=30, size=201).prepare().simulate(observers=[observer])
+trajectory = ElementaryAutomatonSystem(rule=30, n_cells=201).prepare().simulate(observers=[observer])
 
 # %%
 # Regular and random rules
@@ -28,7 +28,7 @@ trajectory = ElementaryAutomatonSystem(rule=30, size=201).prepare().simulate(obs
 # Rule 30 should instead fill its triangle with a density of live cells near 1/2.
 
 rule30 = trajectory.get_lattice('cells.alive')
-rule90 = ElementaryAutomatonSystem(rule=90, size=201).prepare().simulate().get_lattice('cells.alive')
+rule90 = ElementaryAutomatonSystem(rule=90, n_cells=201).prepare().simulate().get_lattice('cells.alive')
 generations = np.arange(rule90.shape[0])
 fig, (counts, density) = plt.subplots(1, 2, figsize=(11, 4))
 counts.semilogy(generations, rule90.sum(axis=1), 'o', markersize=3, label='rule 90, simulated')
