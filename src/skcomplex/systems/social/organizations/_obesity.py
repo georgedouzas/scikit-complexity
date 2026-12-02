@@ -204,7 +204,7 @@ class EaterElement(Element):
         self.activity = activity
 
     @staticmethod
-    def go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+    def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
         """Return the position of the home of a person.
 
         Args:
@@ -221,7 +221,7 @@ class EaterElement(Element):
         return np.asarray(agent.home, dtype=float)
 
     @staticmethod
-    def go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
+    def _go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
         """Return the position of the workplace of a person.
 
         Args:
@@ -238,7 +238,7 @@ class EaterElement(Element):
         return np.asarray(agent.work, dtype=float)
 
     @staticmethod
-    def draw_meal(agent: EaterView, restaurant: RestaurantView, system: SystemView) -> float:
+    def _draw_meal(agent: EaterView, restaurant: RestaurantView, system: SystemView) -> float:
         """Return the calories of a meal.
 
         They are drawn from the part of the range of a restaurant that a habit eats.
@@ -262,7 +262,12 @@ class EaterElement(Element):
         return float(system.random_state.uniform(low + start * (high - low), low + stop * (high - low)))
 
     @staticmethod
-    def settle_meal(agent: EaterView, restaurant: RestaurantView, amounts: Sequence[float], system: SystemView) -> None:
+    def _settle_meal(
+        agent: EaterView,
+        restaurant: RestaurantView,
+        amounts: Sequence[float],
+        system: SystemView,
+    ) -> None:
         """Credit a person with the calories of a meal.
 
         The sale is counted on the restaurant.
@@ -336,11 +341,11 @@ class DietInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context.target, self.count_day, phase=self.day_phase),
-            UpdateLaw(context.target, self.gain_weight, phase=self.week_phase),
+            UpdateLaw(context.target, self._count_day, phase=self.day_phase),
+            UpdateLaw(context.target, self._gain_weight, phase=self.week_phase),
         ]
 
-    def count_day(self, agent: EaterView, system: SystemView) -> None:
+    def _count_day(self, agent: EaterView, system: SystemView) -> None:
         """Count one more day lived in the system.
 
         Args:
@@ -352,7 +357,7 @@ class DietInteraction(Interaction):
         """
         agent.day += 1
 
-    def gain_weight(self, agent: EaterView, system: SystemView) -> None:
+    def _gain_weight(self, agent: EaterView, system: SystemView) -> None:
         """Change the weight by the calories of the week, and start a new week.
 
         Only the calories beyond the basal needs count.
@@ -529,8 +534,8 @@ class ObesitySystem(BaseSystem):
         for index in system.random_state.permutation(len(found)):
             eater, restaurant = found[int(index)]
             if eater.alive and restaurant.alive:
-                calories = EaterElement.draw_meal(eater, restaurant, system)
-                EaterElement.settle_meal(eater, restaurant, [calories], system)
+                calories = EaterElement._draw_meal(eater, restaurant, system)
+                EaterElement._settle_meal(eater, restaurant, [calories], system)
 
     @staticmethod
     def _get_meals(s: SimpleNamespace, phase: str) -> list[BaseLaw]:
@@ -577,9 +582,9 @@ class ObesitySystem(BaseSystem):
         )
         interactions: list[BaseInteraction] = [DietInteraction('diet', target='people')]
         for phase, step in (
-            ('home', EaterElement.go_home),
-            ('work', EaterElement.go_to_work),
-            ('evening', EaterElement.go_home),
+            ('home', EaterElement._go_home),
+            ('work', EaterElement._go_to_work),
+            ('evening', EaterElement._go_home),
         ):
             interactions += [
                 MovementInteraction(f'go_{phase}', target='people', step=step, phase=phase),

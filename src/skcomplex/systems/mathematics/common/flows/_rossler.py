@@ -30,7 +30,7 @@ class RosslerInteraction(Interaction):
             The threshold of the third coordinate's growth.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.dynamical_systems import RosslerInteraction
+        >>> from skcomplex.systems.mathematics.common.flows import RosslerInteraction
         >>> RosslerInteraction('flow', target='rossler', c=4.0).c
         4.0
     """

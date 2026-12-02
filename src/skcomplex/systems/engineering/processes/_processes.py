@@ -221,6 +221,7 @@ class BathtubSystem(StockFlowSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='tub',
             label=label,
             random_state=random_state,
             until=until,
@@ -233,10 +234,6 @@ class BathtubSystem(StockFlowSystem):
         self.water = water
         self.inflow = inflow
         self.outflow = outflow
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks."""
-        return 'tub'
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""

@@ -269,6 +269,10 @@ class DcMotorSystem(BaseSystem):
     """
 
     _topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
+    _observables = (
+        Observable('speed', _get_speed_of_rotor),
+        Observable('current', _get_current_of_winding),
+    )
 
     def __init__(
         self,
@@ -283,10 +287,7 @@ class DcMotorSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
         dt: float | None = 0.01,
-        observables: Sequence[Observable] = (
-            Observable('speed', _get_speed_of_rotor),
-            Observable('current', _get_current_of_winding),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -424,6 +425,7 @@ class QuarterCarSystem(BaseSystem):
     """
 
     _topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
+    _observables = (Observable('energy', _get_spring_energy),)
 
     def __init__(
         self,
@@ -439,7 +441,7 @@ class QuarterCarSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
         dt: float | None = 0.005,
-        observables: Sequence[Observable] = (Observable('energy', _get_spring_energy),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

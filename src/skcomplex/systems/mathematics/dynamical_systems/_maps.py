@@ -513,6 +513,8 @@ class CircleMapSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='map',
+            time='discrete',
             label=label,
             random_state=random_state,
             until=until,
@@ -525,14 +527,6 @@ class CircleMapSystem(DynamicalSystem):
         self.theta = theta
         self.Omega = Omega
         self.K = K
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""
@@ -622,6 +616,8 @@ class TentMapSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='map',
+            time='discrete',
             label=label,
             random_state=random_state,
             until=until,
@@ -633,14 +629,6 @@ class TentMapSystem(DynamicalSystem):
         )
         self.x = x
         self.mu = mu
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""
@@ -1914,6 +1902,8 @@ class CDNMapSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='map',
+            time='discrete',
             label=label,
             random_state=random_state,
             until=until,
@@ -1926,14 +1916,6 @@ class CDNMapSystem(DynamicalSystem):
         self.x = x
         self.alpha = alpha
         self.beta = beta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'map'
-
-    def _get_time(self) -> str:
-        """Return the discrete time of the map."""
-        return 'discrete'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state."""

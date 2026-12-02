@@ -25,6 +25,8 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+PID_INVERTED_PENDULUM_SOLVER = RungeKuttaSolver(dt=0.001)
+LQR_OSCILLATOR_SOLVER = RungeKuttaSolver(dt=0.001)
 GRAVITY = 9.81
 FORCE_LIMIT = 50.0
 
@@ -354,7 +356,8 @@ class PidInvertedPendulumSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -369,6 +372,7 @@ class PidInvertedPendulumSystem(BaseSystem):
     """
 
     _topics = ('control', 'feedback', 'pid', 'unstable equilibrium', 'ode')
+    _observables = (Observable('tilt', _get_tilt),)
 
     def __init__(
         self,
@@ -384,9 +388,9 @@ class PidInvertedPendulumSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 5.0,
         dt: float | None = 0.05,
-        observables: Sequence[Observable] = (Observable('tilt', _get_tilt),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = PID_INVERTED_PENDULUM_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -426,7 +430,6 @@ class PidInvertedPendulumSystem(BaseSystem):
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
             interactions=[controller, CartPendulumInteraction('motion', target='cart')],
-            solver=RungeKuttaSolver(dt=0.001),
         )
 
 
@@ -480,7 +483,8 @@ class LqrOscillatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -495,6 +499,7 @@ class LqrOscillatorSystem(BaseSystem):
     """
 
     _topics = ('control', 'feedback', 'linear-quadratic regulator', 'oscillator', 'ode')
+    _observables = (Observable('energy', _get_oscillator_energy),)
 
     def __init__(
         self,
@@ -508,9 +513,9 @@ class LqrOscillatorSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
         dt: float | None = 0.05,
-        observables: Sequence[Observable] = (Observable('energy', _get_oscillator_energy),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = LQR_OSCILLATOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -558,5 +563,4 @@ class LqrOscillatorSystem(BaseSystem):
             self.label,
             elements=[oscillator],
             interactions=[regulator, motion],
-            solver=RungeKuttaSolver(dt=0.001),
         )

@@ -297,6 +297,11 @@ class LeniaSystem(BaseSystem):
     """
 
     _topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
+    _observables = (
+        Observable('mass_A', group='world', variable='A', kind=_get_mass),
+        Observable('mass_B', group='world', variable='B', kind=_get_mass),
+        Observable('mass_C', group='world', variable='C', kind=_get_mass),
+    )
 
     def __init__(
         self,
@@ -314,9 +319,7 @@ class LeniaSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200,
         dt: float | None = 1,
-        observables: Sequence[Observable] = tuple(
-            Observable(f'mass_{channel}', group='world', variable=channel, kind=_get_mass) for channel in CHANNELS
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

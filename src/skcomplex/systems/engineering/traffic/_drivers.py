@@ -140,9 +140,9 @@ class SafeDistanceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.adjust)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._adjust)]
 
-    def adjust(self, agent: MotoristView, system: SystemView) -> None:
+    def _adjust(self, agent: MotoristView, system: SystemView) -> None:
         """Brake when the car ahead is too close and accelerate otherwise.
 
         The car brakes when the car ahead is closer than the safe distance. The lead car, which has no car ahead, keeps
@@ -287,9 +287,9 @@ class RingRoadDrivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.drive)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._drive)]
 
-    def drive(self, agent: DriverView, system: SystemView) -> None:
+    def _drive(self, agent: DriverView, system: SystemView) -> None:
         """Choose the speed from the distance to the car ahead and move along the ring.
 
         Args:
@@ -383,9 +383,9 @@ class CarelessBrakingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.drive)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._drive)]
 
-    def drive(self, system: SystemView) -> None:
+    def _drive(self, system: SystemView) -> None:
         """Make a random driver brake, then move every car.
 
         The driver brakes with the interaction's probability.

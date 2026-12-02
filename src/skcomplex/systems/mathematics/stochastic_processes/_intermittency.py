@@ -22,6 +22,8 @@ from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+ON_OFF_INTERMITTENCY_SOLVER = SDESolver(method='heun', dt=0.01)
+
 
 class IntermittentVariableElement(Element):
     """Positive variables `x`, one per realization.
@@ -143,7 +145,8 @@ class OnOffIntermittencySystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -174,7 +177,7 @@ class OnOffIntermittencySystem(BaseSystem):
         dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = ON_OFF_INTERMITTENCY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -199,5 +202,4 @@ class OnOffIntermittencySystem(BaseSystem):
             self.label,
             elements=[IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations)],
             interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],
-            solver=SDESolver(method='heun', dt=0.01),
         )

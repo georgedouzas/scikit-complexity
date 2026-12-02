@@ -331,7 +331,7 @@ class SwarmtaxisInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.move)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._move)]
 
     def _is_shadowed(self, agent: SwarmRobotView, neighbors: Sequence[AgentViewProtocol]) -> bool:
         """Return whether a neighbour lies in the cone from the robot towards the beacon."""
@@ -383,7 +383,7 @@ class SwarmtaxisInteraction(Interaction):
             y - SwarmtaxisInteraction._get_position(nearest)[1],
         )
 
-    def move(self, agent: SwarmRobotView, system: SystemView) -> None:
+    def _move(self, agent: SwarmRobotView, system: SystemView) -> None:
         """Update the connections, the shadow, and the heading, and move forward.
 
         Args:

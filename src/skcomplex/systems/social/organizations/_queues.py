@@ -126,9 +126,9 @@ class ExecutionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.execute)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._execute)]
 
-    def execute(self, system: SystemView) -> None:
+    def _execute(self, system: SystemView) -> None:
         """Execute one task and replace it with a new one.
 
         Args:

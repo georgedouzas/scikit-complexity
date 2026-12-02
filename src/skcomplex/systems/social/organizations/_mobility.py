@@ -143,9 +143,9 @@ class ExplorationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.move)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._move)]
 
-    def move(self, system: SystemView) -> None:
+    def _move(self, system: SystemView) -> None:
         """Displace every individual once, to a new location or back to a visited one.
 
         Args:
@@ -256,7 +256,7 @@ class ContainerMobilityInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.move)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._move)]
 
     def _get_attractiveness(self, rng: np.random.Generator) -> list[Array]:
         """Return the attractiveness of every container of every level.
@@ -295,7 +295,7 @@ class ContainerMobilityInteraction(Interaction):
             container = container * children + int(rng.choice(children, p=weights))
         return container
 
-    def move(self, system: SystemView) -> None:
+    def _move(self, system: SystemView) -> None:
         """Displace every individual once.
 
         The displacement is at a drawn level-distance, to a location chosen by attractiveness.

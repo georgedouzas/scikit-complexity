@@ -129,6 +129,7 @@ class VibratingTableSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='shaker',
             label=label,
             random_state=random_state,
             until=until,
@@ -150,10 +151,6 @@ class VibratingTableSystem(DynamicalSystem):
         self.k2 = k2
         self.alpha = alpha
         self.linear = linear
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'shaker'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

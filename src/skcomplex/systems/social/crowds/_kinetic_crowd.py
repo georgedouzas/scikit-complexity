@@ -212,7 +212,7 @@ class KineticCrowdInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.walk)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._walk)]
 
     def _get_cells(self, x: Array, y: Array) -> tuple[IntArray, IntArray, tuple[int, int]]:
         """Return the cell indices of positions along and across the street.
@@ -322,7 +322,7 @@ class KineticCrowdInteraction(Interaction):
         separation = np.abs(smooth[0] - smooth[1]) / np.maximum(total, TINY)
         return float(separation[occupied].mean()) if occupied.any() else 0.0
 
-    def walk(self, system: SystemView) -> None:
+    def _walk(self, system: SystemView) -> None:
         """Run the decisions, the turns at the walls, and the motion of one step.
 
         Args:

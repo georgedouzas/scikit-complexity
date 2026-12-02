@@ -22,6 +22,8 @@ from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+MEMRISTIVE_MIXED_MODE_OSCILLATOR_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
+
 
 class MemristiveCircuitElement(Element):
     """Slow-fast circuit with a cubic flux-controlled memristor.
@@ -211,7 +213,8 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -247,7 +250,7 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         dt: float | None = 0.02,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = MEMRISTIVE_MIXED_MODE_OSCILLATOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -293,5 +296,4 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
             self.label,
             elements=[circuit],
             interactions=[MemristiveDynamicsInteraction('dynamics', target='circuit')],
-            solver=ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10),
         )

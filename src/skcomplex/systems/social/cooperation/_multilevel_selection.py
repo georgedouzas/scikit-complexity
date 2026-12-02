@@ -26,6 +26,9 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ..common.kinetics import ActivityDensityElement
 
+NONLINEAR_PAIRWISE_GROUP_CONFLICT_SOLVER = RungeKuttaSolver(dt=0.01)
+TWO_LEVEL_REPLICATOR_SOLVER = RungeKuttaSolver(dt=0.01)
+TRIMORPHIC_MULTILEVEL_SELECTION_SOLVER = RungeKuttaSolver(dt=0.01)
 PAIRWISE_VICTORIES = ('fermi', 'local', 'tullock')
 TRIMORPHIC_VICTORIES = ('defectors', 'payoff')
 ADDITIVE_VICTORIES = ('punishers', 'payoff')
@@ -324,7 +327,8 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -379,7 +383,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = NONLINEAR_PAIRWISE_GROUP_CONFLICT_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -482,7 +486,6 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             self.label,
             elements=[groups],
             interactions=[within, between],
-            solver=RungeKuttaSolver(dt=0.01),
         )
 
 
@@ -545,7 +548,8 @@ class TwoLevelReplicatorSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -582,7 +586,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
         dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = TWO_LEVEL_REPLICATOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -651,7 +655,6 @@ class TwoLevelReplicatorSystem(BaseSystem):
             self.label,
             elements=[groups],
             interactions=[within, between],
-            solver=RungeKuttaSolver(dt=0.01),
         )
 
 
@@ -712,7 +715,8 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -778,7 +782,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = TRIMORPHIC_MULTILEVEL_SELECTION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -855,5 +859,4 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
             self.label,
             elements=[groups],
             interactions=[within, between],
-            solver=RungeKuttaSolver(dt=0.01),
         )

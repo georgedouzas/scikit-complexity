@@ -41,7 +41,7 @@ class NetworkNodeElement(Element):
             The network with one node per site, or `None`.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import NetworkNodeElement
+        >>> from skcomplex.systems.mathematics.common.networks import NetworkNodeElement
         >>> NetworkNodeElement('nodes', degree=[1.0, 2.0, 1.0], n_members=3).degree
         [1.0, 2.0, 1.0]
     """

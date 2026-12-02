@@ -25,6 +25,10 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable
 from ..common.traffic import SpeedAdaptationInteraction
 
+LIGHTHILL_WHITHAM_RICHARDS_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
+PAYNE_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
+KERNER_KONHAUSER_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.15})
+GKT_TRAFFIC_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.4})
 KERNER_KONHAUSER_OFFSET = 3.72e-6
 
 
@@ -234,7 +238,8 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -266,7 +271,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = LIGHTHILL_WHITHAM_RICHARDS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -319,7 +324,6 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[density],
-            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )
 
 
@@ -370,7 +374,8 @@ class PayneSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -411,7 +416,7 @@ class PayneSystem(BaseSystem):
         dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = PAYNE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -472,7 +477,6 @@ class PayneSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation],
-            solver=RungeKuttaSolver(method='ssprk', dt=0.01),
         )
 
 
@@ -532,7 +536,8 @@ class KernerKonhauserSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -567,7 +572,7 @@ class KernerKonhauserSystem(BaseSystem):
         dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = KERNER_KONHAUSER_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -647,7 +652,6 @@ class KernerKonhauserSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation, viscosity],
-            solver=RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.15}),
         )
 
 
@@ -718,7 +722,8 @@ class GktTrafficSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -762,7 +767,7 @@ class GktTrafficSystem(BaseSystem):
         dt: float | None = 1 / 60,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = GKT_TRAFFIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -878,5 +883,4 @@ class GktTrafficSystem(BaseSystem):
             self.label,
             elements=[road],
             interactions=[vehicles, momentum],
-            solver=RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.4}),
         )

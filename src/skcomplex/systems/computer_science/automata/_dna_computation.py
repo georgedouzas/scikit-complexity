@@ -248,6 +248,7 @@ class DNAComputationSystem(BaseSystem):
     """
 
     _topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
+    _observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)
 
     def __init__(
         self,
@@ -260,9 +261,7 @@ class DNAComputationSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 60,
         dt: float | None = None,
-        observables: Sequence[Observable] = (
-            Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

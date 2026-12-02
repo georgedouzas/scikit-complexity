@@ -119,9 +119,9 @@ class WillingMajorityInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.follow)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._follow)]
 
-    def follow(self, system: SystemView) -> None:
+    def _follow(self, system: SystemView) -> None:
         """Update as many random agents as there are agents.
 
         Each agent follows the majority of a random group.

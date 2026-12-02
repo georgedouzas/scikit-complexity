@@ -140,7 +140,7 @@ class RoomCleaningInteraction(Interaction):
         """Set the score of every strategy of the target to its mean score in random rooms."""
         agents = cast(list[StrategyView], system.get_agents('target'))
         strategies = np.array([agent.actions for agent in agents], dtype=np.int64)
-        for agent, score in zip(agents, self.score(strategies, system.random_state), strict=True):
+        for agent, score in zip(agents, self._score(strategies, system.random_state), strict=True):
             agent.score = float(score)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -153,7 +153,7 @@ class RoomCleaningInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._score_agents, phase=self.phase)]
 
-    def score(self, strategies: IntArray, rng: np.random.Generator) -> Array:
+    def _score(self, strategies: IntArray, rng: np.random.Generator) -> Array:
         """Return the mean score of strategies in random rooms.
 
         Args:
@@ -527,7 +527,7 @@ class RobbyGASystem(BaseSystem):
             n_actions=self.n_actions,
         )
         actions = rng.integers(0, N_ACTIONS, size=(self.n_strategies, N_SITUATIONS))
-        scores = scoring.score(actions, rng)
+        scores = scoring._score(actions, rng)
         if self.regime == 'circumstance':
             circumstance = CircumstanceInteraction(
                 'circumstance',

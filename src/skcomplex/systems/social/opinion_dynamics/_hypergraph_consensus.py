@@ -231,6 +231,10 @@ class HypergraphConsensusSystem(BaseSystem):
     """
 
     _topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
+    _observables = (
+        Observable('mean_opinion', group='nodes', variable='x'),
+        Observable('spread', _spread, group='nodes'),
+    )
 
     def __init__(
         self,
@@ -243,10 +247,7 @@ class HypergraphConsensusSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
         dt: float | None = 0.1,
-        observables: Sequence[Observable] = (
-            Observable('mean_opinion', group='nodes', variable='x'),
-            Observable('spread', _spread, group='nodes'),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

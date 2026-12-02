@@ -151,7 +151,7 @@ class RadicalizationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.influence)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._influence)]
 
     def _get_inputs(self, opinions: Array, activities: Array, rng: np.random.Generator) -> Array:
         """Return the summed influence `sum_j A_ij tanh(alpha x_j)` on every agent.
@@ -173,7 +173,7 @@ class RadicalizationInteraction(Interaction):
             inputs[active] += influence[reciprocated].sum()
         return inputs
 
-    def influence(self, system: SystemView) -> None:
+    def _influence(self, system: SystemView) -> None:
         """Integrate the opinions over the Euler steps of one step of the system.
 
         Args:

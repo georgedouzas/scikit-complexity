@@ -90,7 +90,7 @@ class PerCarDriverInteraction(Interaction):
 def _per_car(system, interaction):
     """Return the ring road of a group of cars rebuilt as one element and one interaction per car."""
     cars, following = system.elements[0], system.interactions[0]
-    n_cars, road = cars.size, following.road_length
+    n_cars, road = cars.n_members, following.road_length
     speeds = np.broadcast_to((cars.values or {}).get("x'", 0.0), n_cars)
     elements = [
         CarElement(f'car_{index}', cars.x[index], values={"x'": float(speeds[index])}) for index in range(n_cars)

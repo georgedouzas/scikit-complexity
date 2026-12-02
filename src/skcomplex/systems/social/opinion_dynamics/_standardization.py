@@ -25,6 +25,7 @@ from ...general.agents import ChoiceInteraction
 
 MARKED = 2
 PHASE = 'default'
+STANDARDIZED_AGENTS_SOLVER = MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('agents',)}})
 
 
 class ComplexAgentView(AgentViewProtocol, Protocol):
@@ -226,7 +227,8 @@ class StandardizedAgentsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -244,6 +246,10 @@ class StandardizedAgentsSystem(BaseSystem):
     """
 
     _topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
+    _observables = (
+        Observable('q', group='agents', variable='spin', kind=_get_standardization),
+        Observable('m', group='agents', variable='spin', kind='mean'),
+    )
 
     def __init__(
         self,
@@ -258,12 +264,9 @@ class StandardizedAgentsSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 1000,
         dt: float | None = None,
-        observables: Sequence[Observable] = (
-            Observable('q', group='agents', variable='spin', kind=_get_standardization),
-            Observable('m', group='agents', variable='spin', kind='mean'),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = STANDARDIZED_AGENTS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -326,5 +329,4 @@ class StandardizedAgentsSystem(BaseSystem):
                     laws=lambda s: [UpdateLaw(s.target, self._set_spin, phase=PHASE)],
                 ),
             ],
-            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('agents',)}}),
         )

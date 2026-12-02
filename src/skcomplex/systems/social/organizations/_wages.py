@@ -210,7 +210,7 @@ class HarvestInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.work)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._work)]
 
     def _hire(self, farmers: list[FarmerView], harvesters: list[HarvesterView], rng: np.random.Generator) -> None:
         """Let the workers ask the employers of their area for work.
@@ -239,7 +239,7 @@ class HarvestInteraction(Interaction):
                     harvester.working, harvester.pay = 1.0, farmer.wage
                     farmer.employed += 1
 
-    def work(self, system: SystemView) -> None:
+    def _work(self, system: SystemView) -> None:
         """Run one working day.
 
         Args:

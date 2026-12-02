@@ -133,7 +133,7 @@ class WanderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.wander)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._wander)]
 
     def _fight(self, agent: ContenderView, occupant: ContenderView, system: SystemView) -> None:
         """Fight the occupant of a cell and take its place on a win."""
@@ -145,7 +145,7 @@ class WanderInteraction(Interaction):
         else:
             agent.strength, occupant.strength = agent.strength - 1, occupant.strength + 1
 
-    def wander(self, agent: ContenderView, system: SystemView) -> None:
+    def _wander(self, agent: ContenderView, system: SystemView) -> None:
         """Relax the strength, then step into a random neighbouring cell.
 
         An occupied cell makes the agent fight its occupant.
@@ -178,11 +178,8 @@ class BonabeauHierarchiesSystem(BaseSystem):
     A hierarchy of strengths emerges above a critical density of agents. The system has the group `contenders`.
 
     Args:
-        width:
-            The number of columns of the torus.
-
-        height:
-            The number of rows of the torus.
+        shape:
+            The number of columns and rows of the grid.
 
         density:
             The share of cells with an agent.
@@ -224,7 +221,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.social.organizations import BonabeauHierarchiesSystem
         >>> BonabeauHierarchiesSystem(
-        ...     width=10, height=10, density=0.2, random_state=0
+        ...     shape=(10, 10), density=0.2, random_state=0
         ... ).prepare().system_.elements[0].n_members
         20
     """
@@ -234,8 +231,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
     def __init__(
         self,
         *,
-        width: int = 20,
-        height: int = 20,
+        shape: Sequence[int] = (20, 20),
         density: float = 0.5,
         eta: float = 1.0,
         relaxation: float = 0.1,
@@ -258,8 +254,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.width = width
-        self.height = height
+        self.shape = shape
         self.density = density
         self.eta = eta
         self.relaxation = relaxation
@@ -267,16 +262,16 @@ class BonabeauHierarchiesSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        size = int(self.width * self.height * self.density)
-        cells = check_random_state(self.random_state).permutation(self.width * self.height)[:size]
+        size = int(self.shape[0] * self.shape[1] * self.density)
+        cells = check_random_state(self.random_state).permutation(self.shape[0] * self.shape[1])[:size]
         contenders = ContenderElement(
             'contenders',
             eta=self.eta,
             relaxation=self.relaxation,
-            x=np.asarray(cells) % self.width,
-            y=np.asarray(cells) // self.width,
+            x=np.asarray(cells) % self.shape[0],
+            y=np.asarray(cells) // self.shape[0],
             n_members=size,
-            space=LatticeSpace((self.width, self.height), boundary='periodic', capacity=1),
+            space=LatticeSpace((self.shape[0], self.shape[1]), boundary='periodic', capacity=1),
         )
         self.system_ = System(
             self.label,

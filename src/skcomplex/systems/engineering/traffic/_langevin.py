@@ -25,6 +25,9 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 from ..common.traffic import CarElement, OptimalVelocityInteraction, SpeedAdaptationInteraction
 
+LANGEVIN_TRAFFIC_SOLVER = SDESolver(dt=0.01)
+TRAFFIC_DENSITY_EQUATION_SOLVER = RungeKuttaSolver(dt=0.1)
+
 
 class TrafficMomentsElement(Element):
     """Density `rho` and flow `w` of Langevin traffic on a road.
@@ -268,7 +271,8 @@ class LangevinTrafficSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -299,7 +303,7 @@ class LangevinTrafficSystem(BaseSystem):
         dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = LANGEVIN_TRAFFIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -340,7 +344,7 @@ class LangevinTrafficSystem(BaseSystem):
             D1=self.D1,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[driving], solver=SDESolver(dt=0.01))
+        self.system_ = System(self.label, elements=[cars], interactions=[driving])
 
 
 class TrafficDensityEquationSystem(BaseSystem):
@@ -401,7 +405,8 @@ class TrafficDensityEquationSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -434,7 +439,7 @@ class TrafficDensityEquationSystem(BaseSystem):
         dt: float | None = 4.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = TRAFFIC_DENSITY_EQUATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -471,4 +476,4 @@ class TrafficDensityEquationSystem(BaseSystem):
             rho_max=self.rho_max,
             D1=self.D1,
         )
-        self.system_ = System(self.label, elements=[road], interactions=[moments], solver=RungeKuttaSolver(dt=0.1))
+        self.system_ = System(self.label, elements=[road], interactions=[moments])

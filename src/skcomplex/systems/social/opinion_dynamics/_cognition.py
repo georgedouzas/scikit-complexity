@@ -162,7 +162,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
     ) -> None:
         super().__init__(label, target=target, phase=phase)
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Let the first member speak to a random neighbour.
 
         The neighbour averages the topic and settles its beliefs.

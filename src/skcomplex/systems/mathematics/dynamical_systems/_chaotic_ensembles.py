@@ -241,6 +241,10 @@ class CubicChaoticMapSystem(BaseSystem):
     """
 
     _topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
+    _observables = (
+        Observable('displacement', group='walkers', variable='x'),
+        Observable('square_displacement', _get_square_displacement, group='walkers'),
+    )
 
     def __init__(
         self,
@@ -251,10 +255,7 @@ class CubicChaoticMapSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200,
         dt: float | None = 1,
-        observables: Sequence[Observable] = (
-            Observable('displacement', group='walkers', variable='x'),
-            Observable('square_displacement', _get_square_displacement, group='walkers'),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

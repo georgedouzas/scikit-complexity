@@ -133,9 +133,9 @@ class AssemblyInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.assemble)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._assemble)]
 
-    def assemble(self, system: SystemView) -> None:
+    def _assemble(self, system: SystemView) -> None:
         """Take one action of every watchmaker.
 
         An interruption undoes the task in hand instead.

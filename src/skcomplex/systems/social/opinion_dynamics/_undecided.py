@@ -336,6 +336,7 @@ class UndecidedFlowsSystem(BaseSystem):
     """
 
     _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
+    _observables = (Observable('critical_size', _get_critical_size, element='population'),)
 
     def __init__(
         self,
@@ -349,7 +350,7 @@ class UndecidedFlowsSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 20.0,
         dt: float | None = 0.1,
-        observables: Sequence[Observable] = (Observable('critical_size', _get_critical_size, element='population'),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

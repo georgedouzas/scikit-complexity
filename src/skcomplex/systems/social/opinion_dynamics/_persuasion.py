@@ -381,7 +381,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
     ) -> None:
         super().__init__(label, target=target, phase=phase)
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Convince the neighbours of the first member and of a random neighbour of it.
 
         This happens when the two agree.
@@ -629,11 +629,8 @@ class SocialImpactSystem(BaseSystem):
     The persuasiveness and the supportiveness are random. The system has the group `people`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The number of columns and rows of the grid.
 
         share:
             The share of agents with opinion 1, the others holding -1.
@@ -674,7 +671,7 @@ class SocialImpactSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactSystem
-        >>> SocialImpactSystem(width=4, height=5, random_state=0).prepare().system_.elements[0].n_members
+        >>> SocialImpactSystem(shape=(4, 5), random_state=0).prepare().system_.elements[0].n_members
         20
     """
 
@@ -683,8 +680,7 @@ class SocialImpactSystem(BaseSystem):
     def __init__(
         self,
         *,
-        width: int = 15,
-        height: int = 15,
+        shape: Sequence[int] = (15, 15),
         share: float = 0.5,
         exponent: float = 2.0,
         noise: float = 0.0,
@@ -707,8 +703,7 @@ class SocialImpactSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.width = width
-        self.height = height
+        self.shape = shape
         self.share = share
         self.exponent = exponent
         self.noise = noise
@@ -717,7 +712,7 @@ class SocialImpactSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        size = self.width * self.height
+        size = self.shape[0] * self.shape[1]
         people = InfluenceeElement(
             'people',
             opinion=2 * SznajdSystem._get_shares(size, self.share, rng) - 1,
@@ -725,10 +720,10 @@ class SocialImpactSystem(BaseSystem):
             supportiveness=rng.random(size),
             exponent=self.exponent,
             noise=self.noise,
-            x=np.arange(size) // self.height,
-            y=np.arange(size) % self.height,
+            x=np.arange(size) // self.shape[1],
+            y=np.arange(size) % self.shape[1],
             n_members=size,
-            space=LatticeSpace((self.width, self.height), boundary='fixed', capacity=1),
+            space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', capacity=1),
         )
         self.system_ = System(
             self.label,

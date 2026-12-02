@@ -99,3 +99,8 @@ def test_deffuant_replay_keeps_the_opinions():
     )
     np.testing.assert_array_equal(_values(replayed, 'people', 'opinion'), _values(recorded, 'people', 'opinion'))
     assert replayed.log_probability != pytest.approx(recorded.log_probability)
+
+
+def test_hegselmann_krause_builds_its_components():
+    """Test that the system builds its components with its default parameters."""
+    assert HegselmannKrauseSystem().prepare().system_.elements

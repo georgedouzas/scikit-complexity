@@ -108,6 +108,7 @@ class GrainStorageSystem(StockFlowSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='store',
             label=label,
             random_state=random_state,
             until=until,
@@ -123,10 +124,6 @@ class GrainStorageSystem(StockFlowSystem):
         self.release_fraction = release_fraction
         self.receiving_delay = receiving_delay
         self.adjustment_delay = adjustment_delay
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the stocks."""
-        return 'store'
 
     def _get_stocks(self) -> dict[str, object]:
         """Return the initial value of every stock by name."""

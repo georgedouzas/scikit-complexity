@@ -22,6 +22,8 @@ from ....core.types import Observable, Role, check_random_state
 from ...general.elements import PointElement
 from ...general.gradients import GradientInteraction
 
+SOCIAL_FORCE_SOLVER = RungeKuttaSolver(dt=0.05)
+
 
 class MotivationInteraction(Interaction):
     """Driving force of the social force system, which relaxes a walker's velocity to its desired velocity.
@@ -242,7 +244,8 @@ class SocialForceSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -271,7 +274,7 @@ class SocialForceSystem(BaseSystem):
         dt: float | None = 0.2,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = SOCIAL_FORCE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -319,5 +322,4 @@ class SocialForceSystem(BaseSystem):
             elements=walkers,
             interactions=interactions,
             space=corridor,
-            solver=RungeKuttaSolver(dt=0.05),
         )

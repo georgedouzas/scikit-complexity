@@ -150,7 +150,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.compete)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._compete)]
 
     def _get_birth_rates(self, punishers: Array) -> tuple[Array, Array]:
         """Return the rates at which the punishers and the defectors reproduce.
@@ -167,7 +167,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
         defector_births = (members - punishers) * np.maximum(1 + self.selection * payoff_defector, 0.0)
         return punisher_births, defector_births
 
-    def compete(self, system: SystemView) -> None:
+    def _compete(self, system: SystemView) -> None:
         """Draw the births, deaths, and conflicts of one unit of time.
 
         Args:

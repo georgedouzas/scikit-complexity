@@ -183,7 +183,7 @@ class GameTransitionsInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.evolve)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._evolve)]
 
     def _get_edges(self, players: list[DonorView]) -> tuple[IntArray, IntArray]:
         """Return the two ends of every edge, as indices of the players."""
@@ -224,7 +224,7 @@ class GameTransitionsInteraction(Interaction):
         fitness = np.maximum(1 - self.selection + self.selection * payoffs[around], 1e-12)
         strategies[player] = strategies[around[rng.choice(around.size, p=fitness / fitness.sum())]]
 
-    def evolve(self, system: SystemView) -> None:
+    def _evolve(self, system: SystemView) -> None:
         """Run one time step per player.
 
         The step plays the games, replaces one player, and changes the games.

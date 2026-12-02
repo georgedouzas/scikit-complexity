@@ -1253,6 +1253,56 @@ future cases.
   in the docs, and local variables named `rng` stay. The model seeds of fitness landscapes, such as `seed` of the NK
   climbers, are parameters of the model and keep `np.random.default_rng`.
 
+### Social, engineering, computer science, mathematics and general (7.3.3)
+
+- **Run settings by script (C1, R2, R3, S1).** A script moved the class attributes `until`, `dt`, `observables` and
+  `invariants` of every system of these fields into the defaults of constructor parameters, made every constructor
+  keyword only in the order of the plan, passed the settings to `super().__init__`, and gave every docstring the
+  entries of the settings. Every `random_state` defaults to `None`, and the calls in the tests, the gallery and the
+  doctests that relied on a default seed pass it, so their numbers did not change. The general systems take every
+  argument by keyword too, which the subclasses of the other fields already did.
+- **Subclasses of the general systems (B3).** A subclass passes to `super().__init__` only the run settings and the
+  values of the general parameters its model fixes, such as `element='circuit'` or `time='discrete'`, in place of
+  overriding `_get_element_label` or `_get_time` with a constant, so its inherited attributes tell the truth, and it
+  keeps overriding the hooks that read its own parameters. The hook `_get_solver` of the general systems stays, since
+  the other fields override it.
+- **Tuned solvers.** A system whose `_prepare` or `_get_solver` built a solver of constants, such as
+  `RungeKuttaSolver(dt=0.01)`, takes it as the default of `solver` through a module constant `<MODEL>_SOLVER`, since
+  a call in a default argument trips the lint rule B008. A solver built from the model parameters, such as the phases
+  of `ObesitySystem` and `TraffickingSystem`, or one that only an option needs, such as the visits of the block rule of
+  `SchellingSystem`, stays in `_prepare`, where `solver` replaces it.
+- **Private hooks (S6).** The public methods of the interactions and elements of these fields, such as `act_on`,
+  `move`, `drive` and `update`, became private with their callers. `RandomPairsInteraction._act_on` is the hook its
+  subclasses override.
+- **Names (N1).** The grids of `AxelrodSystem`, `InfluentialsSystem`, `SocialImpactSystem`,
+  `BonabeauHierarchiesSystem`, `TraffickingSystem` and `RidesharingSystem` take `shape` in place of `width` and
+  `height`, and `ThresholdAdoptionSystem` and `AdoptionInteraction` take `rule` in place of `mode`. The physical
+  symbols, such as the inductance `L`, the time headway `T` and the inverse temperature `beta`, keep their names, and
+  `mode` of `ReactionNetworkSystem` stays for the stochastic fold of S5, which the other fields read.
+- **Voter (W5).** `VoterSystem` takes `network='fixed'` or `'coevolving'`. On a fixed network `threshold`,
+  `contrarians` and `update` choose the classic voter, the threshold voters and the contrarians, which one
+  `VotingInteraction` with `threshold` and `update` runs. On a coevolving network `rewiring` and `activity`, `None` for
+  0.3 and 0.5, choose the copying and the rewiring of discordant edges. A setting of the other network raises in
+  `_check`. `graph=None` builds an Erdős-Rényi graph of `n_voters` and `mean_degree` for both, in place of the hidden
+  ring of 50 nodes and the graph of `CoevolvingVoterSystem`. `JoinAClubSystem` moved with the coevolving parts into
+  `_voters.py`, since a system module may not import another, and `_coevolution.py` went.
+- **Schelling (W5).** `SchellingSystem(rule=..., rule_params=...)` takes `'threshold'`, `'big-sort'` with `choices`
+  and `moving`, and `'blocks'` with `side`, `beta`, `altruism`, `slope` and `intercept`, and `shape` in place of
+  `width` and `height`. The block parameters moved from `DwellerElement` to `BlockMovesInteraction` (S7), whose
+  `get_block` and `set_block` became private (S6). `_blocks.py` went.
+- **Random walk (W5).** `RandomWalkSystem(walk=...)` of `mathematics/stochastic_processes` takes `'line'`,
+  `'network'` and `'master'`, with `graph` for the two walks on a network. `NodeRankElement` and
+  `PagerankInteraction`, which the master equation and `PagerankSystem` share, moved to the family
+  `mathematics/common/networks` as the module `_rank.py`, since subfields are independent. The network walkers moved
+  into `_walks.py`.
+- **One import path (W6).** `mathematics/networks` no longer re-exports `NetworkNodeElement`, `RegulatedNodeElement`
+  and `VertexElement`, nor `mathematics/dynamical_systems` `RosslerInteraction`. They are imported from
+  `mathematics/common/networks` and `mathematics/common/flows`.
+- **One example per system.** The gallery keeps one example per system, so the examples of the merged systems became
+  sections of `plot_voter.py`, `plot_schelling.py` and `plot_random_walk.py`, without their own recordings.
+- **Elman network.** Its three couplings did not list `_law_classes`, so the tags of the system named no law kinds
+  even after `prepare`. They list `UpdateLaw` now, and the cause lay in the field, not the core.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

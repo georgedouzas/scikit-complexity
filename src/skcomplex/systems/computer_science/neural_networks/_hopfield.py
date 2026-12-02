@@ -114,9 +114,9 @@ class HopfieldUpdateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.update)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._update)]
 
-    def update(self, agent: NeuronView, system: SystemViewProtocol) -> None:
+    def _update(self, agent: NeuronView, system: SystemViewProtocol) -> None:
         """Set a neuron to the sign of its weighted input from the other neurons, or keep it for a zero input.
 
         Args:

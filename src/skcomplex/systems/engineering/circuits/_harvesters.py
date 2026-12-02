@@ -169,6 +169,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
     """
 
     _topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
+    _observables = (Observable('voltage', _get_piezo_voltage),)
 
     def __init__(
         self,
@@ -187,7 +188,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 10.0,
         dt: float | None = 0.01,
-        observables: Sequence[Observable] = (Observable('voltage', _get_piezo_voltage),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

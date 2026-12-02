@@ -200,7 +200,7 @@ class IteratedDilemmaInteraction(Interaction):
         ]
 
     @staticmethod
-    def get_years(
+    def _get_years(
         own: Array,
         other: Array,
         *,
@@ -239,15 +239,6 @@ class IteratedDilemmaInteraction(Interaction):
         Returns:
             years:
                 The years in prison of every player.
-
-        Examples:
-            >>> import numpy as np
-            >>> from skcomplex.systems.social.cooperation import IteratedDilemmaInteraction
-            >>> years = IteratedDilemmaInteraction.get_years(
-            ...     np.arange(11.0), np.full(11, 6.0), rounds=10, reward=0.5, sucker=1.5, temptation=0.0, punishment=1.0
-            ... )
-            >>> int(np.argmin(years))
-            5
         """
         first = np.minimum(own, other)
         betrayal = np.where(own < other, temptation, sucker)
@@ -278,7 +269,7 @@ class IteratedDilemmaInteraction(Interaction):
             own = cells[center]
             return sum(
                 (
-                    IteratedDilemmaInteraction.get_years(
+                    IteratedDilemmaInteraction._get_years(
                         own,
                         cells[center[0] + dx, center[1] + dy],
                         punishment=punishment,

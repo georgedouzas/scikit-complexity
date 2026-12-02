@@ -20,6 +20,8 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ..common.flows._rossler import RosslerInteraction
 
+OU_DRIVEN_ROSSLER_SOLVER = SDESolver(dt=0.01)
+
 
 class OUDriveInteraction(Interaction):
     """The drive of a flow by a control `eta` that follows an Ornstein-Uhlenbeck process.
@@ -128,7 +130,8 @@ class OUDrivenRosslerSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -164,7 +167,7 @@ class OUDrivenRosslerSystem(BaseSystem):
         dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = OU_DRIVEN_ROSSLER_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -197,5 +200,4 @@ class OUDrivenRosslerSystem(BaseSystem):
                 RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
                 OUDriveInteraction('control', target='rossler', tau=self.tau, rho=self.rho),
             ],
-            solver=SDESolver(dt=0.01),
         )

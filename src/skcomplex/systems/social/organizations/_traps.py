@@ -223,6 +223,10 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (
+        Observable('success', _get_success, element='contest'),
+        Observable('allocation', _get_allocation, element='contest'),
+    )
 
     def __init__(
         self,
@@ -235,10 +239,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
         dt: float | None = 0.5,
-        observables: Sequence[Observable] = (
-            Observable('success', _get_success, element='contest'),
-            Observable('allocation', _get_allocation, element='contest'),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -381,6 +382,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('symptom', _get_symptom, element='burden'),)
 
     def __init__(
         self,
@@ -396,7 +398,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 60.0,
         dt: float | None = 0.5,
-        observables: Sequence[Observable] = (Observable('symptom', _get_symptom, element='burden'),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -538,6 +540,10 @@ class EscalationSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (
+        Observable('desired_a', _get_desired_a, element='race'),
+        Observable('desired_b', _get_desired_b, element='race'),
+    )
 
     def __init__(
         self,
@@ -551,10 +557,7 @@ class EscalationSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
         dt: float | None = 0.5,
-        observables: Sequence[Observable] = (
-            Observable('desired_a', _get_desired_a, element='race'),
-            Observable('desired_b', _get_desired_b, element='race'),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -684,6 +687,7 @@ class PolicyResistanceSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('compromise', _get_compromise, element='standoff'),)
 
     @staticmethod
     def _pull(s: SimpleNamespace, actor: str) -> Expression:
@@ -704,7 +708,7 @@ class PolicyResistanceSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
         dt: float | None = 0.5,
-        observables: Sequence[Observable] = (Observable('compromise', _get_compromise, element='standoff'),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
@@ -860,6 +864,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
     """
 
     _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
+    _observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)
 
     def __init__(
         self,
@@ -874,7 +879,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
         dt: float | None = 0.5,
-        observables: Sequence[Observable] = (Observable('discrepancy', _get_discrepancy, element='performance'),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

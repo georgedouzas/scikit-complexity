@@ -1,4 +1,4 @@
-"""Opinion dynamics systems: voting and majority rules."""
+"""Opinion dynamics systems: voters on networks, majority rules, and coevolving networks."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -10,13 +10,14 @@ from typing import Annotated, Protocol, cast
 import networkx as nx
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import NN, oo
+from sage.all__sagemath_symbolics import NN, exp, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, UpdateLaw
+from ....core.components.laws.utils import draw, neighbors, where
 from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
@@ -27,7 +28,13 @@ from ....core.types import Array, IntArray, Observable, Role, check_random_state
 
 MAJORITY = 5
 UPDATES = ('random-sequential', 'single')
+NETWORKS = ('fixed', 'coevolving')
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
+OPINION_VISUAL = ('sites', {'states': ['opinion'], 'low': 0.0, 'high': 1.0})
+SMALLEST_DEGREE = 1e-9
+FIRST_OPINION_SHARE = 0.5
+REWIRING = 0.3
+ACTIVITY = 0.5
 
 
 class MajorityVoterElement(Element):
@@ -63,86 +70,30 @@ class MajorityVoterElement(Element):
         self.opinion = opinion
 
 
-class VariantVoterView(AgentViewProtocol, Protocol):
-    """View of an agent of the voter system variants.
+class VoterView(AgentViewProtocol, Protocol):
+    """View of a voter of the voter system.
 
     Its states and parameters are attributes.
     """
 
     opinion: float
     contrarian: float
-    threshold: float
 
 
-class VariantVoterElement(Element):
-    """Agent of the voter system variants.
+class VoterElement(Element):
+    """Voter of the voter system on a network.
 
-    It is an imitator, a threshold voter, or a contrarian. With a threshold of 0 the voting copies a random neighbour
-    into the agent, as in the voter system. With a positive threshold it gives the agent the opinion opposite to its own
-    when the share of neighbours that hold it exceeds the threshold, so a threshold of 0.5 gives the majority rule. A
-    contrarian adopts the opposite of what it would otherwise adopt.
+    It holds a binary opinion and whether it is a contrarian, who adopts the opposite of what it would otherwise adopt.
 
     Args:
         label:
-            The label of the agent or group.
+            The label of the voter or group.
 
         opinion:
             The initial opinion, 0 or 1.
 
         contrarian:
-            Whether the agent is a contrarian, 1, or not, 0.
-
-        threshold:
-            The share of disagreeing neighbours above which the agent changes its opinion, or 0 to copy a random
-            neighbour.
-
-        n_members:
-            The number of members, or `None` for one.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import VariantVoterElement
-        >>> group = VariantVoterElement('voters', threshold=0.5, n_members=10)
-        >>> group.label, type(group).__name__, group.n_members
-        ('voters', 'VariantVoterElement', 10)
-    """
-
-    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        opinion: Annotated[object, NN] = 0.0,
-        contrarian: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        n_members: int | None = None,
-    ) -> None:
-        super().__init__(label, n_members=n_members)
-        self.opinion = opinion
-        self.contrarian = contrarian
-        self.threshold = threshold
-
-
-class VoterView(AgentViewProtocol, Protocol):
-    """View of an agent of the voter system.
-
-    Its states and parameters are attributes.
-    """
-
-    opinion: float
-
-
-class VoterElement(Element):
-    """Agent of the voter system on a network.
-
-    The imitation sets its opinion to that of a random neighbour.
-
-    Args:
-        label:
-            The label of the agent or group.
-
-        opinion:
-            The initial opinion, 0 or 1.
+            Whether the voter is a contrarian, 1, or not, 0.
 
         n_members:
             The number of members, or `None` for one.
@@ -161,87 +112,23 @@ class VoterElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
+        contrarian: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
+        self.contrarian = contrarian
 
 
-class VariantVotingInteraction(Interaction):
-    """Voting of the voter system variants.
+class VotingInteraction(Interaction):
+    """Voting of the voter system on a network.
 
-    Every voter in turn takes the opinion of its variant. A voter of threshold 0 copies a random neighbour. A voter of
-    positive threshold adopts the opinion opposite to its own when the share of neighbours that hold it exceeds the
-    threshold. A contrarian adopts the opposite of what it would otherwise adopt. The voters update one after the other
-    in a new random order every step, each reading the opinions the voters before it set, and a voter without a
-    neighbouring voter keeps its opinion.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the group of voters.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import VariantVotingInteraction
-        >>> VariantVotingInteraction('voting', target='voters').target
-        'voters'
-    """
-
-    _law_classes = (UpdateLaw,)
-    _draws = True
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the opinion of the agents, one after the other in a new random order, as the rule of the system.
-
-        Args:
-            context:
-                The namespace of the elements a binding of the roles names.
-        """
-        super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
-
-    def _update(self, system: SystemView) -> None:
-        """Set the opinion of the agents one after the other in a new random order."""
-        agents = cast(list[VariantVoterView], system.get_agents('target'))
-        for index in system.random_state.permutation(len(agents)):
-            agent = agents[int(index)]
-            if agent.alive:
-                agent.opinion = float(self._get_opinion(agent, system))
-
-    def _get_choice(
-        self,
-        agent: VariantVoterView,
-        neighbors: list[VariantVoterView],
-        system: SystemViewProtocol,
-    ) -> float:
-        """Return the opinion a voter that conforms would take."""
-        if agent.threshold <= 0:
-            return float(neighbors[int(system.random_state.integers(len(neighbors)))].opinion)
-        disagreeing = sum(neighbor.opinion != agent.opinion for neighbor in neighbors) / len(neighbors)
-        return float(1 - agent.opinion) if disagreeing > agent.threshold else float(agent.opinion)
-
-    def _get_opinion(self, agent: VariantVoterView, system: SystemViewProtocol) -> float:
-        """Return the opinion of the voter's variant, inverted for a contrarian."""
-        neighbors = cast(list[VariantVoterView], [item for item in agent.get_neighbors() if item.group == agent.group])
-        if not neighbors:
-            return float(agent.opinion)
-        choice = self._get_choice(agent, neighbors, system)
-        return 1 - choice if agent.contrarian else choice
-
-
-class VoterImitationInteraction(Interaction):
-    """Imitation of the voter system.
-
-    A voter adopts the opinion of a random neighbour. Under the update `'random-sequential'` every voter updates once
-    per step, one after the other in a new random order, each reading the opinions the voters before it set. Under
-    `'single'` one voter drawn uniformly updates per step, so a step is one update. A voter without a neighbouring voter
-    keeps its opinion.
+    With a threshold of 0 a voter adopts the opinion of a random neighbour. With a positive threshold it adopts the
+    opinion opposite to its own when the share of neighbours that hold it exceeds the threshold, so a threshold of 0.5
+    gives the majority rule. A contrarian adopts the opposite of what it would otherwise adopt. Under the update
+    `'random-sequential'` every voter updates once per step, one after the other in a new random order, each reading the
+    opinions the voters before it set. Under `'single'` one voter drawn uniformly updates per step, so a step is one
+    update. A voter without a neighbouring voter keeps its opinion.
 
     Args:
         label:
@@ -249,42 +136,50 @@ class VoterImitationInteraction(Interaction):
 
         target:
             The path of the group of voters.
+
+        threshold:
+            The share of disagreeing neighbours above which a voter changes its opinion, or 0 to copy a random
+            neighbour.
 
         update:
             `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
 
     Raises:
         ValidationError:
-            The update is unknown.
+            The update is unknown or the threshold is negative.
 
     Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import VoterImitationInteraction
-        >>> VoterImitationInteraction('imitation', target='voters', update='single').update
+        >>> from skcomplex.systems.social.opinion_dynamics import VotingInteraction
+        >>> VotingInteraction('voting', target='voters', update='single').update
         'single'
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
+    def __init__(self, label: str, *, target: Role, threshold: float = 0.0, update: str = 'random-sequential') -> None:
         super().__init__(label)
         self.target = target
+        self.threshold = threshold
         self.update = update
 
     def _check(self) -> None:
-        """Raise an error for an unknown update.
+        """Raise an error for an unknown update or a negative threshold.
 
         Raises:
             ValidationError:
-                The update is neither `'random-sequential'` nor `'single'`.
+                The update is neither `'random-sequential'` nor `'single'`, or the threshold is negative.
         """
         super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r} of {self.label}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
+        if self.threshold < 0:
+            error_msg = f'The threshold of {self.label} must not be negative, not {self.threshold!r}.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the opinion of the agents, by the update, as the rule of the system.
+        """Set the opinion of the voters, by the update, as the rule of the system.
 
         Args:
             context:
@@ -305,15 +200,23 @@ class VoterImitationInteraction(Interaction):
             if agent.alive:
                 agent.opinion = float(self._get_opinion(agent, system))
 
-    def _get_opinion(self, agent: VoterView, system: SystemViewProtocol) -> float:
-        """Return the opinion of a random neighbouring voter.
+    def _get_choice(self, agent: VoterView, neighbors: list[VoterView], system: SystemViewProtocol) -> float:
+        """Return the opinion a voter that conforms would take."""
+        if self.threshold <= 0:
+            return float(neighbors[int(system.random_state.integers(len(neighbors)))].opinion)
+        disagreeing = sum(neighbor.opinion != agent.opinion for neighbor in neighbors) / len(neighbors)
+        return float(1 - agent.opinion) if disagreeing > self.threshold else float(agent.opinion)
 
-        Without one, it is the voter's own.
+    def _get_opinion(self, agent: VoterView, system: SystemViewProtocol) -> float:
+        """Return the opinion the voter adopts, inverted for a contrarian.
+
+        Without a neighbouring voter, it is the voter's own.
         """
         neighbors = cast(list[VoterView], [item for item in agent.get_neighbors() if item.group == agent.group])
         if not neighbors:
             return float(agent.opinion)
-        return float(neighbors[int(system.random_state.integers(len(neighbors)))].opinion)
+        choice = self._get_choice(agent, neighbors, system)
+        return 1 - choice if agent.contrarian else choice
 
 
 class MajorityRuleInteraction(Interaction):
@@ -462,24 +365,259 @@ class MajorityRuleSystem(BaseSystem):
         )
 
 
+class CoevolvingVoterElement(Element):
+    """Voter of a coevolving network, with a binary opinion and its degree.
+
+    It also holds its number of discordant neighbours. Every step a voter is active with probability `activity` and
+    picks a random neighbour. When the neighbour disagrees, the voter copies its opinion with probability
+    `1 - rewiring`, and otherwise the interaction `SeparationInteraction` moves the edge to a random voter who agrees
+    with it.
+
+    Args:
+        label:
+            The label of the voter or the group.
+
+        opinion:
+            The opinion, 0 or 1.
+
+        degree:
+            The number of neighbours, read at the start of every step.
+
+        activity:
+            The probability that a voter acts in a step.
+
+        rewiring:
+            The probability that an active voter with a discordant neighbour rewires instead of copying.
+
+        space:
+            The network whose nodes hold the voters, or `None` for one voter.
+
+    Examples:
+        >>> from skcomplex.systems.social.opinion_dynamics import CoevolvingVoterElement
+        >>> CoevolvingVoterElement('voters', rewiring=0.3).rewiring
+        0.3
+    """
+
+    _visual = OPINION_VISUAL
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        degree: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        activity: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
+        rewiring: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.opinion = opinion
+        self.degree = degree
+        self.activity = activity
+        self.rewiring = rewiring
+
+
+class ClubMemberElement(Element):
+    """Agent that is in a club (spin 1) or out of it (spin 0).
+
+    A heat bath aligns it with the agents it knows. Every step an agent reconsiders with probability `deciding` and then
+    joins with probability `1 / (1 + exp(-2 β h))`, where the field `h` counts the acquaintances in the club minus those
+    out of it, plus the appeal of the club. The interaction `SeparationInteraction` dissolves acquaintances between a
+    member and an outsider and reforms them towards an agent of the same side.
+
+    Args:
+        label:
+            The label of the agent or group.
+
+        opinion:
+            1 for a member of the club and 0 for an outsider.
+
+        degree:
+            The number of acquaintances, read at the start of every step.
+
+        beta:
+            The inverse temperature of the heat bath.
+
+        appeal:
+            The field of the club on every agent, positive for an attractive club.
+
+        deciding:
+            The probability that an agent reconsiders its choice in a step.
+
+        activity:
+            The probability that an acquaintance is reconsidered in a step.
+
+        rewiring:
+            The probability that a reconsidered acquaintance across the club boundary dissolves and reforms.
+
+        space:
+            The network whose nodes hold one agent each, or `None` for one agent.
+
+    Examples:
+        >>> from skcomplex.systems.social.opinion_dynamics import ClubMemberElement
+        >>> ClubMemberElement('agents', beta=2.0).beta
+        2.0
+    """
+
+    _visual = OPINION_VISUAL
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        degree: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        beta: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
+        appeal: object = 0.0,
+        deciding: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
+        activity: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
+        rewiring: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.opinion = opinion
+        self.degree = degree
+        self.beta = beta
+        self.appeal = appeal
+        self.deciding = deciding
+        self.activity = activity
+        self.rewiring = rewiring
+
+
+class SeparationInteraction(Interaction):
+    """Rewiring of discordant edges by one end.
+
+    It keeps the edge and moves its other end to a like-minded node, a request to rewire the edges of the voters. The
+    end `keep` acts on an edge with probability `activity / degree` per step, and when it holds the opinion `opinion`
+    and the other end does not, it rewires the edge with probability `rewiring`, drawing a new end among the voters of
+    the opinion `opinion`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        among:
+            The path of the voters on the nodes, whose edges the laws run on.
+
+        keep:
+            The end of an edge that acts and keeps the edge, `'source'` or `'target'`.
+
+        opinion:
+            The opinion of the end that acts, 0 or 1.
+
+        along:
+            The edges the laws run on, `'edges'` for the edges of the network of the voters.
+
+        along_params:
+            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
+    Examples:
+        >>> from skcomplex.systems.social.opinion_dynamics import SeparationInteraction
+        >>> SeparationInteraction('separation', among='voters', keep='target', opinion=0).keep
+        'target'
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        among: Role,
+        keep: str = 'source',
+        opinion: float = 1.0,
+        along: str | None = 'edges',
+        along_params: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, among=among, along=along, along_params=along_params)
+        self.keep = keep
+        self.opinion = opinion
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the request to rewire an edge, with the probability of its acting end, as the law.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        request = {'toward': self._get_weight, 'keep': self.keep}
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(None, self._get_chance(context), request='rewire', request_params=request),
+        ]
+
+    def _get_weight(self, node: SimpleNamespace) -> object:
+        """Return the weight of a candidate node as a new end.
+
+        It is 1 when it holds the opinion of the acting end.
+        """
+        return node.opinion if self.opinion == 1 else 1 - node.opinion
+
+    def _get_chance(self, namespace: SimpleNamespace) -> object:
+        """Return the probability that the acting end rewires the edge.
+
+        The edge is rewired when the ends hold different opinions.
+        """
+        actor, other = (namespace.source, namespace.target)[:: 1 if self.keep == 'source' else -1]
+        chance = actor.activity * actor.rewiring / (actor.degree + SMALLEST_DEGREE)
+        if self.opinion == 1:
+            return chance * actor.opinion * (1 - other.opinion)
+        return chance * (1 - actor.opinion) * other.opinion
+
+
 class VoterSystem(BaseSystem):
     """A voter system with one voter per node of a network.
 
-    Under the default update `'random-sequential'` every voter adopts the opinion of a random neighbour once per step,
-    in a new random order. Under `'single'` one voter drawn uniformly adopts it per step, so a step is one update and
-    the magnetisation weighted by degree is a martingale, which makes the chance of consensus at opinion 1 equal to its
-    initial value. The system has the group `voters`, whose opinions are the state `voters.opinion` in node order, so
+    On a fixed network, `network='fixed'`, every voter adopts the opinion of a random neighbour once per step under the
+    default update `'random-sequential'`, in a new random order. Under `'single'` one voter drawn uniformly adopts it
+    per step, so a step is one update and the magnetisation weighted by degree is a martingale, which makes the chance
+    of consensus at opinion 1 equal to its initial value. A positive `threshold` makes threshold voters, which change
+    their opinion when the share of disagreeing neighbours exceeds it, 0.5 for the majority rule, and `contrarians` is
+    the share of voters that adopt the opposite of what they would otherwise adopt.
+
+    On a coevolving network, `network='coevolving'`, every voter is active with probability `activity` per step and
+    picks a random neighbour. When the neighbour disagrees, the voter copies its opinion with probability
+    `1 - rewiring`, and otherwise moves the edge to a random voter who agrees with it. Below a critical rewiring
+    probability, near 0.38 for mean degree 4, the network stays connected and discordant edges survive for long times,
+    and above it the network splits into components of one opinion. The system then also has the group `ties` and the
+    interactions `separation_*`.
+
+    The system has the group `voters`, whose opinions are the state `voters.opinion` in node order, so
     `simulate(initial_state={'voters.opinion': x0})` starts them from chosen opinions in place of the drawn ones.
 
     Args:
         graph:
-            The NetworkX graph, or `None` for a ring of 50 nodes each linked to its four nearest neighbours.
+            The NetworkX graph, or `None` for an Erdős-Rényi graph of `n_voters` nodes and mean degree `mean_degree`.
+
+        n_voters:
+            The number of voters of the graph built when `graph` is `None`.
+
+        mean_degree:
+            The mean degree of the graph built when `graph` is `None`.
 
         share:
             The share of voters with opinion 1.
 
+        network:
+            `'fixed'` for a network that never changes, or `'coevolving'` for one whose discordant edges rewire.
+
+        threshold:
+            The share of disagreeing neighbours above which a voter changes its opinion, or 0 to copy a random
+            neighbour. Only a fixed network takes a positive one.
+
+        contrarians:
+            The share of voters that are contrarians. Only a fixed network takes a positive one.
+
         update:
-            `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
+            `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step. Only
+            a fixed network takes `'single'`.
+
+        rewiring:
+            The probability that an active voter with a discordant neighbour rewires instead of copying, or `None` for
+            0.3. Only a coevolving network takes one.
+
+        activity:
+            The probability that a voter acts in a step, or `None` for 0.5. Only a coevolving network takes one.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -507,10 +645,15 @@ class VoterSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The update is unknown.
+            The network or the update is unknown, a share or a probability lies outside `[0, 1]`, or a setting does not
+            apply to the network.
 
     References:
         - Holley and Liggett 1975
+        - Galam 2004
+        - Holme and Newman 2006
+        - Vazquez, Eguíluz, and San Miguel 2008
+        - Thurner, Hanel, and Klimek 2018
 
     Examples:
         >>> import networkx as nx
@@ -521,16 +664,27 @@ class VoterSystem(BaseSystem):
         >>> trajectory = system.simulate(until=1, initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
         >>> trajectory.get_agents('voters', 0).values['opinion'].tolist()
         [1.0, 0.0, 0.0, 1.0]
+        >>> coevolving = VoterSystem(n_voters=30, network='coevolving', random_state=0).prepare()
+        >>> trajectory = coevolving.simulate(until=5)
+        >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
+        True
     """
 
-    _topics = ('opinion', 'agents', 'network')
+    _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians', 'adaptive network', 'rewiring')
 
     def __init__(
         self,
         *,
-        graph: object = None,
+        graph: nx.Graph | None = None,
+        n_voters: int = 50,
+        mean_degree: float = 4.0,
         share: float = 0.5,
+        network: str = 'fixed',
+        threshold: float = 0.0,
+        contrarians: float = 0.0,
         update: str = 'random-sequential',
+        rewiring: float | None = None,
+        activity: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100,
@@ -551,55 +705,155 @@ class VoterSystem(BaseSystem):
             backend=backend,
         )
         self.graph = graph
+        self.n_voters = n_voters
+        self.mean_degree = mean_degree
         self.share = share
+        self.network = network
+        self.threshold = threshold
+        self.contrarians = contrarians
         self.update = update
+        self.rewiring = rewiring
+        self.activity = activity
 
     def _check(self) -> None:
-        """Raise an error for an unknown update.
+        """Raise an error for an unknown option, a share out of range, or a setting the network does not take.
 
         Raises:
             ValidationError:
-                The update is neither `'random-sequential'` nor `'single'`.
+                The network or the update is unknown, a share or a probability lies outside `[0, 1]`, the threshold is
+                negative, or a setting does not apply to the network.
         """
         super()._check()
-        if self.update not in UPDATES:
-            error_msg = f'Unknown update {self.update!r} of {type(self).__name__}. Use one of {", ".join(UPDATES)}.'
+        name = type(self).__name__
+        for option, value, allowed in (('network', self.network, NETWORKS), ('update', self.update, UPDATES)):
+            if value not in allowed:
+                error_msg = f'Unknown {option} {value!r} of {name}. Use one of {", ".join(allowed)}.'
+                raise ValidationError(error_msg)
+        for parameter in ('share', 'contrarians', 'rewiring', 'activity'):
+            value = getattr(self, parameter)
+            if value is not None and not 0 <= value <= 1:
+                error_msg = f'The {parameter} of {name} must lie in [0, 1], not {value!r}.'
+                raise ValidationError(error_msg)
+        if self.threshold < 0:
+            error_msg = f'The threshold of {name} must not be negative, not {self.threshold!r}.'
             raise ValidationError(error_msg)
+        if self.network == 'fixed' and (self.rewiring is not None or self.activity is not None):
+            error_msg = f"The rewiring and the activity of {name} need a coevolving network. Give network='coevolving'."
+            raise ValidationError(error_msg)
+        if self.network == 'coevolving' and (self.threshold or self.contrarians or self.update != UPDATES[0]):
+            error_msg = (
+                f'The threshold, the contrarians and the update of {name} need a fixed network. '
+                "Give network='fixed'."
+            )
+            raise ValidationError(error_msg)
+
+    @staticmethod
+    def _count_neighbors(namespace: SimpleNamespace) -> object:
+        """Return the number of neighbours of a voter."""
+        return neighbors(1)
+
+    @staticmethod
+    def _copy_discordant(namespace: SimpleNamespace) -> object:
+        """Return the opinion of a voter after it copies a random discordant neighbour.
+
+        It copies with its probability.
+        """
+        voter = namespace.target
+        discordant = neighbors(abs(voter.other.opinion - voter.opinion))
+        copying = voter.activity * (1 - voter.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
+        return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
+
+    @staticmethod
+    def _get_coevolving(
+        label: str,
+        element: type[CoevolvingVoterElement | ClubMemberElement],
+        space: NetworkSpace,
+        opinions: np.ndarray,
+        choice: Interaction,
+        **values: object,
+    ) -> System:
+        """Return a coevolving network of agents with opinions and its variable ties.
+
+        The ties are rewired by separation, and the degrees start at those of the initial network.
+        """
+        degrees = np.asarray([degree for _, degree in sorted(space.graph.degree())], dtype=float)
+        agents = element('voters', opinion=opinions, degree=degrees, space=space, **values)
+        ties = Element('ties', space=space, on='edges')
+        interactions = [
+            Interaction(
+                'degree',
+                roles={'target': 'voters'},
+                laws=lambda s: [UpdateLaw(s.target.degree, VoterSystem._count_neighbors(s))],
+            ),
+            choice,
+            *(
+                SeparationInteraction(f'separation_{keep}_{int(opinion)}', among='voters', keep=keep, opinion=opinion)
+                for keep in ('source', 'target')
+                for opinion in (1.0, 0.0)
+            ),
+        ]
+        return System(label, elements=[agents, ties], interactions=interactions, space=space)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        graph = self.graph
         rng = check_random_state(self.random_state)
-        graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph
+        graph = self.graph
+        if graph is None:
+            graph = nx.gnp_random_graph(self.n_voters, self.mean_degree / (self.n_voters - 1), seed=rng)
         size = nx.number_of_nodes(graph)
         opinions = (rng.random(size) < self.share).astype(float)
-        self.system_ = System(
-            self.label,
-            elements=[VoterElement('voters', opinion=opinions, n_members=size)],
-            interactions=[VoterImitationInteraction('imitation', target='voters', update=self.update)],
-            space=NetworkSpace(graph),
+        if self.network == 'coevolving':
+            copying = Interaction(
+                'copying',
+                roles={'target': 'voters'},
+                laws=lambda s: [UpdateLaw(s.target.opinion, self._copy_discordant(s))],
+            )
+            self.system_ = self._get_coevolving(
+                self.label,
+                CoevolvingVoterElement,
+                NetworkSpace(graph),
+                opinions,
+                copying,
+                rewiring=REWIRING if self.rewiring is None else self.rewiring,
+                activity=ACTIVITY if self.activity is None else self.activity,
+            )
+            return
+        voters = VoterElement(
+            'voters',
+            opinion=opinions,
+            contrarian=(rng.random(size) < self.contrarians).astype(float),
+            n_members=size,
         )
+        voting = VotingInteraction('voting', target='voters', threshold=self.threshold, update=self.update)
+        self.system_ = System(self.label, elements=[voters], interactions=[voting], space=NetworkSpace(graph))
 
 
-class VoterVariantsSystem(BaseSystem):
-    """Voter system variants on a network.
+class JoinAClubSystem(BaseSystem):
+    """Join-a-club spins.
 
-    They have threshold voters and a share of contrarians. The system has the group `voters`.
+    Agents join a club with their acquaintances while acquaintances follow the club. Agents of an Erdős-Rényi graph are
+    in or out of a club, a spin, and choose by a heat bath with the inverse temperature `beta` in the field of their
+    acquaintances and of the appeal of the club. Acquaintances across the club boundary dissolve and reform among agents
+    on the same side. Without coupling the choices stay random and many acquaintances cross the boundary, and with
+    strong coupling the members and the outsiders separate into communities with few acquaintances between them. The
+    system has the groups `voters` and `ties` and the interaction `separation`.
 
     Args:
-        graph:
-            The NetworkX graph, or `None` for a ring of 50 nodes each linked to its four nearest neighbours.
+        n_agents:
+            The number of agents.
 
-        threshold:
-            The share of disagreeing neighbours above which a voter changes its opinion, 0.5 for the majority rule, or
-            0 to copy a random neighbour.
+        mean_degree:
+            The mean number of acquaintances.
 
-        contrarians:
-            The share of voters that are contrarians.
+        beta:
+            The inverse temperature of the heat bath.
 
-        share:
-            The share of voters with opinion 1.
+        appeal:
+            The field of the club on every agent.
+
+        rewiring:
+            The probability that a reconsidered acquaintance across the club boundary reforms on one side.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -626,28 +880,28 @@ class VoterVariantsSystem(BaseSystem):
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
 
     References:
-        - Thurner, Hanel, and Klimek 2018
-        - Galam 2004
+        - Thurner et al. 2018
+        - Biely, Hanel, and Thurner 2009
 
     Examples:
-        >>> import networkx as nx
-        >>> from skcomplex.systems.social.opinion_dynamics import VoterVariantsSystem
-        >>> VoterVariantsSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
-        8
+        >>> from skcomplex.systems.social.opinion_dynamics import JoinAClubSystem
+        >>> type(JoinAClubSystem(n_agents=30, random_state=0).prepare().system_.elements[0]).__name__
+        'ClubMemberElement'
     """
 
-    _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians')
+    _topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
 
     def __init__(
         self,
         *,
-        graph: object = None,
-        threshold: float = 0.5,
-        contrarians: float = 0.1,
-        share: float = 0.5,
+        n_agents: int = 200,
+        mean_degree: float = 6.0,
+        beta: float = 0.5,
+        appeal: float = 0.0,
+        rewiring: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
+        until: float | None = 150,
         dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -664,28 +918,42 @@ class VoterVariantsSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.graph = graph
-        self.threshold = threshold
-        self.contrarians = contrarians
-        self.share = share
+        self.n_agents = n_agents
+        self.mean_degree = mean_degree
+        self.beta = beta
+        self.appeal = appeal
+        self.rewiring = rewiring
+
+    @staticmethod
+    def _choose_club(namespace: SimpleNamespace) -> object:
+        """Return the choice of an agent that reconsiders.
+
+        It joins by a heat bath in the field of its acquaintances.
+        """
+        agent = namespace.target
+        field = neighbors(2 * agent.other.opinion - 1) + agent.appeal
+        joining = 1 / (1 + exp(-2 * agent.beta * field))
+        choice = where(draw('u', 'uniform') < joining, 1, 0)
+        return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
-        graph = self.graph
         rng = check_random_state(self.random_state)
-        graph = nx.watts_strogatz_graph(50, 4, 0.0) if graph is None else graph
-        size = nx.number_of_nodes(graph)
-        voters = VariantVoterElement(
-            'voters',
-            opinion=(rng.random(size) < self.share).astype(float),
-            contrarian=(rng.random(size) < self.contrarians).astype(float),
-            threshold=self.threshold,
-            n_members=size,
+        space = NetworkSpace(nx.gnp_random_graph(self.n_agents, self.mean_degree / (self.n_agents - 1), seed=rng))
+        opinions = (rng.random(self.n_agents) < FIRST_OPINION_SHARE).astype(float)
+        choice = Interaction(
+            'choice',
+            roles={'target': 'voters'},
+            laws=lambda s: [UpdateLaw(s.target.opinion, self._choose_club(s))],
         )
-        self.system_ = System(
+        self.system_ = VoterSystem._get_coevolving(
             self.label,
-            elements=[voters],
-            interactions=[VariantVotingInteraction('voting', target='voters')],
-            space=NetworkSpace(graph),
+            ClubMemberElement,
+            space,
+            opinions,
+            choice,
+            beta=self.beta,
+            appeal=self.appeal,
+            rewiring=self.rewiring,
         )

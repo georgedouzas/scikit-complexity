@@ -270,6 +270,7 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='car',
             label=label,
             random_state=random_state,
             until=until,
@@ -287,10 +288,6 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         self.C = C
         self.alpha = alpha
         self.beta = beta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'car'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -433,6 +430,7 @@ class FaradayDiskSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='charger',
             label=label,
             random_state=random_state,
             until=until,
@@ -452,10 +450,6 @@ class FaradayDiskSystem(DynamicalSystem):
         self.R2 = R2
         self.L = L
         self.C = C
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'charger'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

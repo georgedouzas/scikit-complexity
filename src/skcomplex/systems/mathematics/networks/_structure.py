@@ -163,6 +163,14 @@ class NetworkStructureAnalysisSystem(BaseSystem):
     """
 
     _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
+    _observables = (
+        Observable('clustering', group='nodes', variable='clustering', kind='mean'),
+        Observable('path_length', _get_path_length),
+        Observable('assortativity', _get_assortativity),
+        Observable('modularity', _get_modularity),
+        Observable('agreement', _get_agreement),
+        Observable('triangle_zscore', _get_triangle_zscore),
+    )
     random_state: int | np.random.Generator | None
 
     def __init__(
@@ -175,14 +183,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 1,
         dt: float | None = 1,
-        observables: Sequence[Observable] = (
-            Observable('clustering', group='nodes', variable='clustering', kind='mean'),
-            Observable('path_length', _get_path_length),
-            Observable('assortativity', _get_assortativity),
-            Observable('modularity', _get_modularity),
-            Observable('agreement', _get_agreement),
-            Observable('triangle_zscore', _get_triangle_zscore),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

@@ -135,9 +135,9 @@ class TypingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseLaw] = [UpdateLaw(s, self.type_keys)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(s, self._type_keys)]
 
-    def type_keys(self, system: SystemView) -> None:
+    def _type_keys(self, system: SystemView) -> None:
         """Type the keystrokes of one step and count the words they end.
 
         Args:

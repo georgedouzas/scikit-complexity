@@ -224,7 +224,7 @@ class EncountersInteraction(RandomPairsInteraction):
         super().__init__(label, target=target, phase=phase)
         self.steepness = steepness
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Move the opinions of a pair towards each other when their drawn outcome is 1.
 
         Args:

@@ -17,7 +17,7 @@ from skcomplex.systems.social.opinion_dynamics import (
 class CountingPairsInteraction(RandomPairsInteraction):
     """Random pairs that count the encounters of every agent in its opinion."""
 
-    def act_on(self, members, system):
+    def _act_on(self, members, system):
         """Count one encounter for every member of a pair of distinct agents."""
         assert len({member.id for member in members}) == len(members) == 2
         for member in members:
@@ -39,7 +39,7 @@ def test_random_pairs_draw_one_pair_per_agent():
 class CountingNeighborsInteraction(NeighborhoodsInteraction):
     """Neighbourhoods that record in the opinion of every agent the number of its neighbours."""
 
-    def act_on(self, members, system):
+    def _act_on(self, members, system):
         """Set the opinion of the first member to the number of the others."""
         members[0].opinion = float(len(members) - 1)
 
@@ -58,7 +58,7 @@ def test_neighborhoods_group_every_agent_with_its_neighbours():
 
 
 def test_meetings_need_an_action():
-    """Test that meetings without their own `act_on` name the missing action."""
+    """Test that meetings without their own `_act_on` name the missing action."""
     people = DiscussantElement('people', opinion=0.0, n_members=2)
     system = System(
         elements=[people],

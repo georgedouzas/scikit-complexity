@@ -23,6 +23,8 @@ from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+EXPONENTIAL_GROWTH_AT_RANDOM_TIMES_SOLVER = RungeKuttaSolver(dt=0.01)
+
 
 class ObservedGrowthElement(Element):
     """Quantities `x` that grow, one per sample.
@@ -157,7 +159,8 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -187,7 +190,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = EXPONENTIAL_GROWTH_AT_RANDOM_TIMES_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -213,5 +216,4 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
             self.label,
             elements=[ObservedGrowthElement('samples', x=self.x0, n_members=self.n_samples)],
             interactions=[growth],
-            solver=RungeKuttaSolver(dt=0.01),
         )

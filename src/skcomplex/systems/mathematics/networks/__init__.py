@@ -4,7 +4,6 @@ The package covers growth, turnover, ensembles, robustness, cascades, walks, dif
 percolation.
 """
 
-from ..common.networks import NetworkNodeElement, RegulatedNodeElement, VertexElement
 from ._davidsen_ebel_bornholdt import ClosingNodeElement, DavidsenEbelBornholdtSystem
 from ._duplication_deletion import DuplicatingNodeElement, DuplicationDeletionSystem
 from ._ensembles import (
@@ -47,11 +46,6 @@ from ._overload import (
 )
 from ._processes import (
     NetworkDiffusionSystem,
-    NetworkRandomWalkSystem,
-    NetworkStepInteraction,
-    NetworkWalkerElement,
-    NodeRankElement,
-    PagerankInteraction,
     PagerankSystem,
 )
 from ._spatial_triadic import (
@@ -100,23 +94,16 @@ __all__: list[str] = [
     'NetworkAttackSystem',
     'NetworkDiffusionSystem',
     'NetworkMeasuresElement',
-    'NetworkNodeElement',
-    'NetworkRandomWalkSystem',
-    'NetworkStepInteraction',
     'NetworkStructureAnalysisSystem',
     'NetworkSuperpositionSystem',
-    'NetworkWalkerElement',
     'NodeMergingSystem',
-    'NodeRankElement',
     'OverloadInteraction',
-    'PagerankInteraction',
     'PagerankSystem',
     'PercolatingNodeElement',
     'PercolationInteraction',
     'PopularitySimilarityNetworkSystem',
     'RandomGraphEnsemblesSystem',
     'RegulatedLinkElement',
-    'RegulatedNodeElement',
     'SignedLinkElement',
     'SignedRegulationInteraction',
     'SimilarityVertexElement',
@@ -128,6 +115,5 @@ __all__: list[str] = [
     'TriadicPercolationSystem',
     'TriadicRegulationInteraction',
     'VertexCopyingSystem',
-    'VertexElement',
     'WalkerDensityElement',
 ]

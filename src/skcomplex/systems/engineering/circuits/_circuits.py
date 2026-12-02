@@ -24,6 +24,7 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.signals import PulseInteraction
 
+MIXED_MODE_CHUA_SOLVER = ScipyODESolver(method='Radau')
 CHUA_NONLINEARITIES = ('piecewise-linear', 'sine')
 
 
@@ -647,7 +648,8 @@ class MixedModeChuaSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -683,7 +685,7 @@ class MixedModeChuaSystem(BaseSystem):
         dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = MIXED_MODE_CHUA_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
@@ -726,7 +728,6 @@ class MixedModeChuaSystem(BaseSystem):
             self.label,
             elements=[circuit],
             interactions=[chua],
-            solver=ScipyODESolver(method='Radau'),
         )
 
 
@@ -816,6 +817,7 @@ class MemristorOscillatorSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='circuit',
             label=label,
             random_state=random_state,
             until=until,
@@ -832,10 +834,6 @@ class MemristorOscillatorSystem(DynamicalSystem):
         self.L = L
         self.alpha = alpha
         self.beta = beta
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'circuit'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -945,6 +943,7 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='circuit',
             label=label,
             random_state=random_state,
             until=until,
@@ -960,10 +959,6 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         self.C = C
         self.alpha = alpha
         self.gamma = gamma
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'circuit'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

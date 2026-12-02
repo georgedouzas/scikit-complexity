@@ -27,11 +27,6 @@ MOORE_OFFSETS = ((0, 1), (1, -1), (1, 0), (1, 1))
 BIRTH, SURVIVAL = 3, 2
 
 
-def _get_alive_fraction(alive: AnyArray) -> float:
-    """Return the fraction of live cells."""
-    return float(np.mean(np.asarray(alive, dtype=float)))
-
-
 class NetworkLifeInteraction(Interaction):
     """Rules of Conway's Game of Life on the nodes of a network.
 
@@ -67,6 +62,11 @@ class NetworkLifeInteraction(Interaction):
         live = neighbors(context.target.other.alive)
         born_or_kept = either(live == BIRTH, both(alive == 1, live == SURVIVAL))
         self.laws_: list[BaseLaw] = [UpdateLaw(alive, where(born_or_kept, 1, 0))]
+
+
+def _get_alive_fraction(alive: AnyArray) -> float:
+    """Return the fraction of live cells."""
+    return float(np.mean(np.asarray(alive, dtype=float)))
 
 
 class SmallWorldLifeSystem(BaseSystem):
@@ -135,6 +135,7 @@ class SmallWorldLifeSystem(BaseSystem):
     """
 
     _topics = ('network', 'life', 'small world', 'emergence')
+    _observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)
 
     def __init__(
         self,
@@ -146,9 +147,7 @@ class SmallWorldLifeSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100,
         dt: float | None = 1,
-        observables: Sequence[Observable] = (
-            Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),
-        ),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

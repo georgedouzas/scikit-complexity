@@ -138,6 +138,7 @@ class DilutedHopfieldSystem(BaseSystem):
     """
 
     _topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
+    _observables = (Observable('overlap', _get_overlap, group='neurons'),)
 
     def __init__(
         self,
@@ -151,7 +152,7 @@ class DilutedHopfieldSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 20,
         dt: float | None = 1,
-        observables: Sequence[Observable] = (Observable('overlap', _get_overlap, group='neurons'),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',

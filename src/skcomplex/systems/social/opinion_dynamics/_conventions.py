@@ -95,7 +95,7 @@ class NamingGamesInteraction(RandomPairsInteraction):
             known += np.asarray(agent.words, dtype=np.float64)
         words[int(np.flatnonzero(known == 0)[0])] = 1.0
 
-    def act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
+    def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Play one naming game between the first member and the second.
 
         The first member is the speaker, and the second the hearer.

@@ -231,8 +231,8 @@ class DailyMovementsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [
-            UpdateLaw(context, self.move_free, phase=self.phase),
-            UpdateLaw(context, self.move_victims, phase=self.victims_phase),
+            UpdateLaw(context, self._move_free, phase=self.phase),
+            UpdateLaw(context, self._move_victims, phase=self.victims_phase),
         ]
 
     def _get_city(self, location: object, width: int) -> int:
@@ -255,7 +255,7 @@ class DailyMovementsInteraction(Interaction):
             woman.trips += 1
         woman.move_to(cell)
 
-    def move_free(self, system: SystemView) -> None:
+    def _move_free(self, system: SystemView) -> None:
         """Move a random free woman to a random cell of a random city.
 
         Args:
@@ -271,7 +271,7 @@ class DailyMovementsInteraction(Interaction):
         cell = (int(system.random_state.integers(start, stop)), int(system.random_state.integers(height)))
         self._travel(free[int(system.random_state.integers(len(free)))], cell, width)
 
-    def move_victims(self, system: SystemView) -> None:
+    def _move_victims(self, system: SystemView) -> None:
         """Move a random number of the victims of every brothel to random brothels.
 
         Args:
@@ -309,11 +309,8 @@ class TraffickingSystem(BaseSystem):
     `women`.
 
     Args:
-        width:
-            The number of columns of the grid.
-
-        height:
-            The number of rows of the grid.
+        shape:
+            The number of columns and rows of the grid.
 
         n_cities:
             The number of cities, vertical bands of equal width.
@@ -371,8 +368,7 @@ class TraffickingSystem(BaseSystem):
     def __init__(
         self,
         *,
-        width: int = 30,
-        height: int = 30,
+        shape: Sequence[int] = (30, 30),
         n_cities: int = 3,
         n_houses: int = 40,
         n_brothels: int = 3,
@@ -397,8 +393,7 @@ class TraffickingSystem(BaseSystem):
             solver=solver,
             backend=backend,
         )
-        self.width = width
-        self.height = height
+        self.shape = shape
         self.n_cities = n_cities
         self.n_houses = n_houses
         self.n_brothels = n_brothels
@@ -430,10 +425,10 @@ class TraffickingSystem(BaseSystem):
         super()._prepare(context)
         rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
-        cells = rng.permutation(self.width * self.height)[:n_places]
-        places = [(int(cell % self.width), int(cell // self.width)) for cell in cells]
+        cells = rng.permutation(self.shape[0] * self.shape[1])[:n_places]
+        places = [(int(cell % self.shape[0]), int(cell // self.shape[0])) for cell in cells]
         brothel = (np.arange(n_places) >= self.n_houses).astype(float)
-        space = LatticeSpace((self.width, self.height), boundary='fixed')
+        space = LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed')
         x, y = np.array(places).T
         premises = PremisesElement(
             'premises',
@@ -444,7 +439,7 @@ class TraffickingSystem(BaseSystem):
             space=space,
         )
         homes = [places[self.n_houses + index % self.n_brothels] for index in range(self.n_victims)]
-        homes += [(int(rng.integers(self.width)), int(rng.integers(self.height))) for _ in range(self.n_free)]
+        homes += [(int(rng.integers(self.shape[0])), int(rng.integers(self.shape[1]))) for _ in range(self.n_free)]
         victim = (np.arange(self.n_victims + self.n_free) < self.n_victims).astype(float)
         x, y = np.array(homes).T
         women = TravellerElement(

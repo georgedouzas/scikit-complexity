@@ -114,9 +114,9 @@ class WritingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.write)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._write)]
 
-    def write(self, system: SystemView) -> None:
+    def _write(self, system: SystemView) -> None:
         """Write the words of one step.
 
         Args:

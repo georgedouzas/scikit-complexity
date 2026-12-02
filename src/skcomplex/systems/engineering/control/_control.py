@@ -23,6 +23,8 @@ from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.electrical import BranchInteraction, GroundInteraction, VoltageSourceInteraction
 
+PENDULUM_SWING_UP_SOLVER = RungeKuttaSolver(dt=0.01)
+SATELLITE_TRANSFER_SOLVER = RungeKuttaSolver(dt=0.005)
 DISTURBANCE_TIME = 10.0
 CHANGE_TIME = 20.0
 HOURS_PER_DAY = 24.0
@@ -365,6 +367,7 @@ class ThermostatSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='room',
             label=label,
             random_state=random_state,
             until=until,
@@ -380,10 +383,6 @@ class ThermostatSystem(DynamicalSystem):
         self.leak = leak
         self.outside = outside
         self.swing = swing
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'room'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -520,6 +519,7 @@ class PidLoopSystem(DynamicalSystem):
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='process',
             label=label,
             random_state=random_state,
             until=until,
@@ -538,10 +538,6 @@ class PidLoopSystem(DynamicalSystem):
         self.setpoint = setpoint
         self.change = change
         self.disturbance = disturbance
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'process'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -636,7 +632,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -666,10 +663,11 @@ class PendulumSwingUpSystem(DynamicalSystem):
         dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = PENDULUM_SWING_UP_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='pendulum',
             label=label,
             random_state=random_state,
             until=until,
@@ -683,14 +681,6 @@ class PendulumSwingUpSystem(DynamicalSystem):
         self.omega0 = omega0
         self.omega = omega
         self.mu = mu
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=0.01)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'pendulum'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -796,7 +786,8 @@ class SatelliteTransferSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
+            chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -812,6 +803,7 @@ class SatelliteTransferSystem(DynamicalSystem):
     """
 
     _topics = ('control', 'orbits', 'celestial mechanics', 'ode')
+    _observables = (Observable('energy', _get_energy_of_satellite),)
 
     def __init__(
         self,
@@ -826,12 +818,13 @@ class SatelliteTransferSystem(DynamicalSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 20.0,
         dt: float | None = 0.05,
-        observables: Sequence[Observable] = (Observable('energy', _get_energy_of_satellite),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
-        solver: BaseSolver | str = 'auto',
+        solver: BaseSolver | str = SATELLITE_TRANSFER_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
         super().__init__(
+            element='satellite',
             label=label,
             random_state=random_state,
             until=until,
@@ -847,14 +840,6 @@ class SatelliteTransferSystem(DynamicalSystem):
         self.Lz = Lz
         self.epsilon = epsilon
         self.H_final = H_final
-
-    def _get_solver(self) -> BaseSolver:
-        """Return the solver the system is tuned to."""
-        return RungeKuttaSolver(dt=0.005)
-
-    def _get_element_label(self) -> str:
-        """Return the label of the element that holds the states."""
-        return 'satellite'
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""
@@ -991,6 +976,7 @@ class HeatedRoomSystem(BaseSystem):
     """
 
     _topics = ('control', 'thermal', 'acausal components', 'hysteresis', 'ode', 'events')
+    _observables = (Observable('power', _get_heating_power),)
 
     def __init__(
         self,
@@ -1009,7 +995,7 @@ class HeatedRoomSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 14400.0,
         dt: float | None = 10.0,
-        observables: Sequence[Observable] = (Observable('power', _get_heating_power),),
+        observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
