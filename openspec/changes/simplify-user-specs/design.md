@@ -1771,6 +1771,20 @@ future cases.
   `System(..., until=...)` or `set_params(until=...)`, where every call on that system ran with the same settings, so
   no script passes `until` to `simulate` any more.
 
+### Parameters on interactions everywhere (answer of the user, 2026-12-02)
+
+- The user called reading the parameters of an interaction with `getattr` an antipattern, and answered the exceptions
+  that phase 2 of wave 4 left on elements with "do the consistent thing the scikit learn way as discussed".
+- Every model parameter lives on an interaction, in every system. Elements hold only states and values per member, as
+  scikit-learn keeps `X` apart from the parameters of an estimator. No exception remains for the systems built on the
+  general recipes, for model-level parameters of agent models, for parameters that observables read, for values that
+  other general interactions read by element name, or for `BeerGameSystem`. The bounds a moved parameter had on its
+  element become checks of the interaction that holds it.
+- The library reads the parameters of a component through one route, `get_params` or its private engine counterpart,
+  never `getattr` by a computed name, and a convention check reports such reads. Probes of optional attributes of our
+  own components become declared attributes or `isinstance` checks. `getattr` stays only on objects of other libraries.
+- Tasks 7.3.4.2 to 7.3.4.4 hold the work: the core first, then the fields.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
