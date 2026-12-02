@@ -7,6 +7,7 @@ They cover autocatalytic sets and the extinctions of Solé and Manrubia.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -25,7 +26,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 
 
@@ -315,9 +316,9 @@ class CompetitiveSelectionInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.select)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._select)]
 
-    def select(self, system: SystemView) -> None:
+    def _select(self, system: SystemView) -> None:
         """Run the population dynamics, then replace the least populated species.
 
         Args:
@@ -413,7 +414,7 @@ class SoleManrubiaSystem(BaseSystem):
     variable group `couplings` on the edges.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         k:
@@ -422,11 +423,23 @@ class SoleManrubiaSystem(BaseSystem):
         noise:
             The standard deviation of the drift of every coupling at a step.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the network and of the initial couplings.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -440,30 +453,41 @@ class SoleManrubiaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import SoleManrubiaSystem
-        >>> [component.label for component in SoleManrubiaSystem(n=20).prepare().system_.elements]
+        >>> system = SoleManrubiaSystem(n_species=20, random_state=1)
+        >>> [component.label for component in system.prepare().system_.elements]
         ['species', 'couplings']
     """
 
     _topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
-    until = 300
-    dt = 1.0
 
     def __init__(
         self,
-        n: int = 100,
-        k: int = 5,
         *,
+        n_species: int = 100,
+        k: int = 5,
         noise: float = 0.05,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.k = k
         self.noise = noise
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the ecosystem of Solé and Manrubia.
@@ -475,15 +499,15 @@ class SoleManrubiaSystem(BaseSystem):
         super()._prepare(context)
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
-        graph.add_nodes_from(range(self.n))
-        for node in range(self.n):
-            others = rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)
+        graph.add_nodes_from(range(self.n_species))
+        for node in range(self.n_species):
+            others = rng.choice(np.delete(np.arange(self.n_species), node), size=self.k, replace=False)
             graph.add_edges_from((node, int(other)) for other in others)
         space = NetworkSpace(graph).prepare()
         edges = graph.number_of_edges()
         couplings = rng.uniform(-1, 1, edges)
         sources, _ = space.edges_[None]
-        fields = np.bincount(sources, weights=couplings, minlength=self.n)
+        fields = np.bincount(sources, weights=couplings, minlength=self.n_species)
         species = TaxonElement('species', h=fields, space=space)
         edge_group = CouplingEdgeElement('couplings', w=couplings, fresh=np.zeros(edges), space=space, on='edges')
         self.system_ = System(
@@ -519,7 +543,7 @@ class JainKrishnaSystem(BaseSystem):
     on the edges, where an edge from `i` to `j` means that `j` catalyses `i`.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         p:
@@ -531,11 +555,23 @@ class JainKrishnaSystem(BaseSystem):
         period:
             The number of steps between two graph updates.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial network.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -550,32 +586,42 @@ class JainKrishnaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import JainKrishnaSystem
-        >>> round(float(JainKrishnaSystem(n=10).prepare().system_.elements[0].x.sum()), 6)
+        >>> round(float(JainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].x.sum()), 6)
         1.0
     """
 
     _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
-    until = 1500
-    dt = 5.0
 
     def __init__(
         self,
-        n: int = 40,
         *,
+        n_species: int = 40,
         p: float = 0.02,
         h: float = 0.5,
         period: int = 10,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.p = p
         self.h = h
         self.period = period
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of Jain and Krishna.
@@ -586,20 +632,20 @@ class JainKrishnaSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        graph = nx.gnp_random_graph(self.n, self.p, seed=int(rng.integers(2**31)), directed=True)
+        graph = nx.gnp_random_graph(self.n_species, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
         species = ChemicalElement(
             'species',
-            x=np.full(self.n, 1 / self.n),
-            tie=rng.random(self.n),
-            fresh=np.zeros(self.n),
+            x=np.full(self.n_species, 1 / self.n_species),
+            tie=rng.random(self.n_species),
+            fresh=np.zeros(self.n_species),
             h=self.h,
             p=self.p,
             period=float(self.period),
             space=space,
         )
         links = CatalyticLinkElement('links', space=space, on='edges')
-        growth = AutocatalyticGrowthInteraction('growth', target='species', k=max(1, round(self.p * self.n)))
+        growth = AutocatalyticGrowthInteraction('growth', target='species', k=max(1, round(self.p * self.n_species)))
         self.system_ = System(self.label, elements=[species, links], interactions=[growth])
 
 
@@ -616,7 +662,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
     `x` and the rows `links` of the interaction matrix of the group `species`.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         p:
@@ -625,11 +671,23 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         duration:
             The time of the population dynamics between replacements.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial matrix.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -643,29 +701,40 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import CompetitiveJainKrishnaSystem
-        >>> CompetitiveJainKrishnaSystem(10).prepare().system_.elements[0].n_members
+        >>> CompetitiveJainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].n_members
         10
     """
 
     _topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
-    until = 400
 
     def __init__(
         self,
-        n: int = 50,
         *,
+        n_species: int = 50,
         p: float = 0.05,
         duration: float = 20.0,
-        random_state: int | np.random.Generator | None = 1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 400,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.p = p
         self.duration = duration
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the Jain-Krishna model with signed interactions.
@@ -676,8 +745,15 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        matrix = rng.uniform(-1, 1, (self.n, self.n)) * (rng.random((self.n, self.n)) < self.p)
-        np.fill_diagonal(matrix, -rng.random(self.n))
-        species = CompetingSpeciesElement('species', x=np.full(self.n, 1 / self.n), links=matrix, n_members=self.n)
+        matrix = rng.uniform(-1, 1, (self.n_species, self.n_species)) * (
+            rng.random((self.n_species, self.n_species)) < self.p
+        )
+        np.fill_diagonal(matrix, -rng.random(self.n_species))
+        species = CompetingSpeciesElement(
+            'species',
+            x=np.full(self.n_species, 1 / self.n_species),
+            links=matrix,
+            n_members=self.n_species,
+        )
         selection = CompetitiveSelectionInteraction('selection', species='species', p=self.p, duration=self.duration)
         self.system_ = System(self.label, elements=[species], interactions=[selection])

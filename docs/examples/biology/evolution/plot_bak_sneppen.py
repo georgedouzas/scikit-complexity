@@ -19,7 +19,7 @@ from skcomplex.systems.biology.evolution import BakSneppenSystem
 SYSTEM = 'bak_sneppen'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = BakSneppenSystem(size=200, random_state=0).prepare()
+system = BakSneppenSystem(n_species=200, random_state=0).prepare()
 trajectory = system.simulate(until=400_000, dt=2_000, observers=[observer])
 
 # %%

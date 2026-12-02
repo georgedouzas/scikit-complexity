@@ -6,6 +6,7 @@ Assembly theory is the discovery of new objects by recursive joining of existing
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -22,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role
+from ....core.types import Array, Observable, Role
 
 MODES = ('undirected', 'directed')
 
@@ -219,9 +220,9 @@ class PolymerJoiningInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.join)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._join)]
 
-    def join(self, system: SystemView) -> None:
+    def _join(self, system: SystemView) -> None:
         """Join two polymers and add the product to the pool.
 
         Args:
@@ -262,6 +263,21 @@ class AssemblyGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -273,25 +289,37 @@ class AssemblyGrowthSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyGrowthSystem
-        >>> AssemblyGrowthSystem(5).prepare().system_.elements[0].n_members
+        >>> AssemblyGrowthSystem(levels=5).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
-    until = 10.0
-    dt = 0.1
 
     def __init__(
         self,
-        levels: int = 10,
         *,
+        levels: int = 10,
         k: float = 1.0,
         alpha: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 10.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.levels = levels
         self.k = k
         self.alpha = alpha
@@ -329,6 +357,18 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -340,25 +380,36 @@ class PolymerAssemblyPoolSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import PolymerAssemblyPoolSystem
-        >>> PolymerAssemblyPoolSystem('directed').prepare().system_.interactions[0].mode
+        >>> PolymerAssemblyPoolSystem(mode='directed').prepare().system_.interactions[0].mode
         'directed'
     """
 
     _topics = ('assembly theory', 'selection', 'polymers', 'agents')
-    until = 200
 
     def __init__(
         self,
-        mode: str = 'undirected',
         *,
+        mode: str = 'undirected',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.mode = mode
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set an assembly pool of linear polymers grown from one monomer.

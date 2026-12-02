@@ -6,7 +6,7 @@ The strategies spread with their payoff.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.populations import ReplicatorInteraction
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
@@ -123,6 +123,21 @@ class ReplicatorDynamicsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -143,21 +158,33 @@ class ReplicatorDynamicsSystem(BaseSystem):
     """
 
     _topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
-    until = 30.0
-    dt = 0.1
 
     def __init__(
         self,
-        x: Sequence[float] | None = None,
         *,
+        x: Sequence[float] | None = None,
         payoff: Sequence[Sequence[float]] | None = None,
         V: float = 2.0,
         C: float = 3.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.payoff = payoff
         self.V = V
@@ -255,11 +282,23 @@ class RockPaperScissorsSystem(BaseSystem):
         shape:
             The number of rows and columns of the periodic lattice.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial strategies.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -273,26 +312,36 @@ class RockPaperScissorsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import RockPaperScissorsSystem
-        >>> RockPaperScissorsSystem((10, 10)).prepare().system_.elements[0].strategy.shape
+        >>> RockPaperScissorsSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.shape
         (10, 10)
     """
 
     _topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (60, 60),
         *,
-        random_state: int | np.random.Generator | None = 0,
+        shape: Sequence[int] = (60, 60),
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of rock, paper, and scissors on a lattice.

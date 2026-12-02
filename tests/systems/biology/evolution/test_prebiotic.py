@@ -20,19 +20,19 @@ def test_quasispecies_error_threshold(u, master):
 
 def test_hypercycle_keeps_all_and_network_selects():
     """Test that a hypercycle of 4 molecules keeps the simplex and every molecule, and a complete network selects."""
-    system = HypercyclesSystem(4).prepare().system_
+    system = HypercyclesSystem(molecules=4).prepare().system_
     assert system.elements[0].n_members == 4
     cycle = _run_until(system, 1500, dt=10.0, solver=PRECISE)
     concentrations = cycle.get_values('soup.x')
     assert np.abs(concentrations.sum(axis=1) - 1).max() < 1e-10
     assert concentrations[-1].min() > 0.01
     assert np.abs(concentrations[-1] - concentrations[-2]).max() < 1e-4
-    complete = _run_until(HypercyclesSystem(20, alpha=1.0, omega=50.0, topology='complete'), 50, dt=1.0)
+    complete = _run_until(HypercyclesSystem(molecules=20, alpha=1.0, omega=50.0, topology='complete'), 50, dt=1.0)
     assert abs(np.sum(complete.get_values('soup.x')[-1] > 1e-3) - 10) <= 1
 
 
 def test_hypercycle_of_five_loses_members():
     """Test that a hypercycle of five molecules loses some members and settles at a fixed point."""
-    concentrations = _run_until(HypercyclesSystem(5), 400, dt=0.5).get_values('soup.x')
+    concentrations = _run_until(HypercyclesSystem(molecules=5), 400, dt=0.5).get_values('soup.x')
     assert concentrations[-1].min() < 1e-3
     assert np.abs(concentrations[-1] - concentrations[-2]).max() < 1e-4

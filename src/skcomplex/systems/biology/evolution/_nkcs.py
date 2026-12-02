@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -18,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 
 class CoevolvingSpeciesView(AgentViewProtocol, Protocol):
@@ -147,9 +148,9 @@ class CoevolutionaryClimbingInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self.climb)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._climb)]
 
-    def climb(self, system: SystemView) -> None:
+    def _climb(self, system: SystemView) -> None:
         """Let every species in turn try one point mutation, and update the fitness of all.
 
         Args:
@@ -217,7 +218,7 @@ class NKCSSystem(BaseSystem):
         n_species:
             The number of species.
 
-        n:
+        n_genes:
             The number of genes of every species.
 
         k:
@@ -232,11 +233,23 @@ class NKCSSystem(BaseSystem):
         landscape_seed:
             The seed of the landscapes and the couplings.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial genomes.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -250,35 +263,46 @@ class NKCSSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import NKCSSystem
-        >>> NKCSSystem(5).prepare().system_.elements[0].n_members
+        >>> NKCSSystem(n_species=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
 
     _topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
-    until = 200
 
     def __init__(
         self,
-        n_species: int = 10,
         *,
-        n: int = 12,
+        n_species: int = 10,
+        n_genes: int = 12,
         k: int = 2,
         c: int = 1,
         s: int = 2,
         landscape_seed: int = 0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_species = n_species
-        self.n = n
+        self.n_genes = n_genes
         self.k = k
         self.c = c
         self.s = s
         self.landscape_seed = landscape_seed
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the NKCS model of Kauffman and Johnsen.
@@ -288,12 +312,12 @@ class NKCSSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        genomes = check_random_state(self.random_state).integers(0, 2**self.n, size=self.n_species).astype(float)
+        genomes = check_random_state(self.random_state).integers(0, 2**self.n_genes, size=self.n_species).astype(float)
         species = CoevolvingSpeciesElement('species', genome=genomes, n_members=self.n_species)
         climbing = CoevolutionaryClimbingInteraction(
             'climbing',
             species='species',
-            n=self.n,
+            n=self.n_genes,
             k=self.k,
             c=self.c,
             s=self.s,

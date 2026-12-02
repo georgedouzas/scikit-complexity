@@ -11,7 +11,7 @@ from skcomplex.systems.biology.evolution import KimuraDiffusionSystem
 def test_alleles_fix_with_kimuras_probability(Ns):
     """Test that the share of fixed replicates is `(1 - exp(-N s x)) / (1 - exp(-N s))`, and `x` when neutral."""
     system = KimuraDiffusionSystem(
-        0.2,
+        x=0.2,
         Ns=Ns,
         replicates=2000,
         solver=SDESolver(dt=0.002),
