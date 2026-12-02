@@ -6,6 +6,7 @@ The stem cells feed the lineages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Literal
 
@@ -19,9 +20,13 @@ from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import pulse
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import check_random_state
+from ....core.types import Observable, check_random_state
 from ...general.reactions import ReactionInteraction
+
+THERAPIES = ('none', 'pulsed', 'continuous')
+BONE_MARROW_BLOOD_LEUKAEMIA_SOLVER = ScipyODESolver(method='BDF')
 
 
 class BoneMarrowBloodElement(Element):
@@ -609,11 +614,23 @@ class StemCellDifferentiationSystem(BaseSystem):
         duration:
             The duration of the pulse of a pulsed therapy.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the random factor of the mutation rate.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -632,8 +649,6 @@ class StemCellDifferentiationSystem(BaseSystem):
     """
 
     _topics = ('stem cells', 'cancer stem cells', 'ode', 'feedback', 'random')
-    until = 2000.0
-    dt = 10.0
 
     def __init__(
         self,
@@ -644,19 +659,53 @@ class StemCellDifferentiationSystem(BaseSystem):
         therapy: Literal['none', 'pulsed', 'continuous'] = 'continuous',
         start: float = 100.0,
         duration: float = 100.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.m0 = m0
         self.beta0 = beta0
         self.delta = delta
         self.therapy = therapy
         self.start = start
         self.duration = duration
-        self.random_state = random_state
+
+    def _check(self) -> None:
+        """Raise an error for an unknown therapy or a negative start or duration of the pulse.
+
+        Raises:
+            ValidationError:
+                The therapy is unknown, or the start or the duration of the pulse is negative.
+        """
+        super()._check()
+        if self.therapy not in THERAPIES:
+            error_msg = (
+                f'The therapy of StemCellDifferentiationSystem {self.label!r} is {self.therapy!r}. Use one of '
+                f'{", ".join(THERAPIES)}.'
+            )
+            raise ValidationError(error_msg)
+        for name in ('start', 'duration'):
+            if getattr(self, name) < 0:
+                error_msg = (
+                    f'The {name} of StemCellDifferentiationSystem {self.label!r} is {getattr(self, name)!r}. Give a '
+                    'nonnegative number.'
+                )
+                raise ValidationError(error_msg)
 
     @staticmethod
     def _get_normal_renewal(target: SimpleNamespace) -> Expression:
@@ -901,8 +950,24 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -918,21 +983,33 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
     """
 
     _topics = ('leukaemia', 'stem cells', 'delay', 'bone marrow')
-    until = 3000.0
-    dt = 10.0
 
     def __init__(
         self,
         *,
         m1: float = 0.0013,
-        m3: float = 1e-7,
+        m3: float = 1e-07,
         tau1: float = 96.0,
         tau2: float = 576.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 3000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BONE_MARROW_BLOOD_LEUKAEMIA_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.m1 = m1
         self.m3 = m3
         self.tau1 = tau1
@@ -1070,7 +1147,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             self.label,
             elements=[patient],
             interactions=interactions,
-            solver=ScipyODESolver(method='BDF'),
         )
 
 
@@ -1114,6 +1190,21 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1131,14 +1222,12 @@ class LeukaemiaStemCellsSystem(BaseSystem):
     """
 
     _topics = ('leukaemia', 'stem cells', 'ode', 'feedback', 'competition')
-    until = 500.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         NS: float = 100.0,
         AS: float = 1.0,
-        *,
         r1: float = 0.6,
         m1: float = 0.2,
         d1: float = 0.1,
@@ -1146,10 +1235,24 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         m3: float = 0.2,
         d4: float = 0.1,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 500.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.NS = NS
         self.AS = AS
         self.r1 = r1

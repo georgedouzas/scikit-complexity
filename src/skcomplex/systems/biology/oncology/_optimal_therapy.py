@@ -6,9 +6,11 @@ The dosing balances tumour burden against drug cost.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -25,6 +27,8 @@ from ..common.pharmacokinetics import DosingInteraction
 from ._tumour_immune_chemotherapy import TumourImmuneChemotherapyElement, TumourImmuneChemotherapyInteraction
 
 MAX_DOSE = 1.0
+OPTIMAL_CHEMOTHERAPY_SOLVER = OptimalControlSolver(method='pontryagin')
+OPTIMAL_IMMUNOTHERAPY_SOLVER = OptimalControlSolver(method='pontryagin', method_params={'nodes': 1001})
 
 
 class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
@@ -53,54 +57,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         U:
             The initial drug concentration.
 
-        s:
-            The influx of immune cells.
-
-        rho:
-            The immune response rate.
-
-        alpha:
-            The immune threshold.
-
-        c1:
-            The rate at which the tumour inactivates immune cells.
-
-        c2:
-            The rate at which immune cells kill the tumour.
-
-        c3:
-            The rate at which normal cells compete with the tumour.
-
-        c4:
-            The rate at which the tumour competes with normal cells.
-
-        d1:
-            The death rate of immune cells.
-
-        r1:
-            The growth rate of the tumour.
-
-        r2:
-            The growth rate of normal cells.
-
-        b1:
-            The reciprocal carrying capacity of the tumour.
-
-        b2:
-            The reciprocal carrying capacity of normal cells.
-
-        a1:
-            The fraction of immune cells the drug kills.
-
-        a2:
-            The fraction of tumour cells the drug kills.
-
-        a3:
-            The fraction of normal cells the drug kills.
-
-        k:
-            The decay rate of the drug, `dU` in the book.
-
         u:
             The infusion rate of the drug, the control input.
 
@@ -121,22 +77,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         A: float = 0.25,
         N: float = 1.0,
         U: float = 0.0,
-        s: float = 0.33,
-        rho: float = 0.01,
-        alpha: float = 0.3,
-        c1: float = 1.0,
-        c2: float = 0.5,
-        c3: float = 1.0,
-        c4: float = 1.0,
-        d1: float = 0.2,
-        r1: float = 1.5,
-        r2: float = 1.0,
-        b1: float = 1.0,
-        b2: float = 1.0,
-        a1: float = 0.2,
-        a2: float = 0.3,
-        a3: float = 0.1,
-        k: float = 1.0,
         u: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
         w: Annotated[float, RealSet.open(0, oo)] = 0.1,
     ) -> None:
@@ -146,22 +86,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
             A=A,
             N=N,
             U=U,
-            s=s,
-            rho=rho,
-            alpha=alpha,
-            c1=c1,
-            c2=c2,
-            c3=c3,
-            c4=c4,
-            d1=d1,
-            r1=r1,
-            r2=r2,
-            b1=b1,
-            b2=b2,
-            a1=a1,
-            a2=a2,
-            a3=a3,
-            k=k,
             u=u,
         )
         self.w = w
@@ -325,8 +249,24 @@ class OptimalChemotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -342,22 +282,33 @@ class OptimalChemotherapySystem(BaseSystem):
     """
 
     _topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
-    until = 30.0
-    dt = 0.25
-    observables = (Observable('tumour_share', _get_tumour_share),)
 
     def __init__(
         self,
+        *,
         E: float = 0.15,
         A: float = 0.25,
         N: float = 1.0,
-        *,
         w: float = 0.1,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (Observable('tumour_share', _get_tumour_share),),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = OPTIMAL_CHEMOTHERAPY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.N = N
@@ -398,7 +349,6 @@ class OptimalChemotherapySystem(BaseSystem):
             self.label,
             elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, w=self.w)],
             interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
-            solver=OptimalControlSolver(method='pontryagin'),
         )
 
 
@@ -437,8 +387,24 @@ class OptimalImmunotherapySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -454,23 +420,34 @@ class OptimalImmunotherapySystem(BaseSystem):
     """
 
     _topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
-    until = 50.0
-    dt = 0.5
-    observables = (Observable('immune_ratio', _get_immune_ratio),)
 
     def __init__(
         self,
+        *,
         x: float = 0.1,
         y: float = 1.0,
-        *,
         alpha_a: float = 0.005,
         w1: float = 1.0,
         w2: float = 1.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (Observable('immune_ratio', _get_immune_ratio),),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = OPTIMAL_IMMUNOTHERAPY_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.y = y
         self.alpha_a = alpha_a
@@ -570,5 +547,4 @@ class OptimalImmunotherapySystem(BaseSystem):
             self.label,
             elements=[site],
             interactions=[*interactions, cost],
-            solver=OptimalControlSolver(method='pontryagin', method_params={'nodes': 1001}),
         )

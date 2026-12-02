@@ -4,9 +4,11 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
@@ -17,7 +19,7 @@ from ....core.components.laws.utils import periodic_guard, pulse_train
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
 
 
@@ -158,12 +160,6 @@ class RadiationCompetitionElement(Element):
         epsilon:
             The per capita rate at which the spilled radiation kills normal cells.
 
-        period:
-            The time between the starts of irradiations.
-
-        width:
-            The duration of an irradiation.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import RadiationCompetitionElement
         >>> RadiationCompetitionElement('tissue', N=0.5, A=0.8).A
@@ -184,8 +180,6 @@ class RadiationCompetitionElement(Element):
         c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
         a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
-        period: float = 7.0,
-        width: float = 5.0,
     ) -> None:
         super().__init__(label)
         self.N = N
@@ -198,8 +192,6 @@ class RadiationCompetitionElement(Element):
         self.c2 = c2
         self.a2 = a2
         self.epsilon = epsilon
-        self.period = period
-        self.width = width
 
 
 class IrradiationInteraction(Interaction):
@@ -356,6 +348,21 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -374,14 +381,12 @@ class RadiotherapyCompetitionSystem(BaseSystem):
     """
 
     _topics = ('radiotherapy', 'ode', 'competition', 'dosing')
-    until = 1400.0
-    dt = 5.0
 
     def __init__(
         self,
+        *,
         N: float = 0.5,
         A: float = 0.8,
-        *,
         r1: float = 0.008,
         r2: float = 0.4,
         c1: float = 0.01,
@@ -391,10 +396,24 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         period: float = 7.0,
         width: float = 5.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1400.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.N = N
         self.A = A
         self.r1 = r1
@@ -424,8 +443,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
             c2=self.c2,
             a2=self.a2,
             epsilon=self.epsilon,
-            period=self.period,
-            width=self.width,
         )
         interactions = [
             Interaction(
@@ -531,6 +548,21 @@ class LQRadiosensitizerSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -548,14 +580,12 @@ class LQRadiosensitizerSystem(BaseSystem):
     """
 
     _topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
-    until = 120.0
-    dt = 0.5
 
     def __init__(
         self,
+        *,
         A1: float = 27.0,
         Us: float = 2.0,
-        *,
         r: float = 0.04,
         m1: float = 0.26,
         a_gamma: float = 0.004,
@@ -569,10 +599,24 @@ class LQRadiosensitizerSystem(BaseSystem):
         start: float = 0.125,
         fractions: int = 10,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 120.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A1 = A1
         self.Us = Us
         self.r = r

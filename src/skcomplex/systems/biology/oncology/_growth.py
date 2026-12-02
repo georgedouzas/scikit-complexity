@@ -4,9 +4,11 @@
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
@@ -17,7 +19,7 @@ from ....core.components.laws.utils import minimum, pulse_train
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.populations import (
     ExponentialGrowthInteraction,
     GrowthInteraction,
@@ -403,6 +405,21 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -420,20 +437,32 @@ class ExponentialLinearGrowthSystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'piecewise')
-    until = 40.0
-    dt = 0.2
 
     def __init__(
         self,
-        n: float = 2.0,
         *,
+        n: float = 2.0,
         r0: float = 0.31,
         r: float = 67.8,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r0 = r0
         self.r = r
@@ -474,6 +503,21 @@ class PowerLawGrowthSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -491,20 +535,32 @@ class PowerLawGrowthSystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'power law')
-    until = 40.0
-    dt = 0.2
 
     def __init__(
         self,
-        n: float = 10.0,
         *,
+        n: float = 10.0,
         r: float = 1.32,
         p: float = 0.58,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.p = p
@@ -550,6 +606,21 @@ class VonBertalanffySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -568,21 +639,33 @@ class VonBertalanffySystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'allometry')
-    until = 80.0
-    dt = 0.4
 
     def __init__(
         self,
-        n: float = 1.0,
         *,
+        n: float = 1.0,
         r: float = 2.32,
         p: float = 0.918,
         d: float = 0.808,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 80.0,
+        dt: float | None = 0.4,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.p = p
@@ -632,6 +715,21 @@ class GeneralizedLogisticSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -650,21 +748,33 @@ class GeneralizedLogisticSystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'logistic', 'Richards')
-    until = 40.0
-    dt = 0.2
 
     def __init__(
         self,
-        n: float = 10.0,
         *,
+        n: float = 10.0,
         r: float = 0.305,
         K: float = 1221.0,
         p: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K
@@ -706,6 +816,21 @@ class GompertzSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -724,20 +849,32 @@ class GompertzSystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'sigmoid')
-    until = 100.0
-    dt = 0.5
 
     def __init__(
         self,
-        n: float = 10.0,
         *,
+        n: float = 10.0,
         r: float = 0.0719,
         K: float = 1964.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K
@@ -784,6 +921,21 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -802,21 +954,33 @@ class DynamicCarryingCapacitySystem(BaseSystem):
     """
 
     _topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
-    until = 20.0
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         n: float = 1.0,
         K: float = 12.7,
-        *,
         r: float = 2.63,
         d: float = 0.829,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.K = K
         self.r = r
@@ -870,6 +1034,21 @@ class SkipperLogKillSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -887,23 +1066,35 @@ class SkipperLogKillSystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
-    until = 42.0
-    dt = 0.1
 
     def __init__(
         self,
-        n: float = 1e6,
         *,
+        n: float = 1000000.0,
         r: float = 0.223,
         a: float = 2.0,
         dose: float = 1.0,
         period: float = 7.0,
         width: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 42.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.a = a
@@ -973,6 +1164,21 @@ class NortonSimonSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -990,13 +1196,11 @@ class NortonSimonSystem(BaseSystem):
     """
 
     _topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
-    until = 150.0
-    dt = 0.5
 
     def __init__(
         self,
-        n: float = 100.0,
         *,
+        n: float = 100.0,
         r: float = 0.0719,
         K: float = 1964.0,
         a: float = 1.0,
@@ -1005,10 +1209,24 @@ class NortonSimonSystem(BaseSystem):
         width: float = 1.0,
         start: float = 42.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n = n
         self.r = r
         self.K = K

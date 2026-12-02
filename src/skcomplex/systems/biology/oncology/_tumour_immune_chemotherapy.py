@@ -44,6 +44,45 @@ class TumourImmuneChemotherapyElement(Element):
         U:
             The initial drug concentration.
 
+        u:
+            The constant infusion rate of the drug.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import TumourImmuneChemotherapyElement
+        >>> TumourImmuneChemotherapyElement('patient', u=1.0).u
+        1.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        E: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
+        A: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
+        N: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.E = E
+        self.A = A
+        self.N = N
+        self.U = U
+        self.u = u
+
+
+class TumourImmuneChemotherapyInteraction(Interaction):
+    """The balances of the immune, tumour, and normal cells and of the drug.
+
+    The laws read the values of the target, a `TumourImmuneChemotherapyElement`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element whose values the laws change.
+
         s:
             The influx of immune cells.
 
@@ -92,23 +131,19 @@ class TumourImmuneChemotherapyElement(Element):
         k:
             The decay rate of the drug, `dU` in the book.
 
-        u:
-            The constant infusion rate of the drug.
-
     Examples:
-        >>> from skcomplex.systems.biology.oncology import TumourImmuneChemotherapyElement
-        >>> TumourImmuneChemotherapyElement('patient', u=1.0).u
-        1.0
+        >>> from skcomplex.systems.biology.oncology import TumourImmuneChemotherapyInteraction
+        >>> TumourImmuneChemotherapyInteraction('tumour_immune_chemotherapy', target='target').target
+        'target'
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        E: Annotated[float, RealSet.closed_open(0, oo)] = 0.15,
-        A: Annotated[float, RealSet.closed_open(0, oo)] = 0.25,
-        N: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        target: Role,
         s: Annotated[float, RealSet.closed_open(0, oo)] = 0.33,
         rho: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         alpha: Annotated[float, RealSet.open(0, oo)] = 0.3,
@@ -125,13 +160,9 @@ class TumourImmuneChemotherapyElement(Element):
         a2: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
         a3: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
-        self.E = E
-        self.A = A
-        self.N = N
-        self.U = U
+        self.target = target
         self.s = s
         self.rho = rho
         self.alpha = alpha
@@ -148,32 +179,6 @@ class TumourImmuneChemotherapyElement(Element):
         self.a2 = a2
         self.a3 = a3
         self.k = k
-        self.u = u
-
-
-class TumourImmuneChemotherapyInteraction(Interaction):
-    """The balances of the immune, tumour, and normal cells and of the drug.
-
-    The laws read the values of the target, a `TumourImmuneChemotherapyElement`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element whose values the laws change.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import TumourImmuneChemotherapyInteraction
-        >>> TumourImmuneChemotherapyInteraction('tumour_immune_chemotherapy', target='target').target
-        'target'
-    """
-
-    _law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the balances of the immune, tumour, and normal cells and of the drug.
@@ -187,8 +192,18 @@ class TumourImmuneChemotherapyInteraction(Interaction):
         E, A, N, U = s.E, s.A, s.N, s.U
         kill = 1 - exp(-U)
         self.laws_: list[BaseLaw] = [
-            RateLaw(E, s.s + s.rho * E * A / (s.alpha + A) - s.d1 * E - s.c1 * E * A - s.a1 * kill * E),
-            RateLaw(A, s.r1 * A * (1 - s.b1 * A) - s.c2 * E * A - s.c3 * N * A - s.a2 * kill * A),
-            RateLaw(N, s.r2 * N * (1 - s.b2 * N) - s.c4 * N * A - s.a3 * kill * N),
-            RateLaw(U, s.u - s.k * U),
+            RateLaw(
+                E,
+                context.s
+                + context.rho * E * A / (context.alpha + A)
+                - context.d1 * E
+                - context.c1 * E * A
+                - context.a1 * kill * E,
+            ),
+            RateLaw(
+                A,
+                context.r1 * A * (1 - context.b1 * A) - context.c2 * E * A - context.c3 * N * A - context.a2 * kill * A,
+            ),
+            RateLaw(N, context.r2 * N * (1 - context.b2 * N) - context.c4 * N * A - context.a3 * kill * N),
+            RateLaw(U, s.u - context.k * U),
         ]

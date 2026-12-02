@@ -6,9 +6,11 @@ The therapies are adoptive therapy, vaccines, cytokines, and checkpoints.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
@@ -19,6 +21,7 @@ from ....core.components.laws.utils import hill, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction
 from ..common.pharmacokinetics import DosingInteraction
@@ -356,18 +359,6 @@ class DelayedVaccinatedTumourElement(Element):
         dose:
             The injection rate of dendritic cells during a dose.
 
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        start:
-            The time of the first dose.
-
-        doses:
-            The number of doses.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import DelayedVaccinatedTumourElement
         >>> DelayedVaccinatedTumourElement('site').tau1
@@ -433,10 +424,6 @@ class DelayedVaccinatedTumourElement(Element):
         tau2: Annotated[float, RealSet.open(0, oo)] = 0.45,
         tau3: Annotated[float, RealSet.open(0, oo)] = 0.47,
         dose: Annotated[float, RealSet.closed_open(0, oo)] = 1000000.0,
-        period: float = 7.0,
-        width: float = 1.0,
-        start: float = 0.0,
-        doses: int = 4,
     ) -> None:
         super().__init__(label)
         self.A = A
@@ -494,10 +481,6 @@ class DelayedVaccinatedTumourElement(Element):
         self.tau2 = tau2
         self.tau3 = tau3
         self.dose = dose
-        self.period = period
-        self.width = width
-        self.start = start
-        self.doses = doses
 
 
 class KirschnerPanettaTumourElement(Element):
@@ -1028,18 +1011,6 @@ class VaccinatedTumourElement(Element):
         dose:
             The injection rate of dendritic cells during a dose.
 
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        start:
-            The time of the first dose.
-
-        doses:
-            The number of doses.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import VaccinatedTumourElement
         >>> VaccinatedTumourElement('site').r3
@@ -1073,10 +1044,6 @@ class VaccinatedTumourElement(Element):
         c2: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         c3: Annotated[float, RealSet.closed_open(0, oo)] = 1e-07,
         dose: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        period: float = 168.0,
-        width: float = 1.0,
-        start: float = 0.0,
-        doses: int = 8,
     ) -> None:
         super().__init__(label)
         self.EH = EH
@@ -1102,10 +1069,6 @@ class VaccinatedTumourElement(Element):
         self.c2 = c2
         self.c3 = c3
         self.dose = dose
-        self.period = period
-        self.width = width
-        self.start = start
-        self.doses = doses
 
 
 class KirschnerPanettaSystem(BaseSystem):
@@ -1154,6 +1117,21 @@ class KirschnerPanettaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1171,27 +1149,39 @@ class KirschnerPanettaSystem(BaseSystem):
     """
 
     _topics = ('immunotherapy', 'ode', 'adoptive therapy', 'IL-2', 'oscillations')
-    until = 1000.0
-    dt = 1.0
 
     def __init__(
         self,
+        *,
         E: float = 1.0,
         A: float = 1.0,
         C: float = 1.0,
-        *,
         alpha_a: float = 0.02,
         r1: float = 0.18,
         c1: float = 1.0,
         a1: float = 500.0,
-        a2: float = 7e7,
+        a2: float = 70000000.0,
         u1: float = 0.0,
         u2: float = 0.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.C = C
@@ -1321,6 +1311,21 @@ class DendriticCellVaccineSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1338,25 +1343,37 @@ class DendriticCellVaccineSystem(BaseSystem):
     """
 
     _topics = ('immunotherapy', 'ode', 'vaccine', 'dendritic cells', 'dosing')
-    until = 2880.0
-    dt = 2.0
 
     def __init__(
         self,
-        A: float = 0.1,
         *,
+        A: float = 0.1,
         rho2: float = 10.0,
-        r4: float = 1e-2,
+        r4: float = 0.01,
         dose: float = 0.5,
         period: float = 168.0,
         width: float = 1.0,
         start: float = 0.0,
         doses: int = 8,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2880.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.A = A
         self.rho2 = rho2
         self.r4 = r4
@@ -1380,10 +1397,6 @@ class DendriticCellVaccineSystem(BaseSystem):
             rho2=self.rho2,
             r4=self.r4,
             dose=self.dose,
-            period=self.period,
-            width=self.width,
-            start=self.start,
-            doses=self.doses,
         )
         interactions = [
             DosingInteraction('helper_influx', target='site', state='EH', dose=lambda s: s.target.s1),
@@ -1518,6 +1531,21 @@ class AntiPD1CheckpointSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1535,25 +1563,37 @@ class AntiPD1CheckpointSystem(BaseSystem):
     """
 
     _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing')
-    until = 150.0
-    dt = 0.5
 
     def __init__(
         self,
-        E: float = 6e-3,
-        A: float = 0.3968,
         *,
+        E: float = 0.006,
+        A: float = 0.3968,
         u_ap: float = 1e-10,
         sigma: float = 5.0,
-        ENC: float = 1e-4,
+        ENC: float = 0.0001,
         r3: float = 0.18,
         b: float = 1 / 0.8,
         c_l: float = 1.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 150.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.E = E
         self.A = A
         self.u_ap = u_ap
@@ -1694,6 +1734,21 @@ class DelayedDCVaccineSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1711,13 +1766,11 @@ class DelayedDCVaccineSystem(BaseSystem):
     """
 
     _topics = ('immunotherapy', 'delay', 'vaccine', 'dendritic cells', 'regulatory T cells')
-    until = 30.0
-    dt = 0.1
 
     def __init__(
         self,
         *,
-        dose: float = 1e6,
+        dose: float = 1000000.0,
         period: float = 7.0,
         width: float = 1.0,
         start: float = 0.0,
@@ -1726,10 +1779,24 @@ class DelayedDCVaccineSystem(BaseSystem):
         tau2: float = 0.45,
         tau3: float = 0.47,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.dose = dose
         self.period = period
         self.width = width
@@ -1750,10 +1817,6 @@ class DelayedDCVaccineSystem(BaseSystem):
         site = DelayedVaccinatedTumourElement(
             'site',
             dose=self.dose,
-            period=self.period,
-            width=self.width,
-            start=self.start,
-            doses=self.doses,
             tau1=self.tau1,
             tau2=self.tau2,
             tau3=self.tau3,
@@ -2053,6 +2116,21 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -2070,23 +2148,35 @@ class TumourImmuneSuppressionSystem(BaseSystem):
     """
 
     _topics = ('immunotherapy', 'ode', 'immunosuppression', 'cytokines', 'antigenicity')
-    until = 200.0
-    dt = 0.5
 
     def __init__(
         self,
         *,
-        alpha_a: float = 1e-3,
+        alpha_a: float = 0.001,
         r1: float = 0.333,
         r2: float = 333.0,
-        EMC: float = 1e4,
-        EMH: float = 1e4,
-        EMR: float = 1e4,
+        EMC: float = 10000.0,
+        EMH: float = 10000.0,
+        EMR: float = 10000.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 0.5,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.alpha_a = alpha_a
         self.r1 = r1
         self.r2 = r2

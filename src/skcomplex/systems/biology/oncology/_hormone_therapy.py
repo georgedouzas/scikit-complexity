@@ -3,10 +3,11 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, log, oo
 from sage.sets.real_set import RealSet
 
@@ -18,7 +19,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ...general.reactions import ReactionInteraction
 from ..common.pharmacokinetics import DosingInteraction
 
@@ -39,6 +40,9 @@ PATIENT_FACTORS = {
         'cells': (11.02, 0.976, 0.0),
     },
 }
+
+PROSTATE_ANDROGEN_RECEPTOR_SOLVER = ScipyODESolver(method='LSODA')
+TAMOXIFEN_CELL_CYCLE_SOLVER = ScipyODESolver(method='LSODA')
 
 
 class AndrogenReceptorProstateElement(Element):
@@ -697,6 +701,55 @@ class PiecewiseLinearProstateElement(Element):
         u:
             The initial therapy, 1 on and 0 off.
 
+        x1:
+            The PSA per dependent cell.
+
+        x2:
+            The PSA per adapted cell.
+
+        x3:
+            The PSA per mutated cell.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import PiecewiseLinearProstateElement
+        >>> PiecewiseLinearProstateElement('tumour').u
+        1.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        AD: Annotated[float, RealSet.closed_open(0, oo)] = 17.84,
+        AIR: Annotated[float, RealSet.closed_open(0, oo)] = 0.778,
+        AII: Annotated[float, RealSet.closed_open(0, oo)] = 0.382,
+        u: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        x3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.AD = AD
+        self.AIR = AIR
+        self.AII = AII
+        self.u = u
+        self.x1 = x1
+        self.x2 = x2
+        self.x3 = x3
+
+
+class PiecewiseLinearAndrogenInteraction(Interaction):
+    """The linear growth and transitions of each mode.
+
+    The laws read the values of the target, a `PiecewiseLinearProstateElement`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the element whose values the laws change.
+
         w11_on:
             The net growth rate of the dependent cells during therapy.
 
@@ -727,29 +780,19 @@ class PiecewiseLinearProstateElement(Element):
         w33_off:
             The net growth rate of the mutated cells off therapy.
 
-        x1:
-            The PSA per dependent cell.
-
-        x2:
-            The PSA per adapted cell.
-
-        x3:
-            The PSA per mutated cell.
-
     Examples:
-        >>> from skcomplex.systems.biology.oncology import PiecewiseLinearProstateElement
-        >>> PiecewiseLinearProstateElement('tumour').u
-        1.0
+        >>> from skcomplex.systems.biology.oncology import PiecewiseLinearAndrogenInteraction
+        >>> PiecewiseLinearAndrogenInteraction('piecewise_linear_androgen', target='target').target
+        'target'
     """
+
+    _law_classes = (RateLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        AD: Annotated[float, RealSet.closed_open(0, oo)] = 17.84,
-        AIR: Annotated[float, RealSet.closed_open(0, oo)] = 0.778,
-        AII: Annotated[float, RealSet.closed_open(0, oo)] = 0.382,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        target: Role,
         w11_on: float = -0.043844,
         w21_on: float = 0.00130716,
         w22_on: float = -0.004282,
@@ -760,15 +803,9 @@ class PiecewiseLinearProstateElement(Element):
         w12_off: float = 0.1,
         w22_off: float = 0.00392,
         w33_off: float = -0.2,
-        x1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x2: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        x3: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
-        self.AD = AD
-        self.AIR = AIR
-        self.AII = AII
-        self.u = u
+        self.target = target
         self.w11_on = w11_on
         self.w21_on = w21_on
         self.w22_on = w22_on
@@ -779,34 +816,6 @@ class PiecewiseLinearProstateElement(Element):
         self.w12_off = w12_off
         self.w22_off = w22_off
         self.w33_off = w33_off
-        self.x1 = x1
-        self.x2 = x2
-        self.x3 = x3
-
-
-class PiecewiseLinearAndrogenInteraction(Interaction):
-    """The linear growth and transitions of each mode.
-
-    The laws read the values of the target, a `PiecewiseLinearProstateElement`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the element whose values the laws change.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import PiecewiseLinearAndrogenInteraction
-        >>> PiecewiseLinearAndrogenInteraction('piecewise_linear_androgen', target='target').target
-        'target'
-    """
-
-    _law_classes = (RateLaw,)
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the linear growth and transitions of each mode.
@@ -819,9 +828,13 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
         s = context.target
         on, off = s.u, 1 - s.u
         self.laws_: list[BaseLaw] = [
-            RateLaw(s.AD, on * s.w11_on * s.AD + off * (s.w11_off * s.AD + s.w12_off * s.AIR)),
-            RateLaw(s.AIR, on * (s.w21_on * s.AD + s.w22_on * s.AIR) + off * s.w22_off * s.AIR),
-            RateLaw(s.AII, on * (s.w31_on * s.AD + s.w32_on * s.AIR + s.w33_on * s.AII) + off * s.w33_off * s.AII),
+            RateLaw(s.AD, on * context.w11_on * s.AD + off * (context.w11_off * s.AD + context.w12_off * s.AIR)),
+            RateLaw(s.AIR, on * (context.w21_on * s.AD + context.w22_on * s.AIR) + off * context.w22_off * s.AIR),
+            RateLaw(
+                s.AII,
+                on * (context.w31_on * s.AD + context.w32_on * s.AIR + context.w33_on * s.AII)
+                + off * context.w33_off * s.AII,
+            ),
         ]
 
 
@@ -1129,6 +1142,21 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1146,30 +1174,42 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
-    until = 1500.0
-    dt = 5.0
 
     def __init__(
         self,
+        *,
         AD: float = 10.0,
         AI: float = 0.14,
         U: float = 20.0,
-        *,
         r1: float = 0.025,
         r2: float = 0.006,
-        b: float = 0.091e-9,
+        b: float = 9.1e-11,
         c1: float = 0.9,
         c2: float = 0.8,
         d1: float = 0.064,
-        m1: float = 5e-5,
+        m1: float = 5e-05,
         U0: float = 20.0,
         du: float = 0.08,
         a: float = 0.9,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AD = AD
         self.AI = AI
         self.U = U
@@ -1320,6 +1360,21 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1337,8 +1392,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
-    until = 600.0
-    dt = 2.0
 
     @staticmethod
     def _get_switches(signal: Callable[[SimpleNamespace], object], h0: float, h1: float) -> list[BaseInteraction]:
@@ -1353,14 +1406,14 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         AD: float = 5.0,
         AI: float = 0.0,
-        *,
         r1: float = 0.0204,
         r2: float = 0.0242,
         d1: float = 0.0076,
         d2: float = 0.0168,
-        m1: float = 5e-5,
+        m1: float = 5e-05,
         k1: float = 0.0,
         k2: float = 2.0,
         k3: float = 8.0,
@@ -1370,10 +1423,24 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         h0: float = 10.0,
         h1: float = 15.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 600.0,
+        dt: float | None = 2.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AD = AD
         self.AI = AI
         self.r1 = r1
@@ -1544,6 +1611,21 @@ class ProstateCellQuotaSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -1561,14 +1643,12 @@ class ProstateCellQuotaSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
-    until = 1500.0
-    dt = 5.0
 
     def __init__(
         self,
+        *,
         AD: float = 15.0,
         AI: float = 0.0,
-        *,
         rm: float = 0.025,
         q1: float = 0.3,
         q2: float = 0.15,
@@ -1585,10 +1665,24 @@ class ProstateCellQuotaSystem(BaseSystem):
         period: float = 500.0,
         width: float = 250.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.AD = AD
         self.AI = AI
         self.rm = rm
@@ -1797,8 +1891,24 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -1814,24 +1924,36 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
-    until = 26280.0
-    dt = 168.0
 
     def __init__(
         self,
+        *,
         N: float = 1.5,
         AD: float = 1.0,
         AI: float = 0.0,
-        *,
         UT: float = 40.0,
         UD: float = 40.0,
-        m1: float = 1e-4,
+        m1: float = 0.0001,
         age: float = 60.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 26280.0,
+        dt: float | None = 168.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = PROSTATE_ANDROGEN_RECEPTOR_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.N = N
         self.AD = AD
         self.AI = AI
@@ -2004,7 +2126,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
             self.label,
             elements=[prostate],
             interactions=interactions,
-            solver=ScipyODESolver(method='LSODA'),
         )
 
 
@@ -2035,6 +2156,21 @@ class PiecewiseLinearIASSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -2056,23 +2192,49 @@ class PiecewiseLinearIASSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
-    until = 1500.0
-    dt = 5.0
 
     def __init__(
         self,
-        patient: int = 1,
         *,
+        patient: int = 1,
         h0: float = 4.0,
         h1: float = 10.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1500.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.patient = patient
         self.h0 = h0
         self.h1 = h1
+
+    def _check(self) -> None:
+        """Raise an error for an argument of the system that is invalid.
+
+        Raises:
+            ValidationError:
+                An argument is invalid, named in the message.
+        """
+        super()._check()
+        if self.patient not in PATIENT_FACTORS:
+            error_msg = (
+                f'PiecewiseLinearIASSystem {self.label!r}: the patient type must be 1, 2, or 3, got {self.patient!r}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the Hirata piecewise-linear system of intermittent androgen suppression.
@@ -2082,9 +2244,6 @@ class PiecewiseLinearIASSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        if self.patient not in PATIENT_FACTORS:
-            error_msg = f'The patient type must be 1, 2, or 3, got {self.patient!r}.'
-            raise ValidationError(error_msg)
         factors = PATIENT_FACTORS[self.patient]
         on11, on21, on22, on31, on32, on33 = factors['on']
         off11, off12, off22, off33 = factors['off']
@@ -2095,6 +2254,15 @@ class PiecewiseLinearIASSystem(BaseSystem):
             AIR=AIR,
             AII=AII,
             u=float(self.h1 < AD + AIR + AII),
+        )
+        switches = IdetaIntermittentAndrogenSystem._get_switches(
+            lambda s: s.target.x1 * s.target.AD + s.target.x2 * s.target.AIR + s.target.x3 * s.target.AII,
+            self.h0,
+            self.h1,
+        )
+        dynamics = PiecewiseLinearAndrogenInteraction(
+            'dynamics',
+            target='tumour',
             w11_on=on11 - 1,
             w21_on=on21,
             w22_on=on22 - 1,
@@ -2106,12 +2274,6 @@ class PiecewiseLinearIASSystem(BaseSystem):
             w22_off=off22 - 1,
             w33_off=off33 - 1,
         )
-        switches = IdetaIntermittentAndrogenSystem._get_switches(
-            lambda s: s.target.x1 * s.target.AD + s.target.x2 * s.target.AIR + s.target.x3 * s.target.AII,
-            self.h0,
-            self.h1,
-        )
-        dynamics = PiecewiseLinearAndrogenInteraction('dynamics', target='tumour')
         self.system_ = System(self.label, elements=[tumour], interactions=[dynamics, *switches])
 
 
@@ -2150,8 +2312,24 @@ class TamoxifenCellCycleSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -2167,23 +2345,35 @@ class TamoxifenCellCycleSystem(BaseSystem):
     """
 
     _topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
-    until = 2400.0
-    dt = 8.0
 
     def __init__(
         self,
+        *,
         Ag: float = 900.0,
         As: float = 50.0,
         Am: float = 50.0,
-        *,
         u: float = 12.5,
         a1: float = 0.0062,
-        a2: float = 0.010,
+        a2: float = 0.01,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 2400.0,
+        dt: float | None = 8.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = TAMOXIFEN_CELL_CYCLE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.Ag = Ag
         self.As = As
         self.Am = Am
@@ -2297,5 +2487,4 @@ class TamoxifenCellCycleSystem(BaseSystem):
             self.label,
             elements=[tumour],
             interactions=interactions,
-            solver=ScipyODESolver(method='LSODA'),
         )
