@@ -6,7 +6,7 @@ In the HPP and FHP gases, particles move along the directions of a lattice and c
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 
 DIRECTIONS = 6
 CHANNELS = tuple(f'n{direction}' for direction in range(DIRECTIONS))
@@ -409,11 +409,23 @@ class FHPLatticeGasSystem(BaseSystem):
         radius:
             The radius of the disc in lattice spacings, or `None` for a sixth of the smaller side.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial occupations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -427,33 +439,43 @@ class FHPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
-        >>> trajectory = FHPLatticeGasSystem((8, 8), random_state=0).prepare().simulate(until=2)
+        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0).prepare().simulate(until=2)
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
 
     _topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         density: float = 0.2,
         bump: float = 0.6,
         radius: float | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
         self.bump = bump
         self.radius = radius
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the gas, built from its model parameters.
@@ -515,11 +537,23 @@ class HPPLatticeGasSystem(BaseSystem):
         full:
             Whether the particles start in full cells only.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial occupations.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -533,35 +567,45 @@ class HPPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import HPPLatticeGasSystem
-        >>> trajectory = HPPLatticeGasSystem((8, 8)).prepare().simulate(until=2)
+        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8)).prepare().simulate(until=2)
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
 
     _topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
-    until = 200
-    dt = 1
 
     def __init__(
         self,
-        shape: Sequence[int] = (64, 64),
         *,
+        shape: Sequence[int] = (64, 64),
         density: float = 0.2,
         bump: float = 0.6,
         radius: float | None = None,
         full: bool = False,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.shape = shape
         self.density = density
         self.bump = bump
         self.radius = radius
         self.full = full
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the gas, built from its model parameters.

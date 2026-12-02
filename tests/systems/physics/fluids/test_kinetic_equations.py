@@ -92,11 +92,11 @@ def test_vlasov_default_system_damps_at_the_landau_rate() -> None:
 def test_vlasov_two_stream_grows_and_unknown_setup_raises() -> None:
     """Grow the density wave of two beams, and raise a named error for an unknown set-up."""
     positions, velocities = 32, 64
-    system = VlasovEquationSystem(positions, velocities, setup='two-stream', amplitude=0.001)
+    system = VlasovEquationSystem(positions=positions, velocities=velocities, setup='two-stream', amplitude=0.001)
     trajectory = system.prepare().simulate(until=40.0)
     amplitude = amplitude_of(np.asarray(trajectory.get_values('gas.x')), positions, velocities)
     assert amplitude.max() > 10 * amplitude[0]
-    with pytest.raises(ValidationError, match='Unknown set-up'):
+    with pytest.raises(ValidationError, match='The setup of'):
         VlasovEquationSystem(setup='other').prepare()
 
 

@@ -7,7 +7,7 @@ The equations live on the phase spaces of the core.
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -30,6 +30,13 @@ from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
 SETUPS = ('landau', 'two-stream')
 VELOCITY_AXES = ('vx', 'vy')
+KINETIC_SOLVER = StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1)
+BGK_EQUATION_SOLVER = StrangSplittingSolver(
+    RungeKuttaSolver(method='ssprk', dt=0.01),
+    RungeKuttaSolver(dt=0.005),
+    0.005,
+)
+VLASOV_EQUATION_SOLVER = SemiLagrangianSolver(0.25)
 
 
 class GasDensityElement(PhaseSpaceDensityElement):
@@ -237,8 +244,20 @@ class BoltzmannEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the steps the system chooses.
@@ -252,13 +271,11 @@ class BoltzmannEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
-        >>> BoltzmannEquationSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> BoltzmannEquationSystem(positions=4, velocities=8).prepare().system_.elements[0].space.prepare().size_
         256
     """
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    until = 0.5
-    dt = 0.1
 
     @staticmethod
     def _get_plane_streaming(_: SimpleNamespace) -> list[Expression]:
@@ -293,18 +310,30 @@ class BoltzmannEquationSystem(BaseSystem):
 
     def __init__(
         self,
+        *,
         positions: int = 8,
         velocities: int = 12,
-        *,
         knudsen: float = 1.0,
         half_width: float = 6.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
-        solver: BaseSolver | str = 'auto',
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KINETIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.observables = observables
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
@@ -340,7 +369,6 @@ class BoltzmannEquationSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1),
         )
 
 
@@ -373,8 +401,20 @@ class EnskogSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
             The observables compiled with the problem, or none for the tuned ones.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the steps the system chooses.
@@ -388,29 +428,39 @@ class EnskogSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import EnskogSystem
-        >>> EnskogSystem(4, 8).prepare().system_.elements[0].space.prepare().size_
+        >>> EnskogSystem(positions=4, velocities=8).prepare().system_.elements[0].space.prepare().size_
         256
     """
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
-    until = 0.5
-    dt = 0.1
 
     def __init__(
         self,
+        *,
         positions: int = 8,
         velocities: int = 12,
-        *,
         knudsen: float = 1.0,
         diameter: float = 0.2,
         half_width: float = 6.0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.5,
+        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
-        solver: BaseSolver | str = 'auto',
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = KINETIC_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.observables = observables
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
@@ -453,7 +503,6 @@ class EnskogSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, collide],
-            solver=StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1),
         )
 
 
@@ -481,6 +530,21 @@ class BGKEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the steps the system chooses.
 
@@ -494,26 +558,38 @@ class BGKEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
-        >>> BGKEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
+        >>> BGKEquationSystem(positions=8, velocities=16).prepare().system_.elements[0].space.prepare().size_
         128
     """
 
     _topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
-    until = 0.2
-    dt = 0.05
 
     def __init__(
         self,
+        *,
         positions: int = 100,
         velocities: int = 32,
-        *,
-        knudsen: float = 1e-2,
+        knudsen: float = 0.01,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.2,
+        dt: float | None = 0.05,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = BGK_EQUATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.velocities = velocities
         self.knudsen = knudsen
@@ -564,7 +640,6 @@ class BGKEquationSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[stream, relax],
-            solver=StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.01), RungeKuttaSolver(dt=0.005), 0.005),
         )
 
 
@@ -597,6 +672,21 @@ class VlasovEquationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for semi-Lagrangian steps of 0.25.
 
@@ -613,27 +703,39 @@ class VlasovEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> VlasovEquationSystem(8, 16).prepare().system_.elements[0].space.prepare().size_
+        >>> VlasovEquationSystem(positions=8, velocities=16).prepare().system_.elements[0].space.prepare().size_
         128
     """
 
     _topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
-    until = 30.0
-    dt = 0.25
 
     def __init__(
         self,
+        *,
         positions: int = 32,
         velocities: int = 64,
-        *,
         setup: str = 'landau',
         amplitude: float = 0.01,
         half_width: float = 6.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.25,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = VLASOV_EQUATION_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.velocities = velocities
         self.setup = setup
@@ -649,21 +751,26 @@ class VlasovEquationSystem(BaseSystem):
         density = moment(s.target.x, 0, axes=('v',))
         return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The set-up is unknown.
+        """
+        super()._check()
+        if self.setup not in SETUPS:
+            error_msg = f'The setup of {self._get_owner()} is {self.setup!r}. Use one of {", ".join(SETUPS)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the system of electrons over a neutralizing background from the set-up.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The set-up is unknown.
         """
         super()._prepare(context)
-        if self.setup not in SETUPS:
-            error_msg = f'Unknown set-up {self.setup!r} of the Vlasov equation. Use one of {", ".join(SETUPS)}.'
-            raise ValidationError(error_msg)
         length = 4 * math.pi
         space = PhaseSpace(
             LatticeSpace((self.positions,), spacing=length / self.positions, discretization='finite-volume'),
@@ -680,5 +787,4 @@ class VlasovEquationSystem(BaseSystem):
             self.label,
             elements=[gas],
             interactions=[AdvectionInteraction('vlasov', target='gas', state='x', drift=self._get_poisson_drift)],
-            solver=SemiLagrangianSolver(0.25),
         )

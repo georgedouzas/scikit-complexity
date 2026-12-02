@@ -12,7 +12,7 @@ def test_benard_marangoni_forms_hexagons_with_a_free_surface():
     """Test that the thermocapillary term turns isotropic, skewed hexagons out of what are rolls without it."""
     patterns = {}
     for g in (1.0, 0.0):
-        system = BenardMarangoniSystem((32, 32), length=8 * np.pi, g=g)
+        system = BenardMarangoniSystem(shape=(32, 32), length=8 * np.pi, g=g)
         field = system.prepare().simulate(until=200, dt=10.0).get_lattice('layer.u')
         pattern = domains(field[-1], kind='wavelength', kind_params={'spacing': np.pi / 4})
         patterns[g] = (pattern, skew(field[-1].ravel()))
