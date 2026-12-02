@@ -44,7 +44,7 @@ class WheelLoadInteraction(Interaction):
             The name of the deflection of the rail.
 
         mass:
-            The name of the mass of the rail.
+            The mass of the rail.
 
         F:
             The force of a wheel.
@@ -72,7 +72,7 @@ class WheelLoadInteraction(Interaction):
         *,
         target: Role,
         state: str = 'z',
-        mass: str = 'Mr',
+        mass: Annotated[float, RealSet.open(0, oo)] = 60.0,
         F: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
         T: Annotated[float, RealSet.open(0, oo)] = 10.0,
         width: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -97,7 +97,7 @@ class WheelLoadInteraction(Interaction):
         super()._prepare(context)
         s, z = context, getattr(context.target, self.state)
         load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
-        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / getattr(s.target, self.mass))]
+        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / s.mass)]
 
 
 class BallastInteraction(Interaction):
@@ -117,7 +117,7 @@ class BallastInteraction(Interaction):
             The name of the deflection of the sleeper.
 
         mass:
-            The name of the mass of the sleeper.
+            The mass of the sleeper.
 
         ks:
             The stiffness of the ballast.
@@ -148,7 +148,7 @@ class BallastInteraction(Interaction):
         *,
         target: Role,
         state: str = 'zs',
-        mass: str = 'Ms',
+        mass: Annotated[float, RealSet.open(0, oo)] = 156.0,
         ks: Annotated[float, RealSet.closed_open(0, oo)] = 1500.0,
         bs: Annotated[float, RealSet.closed_open(0, oo)] = 520.0,
         k2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -175,7 +175,7 @@ class BallastInteraction(Interaction):
         super()._prepare(context)
         s, zs = context, getattr(context.target, self.state)
         force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
-        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / getattr(s.target, self.mass))]
+        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / s.mass)]
 
 
 class RegenerativeBrakingSystem(DynamicalSystem):
@@ -233,17 +233,25 @@ class RegenerativeBrakingSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import RegenerativeBrakingSystem
-        >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.elements[0].values['C']
+        >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.get_params()['Vs_rate__C']
         100.0
     """
 
@@ -267,7 +275,9 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='car',
@@ -278,7 +288,9 @@ class RegenerativeBrakingSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.v = v
         self.m = m
@@ -312,11 +324,9 @@ class RegenerativeBrakingSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the speed, the current, and the charge of the car."""
         return {
-            'v': lambda s: (
-                -(s.target.A * s.target.I + s.target.alpha * sign(s.target.v) + s.target.beta * s.target.v) / s.target.m
-            ),
-            'I': lambda s: (s.target.A * s.target.v - s.target.R * s.target.I - s.target.Vs) / s.target.L,
-            'Vs': lambda s: s.target.I / s.target.C,
+            'v': lambda s: (-(s.A * s.target.I + s.alpha * sign(s.target.v) + s.beta * s.target.v) / s.m),
+            'I': lambda s: (s.A * s.target.v - s.R * s.target.I - s.target.Vs) / s.L,
+            'Vs': lambda s: s.target.I / s.C,
         }
 
 
@@ -391,17 +401,25 @@ class FaradayDiskSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
 
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import FaradayDiskSystem
-        >>> FaradayDiskSystem(M=6.0).prepare().system_.elements[0].values['M']
+        >>> FaradayDiskSystem(M=6.0).prepare().system_.get_params()['omega_rate__M']
         6.0
     """
 
@@ -427,7 +445,9 @@ class FaradayDiskSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='charger',
@@ -438,7 +458,9 @@ class FaradayDiskSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.I = I
         self.U = U
@@ -486,28 +508,22 @@ class FaradayDiskSystem(DynamicalSystem):
         return {
             'I': lambda s: (
                 (
-                    -s.target.R1 * s.target.I
+                    -s.R1 * s.target.I
                     - s.target.U
-                    + (s.target.B + s.target.mu * s.target.N * s.target.I / s.target.l)
-                    * (s.target.r2**2 - s.target.r1**2)
-                    * s.target.omega
-                    / 2
-                    - (s.target.a0 + s.target.a1 * s.target.I + s.target.a3 * s.target.I**3)
+                    + (s.B + s.mu * s.N * s.target.I / s.l) * (s.r2**2 - s.r1**2) * s.target.omega / 2
+                    - (s.a0 + s.a1 * s.target.I + s.a3 * s.target.I**3)
                 )
-                / s.target.L
+                / s.L
             ),
-            'U': lambda s: (s.target.I - s.target.U / s.target.R2) / s.target.C,
+            'U': lambda s: (s.target.I - s.target.U / s.R2) / s.C,
             'omega': lambda s: (
                 (
-                    s.target.M
-                    - s.target.alpha * sign(s.target.omega)
-                    - s.target.beta * s.target.r2 * s.target.omega
-                    - s.target.I
-                    * (s.target.B + s.target.mu * s.target.N * s.target.I / s.target.l)
-                    * (s.target.r2**2 - s.target.r1**2)
-                    / 2
+                    s.M
+                    - s.alpha * sign(s.target.omega)
+                    - s.beta * s.r2 * s.target.omega
+                    - s.target.I * (s.B + s.mu * s.N * s.target.I / s.l) * (s.r2**2 - s.r1**2) / 2
                 )
-                / s.target.J
+                / s.J
             ),
         }
 
@@ -563,10 +579,18 @@ class WheelRailContactSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Trzaska 2023
@@ -596,7 +620,9 @@ class WheelRailContactSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -606,7 +632,9 @@ class WheelRailContactSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.F = F
         self.T = T
@@ -619,15 +647,24 @@ class WheelRailContactSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the rail and its sleeper, the wheels, the pad, and the ballast."""
         super()._prepare(context)
-        rail = Element('rail', values={'z': 0.0, 'zs': 0.0, 'Mr': self.Mr, 'Ms': self.Ms})
+        rail = Element('rail', values={'z': 0.0, 'zs': 0.0})
         wheels = WheelLoadInteraction(
             'wheels',
             target='rail',
+            mass=self.Mr,
             F=self.F,
             T=self.T,
             width=self.width,
             spacing=self.spacing,
         )
-        ballast = BallastInteraction('ballast', target='rail', k2=self.k2)
-        pad = SpringDamperInteraction('pad', target='rail', states=('z', 'zs'), masses=('Mr', 'Ms'), k=6000.0, b=300.0)
+        ballast = BallastInteraction('ballast', target='rail', mass=self.Ms, k2=self.k2)
+        pad = SpringDamperInteraction(
+            'pad',
+            target='rail',
+            states=('z', 'zs'),
+            m1=self.Mr,
+            m2=self.Ms,
+            k=6000.0,
+            b=300.0,
+        )
         self.system_ = System(self.label, elements=[rail], interactions=[wheels, ballast, pad])

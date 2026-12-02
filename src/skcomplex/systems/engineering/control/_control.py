@@ -17,6 +17,7 @@ from ....core.components.laws import BaseLaw, ConstraintLaw, EventLaw
 from ....core.components.laws.utils import clip, sign, step, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ...general.dynamics import DynamicalSystem
@@ -332,17 +333,25 @@ class ThermostatSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Meadows 2008
 
     Examples:
         >>> from skcomplex.systems.engineering.control import ThermostatSystem
-        >>> ThermostatSystem(leak=0.3).prepare().system_.elements[0].values['leak']
+        >>> ThermostatSystem(leak=0.3).prepare().system_.get_params()['T_rate__leak']
         0.3
     """
 
@@ -364,7 +373,9 @@ class ThermostatSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='room',
@@ -375,7 +386,9 @@ class ThermostatSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.T = T
         self.setting = setting
@@ -390,13 +403,18 @@ class ThermostatSystem(DynamicalSystem):
             'T': self.T,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'furnace': RealSet.closed_open(0, oo),
-            'leak': RealSet.closed_open(0, oo),
-            'swing': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a negative power of the furnace, leak, or swing.
+
+        Raises:
+            ValidationError:
+                The furnace, the leak, or the swing is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('furnace', self.furnace), ('leak', self.leak), ('swing', self.swing)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -412,13 +430,8 @@ class ThermostatSystem(DynamicalSystem):
         """Return the saturated heating and the leak of the temperature `T`."""
         return {
             'T': lambda s: (
-                clip(s.target.setting - s.target.T, 0, s.target.furnace)
-                - s.target.leak
-                * (
-                    s.target.T
-                    - s.target.outside
-                    - s.target.swing * cos(2 * pi * (s.t - HOURS_PER_DAY / 2) / HOURS_PER_DAY)
-                )
+                clip(s.setting - s.target.T, 0, s.furnace)
+                - s.leak * (s.target.T - s.outside - s.swing * cos(2 * pi * (s.t - HOURS_PER_DAY / 2) / HOURS_PER_DAY))
             ),
         }
 
@@ -480,10 +493,18 @@ class PidLoopSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mobus 2022
@@ -491,7 +512,7 @@ class PidLoopSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PidLoopSystem
-        >>> PidLoopSystem(Ki=0.0).prepare().system_.elements[0].values['Ki']
+        >>> PidLoopSystem(Ki=0.0).prepare().system_.get_params()['y_rate__Ki']
         0.0
     """
 
@@ -516,7 +537,9 @@ class PidLoopSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='process',
@@ -527,7 +550,9 @@ class PidLoopSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.y = y
         self.tau = tau
@@ -546,14 +571,22 @@ class PidLoopSystem(DynamicalSystem):
             'integral': 0.0,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'tau': RealSet.open(0, oo),
-            'Kp': RealSet.closed_open(0, oo),
-            'Ki': RealSet.closed_open(0, oo),
-            'Kd': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a time constant that is not positive or a negative gain of the controller.
+
+        Raises:
+            ValidationError:
+                The time constant `tau` is not positive, or a gain `Kp`, `Ki`, or `Kd` is negative, named in the
+                message.
+        """
+        super()._check()
+        if self.tau <= 0:
+            error_msg = f'The tau of the system {self.label!r} must be positive, not {self.tau!r}.'
+            raise ValidationError(error_msg)
+        for name, value in (('Kp', self.Kp), ('Ki', self.Ki), ('Kd', self.Kd)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -574,10 +607,10 @@ class PidLoopSystem(DynamicalSystem):
             'y': lambda s: (
                 (
                     -s.target.y
-                    + s.target.gain * (s.target.Kp * PidLoopSystem._get_error(s) + s.target.Ki * s.target.integral)
-                    + s.target.disturbance * step(s.t, DISTURBANCE_TIME)
+                    + s.gain * (s.Kp * PidLoopSystem._get_error(s) + s.Ki * s.target.integral)
+                    + s.disturbance * step(s.t, DISTURBANCE_TIME)
                 )
-                / (s.target.tau + s.target.gain * s.target.Kd)
+                / (s.tau + s.gain * s.Kd)
             ),
             'integral': PidLoopSystem._get_error,
         }
@@ -588,7 +621,7 @@ class PidLoopSystem(DynamicalSystem):
 
         It is the set point after its change less the output.
         """
-        return s.target.setpoint + s.target.change * step(s.t, CHANGE_TIME) - s.target.y
+        return s.setpoint + s.change * step(s.t, CHANGE_TIME) - s.target.y
 
 
 class PendulumSwingUpSystem(DynamicalSystem):
@@ -632,11 +665,18 @@ class PendulumSwingUpSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Åström and Furuta 2000
@@ -644,7 +684,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PendulumSwingUpSystem
-        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.elements[0].values['mu']
+        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.get_params()['theta_rate__mu']
         0.2
     """
 
@@ -664,7 +704,9 @@ class PendulumSwingUpSystem(DynamicalSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = PENDULUM_SWING_UP_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='pendulum',
@@ -675,7 +717,9 @@ class PendulumSwingUpSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.theta = theta
         self.omega0 = omega0
@@ -691,12 +735,20 @@ class PendulumSwingUpSystem(DynamicalSystem):
             "f'": 0.0,
         }
 
-    def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
-        return {
-            'omega': RealSet.open(0, oo),
-            'mu': RealSet.closed_open(0, oo),
-        }
+    def _check(self) -> None:
+        """Raise an error for a frequency that is not positive or a negative bound of the control.
+
+        Raises:
+            ValidationError:
+                The frequency `omega` is not positive, or the bound `mu` is negative, named in the message.
+        """
+        super()._check()
+        if self.omega <= 0:
+            error_msg = f'The omega of the system {self.label!r} must be positive, not {self.omega!r}.'
+            raise ValidationError(error_msg)
+        if self.mu < 0:
+            error_msg = f'The mu of the system {self.label!r} must not be negative, not {self.mu!r}.'
+            raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -709,8 +761,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
         """Return the controlled rate of the angle and the rate of the control integral."""
         return {
             "theta''": lambda s: (
-                -(s.target.omega**2) * sin(s.target.theta)
-                - PendulumSwingUpSystem._swing_up_control(s) * cos(s.target.theta)
+                -(s.omega**2) * sin(s.target.theta) - PendulumSwingUpSystem._swing_up_control(s) * cos(s.target.theta)
             ),
             "f''": PendulumSwingUpSystem._swing_up_control,
         }
@@ -718,7 +769,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
     @staticmethod
     def _get_pendulum_energy(s: SimpleNamespace) -> Expression:
         """Return the energy per unit inertia of the pendulum, `θ'^2 / 2 - ω^2 cos θ`."""
-        return s.target.theta.diff(s.t) ** 2 / 2 - s.target.omega**2 * cos(s.target.theta)
+        return s.target.theta.diff(s.t) ** 2 / 2 - s.omega**2 * cos(s.target.theta)
 
     @staticmethod
     def _swing_up_control(s: SimpleNamespace) -> Expression:
@@ -726,14 +777,14 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
         It is `u = -μ sign(θ' cos θ) sign(E_s - E)`.
         """
-        gap = s.target.omega**2 - PendulumSwingUpSystem._get_pendulum_energy(s)
-        return -s.target.mu * sign(s.target.theta.diff(s.t) * cos(s.target.theta)) * sign(gap)
+        gap = s.omega**2 - PendulumSwingUpSystem._get_pendulum_energy(s)
+        return -s.mu * sign(s.target.theta.diff(s.t) * cos(s.target.theta)) * sign(gap)
 
 
 def _get_energy_of_satellite(s: SimpleNamespace) -> Expression:
-    """Return the total effective energy of the satellite of the system."""
-    satellite = s.satellite
-    return satellite.s.diff(s.t) ** 2 / 2 + satellite.Lz**2 / (2 * satellite.s**2) - 1 / satellite.s
+    """Return the total effective energy of the satellite of the system, with the momentum of the rate of its angle."""
+    satellite, momentum = s.satellite, s.theta_rate.Lz
+    return satellite.s.diff(s.t) ** 2 / 2 + momentum**2 / (2 * satellite.s**2) - 1 / satellite.s
 
 
 class SatelliteTransferSystem(DynamicalSystem):
@@ -786,11 +837,18 @@ class SatelliteTransferSystem(DynamicalSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, by default the one tuned for the system, or `'auto'` for the one the system
-            chooses.
+            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Dilão et al. 2022
@@ -798,7 +856,7 @@ class SatelliteTransferSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import SatelliteTransferSystem
-        >>> SatelliteTransferSystem().prepare().system_.elements[0].values['Lz']
+        >>> SatelliteTransferSystem().prepare().system_.get_params()['theta_rate__Lz']
         0.7
     """
 
@@ -821,7 +879,9 @@ class SatelliteTransferSystem(DynamicalSystem):
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = SATELLITE_TRANSFER_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             element='satellite',
@@ -832,7 +892,9 @@ class SatelliteTransferSystem(DynamicalSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.s = s
         self.velocity = velocity
@@ -850,12 +912,25 @@ class SatelliteTransferSystem(DynamicalSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
+        """Return the allowed values of the distance."""
         return {
             's': RealSet.open(0, oo),
-            'Lz': RealSet.open(0, oo),
-            'epsilon': RealSet.closed_open(0, oo),
         }
+
+    def _check(self) -> None:
+        """Raise an error for a momentum that is not positive or a negative thrust.
+
+        Raises:
+            ValidationError:
+                The angular momentum `Lz` is not positive, or the thrust `epsilon` is negative, named in the message.
+        """
+        super()._check()
+        if self.Lz <= 0:
+            error_msg = f'The Lz of the system {self.label!r} must be positive, not {self.Lz!r}.'
+            raise ValidationError(error_msg)
+        if self.epsilon < 0:
+            error_msg = f'The epsilon of the system {self.label!r} must not be negative, not {self.epsilon!r}.'
+            raise ValidationError(error_msg)
 
     def _get_parameters(self) -> dict[str, object]:
         """Return the value of every parameter by name."""
@@ -869,11 +944,11 @@ class SatelliteTransferSystem(DynamicalSystem):
         """Return the radial rate under thrust and the rate of the angle."""
         return {
             "s''": lambda s: (
-                s.target.Lz**2 / s.target.s**3
+                s.Lz**2 / s.target.s**3
                 - 1 / s.target.s**2
-                - s.target.epsilon * SatelliteTransferSystem._get_thrust_direction(s)
+                - s.epsilon * SatelliteTransferSystem._get_thrust_direction(s)
             ),
-            'theta': lambda s: s.target.Lz / s.target.s**2,
+            'theta': lambda s: s.Lz / s.target.s**2,
         }
 
     @staticmethod
@@ -882,7 +957,7 @@ class SatelliteTransferSystem(DynamicalSystem):
 
         It is `s'^2 / 2 + L_z^2 / (2 s^2) - 1 / s`.
         """
-        return s.target.s.diff(s.t) ** 2 / 2 + s.target.Lz**2 / (2 * s.target.s**2) - 1 / s.target.s
+        return s.target.s.diff(s.t) ** 2 / 2 + s.Lz**2 / (2 * s.target.s**2) - 1 / s.target.s
 
     @staticmethod
     def _get_thrust_direction(s: SimpleNamespace) -> Expression:
@@ -891,7 +966,7 @@ class SatelliteTransferSystem(DynamicalSystem):
         It points inwards while the satellite falls, outwards while it rises, to the end energy.
         """
         return where(
-            SatelliteTransferSystem._get_satellite_energy(s) < s.target.H_final,
+            SatelliteTransferSystem._get_satellite_energy(s) < s.H_final,
             where(s.target.s.diff(s.t) < 0, 1, -1),
             0,
         )
@@ -961,10 +1036,18 @@ class HeatedRoomSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Fritzson 2015
@@ -998,7 +1081,9 @@ class HeatedRoomSystem(BaseSystem):
         observables: Sequence[Observable] = _observables,
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -1008,7 +1093,9 @@ class HeatedRoomSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.T = T
         self.setting = setting

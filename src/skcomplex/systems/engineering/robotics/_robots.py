@@ -176,23 +176,11 @@ class LightSensitivityInteraction(Interaction):
 
 
 class SwarmRobotView(AgentViewProtocol, Protocol):
-    """View of a robot of the swarmtaxis algorithm.
-
-    Its states and parameters are attributes.
-    """
+    """View of a robot of the swarmtaxis algorithm, with its states as attributes."""
 
     heading: float
     connections: float
     illuminated: float
-    speed: float
-    radio_range: float
-    alpha: float
-    avoid_illuminated: float
-    avoid_shadowed: float
-    shadow_angle: float
-    beacon_x: float
-    beacon_y: float
-    arena: float
 
 
 class SwarmRobotElement(Element):
@@ -212,6 +200,57 @@ class SwarmRobotElement(Element):
 
         illuminated:
             Whether the robot sees the beacon.
+
+        values:
+            Further values by name, such as the position `x` and `y` of every robot.
+
+        n_members:
+            The number of robots, or `None` for one.
+
+        space:
+            The arena, a continuous space whose axes `x` and `y` place the robots, or `None` for none.
+
+    Examples:
+        >>> from skcomplex.systems.engineering.robotics import SwarmRobotElement
+        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, n_members=2).n_members
+        2
+    """
+
+    _visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        heading: Annotated[object, Period(2 * math.pi)] = 0.0,
+        connections: Annotated[float, NN] = 0.0,
+        illuminated: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.heading = heading
+        self.connections = connections
+        self.illuminated = illuminated
+
+
+class SwarmtaxisInteraction(Interaction):
+    """Rule of the swarmtaxis algorithm, which moves a swarm of robots towards a beacon.
+
+    Every step a robot counts the robots within its radio range. When it loses a connection and has fewer than `alpha`
+    connections, it turns around to stay with the swarm, and when it gains one it turns at random. A robot closer than
+    its avoidance radius to another turns away from it. A robot is shadowed when another robot lies between it and the
+    beacon, within the radio range and `shadow_angle` of the bearing to the beacon, and it is illuminated otherwise.
+    Illuminated robots avoid at a larger radius than shadowed ones, so they move away from the swarm towards the beacon,
+    and the swarm follows. The robot then moves forward at its speed.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of robots.
 
         speed:
             The distance moved per step.
@@ -240,75 +279,6 @@ class SwarmRobotElement(Element):
         arena:
             The side of the square arena, whose walls stop the robot.
 
-        values:
-            Further values by name, such as the position `x` and `y` of every robot.
-
-        n_members:
-            The number of robots, or `None` for one.
-
-        space:
-            The arena, a continuous space whose axes `x` and `y` place the robots, or `None` for none.
-
-    Examples:
-        >>> from skcomplex.systems.engineering.robotics import SwarmRobotElement
-        >>> SwarmRobotElement('robots', values={'x': [1.0, 2.0], 'y': 1.0}, n_members=2).n_members
-        2
-    """
-
-    _visual = ('agents', {'color_by': 'illuminated', 'color_range': (0.0, 1.0)})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        heading: Annotated[object, Period(2 * math.pi)] = 0.0,
-        connections: Annotated[float, NN] = 0.0,
-        illuminated: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
-        speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
-        radio_range: Annotated[float, RealSet.open(0, oo)] = 4.0,
-        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        avoid_illuminated: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
-        avoid_shadowed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        shadow_angle: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        beacon_x: float = 95.0,
-        beacon_y: float = 50.0,
-        arena: Annotated[float, RealSet.open(0, oo)] = 100.0,
-        values: Mapping[str, object] | None = None,
-        n_members: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
-        self.heading = heading
-        self.connections = connections
-        self.illuminated = illuminated
-        self.speed = speed
-        self.radio_range = radio_range
-        self.alpha = alpha
-        self.avoid_illuminated = avoid_illuminated
-        self.avoid_shadowed = avoid_shadowed
-        self.shadow_angle = shadow_angle
-        self.beacon_x = beacon_x
-        self.beacon_y = beacon_y
-        self.arena = arena
-
-
-class SwarmtaxisInteraction(Interaction):
-    """Rule of the swarmtaxis algorithm, which moves a swarm of robots towards a beacon.
-
-    Every step a robot counts the robots within its radio range. When it loses a connection and has fewer than `alpha`
-    connections, it turns around to stay with the swarm, and when it gains one it turns at random. A robot closer than
-    its avoidance radius to another turns away from it. A robot is shadowed when another robot lies between it and the
-    beacon, within the radio range and `shadow_angle` of the bearing to the beacon, and it is illuminated otherwise.
-    Illuminated robots avoid at a larger radius than shadowed ones, so they move away from the swarm towards the beacon,
-    and the swarm follows. The robot then moves forward at its speed.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the group of robots.
-
     Examples:
         >>> from skcomplex.systems.engineering.robotics import SwarmtaxisInteraction
         >>> SwarmtaxisInteraction('swarmtaxis', target='robots').target
@@ -319,9 +289,32 @@ class SwarmtaxisInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        radio_range: Annotated[float, RealSet.open(0, oo)] = 4.0,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        avoid_illuminated: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
+        avoid_shadowed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        shadow_angle: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        beacon_x: float = 95.0,
+        beacon_y: float = 50.0,
+        arena: Annotated[float, RealSet.open(0, oo)] = 100.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.speed = speed
+        self.radio_range = radio_range
+        self.alpha = alpha
+        self.avoid_illuminated = avoid_illuminated
+        self.avoid_shadowed = avoid_shadowed
+        self.shadow_angle = shadow_angle
+        self.beacon_x = beacon_x
+        self.beacon_y = beacon_y
+        self.arena = arena
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the swarmtaxis rule of every robot.
@@ -333,10 +326,12 @@ class SwarmtaxisInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._move)]
 
-    def _is_shadowed(self, agent: SwarmRobotView, neighbors: Sequence[AgentViewProtocol]) -> bool:
+    def _is_shadowed(self, agent: SwarmRobotView, system: SystemView, neighbors: Sequence[AgentViewProtocol]) -> bool:
         """Return whether a neighbour lies in the cone from the robot towards the beacon."""
         x, y = SwarmtaxisInteraction._get_position(agent)
-        bearing = SwarmtaxisInteraction._get_bearing(agent.beacon_x - x, agent.beacon_y - y)
+        bearing = SwarmtaxisInteraction._get_bearing(
+            system.get_parameter('beacon_x') - x, system.get_parameter('beacon_y') - y,
+        )
         return any(
             SwarmtaxisInteraction._get_angle_between(
                 SwarmtaxisInteraction._get_bearing(
@@ -345,7 +340,7 @@ class SwarmtaxisInteraction(Interaction):
                 ),
                 bearing,
             )
-            < agent.shadow_angle
+            < system.get_parameter('shadow_angle')
             for other in neighbors
         )
 
@@ -354,19 +349,27 @@ class SwarmtaxisInteraction(Interaction):
 
         It turns back to the swarm after a lost connection, or at random after a new one.
         """
-        if count < agent.connections and count < agent.alpha:
+        if count < agent.connections and count < system.get_parameter('alpha'):
             return agent.heading + math.pi
         if count > agent.connections:
             return float(system.random_state.uniform(0.0, 2 * math.pi))
         return agent.heading
 
-    def _avoid(self, agent: SwarmRobotView, neighbors: Sequence[AgentViewProtocol], heading: float) -> float:
+    def _avoid(
+        self,
+        agent: SwarmRobotView,
+        system: SystemView,
+        neighbors: Sequence[AgentViewProtocol],
+        heading: float,
+    ) -> float:
         """Return the heading away from the nearest neighbour inside the avoidance radius.
 
         Without such a neighbour the heading is unchanged.
         """
         x, y = SwarmtaxisInteraction._get_position(agent)
-        radius = agent.avoid_illuminated if agent.illuminated else agent.avoid_shadowed
+        radius = (
+            system.get_parameter('avoid_illuminated') if agent.illuminated else system.get_parameter('avoid_shadowed')
+        )
         distances = [
             math.hypot(
                 SwarmtaxisInteraction._get_position(other)[0] - x,
@@ -393,16 +396,16 @@ class SwarmtaxisInteraction(Interaction):
             system:
                 The system.
         """
-        neighbors = agent.get_neighbors(agent.radio_range)
+        neighbors = agent.get_neighbors(system.get_parameter('radio_range'))
         count = len(neighbors)
-        agent.illuminated = 0.0 if self._is_shadowed(agent, neighbors) else 1.0
-        heading = self._avoid(agent, neighbors, self._turn(agent, system, count))
+        agent.illuminated = 0.0 if self._is_shadowed(agent, system, neighbors) else 1.0
+        heading = self._avoid(agent, system, neighbors, self._turn(agent, system, count))
         agent.connections = count
         agent.heading = heading % (2 * math.pi)
         x, y = SwarmtaxisInteraction._get_position(agent)
-        edge = agent.arena * (1 - EDGE_FRACTION)
-        x = min(max(x + agent.speed * math.cos(heading), 0.0), edge)
-        y = min(max(y + agent.speed * math.sin(heading), 0.0), edge)
+        edge = system.get_parameter('arena') * (1 - EDGE_FRACTION)
+        x = min(max(x + system.get_parameter('speed') * math.cos(heading), 0.0), edge)
+        y = min(max(y + system.get_parameter('speed') * math.sin(heading), 0.0), edge)
         agent.move_to((x, y))
 
     @staticmethod
@@ -478,10 +481,18 @@ class LightSeekingRobotsSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Mijalkov et al. 2016
@@ -513,7 +524,9 @@ class LightSeekingRobotsSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -523,7 +536,9 @@ class LightSeekingRobotsSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_robots = n_robots
         self.delay = delay
@@ -610,10 +625,18 @@ class SwarmtaxisSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Bjerknes, Winfield, and Melhuish 2007
@@ -644,7 +667,9 @@ class SwarmtaxisSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -654,7 +679,9 @@ class SwarmtaxisSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.n_robots = n_robots
         self.size = size
@@ -674,6 +701,13 @@ class SwarmtaxisSystem(BaseSystem):
         robots = SwarmRobotElement(
             'robots',
             heading=rng.uniform(0.0, 2 * np.pi, self.n_robots),
+            values={'x': points[:, 0], 'y': points[:, 1]},
+            n_members=self.n_robots,
+            space=arena,
+        )
+        swarmtaxis = SwarmtaxisInteraction(
+            'swarmtaxis',
+            target='robots',
             speed=self.speed,
             radio_range=self.radio_range,
             alpha=float(self.n_robots),
@@ -682,13 +716,10 @@ class SwarmtaxisSystem(BaseSystem):
             beacon_x=self.size - BEACON_MARGIN,
             beacon_y=self.size / 2,
             arena=self.size,
-            values={'x': points[:, 0], 'y': points[:, 1]},
-            n_members=self.n_robots,
-            space=arena,
         )
         self.system_ = System(
             self.label,
             elements=[robots],
-            interactions=[SwarmtaxisInteraction('swarmtaxis', target='robots')],
+            interactions=[swarmtaxis],
             space=arena,
         )

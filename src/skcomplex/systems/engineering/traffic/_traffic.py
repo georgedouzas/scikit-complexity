@@ -26,8 +26,8 @@ class RoadElement(Element):
     """Cell of the Nagel-Schreckenberg road.
 
     It holds the velocity of the car on it, or -1 when it is empty. The local rules of the road make cars accelerate by
-    one up to the largest velocity, brake to the gap ahead, slow down by one with probability `slowdown`, and move
-    forward by their velocity, every step.
+    one up to the largest velocity, brake to the gap ahead, slow down by one at random, and move forward by their
+    velocity, every step.
 
     Args:
         label:
@@ -36,16 +36,13 @@ class RoadElement(Element):
         velocity:
             The initial velocity, or -1 for an empty cell.
 
-        slowdown:
-            The probability of random braking.
-
         space:
             The lattice of the cells of the road, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import RoadElement
-        >>> RoadElement('cell').slowdown
-        0.3
+        >>> RoadElement('cell').velocity
+        -1
     """
 
     def __init__(
@@ -53,19 +50,17 @@ class RoadElement(Element):
         label: str,
         *,
         velocity: Annotated[object, ZZ] = -1,
-        slowdown: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.velocity = velocity
-        self.slowdown = slowdown
 
 
 class NagelSchreckenbergInteraction(Interaction):
     """Driving rules of the Nagel-Schreckenberg road: accelerate, brake, slow down, and move.
 
     Every step, a car accelerates by one up to `vmax`, brakes to the gap ahead, slows down by one with the probability
-    `slowdown` of its cell, and then moves forward by its velocity. Both rules read the ordered cells ahead or behind
+    `slowdown`, and then moves forward by its velocity. Both rules read the ordered cells ahead or behind
     up to `vmax` cells away. The movement records every jam as a `jam` event, the stopped cars connected in space and
     time after the cars move, which a jam follows as it moves back one cell per step.
 
@@ -76,6 +71,9 @@ class NagelSchreckenbergInteraction(Interaction):
         target:
             The cells of the road whose state `velocity` the rules update.
 
+        slowdown:
+            The probability of random braking.
+
         vmax:
             The largest velocity, in cells per step.
 
@@ -85,10 +83,18 @@ class NagelSchreckenbergInteraction(Interaction):
         3
     """
 
-    def __init__(self, label: str, *, target: Role = 'road', vmax: int = 5) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'road',
+        vmax: int = 5,
+        slowdown: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.vmax = vmax
+        self.slowdown = slowdown
 
     @staticmethod
     def _accelerate(velocity: Array, *ahead: Array, slowdown: Array | float, random: Array, **kwargs: object) -> Array:
@@ -169,10 +175,18 @@ class NagelSchreckenbergSystem(BaseSystem):
             The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
         backend:
-            The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
     References:
         - Nagel and Schreckenberg 1992
@@ -206,7 +220,9 @@ class NagelSchreckenbergSystem(BaseSystem):
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(
             label,
@@ -216,7 +232,9 @@ class NagelSchreckenbergSystem(BaseSystem):
             observables=observables,
             invariants=invariants,
             solver=solver,
+            solver_params=solver_params,
             backend=backend,
+            backend_params=backend_params,
         )
         self.length = length
         self.density = density
@@ -229,9 +247,11 @@ class NagelSchreckenbergSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         velocity = np.full(self.length, -1.0)
         velocity[rng.choice(self.length, size=round(self.density * self.length), replace=False)] = 0.0
-        road = RoadElement('road', velocity=velocity, slowdown=self.slowdown, space=LatticeSpace(self.length))
+        road = RoadElement('road', velocity=velocity, space=LatticeSpace(self.length))
         self.system_ = System(
             self.label,
             elements=[road],
-            interactions=[NagelSchreckenbergInteraction('driving', target='road', vmax=self.vmax)],
+            interactions=[
+                NagelSchreckenbergInteraction('driving', target='road', vmax=self.vmax, slowdown=self.slowdown),
+            ],
         )

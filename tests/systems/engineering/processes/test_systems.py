@@ -60,4 +60,4 @@ def test_irrigation_pumps_groundwater_in_the_dry_season():
     assert pumping.max() > 0
     assert reservoir[pumping > 0].max() < 10.0
     assert trajectory.get_values('scheme.groundwater')[-1] < trajectory.get_values('scheme.groundwater')[0]
-    assert IrrigationSystem(pump_capacity=0.0).prepare().system_.elements[0].pump_capacity == 0.0
+    assert IrrigationSystem(pump_capacity=0.0).prepare().system_.get_params()['flows__pump_capacity'] == 0.0
