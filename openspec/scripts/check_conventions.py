@@ -1277,7 +1277,8 @@ def _reading_parts(node: ast.stmt, module: str) -> list[tuple[ast.AST, str]]:
     """Return the parts of a module statement that read names, each with the reader it stands for.
 
     The methods of a class read as the class. Its other statements run when the class is built, so they read as a value,
-    `module:line`, as a module statement does.
+    `module:line`, as a module statement does, and so do the defaults of the arguments of its methods, such as the
+    default observables of a system, which hold their functions as a class attribute did.
     """
     if isinstance(node, ast.FunctionDef):
         return [(node, f'{module}.{node.name}')]
@@ -1286,7 +1287,9 @@ def _reading_parts(node: ast.stmt, module: str) -> list[tuple[ast.AST, str]]:
     parts: list[tuple[ast.AST, str]] = []
     for child in node.body:
         if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
-            parts.append((child, f'{module}.{node.name}'))
+            defaults = [default for default in [*child.args.defaults, *child.args.kw_defaults] if default is not None]
+            parts += [(default, f'{module}:{default.lineno}') for default in defaults]
+            parts += [(statement, f'{module}.{node.name}') for statement in [*child.decorator_list, *child.body]]
         else:
             parts.append((child, f'{module}:{child.lineno}'))
     return parts
@@ -2388,6 +2391,11 @@ def check_unowned_functions_are_named(folder: Path) -> list[str]:
         class Model:
             def fit(self, value):
                 return _helper(value) + TABLE['one'](value)
+        def _of_default(value):
+            return value
+        class Defaulted:
+            def __init__(self, *, reductions=(_of_default,)):
+                self.reductions = reductions
         """,
     )
     expected = [
