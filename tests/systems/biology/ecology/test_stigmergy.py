@@ -13,8 +13,7 @@ def test_stigmergic_marks_follow_emotions():
     for emotions in (True, False):
         system = (
             StigmergicPredatorPreySystem(
-                width=20,
-                height=20,
+                shape=(20, 20),
                 plants=100,
                 prey=40,
                 predators=10,
