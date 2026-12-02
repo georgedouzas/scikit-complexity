@@ -6,7 +6,7 @@ The density changes by shading, competition, and dispersal.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import cast
 
@@ -30,10 +30,11 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 from ..common.populations import PopulationDensityElement
 
 HEIGHT_AXIS = 1
+FOREST_SIZE_STRUCTURE_SOLVER = RungeKuttaSolver(dt=0.1)
 
 
 class SizeGrowthInteraction(Interaction):
@@ -191,8 +192,24 @@ class ForestSizeStructureSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
-            The solver of the problem, or `'auto'` for the one the system chooses.
+            The solver of the problem, by default the one the system is tuned to, or `'auto'` for the one the
+            problem chooses.
 
         backend:
             The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.
@@ -202,19 +219,17 @@ class ForestSizeStructureSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ForestSizeStructureSystem
-        >>> ForestSizeStructureSystem(8, 12).prepare().system_.elements[0].space.prepare().shape_
+        >>> ForestSizeStructureSystem(positions=8, heights=12).prepare().system_.elements[0].space.prepare().shape_
         (8, 12)
     """
 
     _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
-    until = 200.0
-    dt = 5.0
 
     def __init__(
         self,
+        *,
         positions: int = 40,
         heights: int = 100,
-        *,
         width: float = 10.0,
         dispersal: float = 1.0,
         hurst: float = 1.0,
@@ -224,10 +239,24 @@ class ForestSizeStructureSystem(BaseSystem):
         fecundity: float = 0.01,
         resources: float = 125.0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 200.0,
+        dt: float | None = 5.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = FOREST_SIZE_STRUCTURE_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.positions = positions
         self.heights = heights
         self.width = width
@@ -290,5 +319,4 @@ class ForestSizeStructureSystem(BaseSystem):
             self.label,
             elements=[forest],
             interactions=[grow, demographics],
-            solver=RungeKuttaSolver(dt=0.1),
         )

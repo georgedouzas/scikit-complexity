@@ -8,10 +8,13 @@ The members are joined through a shared medium.
 
 from collections.abc import Mapping, Sequence
 
+import numpy as np
+
 from ....core.components.elements import Element
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
+from ....core.types import Observable
 from ..common.metabolism import CommunityInteraction, MetabolicCellElement, load_network
 
 GROWTH = 'Biomass_Ecoli_core'
@@ -50,6 +53,21 @@ class CommunityFBASystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -74,20 +92,33 @@ class CommunityFBASystem(BaseSystem):
     """
 
     _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
-    until = 0.0
 
     def __init__(
         self,
-        knockouts: Sequence[str] = ('ICDHyr', 'NH4t'),
         *,
+        knockouts: Sequence[str] = ('ICDHyr', 'NH4t'),
         abundances: Sequence[float] = (0.5, 0.5),
         exchanges: Mapping[str, float] | None = None,
         common_rate: bool = False,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 0.0,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.knockouts = knockouts
         self.abundances = abundances
         self.exchanges = exchanges

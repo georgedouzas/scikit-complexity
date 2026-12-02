@@ -27,7 +27,7 @@ def test_higher_order_random_lotka_volterra_tensor_has_the_moments_of_the_paper(
     """Test that the coefficients have the moments of Sidhom and Galla, equation 4, and 0 on repeated indices."""
     size = 60
     tensor = (
-        HigherOrderRandomLotkaVolterraSystem(size, mu=-4.0, sigma=1.0, gamma=0.0, random_state=0)
+        HigherOrderRandomLotkaVolterraSystem(n_species=size, mu=-4.0, sigma=1.0, gamma=0.0, random_state=0)
         .prepare()
         .system_.interactions[1]
         .a
@@ -46,7 +46,7 @@ def test_higher_order_random_lotka_volterra_tensor_has_the_correlation_of_the_pa
     """Test that the coefficients of a set of three species have the correlation of Sidhom and Galla, equation 5."""
     size = 40
     tensor = (
-        HigherOrderRandomLotkaVolterraSystem(size, mu=0.0, sigma=1.0, gamma=gamma, random_state=0)
+        HigherOrderRandomLotkaVolterraSystem(n_species=size, mu=0.0, sigma=1.0, gamma=gamma, random_state=0)
         .prepare()
         .system_.interactions[1]
         .a
@@ -59,9 +59,9 @@ def test_higher_order_random_lotka_volterra_tensor_has_the_correlation_of_the_pa
 
 def test_higher_order_random_lotka_volterra_draws_repeat_with_a_seed():
     """Test that one seed repeats the tensor and the initial abundances, and another seed changes them."""
-    first = HigherOrderRandomLotkaVolterraSystem(10, random_state=3).prepare().system_
-    again = HigherOrderRandomLotkaVolterraSystem(10, random_state=3).prepare().system_
-    other = HigherOrderRandomLotkaVolterraSystem(10, random_state=4).prepare().system_
+    first = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepare().system_
+    again = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepare().system_
+    other = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=4).prepare().system_
     np.testing.assert_array_equal(first.interactions[1].a, again.interactions[1].a)
     np.testing.assert_array_equal(first.elements[0].values['x'], again.elements[0].values['x'])
     assert not np.array_equal(first.interactions[1].a, other.interactions[1].a)
@@ -69,7 +69,9 @@ def test_higher_order_random_lotka_volterra_draws_repeat_with_a_seed():
 
 def test_higher_order_random_lotka_volterra_without_interactions_reaches_the_capacity():
     """Test that with a tensor of zeros every species converges to its carrying capacity within 1e-6."""
-    system = HigherOrderRandomLotkaVolterraSystem(8, mu=0.0, sigma=0.0, k=1.5).prepare().system_
+    system = (
+        HigherOrderRandomLotkaVolterraSystem(n_species=8, mu=0.0, sigma=0.0, k=1.5, random_state=0).prepare().system_
+    )
     assert np.all(system.interactions[1].a == 0)
     final = _run_with_solver(system, 40.0, 1.0, SYSTEMS_PRECISE).get_values('species.x')[-1]
     np.testing.assert_allclose(final, 1.5, atol=1e-6)
@@ -77,7 +79,7 @@ def test_higher_order_random_lotka_volterra_without_interactions_reaches_the_cap
 
 def test_higher_order_random_lotka_volterra_tensor_changes_by_an_experiment():
     """Test that an experiment sets the tensor parameter, so two tensors give different final abundances."""
-    system = HigherOrderRandomLotkaVolterraSystem(8).prepare().system_
+    system = HigherOrderRandomLotkaVolterraSystem(n_species=8, random_state=0).prepare().system_
     rows = [{'triplets.a': np.zeros((8, 8, 8))}, {'triplets.a': -np.ones((8, 8, 8))}]
     result = sweep(system, rows, until=20.0, dt=20.0, scoring={'x': 'species.x'})
     final = result['score_x']

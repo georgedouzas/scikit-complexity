@@ -29,7 +29,10 @@ MU, SIGMA, EXTINCT = -4.0, 1.0, 1e-6
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 solver = ScipyODESolver('RK45', rtol=1e-6, atol=1e-9)
 trajectory = (
-    HigherOrderRandomLotkaVolterraSystem(size=100).set_params(solver=solver).prepare().simulate(observers=[observer])
+    HigherOrderRandomLotkaVolterraSystem(n_species=100, random_state=0)
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(observers=[observer])
 )
 
 # %%

@@ -4,7 +4,7 @@
 # License: MIT
 
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 GROWN_SHARE = 0.5
@@ -122,9 +122,9 @@ class GrassRegrowthInteraction(Interaction):
                 The namespace of the patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.regrow)]
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._regrow)]
 
-    def regrow(self, agent: GrassView, system: SystemView) -> None:
+    def _regrow(self, agent: GrassView, system: SystemView) -> None:
         """Count down eaten grass and grow it back when the countdown ends.
 
         Args:
@@ -281,11 +281,8 @@ class WolfSheepSystem(BaseSystem):
     The system has the groups `grass`, `sheep`, and `wolves`.
 
     Args:
-        width:
-            The number of columns.
-
-        height:
-            The number of rows.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         sheep:
             The initial number of sheep.
@@ -296,11 +293,23 @@ class WolfSheepSystem(BaseSystem):
         regrowth:
             The number of steps grass takes to regrow.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial grass state.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -313,33 +322,42 @@ class WolfSheepSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import WolfSheepSystem
-        >>> [group.label for group in WolfSheepSystem(10, 10).prepare().system_.elements]
+        >>> [group.label for group in WolfSheepSystem(shape=(10, 10), random_state=0).prepare().system_.elements]
         ['grass', 'sheep', 'wolves']
     """
 
     _topics = ('predator-prey', 'agents', 'grid')
-    until = 100
 
     def __init__(
         self,
-        width: int = 20,
-        height: int = 20,
         *,
+        shape: tuple[int, int] = (20, 20),
         sheep: int = 100,
         wolves: int = 25,
         regrowth: float = 30.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.sheep = sheep
         self.wolves = wolves
         self.regrowth = regrowth
-        self.random_state = random_state
 
     @staticmethod
     def _get_gain(food: AgentViewProtocol, animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -431,10 +449,10 @@ class WolfSheepSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        cells = [(column, row) for column in range(self.width) for row in range(self.height)]
+        cells = [(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]
         grown = (rng.random(len(cells)) < GROWN_SHARE).astype(float)
         countdown = np.where(grown > 0, self.regrowth, rng.uniform(0, self.regrowth, len(cells)))
-        space = LatticeSpace((self.width, self.height), boundary='periodic')
+        space = LatticeSpace(self.shape, boundary='periodic')
         grass = GrassElement(
             'grass',
             grown=grown,

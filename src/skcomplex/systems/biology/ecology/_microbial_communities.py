@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role
+from ....core.types import Observable, Role
 
 COMMUNITY_GROWTH = (1.0, 0.8, 0.6)
 COMMUNITY_INTERACTIONS = ((-1.0, -0.3, 0.2), (-0.2, -1.0, -0.3), (0.1, -0.2, -1.0))
@@ -178,6 +178,21 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -199,23 +214,52 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
     """
 
     _topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
-    until = 30.0
-    dt = 0.1
 
     def __init__(
         self,
-        x: Sequence[float] | None = None,
         *,
+        x: Sequence[float] | None = None,
         b: Sequence[float] = COMMUNITY_GROWTH,
         a: Sequence[Sequence[float]] = COMMUNITY_INTERACTIONS,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 30.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x = x
         self.b = b
         self.a = a
+
+    def _check(self) -> None:
+        """Raise an error for abundances or an interaction matrix of the wrong size.
+
+        Raises:
+            ValidationError:
+                The abundances or the interaction matrix do not have one entry per growth rate.
+        """
+        super()._check()
+        size = len(self.b)
+        abundances = size if self.x is None else len(self.x)
+        if abundances != size or len(self.a) != size or any(len(row) != size for row in self.a):
+            error_msg = (
+                f'GeneralizedLotkaVolterraSystem {self.label!r}: x and a must have one entry per species, {size} '
+                'growth rates in b.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the generalized Lotka-Volterra microbial community.
@@ -227,11 +271,6 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         super()._prepare(context)
         size = len(self.b)
         abundances = [0.1] * size if self.x is None else [float(value) for value in self.x]
-        if len(abundances) != size or len(self.a) != size or any(len(row) != size for row in self.a):
-            error_msg = (
-                f'The abundances and the interaction matrix must have one entry per species, {size} growth rates.'
-            )
-            raise ValidationError(error_msg)
         species = MicrobeElement('species', x=abundances, b=[float(value) for value in self.b], n_members=size)
         matrix = np.asarray(self.a, dtype=float)
         self.system_ = System(

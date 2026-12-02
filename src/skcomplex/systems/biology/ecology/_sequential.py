@@ -7,6 +7,7 @@ It is linear between extinctions that rewrite its network.
 # License: MIT
 
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -23,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Role, check_random_state
+from ....core.types import Array, Observable, Role, check_random_state
 from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 
 
@@ -145,7 +146,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
     the edges.
 
     Args:
-        n:
+        n_species:
             The number of species.
 
         k:
@@ -157,11 +158,23 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         threshold:
             The abundance below which a species goes extinct.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the network and of the initial strengths.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -175,32 +188,43 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import SequentiallyLinearEcosystemSystem
-        >>> [component.label for component in SequentiallyLinearEcosystemSystem(n=10).prepare().system_.elements]
+        >>> system = SequentiallyLinearEcosystemSystem(n_species=10, random_state=1)
+        >>> [component.label for component in system.prepare().system_.elements]
         ['species', 'influences']
     """
 
     _topics = ('adaptive network', 'extinction', 'diversity', 'linear dynamics', 'stochastic map')
-    until = 300
-    dt = 1.0
 
     def __init__(
         self,
-        n: int = 60,
-        k: int = 4,
         *,
+        n_species: int = 60,
+        k: int = 4,
         rate: float = 0.2,
-        threshold: float = 1e-3,
-        random_state: int | np.random.Generator | None = 1,
+        threshold: float = 0.001,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 300,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.n = n
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.k = k
         self.rate = rate
         self.threshold = threshold
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of an ecosystem.
@@ -212,13 +236,18 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         super()._prepare(context)
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
-        graph.add_nodes_from(range(self.n))
-        for node in range(self.n):
-            others = rng.choice(np.delete(np.arange(self.n), node), size=self.k, replace=False)
+        graph.add_nodes_from(range(self.n_species))
+        for node in range(self.n_species):
+            others = rng.choice(np.delete(np.arange(self.n_species), node), size=self.k, replace=False)
             graph.add_edges_from((node, int(other)) for other in others)
         space = NetworkSpace(graph)
         edges = graph.number_of_edges()
-        species = AbundanceElement('species', x=np.full(self.n, 1 / self.n), threshold=self.threshold, space=space)
+        species = AbundanceElement(
+            'species',
+            x=np.full(self.n_species, 1 / self.n_species),
+            threshold=self.threshold,
+            space=space,
+        )
         influences = InfluenceEdgeElement(
             'influences',
             w=rng.uniform(-1, 1, edges),

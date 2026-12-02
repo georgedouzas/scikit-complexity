@@ -21,7 +21,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 from ..common.stigmergy import EvaporationInteraction
 
@@ -403,11 +403,8 @@ class StigmergicPredatorPreySystem(BaseSystem):
     and the marks `ground/marks`.
 
     Args:
-        width:
-            The number of columns of the torus.
-
-        height:
-            The number of rows of the torus.
+        shape:
+            The numbers of sites of the lattice along x and y, `(width, height)`.
 
         plants:
             The initial number of plants.
@@ -424,11 +421,23 @@ class StigmergicPredatorPreySystem(BaseSystem):
         decay:
             The rate at which the marks decay.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial cells.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -442,39 +451,48 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPredatorPreySystem
-        >>> system = StigmergicPredatorPreySystem(10, 10, plants=20, prey=10, predators=5).prepare().system_
+        >>> system = StigmergicPredatorPreySystem(shape=(10, 10), plants=20, prey=10, predators=5, random_state=0)
+        >>> system = system.prepare().system_
         >>> [child.label for child in system.systems]
         ['life', 'ground']
     """
 
     _topics = ('predator-prey', 'agents', 'stigmergy', 'emotions', 'co-simulation')
-    until = 100
-    dt = 1
 
     def __init__(
         self,
-        width: int = 30,
-        height: int = 30,
         *,
+        shape: tuple[int, int] = (30, 30),
         plants: int = 300,
         prey: int = 120,
         predators: int = 20,
         emotions: bool = True,
         decay: float = 0.2,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.width = width
-        self.height = height
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.shape = shape
         self.plants = plants
         self.prey = prey
         self.predators = predators
         self.emotions = emotions
         self.decay = decay
-        self.random_state = random_state
 
     @staticmethod
     def _get_kind(agent: AgentViewProtocol) -> str:
@@ -805,12 +823,12 @@ class StigmergicPredatorPreySystem(BaseSystem):
         rng = check_random_state(self.random_state)
         plant_cells, prey_cells, predator_cells = self._get_random_cells(
             rng,
-            self.width,
-            self.height,
+            self.shape[0],
+            self.shape[1],
             [self.plants, self.prey, self.predators],
         )
         flag = float(self.emotions)
-        grid = LatticeSpace((self.width, self.height), boundary='periodic')
+        grid = LatticeSpace(self.shape, boundary='periodic')
         groups = [
             PlantElement(
                 PLANTS,
@@ -836,7 +854,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 space=grid,
             ),
         ]
-        marks = EmotionMarksElement('marks', decay=self.decay, space=LatticeSpace((self.width, self.height)))
+        marks = EmotionMarksElement('marks', decay=self.decay, space=LatticeSpace(self.shape))
         evaporations = [
             EvaporationInteraction(f'evaporation_{mark}', target='marks', state=mark, evaporation='decay')
             for mark in EMOTIONS

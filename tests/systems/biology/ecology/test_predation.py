@@ -27,8 +27,8 @@ def test_rosenzweig_macarthur_prey_return_after_a_deep_collapse():
     trajectory = RosenzweigMacarthurSystem().prepare().simulate()
     reference = _run_until(
         RosenzweigMacarthurSystem(),
-        RosenzweigMacarthurSystem.until,
-        dt=RosenzweigMacarthurSystem.dt,
+        RosenzweigMacarthurSystem().until,
+        dt=RosenzweigMacarthurSystem().dt,
         solver=ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-300),
     )
     assert trajectory.get_values('prey.x').min() < 1e-20
@@ -40,9 +40,9 @@ def test_nicholson_bailey_equilibrium_is_unstable():
     """Test that the Nicholson-Bailey equilibrium is a fixed point that perturbations move away from."""
     k, a, c = 2.0, 0.05, 1.0
     hosts, parasitoids = k * np.log(k) / ((k - 1) * a * c), np.log(k) / a
-    fixed = _run_until(NicholsonBaileySystem(hosts, parasitoids, k=k, a=a, c=c), 10, dt=1)
+    fixed = _run_until(NicholsonBaileySystem(hosts=hosts, parasitoids=parasitoids, k=k, a=a, c=c), 10, dt=1)
     assert fixed.get_values('hosts.x')[-1] == pytest.approx(hosts)
-    perturbed = _run_until(NicholsonBaileySystem(hosts * 1.05, parasitoids, k=k, a=a, c=c), 20, dt=1)
+    perturbed = _run_until(NicholsonBaileySystem(hosts=hosts * 1.05, parasitoids=parasitoids, k=k, a=a, c=c), 20, dt=1)
     deviations = np.abs(perturbed.get_values('hosts.x') - hosts)
     assert deviations[10:].max() > 3 * deviations[0]
 

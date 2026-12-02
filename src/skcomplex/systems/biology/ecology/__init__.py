@@ -3,7 +3,6 @@
 They cover population growth, predation, competition, food webs, succession, grazing, and neutral communities.
 """
 
-from ..common.populations import PredationInteraction
 from ._agent_predation import AgentBasedLotkaVolterraSystem, PredatorElement, PreyElement
 from ._cell_quota import DroopCellQuotaSystem
 from ._clustering import HabitatPatchElement, HoppingInteraction, NeutralClusteringSystem
@@ -140,7 +139,6 @@ __all__: list[str] = [
     'PenaeidShrimpSystem',
     'PioneerGrowthInteraction',
     'PlantElement',
-    'PredationInteraction',
     'PredatorElement',
     'PredatorPreyEventsInteraction',
     'PreyElement',

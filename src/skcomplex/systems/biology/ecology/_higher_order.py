@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from itertools import combinations
 from types import SimpleNamespace
 
@@ -17,7 +18,7 @@ from ....core.components.laws.utils import contraction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.populations import LogisticGrowthInteraction
 
 
@@ -91,7 +92,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
     whose tensor is the parameter `triplets.a`.
 
     Args:
-        size:
+        n_species:
             The number of species.
 
         mu:
@@ -107,11 +108,23 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         k:
             The growth rate at low abundance, which is also the carrying capacity without interactions.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator that draws the tensor and the initial abundances.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -124,34 +137,44 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import HigherOrderRandomLotkaVolterraSystem
-        >>> HigherOrderRandomLotkaVolterraSystem(5).prepare().system_.interactions[1].a.shape
+        >>> HigherOrderRandomLotkaVolterraSystem(n_species=5, random_state=0).prepare().system_.interactions[1].a.shape
         (5, 5, 5)
     """
 
     _topics = ('random community', 'Lotka-Volterra', 'higher-order interactions', 'coupling tensor', 'ode')
-    until = 1000.0
-    dt = 10.0
 
     def __init__(
         self,
-        size: int = 200,
         *,
+        n_species: int = 200,
         mu: float = -4.0,
         sigma: float = 1.0,
         gamma: float = 0.0,
         k: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 1000.0,
+        dt: float | None = 10.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
-        self.size = size
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
+        self.n_species = n_species
         self.mu = mu
         self.sigma = sigma
         self.gamma = gamma
         self.k = k
-        self.random_state = random_state
 
     @staticmethod
     def _draw_tensor(
@@ -190,8 +213,8 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         """
         super()._prepare(context)
         rng = check_random_state(self.random_state)
-        tensor = self._draw_tensor(self.size, self.mu, self.sigma, self.gamma, rng)
-        species = Element('species', values={'x': rng.random(self.size)}, n_members=self.size)
+        tensor = self._draw_tensor(self.n_species, self.mu, self.sigma, self.gamma, rng)
+        species = Element('species', values={'x': rng.random(self.n_species)}, n_members=self.n_species)
         self.system_ = System(
             self.label,
             elements=[species],
