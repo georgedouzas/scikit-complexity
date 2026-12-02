@@ -727,15 +727,6 @@ class BoidsSystem(BaseSystem):
             error_msg = f'The n_dim of BoidsSystem {self.label!r} is {self.n_dim!r}. Use one of 2, 3.'
             raise ValidationError(error_msg)
 
-    def _get_steering_params(self) -> dict[str, float]:
-        """Return the radius and the weights of the steering."""
-        return {
-            'radius': self.radius,
-            'cohesion': self.cohesion,
-            'separation': self.separation,
-            'alignment': self.alignment,
-        }
-
     def _get_flat_flock(self, rng: np.random.Generator, space: ContinuousSpace) -> BoidElement:
         """Return the flock of boids on a square torus, with random positions and headings."""
         headings = rng.uniform(0.0, 2 * math.pi, self.n_boids)
@@ -778,13 +769,29 @@ class BoidsSystem(BaseSystem):
         if self.n_dim == DIMENSIONS[0]:
             flock: Element = self._get_flat_flock(rng, space)
             interactions: list[Interaction] = [
-                FlockingInteraction('flocking', target='flock', **self._get_steering_params(), width=size, height=size),
+                FlockingInteraction(
+                    'flocking',
+                    target='flock',
+                    radius=self.radius,
+                    cohesion=self.cohesion,
+                    separation=self.separation,
+                    alignment=self.alignment,
+                    width=size,
+                    height=size,
+                ),
                 FlightInteraction('flight', target='flock', width=size, height=size),
             ]
         else:
             flock = self._get_spatial_flock(rng, space)
             interactions = [
-                HeadingInteraction('heading', target='flock', **self._get_steering_params()),
+                HeadingInteraction(
+                    'heading',
+                    target='flock',
+                    radius=self.radius,
+                    cohesion=self.cohesion,
+                    separation=self.separation,
+                    alignment=self.alignment,
+                ),
                 SpatialFlightInteraction('flight', target='flock'),
             ]
         self.system_ = System(
