@@ -1293,6 +1293,12 @@ future cases.
   read, which is most of oncology and many ODE systems of physiology and systems biology, stay because a one-off
   interaction holds no parameters, so moving them needs either a parameter argument of `Interaction`, a core change,
   or one interaction class per model. This is left to the user.
+- **FitzHugh-Nagumo kinetics.** After the merge only `neuroscience/_conductances.py` reads
+  `FitzHughNagumoInteraction`, so it moves there from `common/excitable`, and its test joins the test of that module.
+- **Functions of default observables.** The functions that default observables reduce with, such as `_get_richness` of
+  `NeutralBiodiversitySystem`, stay module functions although only one class reads them. As static methods of the
+  class they cannot be pickled, and the system check rejects an observable whose reduction cannot be pickled, so the
+  convention check reports them until it exempts the functions of default observables.
 - **General bases.** The subclasses of `ReactionNetworkSystem`, `DynamicalSystem`, `ReactionDiffusionSystem` and
   `NetworkDynamicalSystem` set `until`, `dt`, `observables`, `invariants` and `random_state` after
   `super().__init__()`, since those bases do not take them yet and `systems/general` belongs to another agent.
