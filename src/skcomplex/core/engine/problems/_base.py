@@ -36,7 +36,7 @@ class BaseKernel(BaseConfig[object, RunState]):
         >>> from skcomplex.core.engine.problems import BaseKernel
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(until=0).problem
+        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
         >>> isinstance(problem.generator[0], BaseKernel)
         True
     """
@@ -191,7 +191,7 @@ class BaseRecord:
     Examples:
         >>> from skcomplex.core.engine.problems import BaseRecord
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(until=10)
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0, until=10).prepare().simulate()
         >>> isinstance(trajectory.events[0], BaseRecord), trajectory.events[0].label
         (True, 'jumps')
     """

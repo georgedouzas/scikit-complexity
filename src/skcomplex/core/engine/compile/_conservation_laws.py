@@ -93,7 +93,7 @@ class ConservationLawsPass(BasePass):
 
         Args:
             spec:
-                The kernel spec that holds the law.
+                The kernel scope that holds the law.
 
             law:
                 The law to split.

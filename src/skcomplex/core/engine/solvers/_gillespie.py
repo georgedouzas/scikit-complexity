@@ -32,8 +32,10 @@ class GillespieSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import GillespieSolver
         >>> from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-        >>> system = PoissonProcessSystem(n_processes=3, solver=GillespieSolver(), random_state=0).prepare()
-        >>> system.simulate(until=10, dt=10).get_values('counters.count')[-1].tolist()
+        >>> system = PoissonProcessSystem(
+        ...     n_processes=3, solver=GillespieSolver(), random_state=0, until=10, dt=10
+        ... ).prepare()
+        >>> system.simulate().get_values('counters.count')[-1].tolist()
         [6.0, 11.0, 5.0]
     """
 

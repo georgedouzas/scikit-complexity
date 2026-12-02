@@ -42,7 +42,7 @@ class NetworkSnapshotResult:
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
-        >>> trajectory = ExplosivePercolationSystem(n_nodes=100, random_state=0).prepare().simulate(until=50)
+        >>> trajectory = ExplosivePercolationSystem(n_nodes=100, random_state=0, until=50).prepare().simulate()
         >>> len(trajectory.get_network(-1).sources)
         50
     """

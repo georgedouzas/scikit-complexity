@@ -106,9 +106,9 @@ class LogisticMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> LogisticMapSystem(r=3.2).prepare().simulate(until=2).get_values('map.x').round(3).tolist()
+        >>> LogisticMapSystem(r=3.2, until=2).prepare().simulate().get_values('map.x').round(3).tolist()
         [0.2, 0.512, 0.8]
-        >>> ensemble = LogisticMapSystem(x=[0.2, 0.5], r=3.2).prepare().simulate(until=1)
+        >>> ensemble = LogisticMapSystem(x=[0.2, 0.5], r=3.2, until=1).prepare().simulate()
         >>> ensemble.get_values('map.x').round(3).tolist()
         [[0.2, 0.5], [0.512, 0.8]]
     """
@@ -395,10 +395,10 @@ class StandardMapSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import StandardMapSystem
-        >>> system = StandardMapSystem(K=0.5).prepare()
+        >>> system = StandardMapSystem(K=0.5, until=2).prepare()
         >>> system.states_
         ('map.theta', 'map.p')
-        >>> system.simulate(until=2).get_values('map.p').round(3).tolist()
+        >>> system.simulate().get_values('map.p').round(3).tolist()
         [3.883, 3.883, 3.545]
     """
 

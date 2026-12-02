@@ -68,7 +68,7 @@ class TowardsPass(BasePass):
         specs: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
-        """Return the specs of the nodes of every request with a weight or a score.
+        """Return the scopes of the nodes of every request with a weight or a score.
 
         Each comes with the law to lower.
         """

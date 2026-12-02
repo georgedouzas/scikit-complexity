@@ -295,8 +295,10 @@ class GompertzGrowthInteraction(GrowthInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('tumour', x=1.0)],
         ...     interactions=[GompertzGrowthInteraction('growth', target='tumour', r=1.0, K=20.0)],
+        ...     until=30.0,
+        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate(until=30.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('tumour.x')[-1]), 3)
         20.0
     """
@@ -353,8 +355,10 @@ class PowerLawGrowthInteraction(GrowthInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('tumour', x=1.0)],
         ...     interactions=[PowerLawGrowthInteraction('growth', target='tumour', r=1.0, p=0.5)],
+        ...     until=2.0,
+        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('tumour.x')[-1]), 3)
         4.0
     """

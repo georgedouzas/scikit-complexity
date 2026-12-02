@@ -55,7 +55,7 @@ class EventKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> kernel = BouncingBallSystem().prepare().simulate(until=0).problem.events[0]
+        >>> kernel = BouncingBallSystem(until=0).prepare().simulate().problem.events[0]
         >>> kernel.label, kernel.direction
         ('impact', -1)
     """

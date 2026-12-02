@@ -42,8 +42,13 @@ class LinearDragInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import LinearDragInteraction
         >>> ball = Element('ball', values={'x': 0.0, 'm': 1.0})
-        >>> system = System(elements=[ball], interactions=[LinearDragInteraction('air', target='ball', gamma=0.5)])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=1.0, initial_state={"ball.x'": 1.0})
+        >>> system = System(
+        ...     elements=[ball],
+        ...     interactions=[LinearDragInteraction('air', target='ball', gamma=0.5)],
+        ...     until=2.0,
+        ...     dt=1.0,
+        ... )
+        >>> trajectory = system.prepare().simulate(initial_state={"ball.x'": 1.0})
         >>> round(float(trajectory.get_values("ball.x'")[-1]), 3)
         0.368
     """

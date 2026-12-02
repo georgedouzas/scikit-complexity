@@ -66,7 +66,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import MetabolicPerturbationsSystem
-        >>> trajectory = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(until=0.0)
+        >>> trajectory = MetabolicPerturbationsSystem(genes=('b4025',), until=0.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cell.v_Biomass_Ecoli_core')[0]), 3)
         0.863
     """

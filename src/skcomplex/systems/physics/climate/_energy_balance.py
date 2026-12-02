@@ -314,7 +314,7 @@ class EnergyBalanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import EnergyBalanceSystem
-        >>> trajectory = EnergyBalanceSystem(T=230.0).prepare().simulate(until=5.0)
+        >>> trajectory = EnergyBalanceSystem(T=230.0, until=5.0).prepare().simulate()
         >>> float(trajectory.get_values('earth.T')[0])
         230.0
     """
@@ -447,7 +447,7 @@ class BudykoSellersSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import BudykoSellersSystem
-        >>> trajectory = BudykoSellersSystem(n_bands=10).prepare().simulate(until=2.0)
+        >>> trajectory = BudykoSellersSystem(n_bands=10, until=2.0).prepare().simulate()
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """

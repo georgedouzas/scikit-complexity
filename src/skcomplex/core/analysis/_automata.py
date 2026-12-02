@@ -656,8 +656,8 @@ def _find_rule(system: CompositeSystem) -> _LocalRule | None:
 def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | None:
     """Return the first group of a system with a value whose domain is a subshift.
 
-    It comes with its spec, or is `None`. The value is a state, or a parameter when no law changes it, as the cells
-    of a window whose words are counted.
+    It comes with its declaration, or is `None`. The value is a state, or a parameter when no law changes it, as the
+    cells of a window whose words are counted.
     """
     for element in system.elements:
         if not isinstance(element, GroupElement):

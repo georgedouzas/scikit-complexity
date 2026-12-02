@@ -72,7 +72,7 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
-        >>> NetworkDiffusionSystem(graph=nx.path_graph(4)).prepare().simulate(until=0.0).get_values('nodes.u').shape
+        >>> NetworkDiffusionSystem(graph=nx.path_graph(4), until=0.0).prepare().simulate().get_values('nodes.u').shape
         (1, 4)
     """
 

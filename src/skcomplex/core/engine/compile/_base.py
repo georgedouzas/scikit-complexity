@@ -155,7 +155,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         """Attach the observables to a system and set the issues it finds.
 
         It first raises an error for a wrong backend or observable. The backend must be a backend and every observable
-        an observable spec. A `System` or a ready-made system of the catalog compiles the composite of its
+        an `Observable`. A `System` or a ready-made system of the catalog compiles the composite of its
         components.
 
         Args:
@@ -171,7 +171,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
             raise ValidationError(error_msg)
         wrong = [item for item in self.observables if not isinstance(item, Observable)]
         if wrong:
-            error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass observable specs.'
+            error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass `Observable` instances.'
             raise ValidationError(error_msg)
         get_composite = getattr(context, '_get_composite', None)
         if not isinstance(context, CompositeSystem) and callable(get_composite):
@@ -696,7 +696,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
             The compilation the lowering serves.
 
         added_:
-            The spec and the references the lowering added to it, by the identity of the spec.
+            The scope and the references the lowering added to it, by the identity of the scope.
 
         lowered_:
             The laws the last run lowered, in the shape of its input.
@@ -734,14 +734,14 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.added_ = {}
 
     def _add_reference(self, spec: KernelScope, item: Expression, reference: Reference) -> None:
-        """Note the reference of a symbol the lowering adds to a spec.
+        """Note the reference of a symbol the lowering adds to a scope.
 
-        `_apply_references` gives the spec the references noted.
+        `_apply_references` gives the scope the references noted.
         """
         self.added_.setdefault(id(spec), (spec, {}))[1][item] = reference
 
     def _get_reference_of(self, item: object, spec: KernelScope) -> Reference | None:
-        """Return the reference of a symbol of a spec, or `None`.
+        """Return the reference of a symbol of a scope, or `None`.
 
         The references the lowering added are included.
         """
@@ -749,9 +749,9 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         return added[item] if item in added else spec.references.get(item)
 
     def _apply_references(self) -> None:
-        """Replace every spec the lowering added references to by a copy with them.
+        """Replace every scope the lowering added references to by a copy with them.
 
-        The copies replace the specs in the compilation.
+        The copies replace the scopes in the compilation.
         """
         replaced = {
             key: dataclasses.replace(spec, references={**spec.references, **added})
@@ -762,11 +762,11 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.compilation_._replace_specs(replaced)
 
     def _replace_specs(self, specs: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel specs the lowering holds, none here.
+        """Replace the kernel scopes the lowering holds, none here.
 
         Args:
             specs:
-                The new spec of every replaced spec, by the identity of the replaced spec.
+                The new scope of every replaced scope, by the identity of the replaced scope.
         """
         del specs
 
@@ -775,7 +775,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
 
         Args:
             inputs:
-                The laws, alone or by the kernel spec that holds them.
+                The laws, alone or by the kernel scope that holds them.
 
         Raises:
             NotImplementedError:

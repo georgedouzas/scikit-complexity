@@ -224,8 +224,8 @@ def run_problem(
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system = LogisticGrowthSystem().prepare()
-        >>> system.simulate(until=2, dt=1, initial_state={'population.x': 2.0}).times.tolist()
+        >>> system = LogisticGrowthSystem(until=2, dt=1).prepare()
+        >>> system.simulate(initial_state={'population.x': 2.0}).times.tolist()
         [0.0, 1.0, 2.0]
     """
     if not isinstance(system, CompositeSystem):

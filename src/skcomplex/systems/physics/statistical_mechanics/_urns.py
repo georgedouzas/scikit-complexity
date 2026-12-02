@@ -114,7 +114,7 @@ class EhrenfestUrnSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EhrenfestUrnSystem
-        >>> trajectory = EhrenfestUrnSystem(n_balls=10, random_state=0).prepare().simulate(until=1)
+        >>> trajectory = EhrenfestUrnSystem(n_balls=10, random_state=0, until=1).prepare().simulate()
         >>> int(trajectory.get_values('urn.n')[0])
         10
     """

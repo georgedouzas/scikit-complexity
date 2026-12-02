@@ -44,8 +44,10 @@ class PhaseOscillatorElement(Element):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
         >>> clock = PhaseOscillatorElement('clock', omega=2.0)
-        >>> system = System(elements=[clock], interactions=[PhaseRotationInteraction('turn', target='clock')])
-        >>> float(system.prepare().simulate(until=1.0, dt=0.5).get_values('clock.theta')[-1])
+        >>> system = System(
+        ...     elements=[clock], interactions=[PhaseRotationInteraction('turn', target='clock')], until=1.0, dt=0.5
+        ... )
+        >>> float(system.prepare().simulate().get_values('clock.theta')[-1])
         2.0
     """
 

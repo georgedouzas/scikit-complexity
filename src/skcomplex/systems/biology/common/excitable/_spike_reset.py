@@ -52,8 +52,10 @@ class SpikeResetInteraction(Interaction):
         >>> from skcomplex.systems.biology.common.excitable import SpikeResetInteraction
         >>> drive = DosingInteraction('drive', target='neuron', state='x', dose=1.0)
         >>> spike = SpikeResetInteraction('spike', target='neuron', state='x', threshold=1.0, after=0.0)
-        >>> system = System(elements=[Element('neuron', values={'x': 0.0})], interactions=[drive, spike])
-        >>> trajectory = system.prepare().simulate(until=2.1, dt=0.25)
+        >>> system = System(
+        ...     elements=[Element('neuron', values={'x': 0.0})], interactions=[drive, spike], until=2.1, dt=0.25
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> [round(event.time, 6) for event in trajectory.events]
         [1.0, 2.0]
     """

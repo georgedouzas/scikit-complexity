@@ -262,8 +262,8 @@ def _gas():
     return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(until=0).problem
 
 
-def test_rerun_observer_builds_the_visuals_the_specs_name():
-    """Test that the observer builds the visual a spec names with its options, its path, and its recording."""
+def test_rerun_observer_builds_the_visuals_the_elements_name():
+    """Test that the observer builds the visual an element names with its options, its path, and its recording."""
     visuals = {'gas': ('points', {'position': 'x', 'radius': 0.2})}
     observer = RerunObserver(visuals=visuals).prepare(_gas())
     visual = observer.visuals_[0]

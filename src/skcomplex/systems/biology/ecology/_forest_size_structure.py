@@ -82,8 +82,8 @@ class SizeGrowthInteraction(Interaction):
         >>> values = {'u': np.exp(-((np.arange(50) - 25) / 5.0) ** 2)}
         >>> field = Element('tracer', values=values, space=space)
         >>> drift = SizeGrowthInteraction('drift', target='tracer', state='u', drift=lambda s: 1.0)
-        >>> system = System(elements=[field], interactions=[drift]).prepare()
-        >>> trajectory = system.simulate(1.0, dt=0.01)
+        >>> system = System(elements=[field], interactions=[drift], until=1.0, dt=0.01).prepare()
+        >>> trajectory = system.simulate()
         >>> total = trajectory.get_values('tracer.u')[-1].sum()
         >>> round(float(total), 6) == round(float(values['u'].sum()), 6)
         True
@@ -219,8 +219,9 @@ class ForestSizeStructureSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import ForestSizeStructureSystem
-        >>> ForestSizeStructureSystem(positions=8, heights=12).prepare().system_.elements[0].space.prepare().shape_
-        (8, 12)
+        >>> system = ForestSizeStructureSystem(positions=8, heights=12, until=0).prepare()
+        >>> system.simulate().get_values('forest.x').shape[1]
+        96
     """
 
     _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')

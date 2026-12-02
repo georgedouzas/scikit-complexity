@@ -71,7 +71,7 @@ def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> 
     Examples:
         >>> from skcomplex.core.analysis._utils import get_general_problem
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> trajectory = HarmonicOscillatorSystem().prepare().simulate(until=1.0)
+        >>> trajectory = HarmonicOscillatorSystem(until=1.0).prepare().simulate()
         >>> get_general_problem(trajectory.problem, 'Linear stability').states.names
         ['mass.x', 'mass.x_d1']
     """

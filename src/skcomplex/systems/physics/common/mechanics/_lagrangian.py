@@ -45,8 +45,10 @@ class LagrangianInteraction(Interaction):
         ...     def _get_lagrangian(self, context, positions, velocities):
         ...         return velocities[0] ** 2 / 2 + cos(positions[0])
         >>> bob = Element('bob', values={'q': 0.1})
-        >>> system = System(elements=[bob], interactions=[SwingInteraction('swing', target='bob')]).prepare()
-        >>> round(float(system.simulate(until=3.2, dt=0.01).get_values('bob.q')[-1]), 2)
+        >>> system = System(
+        ...     elements=[bob], interactions=[SwingInteraction('swing', target='bob')], until=3.2, dt=0.01
+        ... ).prepare()
+        >>> round(float(system.simulate().get_values('bob.q')[-1]), 2)
         -0.1
     """
 

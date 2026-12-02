@@ -46,8 +46,10 @@ class SelfPropulsionInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.particles import ActiveParticleElement, SelfPropulsionInteraction
         >>> swimmer = ActiveParticleElement('swimmer', theta=math.pi / 2)
         >>> propulsion = SelfPropulsionInteraction('propulsion', target='swimmer', speed=2.0)
-        >>> system = System(elements=[swimmer], interactions=[propulsion], space=ContinuousSpace(n_dim=2))
-        >>> trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+        >>> system = System(
+        ...     elements=[swimmer], interactions=[propulsion], space=ContinuousSpace(n_dim=2), until=1.0, dt=1.0
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> trajectory.get_values('swimmer.x')[-1].round(6).tolist()
         [0.0, 2.0]
     """

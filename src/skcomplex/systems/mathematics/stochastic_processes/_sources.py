@@ -192,7 +192,7 @@ class MarkovSourceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
-        >>> MarkovSourceSystem(random_state=0).prepare().simulate(5).get_values('source.symbol').tolist()
+        >>> MarkovSourceSystem(random_state=0, until=5).prepare().simulate().get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
 

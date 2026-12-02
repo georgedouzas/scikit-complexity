@@ -345,8 +345,8 @@ class GeodesicInteraction(Interaction):
         >>> plane = SpacetimeSpace(matrix(SR, [[1, 0], [0, r**2]]), (r, phi))
         >>> line = GeodesicInteraction('line', target='particle', space=plane)
         >>> particle = Element('particle', values={'x': [1.0, 0.0], "x'": [0.0, 1.0]})
-        >>> system = System(elements=[particle], interactions=[line], space=plane).prepare()
-        >>> trajectory = system.simulate(until=1.0, dt=0.001)
+        >>> system = System(elements=[particle], interactions=[line], space=plane, until=1.0, dt=0.001).prepare()
+        >>> trajectory = system.simulate()
         >>> [round(float(value), 3) for value in trajectory.get_values('particle.x')[-1]]
         [1.414, 0.785]
     """

@@ -99,7 +99,7 @@ class FiniteVolumeKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> kernel = BurgersSystem().prepare().simulate(until=0).problem.volumes[0]
+        >>> kernel = BurgersSystem(until=0).prepare().simulate().problem.volumes[0]
         >>> kernel.riemann, kernel.limiter
         ('rusanov', 'minmod')
     """

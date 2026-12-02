@@ -51,8 +51,10 @@ class FlowInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.dynamics import FlowInteraction
         >>> drain = FlowInteraction('drain', target='tub', leaves='water', amount=lambda s: s.target.k * s.target.water)
-        >>> system = System(elements=[Element('tub', values={'water': 10.0, 'k': 0.5})], interactions=[drain])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=2.0)
+        >>> system = System(
+        ...     elements=[Element('tub', values={'water': 10.0, 'k': 0.5})], interactions=[drain], until=2.0, dt=2.0
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> [round(float(value), 4) for value in trajectory.get_values('tub.drain')]
         [5.0, 1.8394]
     """

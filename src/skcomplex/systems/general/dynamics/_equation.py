@@ -55,8 +55,10 @@ class EquationInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.dynamics import EquationInteraction
         >>> decay = EquationInteraction('decay', target='tank', state='x', equation=lambda s: -s.target.k * s.target.x)
-        >>> system = System(elements=[Element('tank', values={'x': 1.0, 'k': 0.5})], interactions=[decay])
-        >>> round(float(system.prepare().simulate(until=2.0, dt=2.0).get_values('tank.x')[-1]), 4)
+        >>> system = System(
+        ...     elements=[Element('tank', values={'x': 1.0, 'k': 0.5})], interactions=[decay], until=2.0, dt=2.0
+        ... )
+        >>> round(float(system.prepare().simulate().get_values('tank.x')[-1]), 4)
         0.3679
     """
 

@@ -227,7 +227,7 @@ class HeatLShapeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
-        >>> HeatLShapeSystem(refine=1).prepare().system_.elements[0].space.prepare().size_
+        >>> HeatLShapeSystem(refine=1, until=0).prepare().simulate().get_values('plate.u').shape[1]
         21
     """
 

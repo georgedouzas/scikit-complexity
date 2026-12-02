@@ -609,7 +609,7 @@ class MorseSubshiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MorseSubshiftSystem
-        >>> MorseSubshiftSystem().prepare().simulate(until=3).get_values('morse.size').tolist()
+        >>> MorseSubshiftSystem(until=3).prepare().simulate().get_values('morse.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
 
@@ -711,7 +711,7 @@ class AddingMachineSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import AddingMachineSystem
-        >>> AddingMachineSystem(digits=3).prepare().simulate(until=5).get_values('cells.digit')[-1].tolist()
+        >>> AddingMachineSystem(digits=3, until=5).prepare().simulate().get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
 

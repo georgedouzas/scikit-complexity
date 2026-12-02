@@ -67,8 +67,10 @@ class DynamicalSystem(BaseSystem):
         ...     },
         ...     parameters={'c_ee': 2.0, 'c_ei': 3.0, 'c_ie': 2.0, 'c_ii': 1.0},
         ...     element='populations',
+        ...     until=50.0,
+        ...     dt=1.0,
         ... )
-        >>> trajectory = populations.prepare().simulate(until=50.0, dt=1.0)
+        >>> trajectory = populations.prepare().simulate()
         >>> e, i = (float(trajectory.get_values(f'populations.{name}')[-1]) for name in 'ei')
         >>> abs(e - float(response(2.0 * e - 3.0 * i))) < 1e-6
         True
@@ -85,8 +87,9 @@ class DynamicalSystem(BaseSystem):
         ...     parameters={'g': 1.0, 'c': 0.5, 'v': 0.5},
         ...     time='discrete',
         ...     element='economy',
+        ...     until=3,
         ... )
-        >>> economy.prepare().simulate(until=3).get_values('economy.y').tolist()
+        >>> economy.prepare().simulate().get_values('economy.y').tolist()
         [1.0, 1.5, 1.875, 2.03125]
     """
 

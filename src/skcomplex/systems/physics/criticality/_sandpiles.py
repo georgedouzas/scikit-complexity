@@ -190,7 +190,7 @@ class FixedEnergySandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import FixedEnergySandpileSystem
-        >>> trajectory = FixedEnergySandpileSystem(shape=(8, 8), density=2.0).prepare().simulate(until=2)
+        >>> trajectory = FixedEnergySandpileSystem(shape=(8, 8), density=2.0, until=2).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 64)
     """
@@ -484,7 +484,7 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
         >>> SelfOrganizedBranchingSystem(p=0.4).prepare().system_.elements[0].values['p']
         0.4
-        >>> trajectory = SelfOrganizedBranchingSystem(p=0.5, random_state=0).prepare().simulate(until=100)
+        >>> trajectory = SelfOrganizedBranchingSystem(p=0.5, random_state=0, until=100).prepare().simulate()
         >>> trajectory.events[0].profile[0]
         1
     """

@@ -252,8 +252,10 @@ class VanDerPolElement(Element):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.nonlinear_oscillators import ForcedVanDerPolInteraction, VanDerPolElement
         >>> damping = ForcedVanDerPolInteraction('damping', target='oscillator', A=0.0)
-        >>> system = System(elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping]).prepare()
-        >>> trajectory = system.simulate(until=50.0, dt=0.1)
+        >>> system = System(
+        ...     elements=[VanDerPolElement('oscillator', x=0.1)], interactions=[damping], until=50.0, dt=0.1
+        ... ).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(abs(trajectory.get_values('oscillator.x')[-300:]).max()), 1)
         2.0
     """

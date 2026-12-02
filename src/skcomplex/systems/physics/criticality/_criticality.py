@@ -286,11 +286,11 @@ class SandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> trajectory = SandpileSystem(shape=(10, 10), random_state=0).prepare().simulate(until=2, dt=1)
+        >>> trajectory = SandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
-        >>> mean_field = SandpileSystem(shape=(10, 10), neighbors='random', random_state=0).prepare()
-        >>> bool((mean_field.simulate(until=200, dt=200).get_lattice('pile.height') < 4).all())
+        >>> mean_field = SandpileSystem(shape=(10, 10), neighbors='random', random_state=0, until=200, dt=200).prepare()
+        >>> bool((mean_field.simulate().get_lattice('pile.height') < 4).all())
         True
     """
 
@@ -413,7 +413,7 @@ class MannaSandpileSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.criticality import MannaSandpileSystem
-        >>> trajectory = MannaSandpileSystem(shape=(10, 10), random_state=0).prepare().simulate(until=2, dt=1)
+        >>> trajectory = MannaSandpileSystem(shape=(10, 10), random_state=0, until=2, dt=1).prepare().simulate()
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
@@ -530,7 +530,9 @@ class ForestFireSystem(BaseSystem):
         >>> from skcomplex.systems.physics.criticality import ForestFireSystem
         >>> ForestFireSystem(shape=(10, 10)).prepare().system_.interactions[0].growth
         0.05
-        >>> trajectory = ForestFireSystem(shape=(32, 32), lightning=1e-3, random_state=0).prepare().simulate(until=100)
+        >>> trajectory = (
+        ...     ForestFireSystem(shape=(32, 32), lightning=1e-3, random_state=0, until=100).prepare().simulate()
+        ... )
         >>> {event.label for event in trajectory.events}
         {'fire'}
     """
@@ -663,9 +665,11 @@ class HexagonalForestFireSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
-        >>> HexagonalForestFireSystem(shape=(10, 10)).prepare().system_.elements[0].space.prepare().size_
+        >>> HexagonalForestFireSystem(shape=(10, 10), until=0).prepare().simulate().get_values('forest.cover').shape[1]
         100
-        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12)).prepare().system_.elements[0].space.prepare().size_
+        >>> HexagonalForestFireSystem(graph=nx.cycle_graph(12), until=0).prepare().simulate().get_values(
+        ...     'forest.cover'
+        ... ).shape[1]
         12
     """
 

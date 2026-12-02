@@ -348,7 +348,7 @@ class DiscreteMasterEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import DiscreteMasterEquationSystem
-        >>> DiscreteMasterEquationSystem(n_states=10).prepare().system_.elements[0].space.prepare().size_
+        >>> DiscreteMasterEquationSystem(n_states=10, until=0).prepare().simulate().get_values('states.P').shape[1]
         10
     """
 

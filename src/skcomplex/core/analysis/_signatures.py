@@ -84,7 +84,7 @@ class SignatureResult:
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0)
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
         >>> signatures(trajectory).signatures[0].xlabel
         'frequency'
     """
@@ -127,7 +127,7 @@ class SignaturesResult:
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0)
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
         >>> [kind.value for kind in signatures(trajectory).kinds]
         ['series']
     """
@@ -169,7 +169,7 @@ def signatures(source: DataSource) -> SignaturesResult:
     Examples:
         >>> from skcomplex.core.analysis import signatures
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(until=20.0)
+        >>> trajectory = LotkaVolterraSystem(until=20.0).prepare().simulate()
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']
     """

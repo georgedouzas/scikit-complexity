@@ -107,7 +107,7 @@ class EncounterKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> kernel = KineticOpinionSystem().prepare().simulate(until=0).problem.encounters[0]
+        >>> kernel = KineticOpinionSystem(until=0).prepare().simulate().problem.encounters[0]
         >>> type(kernel).__name__, kernel.kind
         ('EncounterKernel', 'transition')
     """

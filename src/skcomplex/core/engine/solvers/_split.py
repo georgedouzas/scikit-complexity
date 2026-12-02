@@ -68,8 +68,10 @@ class SplitSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SplitSolver
         >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
-        >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=SplitSolver('etdrk4', dt=0.25)).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('cells.u').shape
+        >>> system = SwiftHohenbergSystem(
+        ...     shape=(32, 32), solver=SplitSolver('etdrk4', dt=0.25), until=1, dt=1
+        ... ).prepare()
+        >>> system.simulate().get_values('cells.u').shape
         (2, 1024)
     """
 

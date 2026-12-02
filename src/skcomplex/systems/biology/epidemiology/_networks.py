@@ -292,7 +292,7 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.biology.epidemiology import MetapopulationSystem
-        >>> MetapopulationSystem(graph=nx.path_graph(4)).prepare().simulate(until=0.0).get_values('cities.S').shape
+        >>> MetapopulationSystem(graph=nx.path_graph(4), until=0.0).prepare().simulate().get_values('cities.S').shape
         (1, 4)
     """
 

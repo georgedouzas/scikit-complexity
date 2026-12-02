@@ -98,8 +98,8 @@ class LogisticCouplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.synchronization import LogisticCouplingInteraction, LogisticNodeElement
         >>> maps = LogisticNodeElement('maps', x=[0.25, 0.5], space=NetworkSpace(nx.path_graph(2)))
         >>> coupling = LogisticCouplingInteraction('coupling', target='maps', epsilon=0.5)
-        >>> system = System(elements=[maps], interactions=[coupling])
-        >>> system.prepare().simulate(until=1).get_values('maps.x')[-1].tolist()
+        >>> system = System(elements=[maps], interactions=[coupling], until=1)
+        >>> system.prepare().simulate().get_values('maps.x')[-1].tolist()
         [0.875, 0.875]
     """
 

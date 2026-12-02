@@ -102,7 +102,7 @@ def test_bodies_visual_bounds_cover_rods_at_full_length():
 
 
 def test_bodies_visual_is_registered():
-    """Test that a Rerun observer draws an element whose visual spec names `bodies` with the bodies visual."""
+    """Test that a Rerun observer draws an element whose visual names `bodies` with the bodies visual."""
     problem = CircularBilliardSystem().prepare().simulate(until=0).problem
     element = replace(problem.elements[0], visual=('bodies', {'positions': ('x', 'y')}))
     problem = replace(problem, elements=(element, *problem.elements[1:]))

@@ -716,12 +716,16 @@ class RandomWalkSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.stochastic_processes import RandomWalkSystem
         >>> RandomWalkSystem(n_walkers=20).prepare().system_.elements[0].n_members
         20
-        >>> walk = RandomWalkSystem(n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0).prepare()
-        >>> walk.simulate(1).get_values('walkers.x')[-1].tolist()
+        >>> walk = RandomWalkSystem(
+        ...     n_walkers=4, time='discrete', start=3, absorbing=(0, 10), random_state=0, until=1
+        ... ).prepare()
+        >>> walk.simulate().get_values('walkers.x')[-1].tolist()
         [2.0, 4.0, 2.0, 4.0]
         >>> import networkx as nx
-        >>> walk = RandomWalkSystem(n_walkers=2, walk='network', graph=nx.cycle_graph(6), start=0, random_state=0)
-        >>> walk.prepare().simulate(until=1).get_values('walkers.node')[0].tolist()
+        >>> walk = RandomWalkSystem(
+        ...     n_walkers=2, walk='network', graph=nx.cycle_graph(6), start=0, random_state=0, until=1
+        ... )
+        >>> walk.prepare().simulate().get_values('walkers.node')[0].tolist()
         [0, 0]
     """
 

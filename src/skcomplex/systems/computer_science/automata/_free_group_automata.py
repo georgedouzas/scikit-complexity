@@ -226,7 +226,9 @@ class MullerAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import MullerAutomatonSystem
-        >>> MullerAutomatonSystem(radius=2, random_state=0).prepare().simulate(until=1).get_values('cells.first').shape
+        >>> MullerAutomatonSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        ...     'cells.first'
+        ... ).shape
         (2, 17)
     """
 
@@ -342,7 +344,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         >>> from skcomplex.systems.computer_science.automata import SurjectiveLinearAutomatonSystem
         >>> SurjectiveLinearAutomatonSystem(
         ...     radius=2, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.first').shape
+        ... until=1).prepare().simulate().get_values('cells.first').shape
         (2, 17)
     """
 
@@ -450,7 +452,7 @@ class LifeInATreeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LifeInATreeSystem
-        >>> LifeInATreeSystem(radius=2, random_state=0).prepare().simulate(until=1).get_values('cells.alive').shape
+        >>> LifeInATreeSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values('cells.alive').shape
         (2, 65)
     """
 

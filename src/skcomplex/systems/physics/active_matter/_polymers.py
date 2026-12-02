@@ -200,7 +200,7 @@ class ActivePolymerSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActivePolymerSystem
-        >>> ActivePolymerSystem(n_beads=5).prepare().simulate(until=1.0).get_values('chain.x').shape[-1]
+        >>> ActivePolymerSystem(n_beads=5, until=1.0).prepare().simulate().get_values('chain.x').shape[-1]
         5
     """
 

@@ -49,8 +49,8 @@ class StuartLandauInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.oscillators import StuartLandauInteraction
         >>> values = {'x': 0.1, 'y': 0.0, 'omega': 1.0, 'tau': 1.0}
         >>> flow = StuartLandauInteraction('flow', target='oscillator', mu=4.0)
-        >>> system = System(elements=[Element('oscillator', values=values)], interactions=[flow])
-        >>> trajectory = system.prepare().simulate(until=10.0, dt=0.5)
+        >>> system = System(elements=[Element('oscillator', values=values)], interactions=[flow], until=10.0, dt=0.5)
+        >>> trajectory = system.prepare().simulate()
         >>> round(math.hypot(trajectory.get_values('oscillator.x')[-1], trajectory.get_values('oscillator.y')[-1]), 4)
         2.0
     """

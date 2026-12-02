@@ -114,7 +114,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
     Examples:
         >>> from skcomplex.core.engine.viz import ScalarsVisual
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> problem = LotkaVolterraSystem().prepare().simulate(until=0).problem
+        >>> problem = LotkaVolterraSystem(until=0).prepare().simulate().problem
         >>> visual = ScalarsVisual(path='prey').prepare(problem)
         >>> visual.element_.path, str(visual.views_[0].origin)
         ('prey', 'prey')

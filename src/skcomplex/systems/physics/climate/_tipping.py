@@ -169,8 +169,8 @@ class TippingCascadeNetworkSystem(BaseSystem):
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
-        >>> system = TippingCascadeNetworkSystem(graph=nx.cycle_graph(5), c=[1.2, 0, 0, 0, 0]).prepare()
-        >>> system.simulate(until=1.0).get_values('elements.x').shape
+        >>> system = TippingCascadeNetworkSystem(graph=nx.cycle_graph(5), c=[1.2, 0, 0, 0, 0], until=1.0).prepare()
+        >>> system.simulate().get_values('elements.x').shape
         (11, 5)
     """
 

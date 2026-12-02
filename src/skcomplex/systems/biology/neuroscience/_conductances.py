@@ -70,8 +70,8 @@ class FitzHughNagumoInteraction(Interaction):
         >>> from skcomplex.systems.biology.neuroscience import FitzHughNagumoInteraction
         >>> kinetics = FitzHughNagumoInteraction('kinetics', target='cell', I=0.5)
         >>> cell = Element('cell', values={'v': -1.2, 'w': -0.6})
-        >>> system = System(elements=[cell], interactions=[kinetics]).prepare()
-        >>> trajectory = system.simulate(100.0, dt=0.1)
+        >>> system = System(elements=[cell], interactions=[kinetics], until=100.0, dt=0.1).prepare()
+        >>> trajectory = system.simulate()
         >>> bool(trajectory.get_values('cell.v').max() > 1.5)
         True
     """

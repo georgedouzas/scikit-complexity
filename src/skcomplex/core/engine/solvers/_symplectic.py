@@ -63,8 +63,10 @@ class SymplecticSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SymplecticSolver
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> system = HarmonicOscillatorSystem(solver=SymplecticSolver(order=4, dt=0.01)).prepare()
-        >>> system.simulate(until=3.1416, dt=3.1416).get_values('mass.x').round(3).tolist()
+        >>> system = HarmonicOscillatorSystem(
+        ...     solver=SymplecticSolver(order=4, dt=0.01), until=3.1416, dt=3.1416
+        ... ).prepare()
+        >>> system.simulate().get_values('mass.x').round(3).tolist()
         [1.0, -1.0]
     """
 

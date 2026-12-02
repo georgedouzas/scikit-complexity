@@ -46,8 +46,13 @@ class EvaporationInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.stigmergy import EvaporationInteraction
         >>> evaporation = EvaporationInteraction('evaporation', target='scent', state='level', evaporation='e')
-        >>> system = System(elements=[Element('scent', values={'level': 8.0, 'e': 0.5})], interactions=[evaporation])
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.01)
+        >>> system = System(
+        ...     elements=[Element('scent', values={'level': 8.0, 'e': 0.5})],
+        ...     interactions=[evaporation],
+        ...     until=2.0,
+        ...     dt=0.01,
+        ... )
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('scent.level')[-1]), 3)
         2.943
     """

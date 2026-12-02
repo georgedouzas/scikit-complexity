@@ -243,7 +243,7 @@ class IntegrateAndFireSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import IntegrateAndFireSystem
-        >>> trajectory = IntegrateAndFireSystem().prepare().simulate(until=50.0, dt=0.1)
+        >>> trajectory = IntegrateAndFireSystem(until=50.0, dt=0.1).prepare().simulate()
         >>> round(trajectory.events[0].time, 2)
         13.86
     """

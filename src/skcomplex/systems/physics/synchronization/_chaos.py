@@ -436,7 +436,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AggregateAveragingSynchronizationSystem
-        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5).prepare().simulate(until=2)
+        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5, until=2).prepare().simulate()
         >>> bool(trajectory.get_values('first.x')[-1] == trajectory.get_values('second.x')[-1])
         True
     """
@@ -563,7 +563,7 @@ class RosslerDrivenLorenzSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import RosslerDrivenLorenzSystem
-        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False).prepare().simulate(until=1.0, dt=0.5)
+        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False, until=1.0, dt=0.5).prepare().simulate()
         >>> [round(float(value), 1) for value in trajectory.get_values('response.x')]
         [1.0, -0.1, -8.9]
     """

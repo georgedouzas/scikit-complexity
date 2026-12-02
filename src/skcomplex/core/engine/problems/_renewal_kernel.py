@@ -64,7 +64,7 @@ class _RenewalRecord(BaseRecord):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(until=10)
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0, until=10).prepare().simulate()
         >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
         ('_RenewalRecord', 'jumps')
     """
@@ -140,7 +140,7 @@ class RenewalKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import ExponentialGrowthAtRandomTimesSystem
-        >>> kernel = ExponentialGrowthAtRandomTimesSystem().prepare().simulate(until=0).problem.renewals[0]
+        >>> kernel = ExponentialGrowthAtRandomTimesSystem(until=0).prepare().simulate().problem.renewals[0]
         >>> kernel.label, kernel.members
         ('observations', 2000)
     """

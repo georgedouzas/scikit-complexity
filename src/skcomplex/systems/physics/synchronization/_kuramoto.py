@@ -85,8 +85,8 @@ class KuramotoCouplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.synchronization import KuramotoCouplingInteraction
         >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], n_members=4)
         >>> coupling = KuramotoCouplingInteraction('coupling', target='phases', K=2.0, reduce='mean')
-        >>> system = System(elements=[phases], interactions=[coupling]).prepare()
-        >>> theta = system.simulate(until=20.0, dt=1.0).get_values('phases.theta')
+        >>> system = System(elements=[phases], interactions=[coupling], until=20.0, dt=1.0).prepare()
+        >>> theta = system.simulate().get_values('phases.theta')
         >>> round(float(np.ptp(theta[-1])), 6)
         0.0
     """

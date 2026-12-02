@@ -107,8 +107,8 @@ class ScipyODESolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import ScipyODESolver
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8)).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('population.x').round(4).tolist()
+        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8), until=1, dt=1).prepare()
+        >>> system.simulate().get_values('population.x').round(4).tolist()
         [1.0, 2.7183]
     """
 

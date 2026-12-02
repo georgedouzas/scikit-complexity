@@ -158,7 +158,7 @@ class WaveBreakingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import WaveBreakingSystem
-        >>> WaveBreakingSystem(n_cells=16).prepare().system_.elements[0].space.prepare().size_
+        >>> WaveBreakingSystem(n_cells=16, until=0).prepare().simulate().get_values('train.k').shape[1]
         16
     """
 
@@ -274,7 +274,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import DiscreteVelocityBoltzmannSystem
-        >>> DiscreteVelocityBoltzmannSystem(n_cells=16).prepare().system_.elements[0].space.prepare().size_
+        >>> DiscreteVelocityBoltzmannSystem(n_cells=16, until=0).prepare().simulate().get_values('gas.f_plus').shape[1]
         16
     """
 

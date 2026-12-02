@@ -240,7 +240,7 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> trajectory = ElementaryAutomatonSystem(rule=90, size=7).prepare().simulate(until=2)
+        >>> trajectory = ElementaryAutomatonSystem(rule=90, size=7, until=2).prepare().simulate()
         >>> trajectory.get_values('cells.alive')[-1].astype(int).tolist()
         [0, 1, 0, 0, 0, 1, 0]
     """
@@ -342,7 +342,7 @@ class GameOfLifeSystem(BaseSystem):
         >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
         >>> GameOfLifeSystem(
         ...     shape=(20, 30), random_state=0
-        ... ).prepare().simulate(until=1).get_lattice('cells.alive').shape
+        ... until=1).prepare().simulate().get_lattice('cells.alive').shape
         (2, 20, 30)
     """
 
@@ -456,10 +456,10 @@ class LangtonsAntSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import LangtonsAntSystem
-        >>> trajectory = LangtonsAntSystem(shape=(9, 9)).prepare().simulate(until=2, dt=1)
+        >>> trajectory = LangtonsAntSystem(shape=(9, 9), until=2, dt=1).prepare().simulate()
         >>> trajectory.get_values('ant.column').ravel().tolist()
         [4, 5, 5]
-        >>> plane = LangtonsAntSystem(shape=None).prepare().simulate(until=2, dt=1)
+        >>> plane = LangtonsAntSystem(shape=None, until=2, dt=1).prepare().simulate()
         >>> sorted(plane.get_values('ant.colors')[-1, 0])
         [(0, 0), (0, 1)]
     """

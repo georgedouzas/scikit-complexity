@@ -501,7 +501,7 @@ class RotatingSwingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import RotatingSwingSystem
-        >>> trajectory = RotatingSwingSystem(omega=1.0).prepare().simulate(until=1.0)
+        >>> trajectory = RotatingSwingSystem(omega=1.0, until=1.0).prepare().simulate()
         >>> float(trajectory.get_values("swing.phi'")[0])
         1.0
     """
@@ -756,7 +756,7 @@ class GimballedGyroscopeSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import GimballedGyroscopeSystem
-        >>> trajectory = GimballedGyroscopeSystem(spin=10.0).prepare().simulate(until=0.1)
+        >>> trajectory = GimballedGyroscopeSystem(spin=10.0, until=0.1).prepare().simulate()
         >>> float(trajectory.get_values("gyroscope.gamma'")[0])
         10.0
     """

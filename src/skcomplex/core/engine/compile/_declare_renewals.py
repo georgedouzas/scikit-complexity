@@ -91,7 +91,7 @@ class DeclareRenewalsPass(BasePass):
     ) -> tuple[_Declarations, list[_BoundRenewal]]:
         """Return the declarations with the hidden states that count renewals.
 
-        They count the renewals of a spec, and its renewal laws are also returned.
+        They count the renewals of a scope, and its renewal laws are also returned.
         """
         renewals = [law for law in laws if isinstance(law, _RenewalLaw)]
         declared = []

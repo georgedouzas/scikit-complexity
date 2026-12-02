@@ -65,8 +65,10 @@ class InfectionInteraction(ReactionInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('S', x=99.0), CompartmentElement('I', x=1.0)],
         ...     interactions=[InfectionInteraction('infection', susceptible='S', infected='I', beta=0.01)],
+        ...     until=5.0,
+        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate(until=5.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('S.x')[-1] + trajectory.get_values('I.x')[-1]), 6)
         100.0
     """
@@ -208,8 +210,10 @@ class RecoveryInteraction(ReactionInteraction):
         >>> system = System(
         ...     elements=[CompartmentElement('I', x=10.0), CompartmentElement('R')],
         ...     interactions=[RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.5)],
+        ...     until=2.0,
+        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate(until=2.0, dt=0.01)
+        >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('I.x')[-1]), 3)
         3.679
     """

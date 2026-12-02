@@ -496,7 +496,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(until=0).problem
+        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
         >>> type(problem.generator[0]).__name__
         'OperatorKernel'
     """

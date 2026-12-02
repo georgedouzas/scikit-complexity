@@ -416,7 +416,9 @@ class SelfIndexedShiftSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
-        >>> SelfIndexedShiftSystem(radius=2, random_state=0).prepare().simulate(until=1).get_values('cells.value').shape
+        >>> SelfIndexedShiftSystem(radius=2, random_state=0, until=1).prepare().simulate().get_values(
+        ...     'cells.value'
+        ... ).shape
         (2, 17)
     """
 
@@ -728,7 +730,7 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         >>> from skcomplex.systems.computer_science.automata import RealQuadraticAutomatonSystem
         >>> RealQuadraticAutomatonSystem(
         ...     size=8, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.value').shape
+        ... until=1).prepare().simulate().get_values('cells.value').shape
         (2, 8)
     """
 
@@ -827,7 +829,7 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         >>> from skcomplex.systems.computer_science.automata import GroupDifferenceAutomatonSystem
         >>> GroupDifferenceAutomatonSystem(
         ...     size=10, random_state=0
-        ... ).prepare().simulate(until=1).get_values('cells.value').shape
+        ... until=1).prepare().simulate().get_values('cells.value').shape
         (2, 10)
     """
 

@@ -31,7 +31,7 @@ class _LinearProgramSide:
     """A record of a bound of a linear program that a value computed during a run sets.
 
     A bound of a variable or a constraint may depend on the states or parameters, such as the uptake limit of a nutrient
-    that falls as the medium runs out, so it is computed again before every solve. The spec says which bound the value
+    that falls as the medium runs out, so it is computed again before every solve. The record says which bound the value
     sets, where, and what it is divided by. It sets the uptake limits of a cell, the capacity of a pipe, and the budget
     of a firm.
 
@@ -66,7 +66,7 @@ class _LinearProgramDual:
     """A record of where the dual value of a constraint of a linear program is kept.
 
     The dual value of a constraint says how much the best objective would improve if the constraint were loosened by one
-    unit, such as the worth of one more unit of a nutrient to the growth of a cell. The spec says which row or bound
+    unit, such as the worth of one more unit of a nutrient to the growth of a cell. The record says which row or bound
     gives it and where it is written in the state of every member. It prices the nutrients of a cell, the capacity of a
     pipe, and the budget of a firm.
 
@@ -195,7 +195,7 @@ class _LinearProgram:
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> program = FluxBalanceSystem().prepare().simulate(until=0).problem.programs[0].program
+        >>> program = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0].program
         >>> program.path, program.members
         ('cell', 1)
     """
@@ -276,7 +276,7 @@ class LinearProgramKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> kernel = FluxBalanceSystem().prepare().simulate(until=0).problem.programs[0]
+        >>> kernel = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0]
         >>> kernel.program.path, kernel.solves_
         ('cell', 1)
     """

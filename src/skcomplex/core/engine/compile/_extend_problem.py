@@ -163,7 +163,7 @@ class ExtendProblemPass(BasePass):
                 spec, law = lowered.laws[id(item)]
                 if isinstance(law, NoiseLaw) and law.hurst is not None:
                     if not isinstance(spec, KernelScope):
-                        error_msg = f'The fractional noise law of output {id(item)} has no kernel spec.'
+                        error_msg = f'The fractional noise law of output {id(item)} has no kernel scope.'
                         raise TypeError(error_msg)
                     positions = position + np.arange(kernel.rows, dtype=np.intp)
                     description = CheckFractionalNoisePass._get_fractional_description(spec, law)

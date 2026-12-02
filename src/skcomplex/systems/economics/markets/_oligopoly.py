@@ -415,7 +415,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import OligopolyEquilibriaSystem
-        >>> trajectory = OligopolyEquilibriaSystem().prepare().simulate(until=1.0)
+        >>> trajectory = OligopolyEquilibriaSystem(until=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cournot.q_i')[0]), 6)
         3.333333
     """

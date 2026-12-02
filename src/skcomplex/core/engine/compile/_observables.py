@@ -103,7 +103,7 @@ class ObservableEvaluator:
     Examples:
         >>> from skcomplex.core.engine.compile._observables import ObservableEvaluator
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(until=0).problem
+        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
         >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
         {}
     """

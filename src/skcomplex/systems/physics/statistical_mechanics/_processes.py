@@ -619,7 +619,7 @@ class Q2rSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import Q2rSystem
-        >>> trajectory = Q2rSystem(shape=(8,)).prepare().simulate(until=1)
+        >>> trajectory = Q2rSystem(shape=(8,), until=1).prepare().simulate()
         >>> trajectory.get_values('spins.spin').shape
         (2, 8)
     """
@@ -723,7 +723,7 @@ class SitePercolationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import SitePercolationSystem
-        >>> trajectory = SitePercolationSystem(shape=(10, 10)).prepare().simulate(until=1)
+        >>> trajectory = SitePercolationSystem(shape=(10, 10), until=1).prepare().simulate()
         >>> trajectory.get_values('lattice.cover').shape
         (2, 100)
     """

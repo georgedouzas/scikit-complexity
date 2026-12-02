@@ -47,8 +47,10 @@ class SDESolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import SDESolver
         >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
-        >>> system = GeometricBrownianMotionSystem(solver=SDESolver('heun', dt=0.01), random_state=0).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('asset.price').round(2).tolist()
+        >>> system = GeometricBrownianMotionSystem(
+        ...     solver=SDESolver('heun', dt=0.01), random_state=0, until=1, dt=1
+        ... ).prepare()
+        >>> system.simulate().get_values('asset.price').round(2).tolist()
         [100.0, 131.01]
     """
 

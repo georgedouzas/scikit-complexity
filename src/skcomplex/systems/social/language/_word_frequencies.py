@@ -169,7 +169,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.social.language import MandelbrotLeastEffortSystem
-        >>> trajectory = MandelbrotLeastEffortSystem(n_words=50).prepare().simulate(until=1.0)
+        >>> trajectory = MandelbrotLeastEffortSystem(n_words=50, until=1.0).prepare().simulate()
         >>> round(float(trajectory.get_values('words.probability')[0].sum()), 6)
         1.0
     """

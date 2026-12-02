@@ -59,8 +59,10 @@ class ReactionDiffusionSystem(DynamicalSystem):
         ...     shape=50,
         ...     boundary='reflecting',
         ...     parameters={'r': 1.0},
+        ...     until=10.0,
+        ...     dt=1.0,
         ... )
-        >>> trajectory = front.prepare().simulate(until=10.0, dt=1.0)
+        >>> trajectory = front.prepare().simulate()
         >>> bool(trajectory.get_values('medium.u')[-1][20] > trajectory.get_values('medium.u')[0][20])
         True
 
@@ -77,8 +79,10 @@ class ReactionDiffusionSystem(DynamicalSystem):
         ...     diffusivities={'u': 0.2, 'v': 0.1},
         ...     shape=32,
         ...     parameters={'F': 0.04, 'k': 0.06},
+        ...     until=20.0,
+        ...     dt=5.0,
         ... )
-        >>> trajectory = gray_scott.prepare().simulate(until=20.0, dt=5.0)
+        >>> trajectory = gray_scott.prepare().simulate()
         >>> bool(trajectory.get_values('medium.v')[-1].max() > 0)
         True
     """

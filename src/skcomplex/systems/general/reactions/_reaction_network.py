@@ -48,10 +48,12 @@ class ReactionNetworkSystem(BaseSystem):
         >>> isomerization = ReactionNetworkSystem(
         ...     species={'A': 10.0, 'B': 0.0},
         ...     reactions={'forth': ({'A': 1}, {'B': 1}, 0.3), 'back': ({'B': 1}, {'A': 1}, 0.1)},
+        ...     until=50.0,
+        ...     dt=1.0,
         ... )
         >>> [element.label for element in isomerization.prepare().system_.elements]
         ['A', 'B']
-        >>> trajectory = isomerization.prepare().simulate(until=50.0, dt=1.0)
+        >>> trajectory = isomerization.prepare().simulate()
         >>> round(float(trajectory.get_values('A.x')[-1]), 3)
         2.5
 

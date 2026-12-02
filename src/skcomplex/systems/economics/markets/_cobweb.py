@@ -158,7 +158,7 @@ class CobwebSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CobwebSystem
-        >>> CobwebSystem(price=2.0).prepare().simulate(until=2).get_values('market.price').tolist()
+        >>> CobwebSystem(price=2.0, until=2).prepare().simulate().get_values('market.price').tolist()
         [2.0, 3.5, 2.75]
     """
 

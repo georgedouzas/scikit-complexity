@@ -52,8 +52,10 @@ class RungeKuttaSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=RungeKuttaSolver('euler', dt=0.5)).prepare()
-        >>> system.simulate(until=1, dt=1).get_values('population.x').tolist()
+        >>> system = ExponentialGrowthSystem(
+        ...     n=1.0, r=1.0, solver=RungeKuttaSolver('euler', dt=0.5), until=1, dt=1
+        ... ).prepare()
+        >>> system.simulate().get_values('population.x').tolist()
         [1.0, 2.25]
     """
 

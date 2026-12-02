@@ -35,7 +35,7 @@ class BaseSystem(BaseComponent[None]):
 
     `prepare` checks the components of the system and turns them into a problem once, as `fit` does for a scikit-learn
     estimator. `simulate` then solves that problem from a starting point and returns its trajectory, as `predict` does,
-    so one prepared system runs many times, such as `LotkaVolterraSystem().prepare().simulate(until=5.0)`. A ready-made
+    so one prepared system runs many times, such as `LotkaVolterraSystem(until=5.0).prepare().simulate()`. A ready-made
     system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`. Its `_check`
     checks them first, with an error that names the system and the parameter, and then its `_prepare` builds
     `system_`, the `System` of its components. The settings of its runs, the seed, the end time, the time between
@@ -62,8 +62,8 @@ class BaseSystem(BaseComponent[None]):
     Examples:
         >>> from skcomplex.core.systems import BaseSystem
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem().prepare()
-        >>> isinstance(system, BaseSystem), float(system.simulate(until=5.0).times[-1])
+        >>> system = LotkaVolterraSystem(until=5.0).prepare()
+        >>> isinstance(system, BaseSystem), float(system.simulate().times[-1])
         (True, 5.0)
     """
 

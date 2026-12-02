@@ -344,7 +344,7 @@ class FunctionsPass(BasePass):
                 if not isinstance(law, UpdateLaw) or law._get_sequence() is None or item.target is None:
                     continue
                 if not isinstance(spec, KernelScope):
-                    error_msg = f'The update law {law.label!r} has no kernel spec to order its members by.'
+                    error_msg = f'The update law {law.label!r} has no kernel scope to order its members by.'
                     raise TypeError(error_msg)
                 target = item.target
                 indices: Indices = (

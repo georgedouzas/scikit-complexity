@@ -124,7 +124,7 @@ class ResidencesPass(BasePass):
         """Return update laws with every residence replaced by its count.
 
         The laws of the hidden states follow them. The references of the hidden states are added to `references`, which
-        the spec receives after its laws.
+        the scope receives after its laws.
         """
         counts: dict[Expression, Expression] = {}
         added: list[BaseLaw] = []

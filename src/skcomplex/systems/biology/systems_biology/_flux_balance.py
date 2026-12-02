@@ -79,7 +79,7 @@ class FluxBalanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> trajectory = FluxBalanceSystem().prepare().simulate(until=0.0)
+        >>> trajectory = FluxBalanceSystem(until=0.0).prepare().simulate()
         >>> round(float(trajectory.get_values('cell.v_vbio')[0]), 6)
         50.0
     """

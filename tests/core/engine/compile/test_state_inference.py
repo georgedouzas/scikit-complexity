@@ -699,8 +699,8 @@ class OutlinedCellElement(Element):
         self.outline = outline
 
 
-def test_get_declared_reads_a_spec_argument_as_a_setting():
-    """Test that an argument that holds a spec, such as the outline a cell is drawn with, is no value of the element."""
+def test_get_declared_reads_a_frozen_argument_as_a_setting():
+    """Test that an argument holding a frozen value, such as the outline of a cell, is no value of the element."""
     system = System(elements=[OutlinedCellElement('cell', outline=Outline())]).prepare()
     assert system.parameters_ == ('cell.size_',)
 

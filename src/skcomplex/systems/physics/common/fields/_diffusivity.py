@@ -50,7 +50,7 @@ class DiffusivityInteraction(Interaction):
         >>> space = LatticeSpace((40,), spacing=0.1, boundary='periodic')
         >>> rod = Element('rod', values={'u': np.eye(40)[20]}, space=space)
         >>> heat = DiffusivityInteraction('heat', target='rod', state='u', coefficient=0.1)
-        >>> trajectory = System(elements=[rod], interactions=[heat]).prepare().simulate(until=1.0, dt=0.01)
+        >>> trajectory = System(elements=[rod], interactions=[heat], until=1.0, dt=0.01).prepare().simulate()
         >>> round(float(trajectory.get_values('rod.u')[-1].sum()), 6)
         1.0
     """

@@ -55,7 +55,7 @@ class LowerFieldsPass(BasePass):
     def _apply(self, inputs: object = None) -> None:
         """Lower the differential operators of the corrected laws.
 
-        Lowering the laws of a spec replaces the spec in the corrected laws, so their entry is read again.
+        Lowering the laws of a scope replaces the scope in the corrected laws, so their entry is read again.
         """
         compilation = self.compilation_
         written: defaultdict[tuple[str, int], list[tuple[Expression, Expression]]] = defaultdict(list)
@@ -108,7 +108,7 @@ class LowerFieldsPass(BasePass):
     ) -> list[BaseLaw]:
         """Return laws whose differential operators are lowered.
 
-        The stable steps and the linear terms of rates are noted. The spec is replaced by a copy with the references of
+        The stable steps and the linear terms of rates are noted. The scope is replaced by a copy with the references of
         the neighbour reads and derived values in the compilation.
         """
         places = FieldLowering._get_field_entries(Compilation._get_required(compilation.layout, 'layout'))

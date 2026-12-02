@@ -152,8 +152,8 @@ class ConfidenceCouplingInteraction(Interaction):
         >>> network = NetworkSpace(nx.complete_graph(3))
         >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], confidence=0.2, space=network)
         >>> coupling = ConfidenceCouplingInteraction('compromise', target='people')
-        >>> system = System(elements=[people], interactions=[coupling])
-        >>> opinions = system.prepare().simulate(until=1).get_values('people.opinion')
+        >>> system = System(elements=[people], interactions=[coupling], until=1)
+        >>> opinions = system.prepare().simulate().get_values('people.opinion')
         >>> np.round(opinions[-1], 6).tolist()
         [0.15, 0.15, 0.9]
     """
@@ -397,7 +397,7 @@ class HegselmannKrauseSystem(BaseSystem):
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
         >>> trajectory = HegselmannKrauseSystem(
         ...     n_agents=50, confidence=0.3, random_state=0
-        ... ).prepare().simulate(until=20)
+        ... until=20).prepare().simulate()
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """

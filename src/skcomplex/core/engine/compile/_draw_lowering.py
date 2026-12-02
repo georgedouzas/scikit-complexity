@@ -83,7 +83,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
             The draws taken at every step, or `None` when no update law draws.
 
         shifted_:
-            The symbol of every draw read at a member offset, by the spec, the draw name, the offset, the boundary,
+            The symbol of every draw read at a member offset, by the scope, the draw name, the offset, the boundary,
             and the fill of the read.
 
         relaxes_:
@@ -134,13 +134,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         self.relaxes_ = held is not None and held.differentiable
 
     def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
-        """Set the laws of every kernel spec with the draws of their updates replaced.
+        """Set the laws of every kernel scope with the draws of their updates replaced.
 
         Every draw of their update laws is replaced by its drawn value.
 
         Args:
             inputs:
-                The laws of every kernel spec.
+                The laws of every kernel scope.
 
         Raises:
             ValidationError:
@@ -206,7 +206,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
         Args:
             spec:
-                The kernel spec of the component, with one value of every draw per evaluation row, which receives
+                The kernel scope of the component, with one value of every draw per evaluation row, which receives
                 the references of the drawn values when the lowering applies them.
 
             laws:
@@ -254,7 +254,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
         Args:
             spec:
-                The kernel spec of the component.
+                The kernel scope of the component.
 
             expression:
                 The expression.
@@ -279,7 +279,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
     def _get_orders_of(specs: list[KernelScope]) -> tuple[Indices, ...]:
         """Return the distinct orders drawn at every step.
 
-        The gather tables of kernel specs read through these orders.
+        The gather tables of kernel scopes read through these orders.
         """
         orders: dict[int, Indices] = {}
         for spec in specs:
@@ -293,8 +293,8 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         """Place the drawn values after the parameters.
 
         They are placed by component path, draw name, and member index. The reference of every drawn value is noted for
-        the spec of its component, and the draws taken at every step are kept in `draws_` with the orders drawn at every
-        step, which stays `None` when no update law draws and no table reads through an order.
+        the scope of its component, and the draws taken at every step are kept in `draws_` with the orders drawn at
+        every step, which stays `None` when no update law draws and no table reads through an order.
         """
         if not self.requests_ and not orders:
             return
@@ -385,10 +385,10 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
     def _get_entry_name(request: _Request, names: dict[str, int]) -> str:
         """Return the name of the entry of the drawn values of a request.
 
-        The name is unique among the entries of the draws. A component with several kernel specs, such as a hyperedge
-        interaction with one spec per size of hyperedge, draws one name in every spec, so the entries after the first of
-        a name end with their number. Backends that place entries by name, as Numba does, would otherwise read the
-        values of every spec from one entry.
+        The name is unique among the entries of the draws. A component with several kernel scopes, such as a hyperedge
+        interaction with one scope per size of hyperedge, draws one name in every scope, so the entries after the first
+        of a name end with their number. Backends that place entries by name, as Numba does, would otherwise read the
+        values of every scope from one entry.
 
         Args:
             request:

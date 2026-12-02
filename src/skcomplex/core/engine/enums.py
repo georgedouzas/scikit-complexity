@@ -77,7 +77,7 @@ class LinearOperatorKind(StrEnum):
     Examples:
         >>> from skcomplex.core.engine.enums import LinearOperatorKind
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> chain = HeatDiffusionSystem().prepare().simulate(until=0).problem.linear[0].chain
+        >>> chain = HeatDiffusionSystem(until=0).prepare().simulate().problem.linear[0].chain
         >>> LinearOperatorKind(chain[0][0])
         <LinearOperatorKind.LAPLACIAN: 'laplacian'>
     """

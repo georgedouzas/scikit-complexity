@@ -439,7 +439,7 @@ class FHPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import FHPLatticeGasSystem
-        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0).prepare().simulate(until=2)
+        >>> trajectory = FHPLatticeGasSystem(shape=(8, 8), random_state=0, until=2).prepare().simulate()
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
@@ -567,7 +567,7 @@ class HPPLatticeGasSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import HPPLatticeGasSystem
-        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8)).prepare().simulate(until=2)
+        >>> trajectory = HPPLatticeGasSystem(shape=(8, 8), until=2).prepare().simulate()
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """

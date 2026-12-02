@@ -152,7 +152,7 @@ class DeclaredElement(Element):
         Raises:
             ValidationError:
                 A name is not an identifier or is an argument of the constructor, or a variable is declared with a
-                spec of a role, which only interactions take.
+                declaration of a role, which only interactions take.
         """
         super()._prepare(context)
         arguments = inspect.signature(type(self)).parameters
@@ -187,8 +187,8 @@ class DeclaredElement(Element):
     def set_params(self, **params: object) -> Self:
         """Set arguments of the constructor and values of declared variables.
 
-        A declared variable keeps its spec and takes the new value. A companion state such as `x_d1` takes the new value
-        as the initial value that the spec of its state holds.
+        A declared variable keeps its declaration and takes the new value. A companion state such as `x_d1` takes the
+        new value as the initial value that the declaration of its state holds.
 
         Args:
             **params:

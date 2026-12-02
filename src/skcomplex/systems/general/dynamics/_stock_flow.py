@@ -53,8 +53,10 @@ class StockFlowSystem(BaseSystem):
         ...     },
         ...     parameters={'inflow': 5.0, 'outflow': 5.0},
         ...     element='tub',
+        ...     until=10.0,
+        ...     dt=5.0,
         ... )
-        >>> trajectory = tub.prepare().simulate(until=10.0, dt=5.0)
+        >>> trajectory = tub.prepare().simulate()
         >>> trajectory.get_values('tub.water').tolist(), trajectory.get_values('tub.faucet').tolist()
         ([50.0, 50.0, 50.0], [5.0, 5.0, 5.0])
 
@@ -68,8 +70,10 @@ class StockFlowSystem(BaseSystem):
         ...     },
         ...     parameters={'k': 0.1},
         ...     element='nations',
+        ...     until=10.0,
+        ...     dt=10.0,
         ... )
-        >>> trajectory = race.prepare().simulate(until=10.0, dt=10.0)
+        >>> trajectory = race.prepare().simulate()
         >>> round(float(trajectory.get_values('nations.a')[-1]), 3)
         2.718
     """

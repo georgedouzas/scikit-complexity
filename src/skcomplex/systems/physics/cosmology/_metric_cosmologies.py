@@ -123,8 +123,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
         ...     'vacuum', target='universe', states='a', space=flat, components=[(1, 1)], cosmological_constant=3.0
         ... )
         >>> universe = Element('universe', values={'a': 1.0, "a'": 1.0})
-        >>> system = System(elements=[universe], interactions=[vacuum]).prepare()
-        >>> trajectory = system.simulate(until=1.0, dt=0.001)
+        >>> system = System(elements=[universe], interactions=[vacuum], until=1.0, dt=0.001).prepare()
+        >>> trajectory = system.simulate()
         >>> round(float(trajectory.get_values('universe.a')[-1]), 4)
         2.7183
     """
@@ -621,8 +621,8 @@ class FLRWCosmologySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import FLRWCosmologySystem
-        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0).prepare()
-        >>> float(system.simulate(until=0.1).get_values("universe.a'")[0])
+        >>> system = FLRWCosmologySystem(a=1.0, omega_matter=1.0, omega_lambda=0.0, until=0.1).prepare()
+        >>> float(system.simulate().get_values("universe.a'")[0])
         1.0
     """
 

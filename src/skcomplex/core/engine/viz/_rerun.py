@@ -79,7 +79,7 @@ class RerunObserver(BaseObserver):
     """An observer that logs the frames of a run to the Rerun viewer.
 
     It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such
-    as `system.simulate(until=10.0, observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the
+    as `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the
     visuals and lays out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left.
     Each frame also draws the parameters and the renewals of renewal laws, on timelines of the simulated time and the
     step. The default layout puts the pictures of space first, side by side, and the lines over time below them. A
@@ -144,7 +144,7 @@ class RerunObserver(BaseObserver):
         >>> from skcomplex.core.engine.viz import RerunObserver
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> observer = RerunObserver(interval=10)
-        >>> _ = LotkaVolterraSystem().prepare().simulate(until=1.0, dt=0.1, observers=[observer])
+        >>> _ = LotkaVolterraSystem(until=1.0, dt=0.1).prepare().simulate(observers=[observer])
         >>> observer.logged_frames_
         2
     """
@@ -273,9 +273,9 @@ class RerunObserver(BaseObserver):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> BaseVisual:
-        """Return the visual the spec of an element names.
+        """Return the visual that the `visual` of an element names.
 
-        It is built with the options of the spec. An option the visual lists in `_numeric_options`, given as an
+        It is built with the options the `visual` gives. An option the visual lists in `_numeric_options`, given as an
         expression of the parameters of the element, such as `'R_0 / 2'`, takes its value at the start of the run.
         """
         kind, given = (self.visuals or {}).get(element.path, element.visual)

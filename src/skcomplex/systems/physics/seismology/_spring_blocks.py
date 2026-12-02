@@ -202,7 +202,7 @@ class BurridgeKnopoffSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.seismology import BurridgeKnopoffSystem
-        >>> trajectory = BurridgeKnopoffSystem(n_blocks=5).prepare().simulate(until=1.0)
+        >>> trajectory = BurridgeKnopoffSystem(n_blocks=5, until=1.0).prepare().simulate()
         >>> trajectory.get_values('fault.x').shape
         (2, 5)
     """

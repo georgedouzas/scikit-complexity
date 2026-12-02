@@ -203,7 +203,7 @@ class PolyaUrnSystem(BaseSystem):
         3
         >>> trajectory = PolyaUrnSystem(
         ...     n_urns=3, balls=(1, 1, 2), time='discrete', random_state=0
-        ... ).prepare().simulate(2)
+        ... until=2).prepare().simulate()
         >>> trajectory.get_values('urns.balls')[-1].sum(axis=1).tolist()
         [6.0, 6.0, 6.0]
     """

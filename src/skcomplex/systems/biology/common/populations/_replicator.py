@@ -54,8 +54,8 @@ class ReplicatorInteraction(Interaction):
         >>> replication = ReplicatorInteraction(
         ...     'replication', target='population', fitness=lambda s: reduction(s.target.x, weights=payoff)
         ... )
-        >>> system = System(elements=[population], interactions=[replication])
-        >>> trajectory = system.prepare().simulate(until=20.0, dt=0.1)
+        >>> system = System(elements=[population], interactions=[replication], until=20.0, dt=0.1)
+        >>> trajectory = system.prepare().simulate()
         >>> [round(float(share), 3) for share in trajectory.get_values('population.x')[-1]]
         [1.0, 0.0]
     """

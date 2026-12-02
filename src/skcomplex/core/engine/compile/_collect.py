@@ -39,7 +39,7 @@ class CollectPass(BasePass):
         return ('collected', 'apart', 'programs')
 
     def _apply(self, inputs: object = None) -> None:
-        """Collect the laws of every kernel spec."""
+        """Collect the laws of every kernel scope."""
         compilation = self.compilation_
         specs = Compilation._get_required(compilation.specs, 'specs')
         census = Compilation._get_required(compilation.census, 'census')

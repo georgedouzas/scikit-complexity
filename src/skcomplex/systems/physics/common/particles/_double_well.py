@@ -69,8 +69,10 @@ class DoubleWellInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import DoubleWellElement, DoubleWellInteraction
         >>> well = DoubleWellInteraction('well', target='particle', amplitude=0.0, D=0.0)
-        >>> system = System(elements=[DoubleWellElement('particle', x=0.5)], interactions=[well]).prepare()
-        >>> round(float(system.simulate(until=20.0, dt=1.0).get_values('particle.x')[-1]), 3)
+        >>> system = System(
+        ...     elements=[DoubleWellElement('particle', x=0.5)], interactions=[well], until=20.0, dt=1.0
+        ... ).prepare()
+        >>> round(float(system.simulate().get_values('particle.x')[-1]), 3)
         1.0
     """
 

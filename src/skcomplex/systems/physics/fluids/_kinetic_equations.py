@@ -98,8 +98,10 @@ class RelaxationTimeInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.fluids import RelaxationTimeInteraction
         >>> relaxation = RelaxationTimeInteraction('relaxation', target='stock', goal=10.0, time=0.5)
-        >>> system = System(elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation]).prepare()
-        >>> round(float(system.simulate(until=5.0, dt=0.01).get_values('stock.x')[-1]), 3)
+        >>> system = System(
+        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation], until=5.0, dt=0.01
+        ... ).prepare()
+        >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
 
@@ -271,7 +273,9 @@ class BoltzmannEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
-        >>> BoltzmannEquationSystem(positions=4, velocities=8).prepare().system_.elements[0].space.prepare().size_
+        >>> BoltzmannEquationSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[
+        ...     1
+        ... ]
         256
     """
 
@@ -428,7 +432,7 @@ class EnskogSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import EnskogSystem
-        >>> EnskogSystem(positions=4, velocities=8).prepare().system_.elements[0].space.prepare().size_
+        >>> EnskogSystem(positions=4, velocities=8, until=0).prepare().simulate().get_values('gas.x').shape[1]
         256
     """
 
@@ -558,7 +562,7 @@ class BGKEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
-        >>> BGKEquationSystem(positions=8, velocities=16).prepare().system_.elements[0].space.prepare().size_
+        >>> BGKEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
         128
     """
 
@@ -703,7 +707,7 @@ class VlasovEquationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
-        >>> VlasovEquationSystem(positions=8, velocities=16).prepare().system_.elements[0].space.prepare().size_
+        >>> VlasovEquationSystem(positions=8, velocities=16, until=0).prepare().simulate().get_values('gas.x').shape[1]
         128
     """
 

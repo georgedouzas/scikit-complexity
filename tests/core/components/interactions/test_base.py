@@ -71,23 +71,23 @@ GRID_ONLY = {
     ),
 }
 CUSTOM_VARIANTS = {
-    'choice rule': lambda spec: ChoiceInteraction(
+    'choice rule': lambda variant: ChoiceInteraction(
         'choice',
         target='members',
         state='s',
         options=(0, 1),
         utility=lambda s, o: o,
-        rule=spec,
+        rule=variant,
     ),
-    'imitation rule': lambda spec: ImitationInteraction('imitation', target='players', rule=spec),
-    'evolution selection': lambda spec: EvolutionInteraction('evolution', target='agents', selection=spec),
-    'evolution replacement': lambda spec: EvolutionInteraction('evolution', target='agents', replacement=spec),
-    'cascade relaxation': lambda spec: TopplingInteraction(
+    'imitation rule': lambda variant: ImitationInteraction('imitation', target='players', rule=variant),
+    'evolution selection': lambda variant: EvolutionInteraction('evolution', target='agents', selection=variant),
+    'evolution replacement': lambda variant: EvolutionInteraction('evolution', target='agents', replacement=variant),
+    'cascade relaxation': lambda variant: TopplingInteraction(
         'cascade',
         target='sites',
         state='h',
         threshold=4,
-        relaxation=spec,
+        relaxation=variant,
     ),
 }
 
@@ -304,8 +304,8 @@ class FixedChoiceInteraction(ChoiceInteraction):
         return super()._draw_agent(agent, system, intensity)
 
 
-def test_dispatch_method_of_a_subclass_runs_its_spec_variant():
-    """Test that a choice subclass whose dispatch method handles a spec rule sets every agent to its value."""
+def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
+    """Test that a choice subclass whose dispatch method handles a dataclass rule sets every agent to its value."""
     group = Element('members', values={'s': np.zeros(3)}, n_members=3)
     choice = FixedChoiceInteraction(
         'choice',
@@ -328,7 +328,7 @@ def _run_variant(*interactions):
 
 
 def _choice(schedule):
-    """Return a choice with an unhandled spec rule."""
+    """Return a choice with an unhandled dataclass rule."""
     utility = (lambda namespace, option: option) if schedule is None else (lambda agent, system, option: option)
     return ChoiceInteraction(
         'choice',
@@ -342,7 +342,7 @@ def _choice(schedule):
 
 
 def _imitation(schedule, probability):
-    """Return an imitation with an unhandled spec rule."""
+    """Return an imitation with an unhandled dataclass rule."""
     return ImitationInteraction(
         'imitation',
         target='nodes',
@@ -383,8 +383,8 @@ UNHANDLED_VARIANTS = {
 
 
 @pytest.mark.parametrize('case', list(UNHANDLED_VARIANTS))
-def test_dispatch_raises_for_a_spec_variant_without_an_override(case):
-    """Test that a spec variant no subclass handles raises an error naming the method to override."""
+def test_dispatch_raises_for_a_dataclass_variant_without_an_override(case):
+    """Test that a dataclass variant no subclass handles raises an error naming the method to override."""
     run, method = UNHANDLED_VARIANTS[case]
     with pytest.raises(ValidationError, match=f'method `{method}` runs it'):
         run()
@@ -421,9 +421,9 @@ def test_every_core_interaction_declares_its_roles():
     found = _interaction_classes()
     assert {kind.__name__ for kind in found} == {name for name in interactions.__all__ if name.endswith('Interaction')}
     for kind in found:
-        for name, spec in kind('interaction').get_declarations().items():
-            if spec['kind'] == 'role' and not spec['noise']:
-                assert spec['elements'], f'{kind.__name__}.{name}'
+        for name, declaration in kind('interaction').get_declarations().items():
+            if declaration['kind'] == 'role' and not declaration['noise']:
+                assert declaration['elements'], f'{kind.__name__}.{name}'
 
 
 def test_every_core_interaction_with_laws_lists_them():
