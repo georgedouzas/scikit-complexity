@@ -490,7 +490,8 @@ class PowerSeriesAutomatonSystem(BaseSystem):
             The ring of the coefficients, the field `K`, `'QQ'`, `'RR'`, or `'GF(p)'`.
 
         initial:
-            The initial coefficients, an array of shape `(n_cells, order)`, or `None` for the series 1 in the middle cell.
+            The initial coefficients, an array of shape `(n_cells, order)`, or `None` for the series 1 in the middle
+            cell.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -784,8 +785,8 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
 
     It runs on a ring. Over the integers, with the generator `s0 = 1` of infinite order and a nontrivial group alphabet,
     the automaton is surjective but not injective (Ceccherini-Silberstein and Coornaert 2023, Exercise 3.24): every
-    constant configuration maps to the identity. The ring is the finite quotient of order `n_cells`, where the product of
-    the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
+    constant configuration maps to the identity. The ring is the finite quotient of order `n_cells`, where the product
+    of the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
     the identity first. The system has the group elements `cells.value`.
 
     Args:

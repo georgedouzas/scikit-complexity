@@ -239,7 +239,8 @@ class ContextFreeMoveInteraction(Interaction):
         """
         super()._prepare(context)
         ring = Neighborhood(
-            'lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))}
+            'lattice',
+            {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))},
         )
         symbol = context.target.symbol
         self.laws_: list[BaseLaw] = [
@@ -663,12 +664,12 @@ class AddingMachineSystem(BaseSystem):
 
     It is the odometer acting on the q-ary tree.
 
-    The cells hold the digits of `r`, the lowest first, the first `n_digits` letters of its infinite word, a vertex of the
-    q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns when
-    every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The machine is
-    an automorphism of the tree of infinite order whose orbits are dense, and on the first `n_digits` levels it visits all
-    `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`. The system has
-    the digits `cells.digit`.
+    The cells hold the digits of `r`, the lowest first, the first `n_digits` letters of its infinite word, a vertex of
+    the q-ary tree. Every step adds 1: the lowest digit turns by the cycle `0 → 1 → ... → q - 1 → 0`, and a digit turns
+    when every lower digit is `q - 1`, the carry (Ceccherini-Silberstein and Coornaert 2023, Exercise 6.59). The
+    machine is an automorphism of the tree of infinite order whose orbits are dense, and on the first `n_digits` levels
+    it visits all `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`.
+    The system has the digits `cells.digit`.
 
     Args:
         n_digits:

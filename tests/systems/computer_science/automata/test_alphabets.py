@@ -88,10 +88,10 @@ def test_subtraction_automaton_maps_the_staircase_to_a_block_of_ones():
 def test_real_quadratic_automaton_maps_zero_and_one_to_zero():
     """Test that the constant configurations 0 and 1 have the same image, so the automaton is not injective."""
     zero = _run(RealQuadraticAutomatonSystem(n_cells=8, initial=np.zeros(8), random_state=0), 1).get_values(
-        'cells.value'
+        'cells.value',
     )[-1]
     one = _run(RealQuadraticAutomatonSystem(n_cells=8, initial=np.ones(8), random_state=0), 1).get_values(
-        'cells.value'
+        'cells.value',
     )[-1]
     np.testing.assert_array_equal(zero, one)
     values = _run(RealQuadraticAutomatonSystem(n_cells=16, random_state=0), 1).get_values('cells.value')

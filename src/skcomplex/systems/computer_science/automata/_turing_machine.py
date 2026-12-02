@@ -263,7 +263,7 @@ class TuringMachineSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[
-                TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells))
+                TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells)),
             ],
             interactions=[TuringMachineInteraction('machine', target='tape', table=self.table)],
         )

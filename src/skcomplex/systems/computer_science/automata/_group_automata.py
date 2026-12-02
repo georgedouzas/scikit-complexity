@@ -784,8 +784,8 @@ class SubshiftsSystem(BaseSystem):
 
     The shift holds the configurations of a ring that never hold two adjacent ones.
 
-    The ring is the cyclic group of order `n_cells`, a periodic lattice. It starts empty, and every step proposes to flip
-    every cell in a random order, rejecting the flips that would put two ones side by side. The chain samples the
+    The ring is the cyclic group of order `n_cells`, a periodic lattice. It starts empty, and every step proposes to
+    flip every cell in a random order, rejecting the flips that would put two ones side by side. The chain samples the
     admissible configurations, whose number grows as the power of the golden ratio. The system has the cells
     `cells.alive`.
 
