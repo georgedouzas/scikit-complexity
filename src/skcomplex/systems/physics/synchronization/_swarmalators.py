@@ -6,6 +6,7 @@ Oscillators swarm, and their phases and positions couple to each other.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,8 +21,10 @@ from ....core.components.spaces import ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import SitedOscillatorElement
+
+SWARMALATORS_SOLVER = RungeKuttaSolver(dt=0.1)
 
 
 class SwarmalatorElement(SitedOscillatorElement):
@@ -171,11 +174,23 @@ class SwarmalatorsSystem(BaseSystem):
         B:
             The strength of the repulsion.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial positions in the square of side 2 and of the initial phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -189,34 +204,44 @@ class SwarmalatorsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import SwarmalatorsSystem
-        >>> SwarmalatorsSystem(10, K=-0.1).prepare().system_.interactions[0].K
+        >>> SwarmalatorsSystem(n_units=10, K=-0.1).prepare().system_.interactions[0].K
         -0.1
     """
 
     _topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
-    until = 100.0
-    dt = 1.0
 
     def __init__(
         self,
-        n_units: int = 100,
         *,
+        n_units: int = 100,
         J: float = 1.0,
         K: float = 0.0,
         A: float = 1.0,
         B: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        solver: BaseSolver | str = 'auto',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 1.0,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        solver: BaseSolver | str = SWARMALATORS_SOLVER,
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_units = n_units
         self.J = J
         self.K = K
         self.A = A
         self.B = B
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of swarmalators in the plane.
@@ -244,4 +269,4 @@ class SwarmalatorsSystem(BaseSystem):
             K=self.K,
             n_units=self.n_units,
         )
-        self.system_ = System(self.label, elements=[units], interactions=[coupling], solver=RungeKuttaSolver(dt=0.1))
+        self.system_ = System(self.label, elements=[units], interactions=[coupling])

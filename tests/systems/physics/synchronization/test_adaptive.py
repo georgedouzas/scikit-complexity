@@ -22,7 +22,7 @@ def test_adaptive_kuramoto_splits_identical_oscillators_into_frequency_clusters(
 
 def test_adaptive_kuramoto_weights_follow_the_phases_inside_a_cluster():
     """Test that the weights between members of the largest cluster approach `-sin(theta_i - theta_j + beta)`."""
-    prepared = AdaptiveKuramotoSystem(20).prepare()
+    prepared = AdaptiveKuramotoSystem(n_oscillators=20).prepare()
     system = prepared.system_
     trajectory = prepared.simulate(until=2000.0, dt=1.0)
     theta = np.unwrap(np.asarray(trajectory.get_values('nodes.theta')), axis=0)

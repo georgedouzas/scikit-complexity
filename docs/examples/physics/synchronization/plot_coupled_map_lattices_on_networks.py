@@ -20,9 +20,8 @@ from skcomplex.systems.physics.synchronization import CoupledMapLatticesOnNetwor
 SYSTEM = 'coupled_map_lattices_on_networks'
 
 system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, degree=20, epsilon=0.9, random_state=0)
-observables = CoupledMapLatticesOnNetworksSystem.observables
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='maps/x', interval=1)
-trajectory = system.set_params(observables=observables).prepare().simulate(until=60, observers=[observer])
+trajectory = system.prepare().simulate(until=60, observers=[observer])
 
 # %%
 # Synchronization window

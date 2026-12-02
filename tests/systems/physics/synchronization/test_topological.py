@@ -23,7 +23,7 @@ def test_rates_follow_the_incidence_of_the_complex():
 
     6 of the review.
     """
-    system = TopologicalKuramotoSystem(8, density=0.8, coupling=1.5).prepare().system_
+    system = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5).prepare().system_
     problem = system._problem
     state = problem.initial_state
     rates = problem.drift(0.0, state, problem.initial_parameters)
@@ -46,7 +46,7 @@ def test_nodes_links_triangles_rates_follow_eq_8_of_the_review():
 
     8.
     """
-    system = TopologicalKuramotoSystem(8, density=0.8, coupling=1.5, model='NLT').prepare().system_
+    system = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5, model='NLT').prepare().system_
     problem = system._problem
     state = problem.initial_state
     rates = problem.drift(0.0, state, problem.initial_parameters)
@@ -67,7 +67,7 @@ def test_nodes_links_triangles_system_stays_incoherent_where_the_nodes_links_sys
     """Test that at a weak coupling the nodes synchronize in the Nodes-Links system but not with the triangles."""
     orders = {}
     for model in ('NL', 'NLT'):
-        trajectory = TopologicalKuramotoSystem(coupling=0.5, model=model).prepare().simulate(until=40.0, dt=0.2)
+        trajectory = TopologicalKuramotoSystem(coupling=0.5, model=model, random_state=0).prepare().simulate(until=40.0, dt=0.2)
         orders[model] = float(np.mean(trajectory.get_values('node_order')[-20:]))
     assert orders['NL'] > 0.9
     assert orders['NLT'] < 0.4

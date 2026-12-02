@@ -6,7 +6,7 @@ Phases on the nodes and links of a clique complex are coupled by order parameter
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 
@@ -201,14 +201,26 @@ class TopologicalKuramotoSystem(BaseSystem):
         width:
             The standard deviation of the natural frequencies of the nodes and the links.
 
-        random_state:
-            The seed or the generator of the graph, the frequencies, and the initial phases.
-
         model:
             The coupling, `'NL'` for the Nodes-Links system or `'NLT'` for the Nodes-Links-Triangles system.
 
         label:
             The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the graph, the frequencies, and the initial phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -226,14 +238,12 @@ class TopologicalKuramotoSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
-        >>> system = TopologicalKuramotoSystem(6, density=0.8).prepare().system_
+        >>> system = TopologicalKuramotoSystem(n_nodes=6, density=0.8, random_state=0).prepare().system_
         >>> [len(element.theta) for element in system.elements]
         [6, 13]
     """
 
     _topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
-    until = 40.0
-    dt = 0.2
 
     @staticmethod
     def _get_modulus(values: object) -> float:
@@ -270,23 +280,35 @@ class TopologicalKuramotoSystem(BaseSystem):
 
     def __init__(
         self,
-        n_nodes: int = 30,
         *,
+        n_nodes: int = 30,
         density: float = 0.4,
         coupling: float = 2.0,
         width: float = 1.0,
-        random_state: int | np.random.Generator | None = 0,
         model: str = 'NL',
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_nodes = n_nodes
         self.density = density
         self.coupling = coupling
         self.width = width
-        self.random_state = random_state
         self.model = model
 
     @staticmethod
@@ -300,21 +322,26 @@ class TopologicalKuramotoSystem(BaseSystem):
             ),
         ]
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The model is neither `'NL'` nor `'NLT'`.
+        """
+        super()._check()
+        if self.model not in MODELS:
+            error_msg = f'The model of {self._get_owner()} is {self.model!r}. Use one of {", ".join(MODELS)}.'
+            raise ValidationError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Set the phases on the nodes and links of a clique complex of a random graph.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The model is neither `'NL'` nor `'NLT'`.
         """
         super()._prepare(context)
-        if self.model not in MODELS:
-            error_msg = f'Unknown model {self.model!r}. Use one of {", ".join(MODELS)}.'
-            raise ValidationError(error_msg)
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.random_state)
         space = CellComplexSpace(NetworkSpace(graph), faces='cliques').prepare()

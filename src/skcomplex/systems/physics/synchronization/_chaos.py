@@ -6,7 +6,7 @@ The module covers coupled Rössler oscillators and logistic maps coupled by aggr
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -22,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Role, check_random_state
+from ....core.types import Observable, Role, check_random_state
 
 MAPS = ('logistic', 'bernoulli')
 PAIR = 2
@@ -457,11 +457,23 @@ class CoupledRosslerSystem(BaseSystem):
         c:
             The third Rössler parameter.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or the generator of the initial states.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -484,31 +496,41 @@ class CoupledRosslerSystem(BaseSystem):
     """
 
     _topics = ('synchronization', 'chaos', 'ode', 'master stability function', 'networks')
-    until = 100.0
-    dt = 0.1
 
     def __init__(
         self,
-        n_oscillators: int = 2,
         *,
+        n_oscillators: int = 2,
         k: float = 0.04,
         mismatch: float = 0.02,
         a: float = 0.2,
         b: float = 0.2,
         c: float = 5.7,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_oscillators = n_oscillators
         self.k = k
         self.mismatch = mismatch
         self.a = a
         self.b = b
         self.c = c
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of chaotic Rössler oscillators on a ring.
@@ -591,6 +613,21 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -608,23 +645,35 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
     """
 
     _topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
-    until = 50
-    dt = 1
 
     def __init__(
         self,
+        *,
         x1: float = 0.3,
         x2: float = 0.6,
-        *,
         r: float = 4.0,
         kappa: float = 0.4,
         kind: str = 'logistic',
         delay: int = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 50,
+        dt: float | None = 1,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.x1 = x1
         self.x2 = x2
         self.r = r
@@ -689,6 +738,21 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
 
@@ -708,20 +772,32 @@ class RosslerDrivenLorenzSystem(BaseSystem):
     """
 
     _topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
-    until = 100.0
-    dt = 0.01
 
     def __init__(
         self,
-        k: float = 8.0,
         *,
+        k: float = 8.0,
         auxiliary: bool = True,
         p: float = 1 / 6,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 100.0,
+        dt: float | None = 0.01,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.k = k
         self.auxiliary = auxiliary
         self.p = p

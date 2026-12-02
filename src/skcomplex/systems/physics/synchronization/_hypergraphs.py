@@ -7,7 +7,7 @@ Kuramoto oscillators are coupled in pairs and through the triangles of a hypergr
 # License: MIT
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 
 import networkx as nx
@@ -115,14 +115,23 @@ class HypergraphKuramotoSystem(BaseSystem):
         phases:
             The initial phases, or `None` for phases drawn uniformly from the circle.
 
-        random_state:
-            The seed or the generator of the hypergraph, the frequencies, and the phases.
-
         label:
             The label of the system, which names it when it is nested in another one.
 
+        random_state:
+            The seed or the generator of the hypergraph, the frequencies, and the phases.
+
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
         observables:
-            The observables compiled with the problem, or none for the tuned ones.
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -136,35 +145,42 @@ class HypergraphKuramotoSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HypergraphKuramotoSystem
-        >>> system = HypergraphKuramotoSystem(6).prepare().system_
+        >>> system = HypergraphKuramotoSystem(n_oscillators=6).prepare().system_
         >>> len(system.elements[0].space.prepare().hyperedges_)
         35
     """
 
     _topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
-    until = 40.0
-    dt = 0.1
-    observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators'))
-
-    random_state: int | np.random.Generator | None
 
     def __init__(
         self,
-        n_oscillators: int = 60,
         *,
+        n_oscillators: int = 60,
         K1: float = 0.0,
         K2: float = 8.0,
         width: float = 0.5,
         links: float = 1.0,
         triangles: float = 1.0,
         phases: Sequence[float] | None = None,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
-        observables: Sequence[Observable] = (),
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.1,
+        observables: Sequence[Observable] = tuple(order_parameter('order', 'oscillators')),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_oscillators = n_oscillators
         self.K1 = K1
         self.K2 = K2
@@ -172,8 +188,6 @@ class HypergraphKuramotoSystem(BaseSystem):
         self.links = links
         self.triangles = triangles
         self.phases = phases
-        self.random_state = random_state
-        self.observables = observables
 
     @staticmethod
     def _get_simplices(n_oscillators: int, links: float, triangles: float, rng: np.random.Generator) -> xgi.Hypergraph:

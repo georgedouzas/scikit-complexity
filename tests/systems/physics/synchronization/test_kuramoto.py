@@ -11,7 +11,6 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, SitedOscillatorElement
 from skcomplex.systems.physics.synchronization import (
-    DelayedKuramotoSystem,
     KuramotoCouplingInteraction,
     KuramotoSakaguchiChimeraSystem,
     KuramotoSystem,
@@ -19,25 +18,54 @@ from skcomplex.systems.physics.synchronization import (
     OttAntonsenSystem,
 )
 
-from ..conftest import ACCURATE, _run, _series
+from ..conftest import ACCURATE, _run, _run_observed, _series
 from .conftest import _random_drift
 
 THETA = np.array([0.1, 1.3, 2.9, -2.1, -0.8])
 
 
 def test_delayed_kuramoto_synchronizes():
-    """Test that strongly coupled delayed oscillators lock their phases."""
-    trajectory = DelayedKuramotoSystem(K=2.0, tau=1.0).prepare().simulate()
-    order = np.abs(np.exp(1j * trajectory.states).mean(axis=1))
-    assert order[0] < 0.1
+    """Test that strongly coupled delayed oscillators lock their phases, all to all and along a ring."""
+    system = KuramotoSystem(n_oscillators=5, K=2.0, omega=1.0, sigma=0.06, tau=1.0, random_state=0)
+    order = system.prepare().simulate(dt=0.1).get_values('order')
     assert order[-1] > 0.99
+    ring = KuramotoSystem(n_oscillators=6, K=2.0, sigma=0.0, tau=0.5, graph='watts_strogatz', degree=2, rewiring=0.0)
+    assert len(ring.prepare().system_.interactions) == 6 + 12
+
+
+@pytest.mark.parametrize(('K', 'synchronized'), [(0.3, False), (5.0, True)])
+def test_kuramoto_on_networks_synchronizes_above_the_critical_coupling(K, synchronized):
+    """Test that oscillators on a small-world network stay incoherent at weak coupling and synchronize at strong."""
+    system = KuramotoSystem(n_oscillators=200, graph='watts_strogatz', K=K, sigma=0.5, random_state=0)
+    order = np.asarray(_run_observed(system, 40.0, 0.5).get_values('order'))
+    assert order[0] < 0.15
+    assert bool(order[-10:].mean() > 0.8) is synchronized
+
+
+@pytest.mark.parametrize('graph', ['watts_strogatz', 'erdos_renyi', 'barabasi_albert'])
+def test_kuramoto_on_networks_builds_its_network(graph):
+    """Test that every generator gives a valid system with one edge member per edge."""
+    system = KuramotoSystem(n_oscillators=40, graph=graph, degree=4).prepare().system_
+    space = system.elements[0].space
+    weights = system.simulate(until=0).get_values('links.w')[0]
+    assert np.size(weights) == space.graph.number_of_edges()
+
+
+@pytest.mark.parametrize(
+    ('settings', 'name'),
+    [({'graph': 'lattice'}, 'graph'), ({'n_oscillators': 1}, 'n_oscillators'), ({'tau': -1.0}, 'tau')],
+)
+def test_kuramoto_rejects_invalid_parameters(settings, name):
+    """Test that an invalid parameter raises an error naming the system and the parameter."""
+    with pytest.raises(ValidationError, match=f"The {name} of KuramotoSystem 'system'"):
+        KuramotoSystem(**settings).prepare()
 
 
 @pytest.mark.parametrize(('K', 'synchronized'), [(4.0, True), (0.5, False)])
 def test_kuramoto_synchronizes_above_the_critical_coupling(K, synchronized):
     """Test that the Kuramoto order parameter grows above the critical coupling and stays small below it."""
     trajectory = _run(
-        KuramotoSystem(100, K=K),
+        KuramotoSystem(n_oscillators=100, K=K),
         40.0,
         1.0,
         solver=ScipyODESolver(),
@@ -49,7 +77,7 @@ def test_kuramoto_synchronizes_above_the_critical_coupling(K, synchronized):
 
 def test_kuramoto_in_linear_time():
     """Test that Kuramoto has no space and no interaction along pairs, and its drift is the all-to-all sum."""
-    system = KuramotoSystem(50)
+    system = KuramotoSystem(n_oscillators=50)
     components = system.prepare().system_
     assert components.space is None
     assert all(interaction.along is None for interaction in components.interactions)
@@ -63,7 +91,7 @@ def test_kuramoto_in_linear_time():
 def test_kuramoto_transition(factor, synchronized):
     """Test that 2000 oscillators stay incoherent at half the critical coupling and synchronize at twice it."""
     critical = 2 * math.sqrt(2 / math.pi)
-    system = KuramotoSystem(2000, K=factor * critical, solver=ScipyODESolver(method='RK45'))
+    system = KuramotoSystem(n_oscillators=2000, K=factor * critical, solver=ScipyODESolver(method='RK45'))
     trajectory = system.prepare().simulate(until=100)
     order = _series(trajectory, 'order')[0][trajectory.times >= 50].mean()
     assert (order > 0.6) == synchronized
@@ -72,7 +100,7 @@ def test_kuramoto_transition(factor, synchronized):
 
 def test_kuramoto_sakaguchi_populations_form_a_chimera():
     """Test that every population reads both populations and that one synchronizes while the other drifts."""
-    system = KuramotoSakaguchiChimeraSystem()
+    system = KuramotoSakaguchiChimeraSystem(random_state=0)
     assert {(item.target, item.source) for item in system.prepare().system_.interactions} == {
         (target, source) for target in ('first', 'second') for source in ('first', 'second')
     }
@@ -85,7 +113,7 @@ def test_kuramoto_sakaguchi_populations_form_a_chimera():
 
 def test_nonlocal_ring_rotates_rigidly_when_synchronized():
     """Test that a synchronized ring turns at `omega - (2R + 1) sin(alpha) / (2R)`, counting every neighbour once."""
-    system = NonlocalRingChimeraSystem(30, R=4, omega=1.0).prepare().system_
+    system = NonlocalRingChimeraSystem(n_oscillators=30, R=4, omega=1.0).prepare().system_
     system.elements[0].theta = np.zeros(30)
     trajectory = system.set_params(solver=ACCURATE).prepare().simulate(until=2.0, dt=0.5)
     theta = _series(trajectory, 'ring.theta')[0]

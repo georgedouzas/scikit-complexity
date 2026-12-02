@@ -7,6 +7,7 @@ The coupling of globally coupled limit-cycle oscillators restabilizes their comm
 # License: MIT
 
 import math
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -120,11 +121,23 @@ class OscillatorDeathSystem(BaseSystem):
         distribution:
             The density of frequencies, `'lorentzian'` or `'quartic'`.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -143,19 +156,11 @@ class OscillatorDeathSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import OscillatorDeathSystem
-        >>> OscillatorDeathSystem(4, distribution='quartic').prepare().system_.elements[0].n_members
+        >>> OscillatorDeathSystem(n_oscillators=4, distribution='quartic').prepare().system_.elements[0].n_members
         4
     """
 
     _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
-    until = 20.0
-    dt = 0.2
-    observables = (
-        Observable('amplitude', _get_amplitude, group='oscillators'),
-        Observable('X', group='oscillators', variable='x'),
-        Observable('Y', group='oscillators', variable='y'),
-        Observable('order', _get_order),
-    )
 
     @staticmethod
     def _get_quartic_cumulative(t: np.ndarray) -> np.ndarray:
@@ -177,22 +182,39 @@ class OscillatorDeathSystem(BaseSystem):
 
     def __init__(
         self,
-        n_oscillators: int = 100,
         *,
+        n_oscillators: int = 100,
         K: float = 3.0,
         width: float = 1.5,
         distribution: str = 'lorentzian',
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 20.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (
+            Observable('amplitude', _get_amplitude, group='oscillators'),
+            Observable('X', group='oscillators', variable='x'),
+            Observable('Y', group='oscillators', variable='y'),
+            Observable('order', _get_order),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_oscillators = n_oscillators
         self.K = K
         self.width = width
         self.distribution = distribution
-        self.random_state = random_state
 
     @staticmethod
     def _get_frequency_quantiles(size: int, width: float, distribution: str) -> np.ndarray:
@@ -203,11 +225,23 @@ class OscillatorDeathSystem(BaseSystem):
         levels = (np.arange(size) + 1 / 2) / size
         if distribution == 'lorentzian':
             return width * stats.cauchy.ppf(levels)
-        if distribution == 'quartic':
-            grid = np.tan(np.linspace(-math.pi / 2, math.pi / 2, QUANTILE_GRID_SIZE)[1:-1])
-            return width * np.interp(levels, OscillatorDeathSystem._get_quartic_cumulative(grid), grid)
-        message = f'The distribution must be one of {DISTRIBUTIONS}, got {distribution!r}.'
-        raise ValidationError(message)
+        grid = np.tan(np.linspace(-math.pi / 2, math.pi / 2, QUANTILE_GRID_SIZE)[1:-1])
+        return width * np.interp(levels, OscillatorDeathSystem._get_quartic_cumulative(grid), grid)
+
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The distribution is neither `'lorentzian'` nor `'quartic'`, named in the message.
+        """
+        super()._check()
+        if self.distribution not in DISTRIBUTIONS:
+            error_msg = (
+                f'The distribution of {self._get_owner()} is {self.distribution!r}. Use one of '
+                f'{", ".join(DISTRIBUTIONS)}.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of globally coupled Stuart-Landau oscillators.
@@ -215,15 +249,11 @@ class OscillatorDeathSystem(BaseSystem):
         Args:
             context:
                 Nothing: a system prepares on its own components.
-
-        Raises:
-            ValidationError:
-                The distribution is neither `'lorentzian'` nor `'quartic'`.
         """
         super()._prepare(context)
         omegas = self._get_frequency_quantiles(self.n_oscillators, self.width, self.distribution)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_oscillators, self.random_state)
-        values = {'x': x, 'y': y, 'mu': 1.0, 'omega': omegas, 'beta': 0.0, 'kappa': 1.0, 'tau': 1.0}
+        values = {'x': x, 'y': y, 'omega': omegas, 'tau': 1.0}
         self.system_ = System(
             self.label,
             elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
@@ -277,11 +307,23 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         heterogeneity:
             The half width of the interval of time scales, below 1.
 
+        label:
+            The label of the system, which names it when it is nested in another one.
+
         random_state:
             The seed or generator of the initial phases.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+        until:
+            The end time of a run.
+
+        dt:
+            The time between frames.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -295,41 +337,50 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HeterogeneousGlobalCouplingSystem
-        >>> HeterogeneousGlobalCouplingSystem(4).prepare().system_.elements[0].values['tau']
+        >>> HeterogeneousGlobalCouplingSystem(n_systems=4).prepare().system_.elements[0].values['tau']
         array([0.4, 0.8, 1.2, 1.6])
     """
 
     _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
-    until = 40.0
-    dt = 0.2
-    observables = (
-        Observable('amplitude', _get_amplitude, group='systems'),
-        Observable('X', group='systems', variable='x'),
-        Observable('Y', group='systems', variable='y'),
-        Observable('V', _get_time_scale_deviation_x, group='systems'),
-        Observable('W', _get_time_scale_deviation_y, group='systems'),
-    )
 
     def __init__(
         self,
-        n_systems: int = 100,
         *,
+        n_systems: int = 100,
         k: float = 2.0,
         beta: float = 0.1,
         gamma: float = 2.0,
         heterogeneity: float = 0.8,
-        random_state: int | np.random.Generator | None = 0,
         label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        until: float | None = 40.0,
+        dt: float | None = 0.2,
+        observables: Sequence[Observable] = (
+            Observable('amplitude', _get_amplitude, group='systems'),
+            Observable('X', group='systems', variable='x'),
+            Observable('Y', group='systems', variable='y'),
+            Observable('V', _get_time_scale_deviation_x, group='systems'),
+            Observable('W', _get_time_scale_deviation_y, group='systems'),
+        ),
+        invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         backend: BaseBackend | str = 'auto',
     ) -> None:
-        super().__init__(label, solver=solver, backend=backend)
+        super().__init__(
+            label,
+            random_state=random_state,
+            until=until,
+            dt=dt,
+            observables=observables,
+            invariants=invariants,
+            solver=solver,
+            backend=backend,
+        )
         self.n_systems = n_systems
         self.k = k
         self.beta = beta
         self.gamma = gamma
         self.heterogeneity = heterogeneity
-        self.random_state = random_state
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of globally coupled oscillators with heterogeneous time scales.
@@ -345,17 +396,14 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         values = {
             'x': radius * x,
             'y': radius * y,
-            'mu': self.beta,
             'omega': self.gamma,
-            'beta': 0.0,
-            'kappa': 1.0,
             'tau': taus,
         }
         self.system_ = System(
             self.label,
             elements=[Element('systems', values=values, n_members=self.n_systems)],
             interactions=[
-                StuartLandauInteraction('flow', target='systems'),
+                StuartLandauInteraction('flow', target='systems', mu=self.beta),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='systems', state=state, K=self.k)
                     for state in 'xy'

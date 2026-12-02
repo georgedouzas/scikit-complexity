@@ -3,7 +3,6 @@
 The package covers coupled phase oscillators, pulse-coupled oscillators, swarmalators, chaos, and Kuramoto order.
 """
 
-from ..common.oscillators import LinkElement
 from ._adaptive import AdaptiveCouplingInteraction, AdaptiveKuramotoSystem, AdaptiveLinkElement
 from ._amplitude_death import (
     GlobalCouplingInteraction,
@@ -25,7 +24,7 @@ from ._chaos import (
 from ._hypergraphs import HypergraphKuramotoSystem, SimplexCouplingInteraction
 from ._kuramoto import (
     DelayedCouplingInteraction,
-    DelayedKuramotoSystem,
+    EdgeCouplingInteraction,
     KuramotoCouplingInteraction,
     KuramotoSakaguchiChimeraSystem,
     KuramotoSystem,
@@ -35,8 +34,6 @@ from ._kuramoto import (
 )
 from ._networks import (
     CoupledMapLatticesOnNetworksSystem,
-    EdgeCouplingInteraction,
-    KuramotoOnNetworksSystem,
     LogisticCouplingInteraction,
     LogisticNodeElement,
 )
@@ -61,7 +58,6 @@ __all__: list[str] = [
     'CoupledMapLatticesOnNetworksSystem',
     'CoupledRosslerSystem',
     'DelayedCouplingInteraction',
-    'DelayedKuramotoSystem',
     'DiffusiveCouplingInteraction',
     'DriveInteraction',
     'EdgeCouplingInteraction',
@@ -70,11 +66,9 @@ __all__: list[str] = [
     'HypergraphKuramotoSystem',
     'IntegrateAndFireOscillatorElement',
     'KuramotoCouplingInteraction',
-    'KuramotoOnNetworksSystem',
     'KuramotoSakaguchiChimeraSystem',
     'KuramotoSystem',
     'LinkCouplingInteraction',
-    'LinkElement',
     'LogisticCouplingInteraction',
     'LogisticNodeElement',
     'LogisticUnitElement',
