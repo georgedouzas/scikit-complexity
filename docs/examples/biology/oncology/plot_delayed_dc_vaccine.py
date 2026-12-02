@@ -31,8 +31,8 @@ trajectory = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simula
 
 vaccinated = trajectory
 unvaccinated = DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate()
-early = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simulate(dt=0.02, until=2)
-early_unvaccinated = DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(dt=0.02, until=2)
+early = DelayedDCVaccineSystem(dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
+early_unvaccinated = DelayedDCVaccineSystem(dose=0.0, dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
 fig, (lag, cells) = plt.subplots(1, 2, figsize=(10, 4))
 lag.plot(
     early.times,

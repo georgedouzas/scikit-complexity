@@ -31,8 +31,8 @@ class CellCycleElement(Element):
     The killing agent kills the fraction `u1` of the cells that divide, and the blocking agent slows the transit
     through S by the fraction `u2`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `CellCycleChemotherapySystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `CellCycleChemotherapySystem` hold the
+    parameters.
 
     Args:
         label:
@@ -47,25 +47,10 @@ class CellCycleElement(Element):
         A3:
             The initial cells in G2 and M.
 
-        l1:
-            The rate of exit from G0 and G1.
-
-        l2:
-            The rate of exit from S.
-
-        l3:
-            The rate of exit from G2 and M.
-
-        u1:
-            The fraction of dividing cells the killing agent kills.
-
-        u2:
-            The fraction by which the blocking agent slows the transit through S.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import CellCycleElement
-        >>> CellCycleElement('tumour').l2
-        0.395
+        >>> CellCycleElement('tumour').A1
+        15.0
     """
 
     def __init__(
@@ -75,21 +60,11 @@ class CellCycleElement(Element):
         A1: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
         A2: Annotated[float, RealSet.closed_open(0, oo)] = 3.8,
         A3: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        l1: Annotated[float, RealSet.open(0, oo)] = 0.197,
-        l2: Annotated[float, RealSet.open(0, oo)] = 0.395,
-        l3: Annotated[float, RealSet.open(0, oo)] = 0.107,
-        u1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        u2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.A1 = A1
         self.A2 = A2
         self.A3 = A3
-        self.l1 = l1
-        self.l2 = l2
-        self.l3 = l3
-        self.u1 = u1
-        self.u2 = u2
 
 
 class DormantCellCycleElement(Element):
@@ -102,8 +77,8 @@ class DormantCellCycleElement(Element):
     `dA1/dt = l0 (1 + v) A0 - l1 A1 + 2 b1 (1 - u) l2 A2`, and `dA2/dt = l1 A1 - l2 A2`. The killing agent kills the
     fraction `u` of the cells that divide, and the recruiting agent speeds the exit from G0 by the factor `1 + v`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `CellCycleChemotherapySystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `CellCycleChemotherapySystem` hold the
+    parameters.
 
     Args:
         label:
@@ -118,31 +93,10 @@ class DormantCellCycleElement(Element):
         A2:
             The initial cells in G2 and M.
 
-        l0:
-            The rate of exit from G0.
-
-        l1:
-            The rate of exit from G1 and S.
-
-        l2:
-            The rate of exit from G2 and M.
-
-        b0:
-            The fraction of daughters that enters G0.
-
-        b1:
-            The fraction of daughters that enters G1.
-
-        u:
-            The fraction of dividing cells the killing agent kills.
-
-        v:
-            The relative increase of the exit from G0 the recruiting agent causes.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import DormantCellCycleElement
-        >>> DormantCellCycleElement('tumour').b0
-        0.9
+        >>> DormantCellCycleElement('tumour').A0
+        6.5
     """
 
     def __init__(
@@ -152,25 +106,11 @@ class DormantCellCycleElement(Element):
         A0: Annotated[float, RealSet.closed_open(0, oo)] = 6.5,
         A1: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         A2: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        l0: Annotated[float, RealSet.open(0, oo)] = 0.05,
-        l1: Annotated[float, RealSet.open(0, oo)] = 0.5,
-        l2: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        b0: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
-        b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        v: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.A0 = A0
         self.A1 = A1
         self.A2 = A2
-        self.l0 = l0
-        self.l1 = l1
-        self.l2 = l2
-        self.b0 = b0
-        self.b1 = b1
-        self.u = u
-        self.v = v
 
 
 class ErythropoiesisElement(Element):
@@ -187,8 +127,8 @@ class ErythropoiesisElement(Element):
     `dMCV/dt = ((g1 U + MCV0) r1 Q - 0.85 MCV(t - lifespan) d1 L(t - lifespan) - 0.15 MCV d1 L) / L`. Before the start
     the mature cells and their volume keep their initial values.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `ErythropoiesisMercaptopurineSystem` read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `ErythropoiesisMercaptopurineSystem`
+    hold the parameters.
 
     Args:
         label:
@@ -206,46 +146,10 @@ class ErythropoiesisElement(Element):
         MCV:
             The initial mean corpuscular volume.
 
-        r1:
-            The rate of differentiation of quiescent cells.
-
-        d1:
-            The death rate of mature cells.
-
-        a0:
-            The death rate of proliferating cells per unit of drug.
-
-        tau_h:
-            The cell-cycle time of healthy cells.
-
-        MCV_h:
-            The healthy mean corpuscular volume.
-
-        MCV0:
-            The volume of new cells without the drug.
-
-        g1:
-            The increase of the volume of new cells per unit of drug.
-
-        m0:
-            The maximum rate at which quiescent cells enter the cycle.
-
-        Q50:
-            The quiescent cells at which the rate of entry is half its maximum.
-
-        n:
-            The sensitivity of the rate of entry to the quiescent cells.
-
-        lifespan:
-            The life span of mature cells.
-
-        U:
-            The concentration of the drug.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import ErythropoiesisElement
-        >>> ErythropoiesisElement('patient').lifespan
-        120.0
+        >>> ErythropoiesisElement('patient').L
+        3.84
     """
 
     def __init__(
@@ -256,36 +160,12 @@ class ErythropoiesisElement(Element):
         Q: Annotated[float, RealSet.closed_open(0, oo)] = 19.6,
         P: Annotated[float, RealSet.closed_open(0, oo)] = 2.16,
         MCV: Annotated[float, RealSet.closed_open(0, oo)] = 85.0,
-        r1: Annotated[float, RealSet.open(0, oo)] = 0.00139,
-        d1: Annotated[float, RealSet.open(0, oo)] = 0.0071,
-        a0: Annotated[float, RealSet.closed_open(0, oo)] = 0.00022,
-        tau_h: Annotated[float, RealSet.open(0, oo)] = 0.68,
-        MCV_h: Annotated[float, RealSet.open(0, oo)] = 85.0,
-        MCV0: Annotated[float, RealSet.open(0, oo)] = 85.0,
-        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0317,
-        m0: Annotated[float, RealSet.open(0, oo)] = 1.01,
-        Q50: Annotated[float, RealSet.open(0, oo)] = 0.027,
-        n: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        lifespan: Annotated[float, RealSet.open(0, oo)] = 120.0,
-        U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.L = L
         self.Q = Q
         self.P = P
         self.MCV = MCV
-        self.r1 = r1
-        self.d1 = d1
-        self.a0 = a0
-        self.tau_h = tau_h
-        self.MCV_h = MCV_h
-        self.MCV0 = MCV0
-        self.g1 = g1
-        self.m0 = m0
-        self.Q50 = Q50
-        self.n = n
-        self.lifespan = lifespan
-        self.U = U
 
 
 class CellCycleChemotherapySystem(BaseSystem):
@@ -316,6 +196,30 @@ class CellCycleChemotherapySystem(BaseSystem):
 
         v:
             The relative increase of the exit from G0 the recruiting agent causes, with a dormant phase.
+
+        l0:
+            The rate of exit from G0, with a dormant phase.
+
+        l1:
+            The rate of exit from G0 and G1, without a dormant phase.
+
+        l2:
+            The rate of exit from S, without a dormant phase.
+
+        l3:
+            The rate of exit from G2 and M, without a dormant phase.
+
+        l1_dormant:
+            The rate of exit from G1 and S, with a dormant phase.
+
+        l2_dormant:
+            The rate of exit from G2 and M, with a dormant phase.
+
+        b0:
+            The fraction of daughters that enters G0.
+
+        b1:
+            The fraction of daughters that enters G1.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -360,6 +264,14 @@ class CellCycleChemotherapySystem(BaseSystem):
         u1: float = 0.0,
         u2: float = 0.0,
         v: float = 0.0,
+        l0: Annotated[float, RealSet.open(0, oo)] = 0.05,
+        l1: Annotated[float, RealSet.open(0, oo)] = 0.197,
+        l2: Annotated[float, RealSet.open(0, oo)] = 0.395,
+        l3: Annotated[float, RealSet.open(0, oo)] = 0.107,
+        l1_dormant: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        l2_dormant: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        b0: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
+        b1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
@@ -383,6 +295,14 @@ class CellCycleChemotherapySystem(BaseSystem):
         self.u1 = u1
         self.u2 = u2
         self.v = v
+        self.l0 = l0
+        self.l1 = l1
+        self.l2 = l2
+        self.l3 = l3
+        self.l1_dormant = l1_dormant
+        self.l2_dormant = l2_dormant
+        self.b0 = b0
+        self.b1 = b1
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of tumour cells in cell-cycle compartments under killing.
@@ -399,39 +319,42 @@ class CellCycleChemotherapySystem(BaseSystem):
                     target='tumour',
                     reactants={'A0': 1},
                     products={'A1': 1},
-                    propensity=lambda s: s.target.l0 * (1 + s.target.v) * s.target.A0,
+                    params={'l0': self.l0, 'v': self.v},
+                    propensity=lambda s: s.l0 * (1 + s.v) * s.target.A0,
                 ),
                 ReactionInteraction(
                     'transit',
                     target='tumour',
                     reactants={'A1': 1},
                     products={'A2': 1},
-                    propensity=lambda s: s.target.l1 * s.target.A1,
+                    k=self.l1_dormant,
                 ),
                 ReactionInteraction(
                     'mitosis',
                     target='tumour',
                     reactants={'A2': 1},
-                    propensity=lambda s: s.target.l2 * s.target.A2,
+                    k=self.l2_dormant,
                 ),
                 Interaction(
                     'dormant_daughters',
                     roles={'target': 'tumour'},
+                    params={'b0': self.b0, 'u': self.u1, 'l2': self.l2_dormant},
                     laws=lambda s: [
-                        RateLaw(s.target.A0, s.target.b0 * 2 * (1 - s.target.u) * s.target.l2 * s.target.A2),
+                        RateLaw(s.target.A0, s.b0 * 2 * (1 - s.u) * s.l2 * s.target.A2),
                     ],
                 ),
                 Interaction(
                     'cycling_daughters',
                     roles={'target': 'tumour'},
+                    params={'b1': self.b1, 'u': self.u1, 'l2': self.l2_dormant},
                     laws=lambda s: [
-                        RateLaw(s.target.A1, s.target.b1 * 2 * (1 - s.target.u) * s.target.l2 * s.target.A2),
+                        RateLaw(s.target.A1, s.b1 * 2 * (1 - s.u) * s.l2 * s.target.A2),
                     ],
                 ),
             ]
             self.system_ = System(
                 self.label,
-                elements=[DormantCellCycleElement('tumour', u=self.u1, v=self.v)],
+                elements=[DormantCellCycleElement('tumour')],
                 interactions=dormant_interactions,
             )
             return
@@ -441,32 +364,35 @@ class CellCycleChemotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 products={'A2': 1},
-                propensity=lambda s: s.target.l1 * s.target.A1,
+                k=self.l1,
             ),
             ReactionInteraction(
                 's_exit',
                 target='tumour',
                 reactants={'A2': 1},
                 products={'A3': 1},
-                propensity=lambda s: (1 - s.target.u2) * s.target.l2 * s.target.A2,
+                params={'u2': self.u2, 'l2': self.l2},
+                propensity=lambda s: (1 - s.u2) * s.l2 * s.target.A2,
             ),
             ReactionInteraction(
                 'division',
                 target='tumour',
                 reactants={'A3': 1},
                 products={'A1': 2},
-                propensity=lambda s: (1 - s.target.u1) * s.target.l3 * s.target.A3,
+                params={'u1': self.u1, 'l3': self.l3},
+                propensity=lambda s: (1 - s.u1) * s.l3 * s.target.A3,
             ),
             ReactionInteraction(
                 'kill',
                 target='tumour',
                 reactants={'A3': 1},
-                propensity=lambda s: s.target.u1 * s.target.l3 * s.target.A3,
+                params={'u1': self.u1, 'l3': self.l3},
+                propensity=lambda s: s.u1 * s.l3 * s.target.A3,
             ),
         ]
         self.system_ = System(
             self.label,
-            elements=[CellCycleElement('tumour', u1=self.u1, u2=self.u2)],
+            elements=[CellCycleElement('tumour')],
             interactions=interactions,
         )
 
@@ -505,6 +431,24 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
 
         n:
             The sensitivity of the rate of entry to the quiescent cells.
+
+        a0:
+            The death rate of proliferating cells per unit of drug.
+
+        tau_h:
+            The cell-cycle time of healthy cells.
+
+        MCV_h:
+            The healthy mean corpuscular volume.
+
+        MCV0:
+            The volume of new cells without the drug.
+
+        g1:
+            The increase of the volume of new cells per unit of drug.
+
+        lifespan:
+            The life span of mature cells.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -552,6 +496,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         m0: float = 1.01,
         Q50: float = 0.027,
         n: float = 1.0,
+        a0: Annotated[float, RealSet.closed_open(0, oo)] = 0.00022,
+        tau_h: Annotated[float, RealSet.open(0, oo)] = 0.68,
+        MCV_h: Annotated[float, RealSet.open(0, oo)] = 85.0,
+        MCV0: Annotated[float, RealSet.open(0, oo)] = 85.0,
+        g1: Annotated[float, RealSet.closed_open(0, oo)] = 0.0317,
+        lifespan: Annotated[float, RealSet.open(0, oo)] = 120.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 3000.0,
@@ -577,6 +527,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         self.m0 = m0
         self.Q50 = Q50
         self.n = n
+        self.a0 = a0
+        self.tau_h = tau_h
+        self.MCV_h = MCV_h
+        self.MCV0 = MCV0
+        self.g1 = g1
+        self.lifespan = lifespan
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of the production of red cells under 6-mercaptopurine.
@@ -594,12 +550,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             L=self.r1 * Q / self.d1,
             Q=Q,
             P=0.71 / 6.43 * Q,
-            r1=self.r1,
-            d1=self.d1,
-            m0=self.m0,
-            Q50=self.Q50,
-            n=self.n,
-            U=self.U,
         )
         interactions = [
             ReactionInteraction(
@@ -607,23 +557,30 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'L': 1},
-                propensity=lambda s: s.target.r1 * s.target.Q,
+                k=self.r1,
             ),
             ReactionInteraction(
                 'division',
                 target='patient',
                 reactants={'Q': 1},
                 products={'Q': 2},
+                params={
+                    'U': self.U,
+                    'a0': self.a0,
+                    'g1': self.g1,
+                    'MCV0': self.MCV0,
+                    'tau_h': self.tau_h,
+                    'MCV_h': self.MCV_h,
+                    'm0': self.m0,
+                    'Q50': self.Q50,
+                    'n': self.n,
+                },
                 propensity=lambda s: exp(
-                    -s.target.a0
-                    * s.target.U
-                    * (s.target.g1 * s.target.U + s.target.MCV0)
-                    * s.target.tau_h
-                    / s.target.MCV_h,
+                    -s.a0 * s.U * (s.g1 * s.U + s.MCV0) * s.tau_h / s.MCV_h,
                 )
-                * s.target.m0
-                * s.target.Q50**s.target.n
-                / (s.target.Q50**s.target.n + s.target.Q**s.target.n)
+                * s.m0
+                * s.Q50**s.n
+                / (s.Q50**s.n + s.target.Q**s.n)
                 * s.target.Q,
             ),
             ReactionInteraction(
@@ -631,60 +588,68 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'P': 1},
+                params={
+                    'U': self.U,
+                    'a0': self.a0,
+                    'g1': self.g1,
+                    'MCV0': self.MCV0,
+                    'tau_h': self.tau_h,
+                    'MCV_h': self.MCV_h,
+                    'm0': self.m0,
+                    'Q50': self.Q50,
+                    'n': self.n,
+                },
                 propensity=lambda s: (
                     1
                     - exp(
-                        -s.target.a0
-                        * s.target.U
-                        * (s.target.g1 * s.target.U + s.target.MCV0)
-                        * s.target.tau_h
-                        / s.target.MCV_h,
+                        -s.a0 * s.U * (s.g1 * s.U + s.MCV0) * s.tau_h / s.MCV_h,
                     )
                 )
-                * s.target.m0
-                * s.target.Q50**s.target.n
-                / (s.target.Q50**s.target.n + s.target.Q**s.target.n)
+                * s.m0
+                * s.Q50**s.n
+                / (s.Q50**s.n + s.target.Q**s.n)
                 * s.target.Q,
             ),
             ReactionInteraction(
                 'damaged_loss',
                 target='patient',
                 reactants={'P': 1},
-                propensity=lambda s: s.target.a0 * s.target.U * s.target.P,
+                params={'U': self.U, 'a0': self.a0},
+                propensity=lambda s: s.a0 * s.U * s.target.P,
             ),
             Interaction(
                 'senescence',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.L, -s.target.d1 * s.target.L(t=s.t - s.target.lifespan))],
+                params={'d1': self.d1, 'lifespan': self.lifespan},
+                laws=lambda s: [RateLaw(s.target.L, -s.d1 * s.target.L(t=s.t - s.lifespan))],
             ),
             Interaction(
                 'new_volume',
                 roles={'target': 'patient'},
+                params={'U': self.U, 'g1': self.g1, 'MCV0': self.MCV0, 'r1': self.r1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        (s.target.g1 * s.target.U + s.target.MCV0) * s.target.r1 * s.target.Q / s.target.L,
+                        (s.g1 * s.U + s.MCV0) * s.r1 * s.target.Q / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'senescent_volume',
                 roles={'target': 'patient'},
+                params={'lifespan': self.lifespan, 'd1': self.d1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        -0.85
-                        * s.target.MCV(t=s.t - s.target.lifespan)
-                        * s.target.d1
-                        * s.target.L(t=s.t - s.target.lifespan)
-                        / s.target.L,
+                        -0.85 * s.target.MCV(t=s.t - s.lifespan) * s.d1 * s.target.L(t=s.t - s.lifespan) / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'random_volume',
                 roles={'target': 'patient'},
-                laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.target.d1 * s.target.L / s.target.L)],
+                params={'d1': self.d1},
+                laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.d1 * s.target.L / s.target.L)],
             ),
         ]
         self.system_ = System(self.label, elements=[patient], interactions=interactions)

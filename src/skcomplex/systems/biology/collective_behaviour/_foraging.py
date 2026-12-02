@@ -43,9 +43,6 @@ class PheromoneElement(Element):
         level:
             The initial level of pheromone.
 
-        D:
-            The diffusion coefficient of the pheromone.
-
         evaporation:
             The rate at which the pheromone evaporates.
 
@@ -63,13 +60,11 @@ class PheromoneElement(Element):
         label: str,
         *,
         level: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        D: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         evaporation: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.level = level
-        self.D = D
         self.evaporation = evaporation
 
 
@@ -282,7 +277,7 @@ class PheromoneForagingSystem(BaseSystem):
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D` of the pheromone."""
-        coefficient: Expression = namespace.target.D
+        coefficient: Expression = namespace.D
         return coefficient
 
     @staticmethod
@@ -413,7 +408,6 @@ class PheromoneForagingSystem(BaseSystem):
         )
         pheromone = PheromoneElement(
             'pheromone',
-            D=self.D,
             evaporation=self.evaporation,
             space=LatticeSpace(self.shape, boundary={'level': 'zero-flux'}),
         )
@@ -428,6 +422,7 @@ class PheromoneForagingSystem(BaseSystem):
                         Interaction(
                             'diffusion',
                             roles={'target': 'pheromone'},
+                            params={'D': self.D},
                             laws=lambda s: [
                                 RateLaw(s.target.level, self._get_diffusion(s) * laplacian(s.target.level)),
                             ],

@@ -20,9 +20,9 @@ SYSTEM = 'fisher_kpp'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    FisherKPPSystem(length=800, D=1.0, r=1.0, spacing=0.25, front=0.05)
+    FisherKPPSystem(length=800, D=1.0, r=1.0, spacing=0.25, front=0.05, until=80)
     .prepare()
-    .simulate(observers=[observer], until=80)
+    .simulate(observers=[observer])
 )
 
 # %%

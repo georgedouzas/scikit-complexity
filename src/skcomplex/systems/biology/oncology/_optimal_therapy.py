@@ -60,12 +60,9 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         u:
             The infusion rate of the drug, the control input.
 
-        w:
-            The weight of the squared infusion rate in the cost.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalChemotherapyElement
-        >>> OptimalChemotherapyElement('patient', w=0.5).w
+        >>> OptimalChemotherapyElement('patient', A=0.5).A
         0.5
     """
 
@@ -78,7 +75,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
         N: float = 1.0,
         U: float = 0.0,
         u: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
-        w: Annotated[float, RealSet.open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(
             label,
@@ -88,7 +84,6 @@ class OptimalChemotherapyElement(TumourImmuneChemotherapyElement):
             U=U,
             u=u,
         )
-        self.w = w
 
 
 class OptimalImmunotherapyElement(Element):
@@ -102,8 +97,8 @@ class OptimalImmunotherapyElement(Element):
     IL-2. The adoptive therapy `u1` and the IL-2 injection `u2` are control inputs between 0 and 1, and the oncologist
     minimises `∫ (y + w1 u1^2 / 2 + w2 u2^2 / 2) dt + y(T)`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of
-    `OptimalImmunotherapySystem` read its parameters.
+    The element holds the states and the values `u1` and `u2` and has no laws of its own. The interactions of
+    `OptimalImmunotherapySystem` hold the parameters.
 
     Args:
         label:
@@ -124,49 +119,10 @@ class OptimalImmunotherapyElement(Element):
         u2:
             The IL-2 injection rate, a control input.
 
-        alpha_a:
-            The antigenicity of the tumour.
-
-        d1:
-            The death rate of effector cells.
-
-        rho1:
-            The proliferation rate of effector cells stimulated by IL-2.
-
-        r1:
-            The growth rate of the tumour.
-
-        b:
-            The inverse carrying capacity of the tumour.
-
-        c1:
-            The kill rate of tumour cells by effector cells.
-
-        rho2:
-            The IL-2 production rate by effector-tumour encounters.
-
-        alpha3:
-            The tumour at half the IL-2 production.
-
-        du:
-            The loss rate of IL-2.
-
-        a1:
-            The effector cells per unit of adoptive therapy.
-
-        a2:
-            The IL-2 per unit of IL-2 injection.
-
-        w1:
-            The weight of the squared adoptive therapy rate in the cost.
-
-        w2:
-            The weight of the squared IL-2 injection rate in the cost.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalImmunotherapyElement
-        >>> OptimalImmunotherapyElement('site').rho1
-        0.1245
+        >>> OptimalImmunotherapyElement('site').x
+        0.1
     """
 
     def __init__(
@@ -178,19 +134,6 @@ class OptimalImmunotherapyElement(Element):
         z: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         u1: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
         u2: Annotated[float, RealSet.closed(0.0, MAX_DOSE)] = 0.0,
-        alpha_a: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
-        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.03,
-        rho1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1245,
-        r1: Annotated[float, RealSet.open(0, oo)] = 0.18,
-        b: Annotated[float, RealSet.closed_open(0, oo)] = 0.0001,
-        c1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        rho2: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
-        alpha3: Annotated[float, RealSet.open(0, oo)] = 0.01,
-        du: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        a2: Annotated[float, RealSet.closed_open(0, oo)] = 3.5,
-        w1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        w2: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
@@ -198,19 +141,6 @@ class OptimalImmunotherapyElement(Element):
         self.z = z
         self.u1 = u1
         self.u2 = u2
-        self.alpha_a = alpha_a
-        self.d1 = d1
-        self.rho1 = rho1
-        self.r1 = r1
-        self.b = b
-        self.c1 = c1
-        self.rho2 = rho2
-        self.alpha3 = alpha3
-        self.du = du
-        self.a1 = a1
-        self.a2 = a2
-        self.w1 = w1
-        self.w2 = w2
 
 
 def _get_tumour_share(s: SimpleNamespace) -> Expression:
@@ -277,7 +207,7 @@ class OptimalChemotherapySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalChemotherapySystem
-        >>> OptimalChemotherapySystem(w=1.0).prepare().system_.elements[0].w
+        >>> OptimalChemotherapySystem(w=1.0).prepare().system_.get_params()['cost__w']
         1.0
     """
 
@@ -321,7 +251,7 @@ class OptimalChemotherapySystem(BaseSystem):
         It sums the tumour and the squared dose.
         """
         patient = s.patient
-        cost: Expression = patient.A + patient.w * patient.u**2 / 2
+        cost: Expression = patient.A + s.w * patient.u**2 / 2
         return cost
 
     @staticmethod
@@ -341,13 +271,14 @@ class OptimalChemotherapySystem(BaseSystem):
         cost = Interaction(
             'cost',
             roles={'patient': 'patient'},
+            params={'w': self.w},
             laws=lambda s: [
                 ObjectiveLaw(self._get_chemotherapy_cost(s), controls=[s.patient.u], terminal=self._get_tumour(s)),
             ],
         )
         self.system_ = System(
             self.label,
-            elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, w=self.w)],
+            elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N)],
             interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
         )
 
@@ -384,6 +315,36 @@ class OptimalImmunotherapySystem(BaseSystem):
         w2:
             The weight of the squared IL-2 injection rate in the cost.
 
+        d1:
+            The death rate of effector cells.
+
+        rho1:
+            The proliferation rate of effector cells stimulated by IL-2.
+
+        r1:
+            The growth rate of the tumour.
+
+        b:
+            The inverse carrying capacity of the tumour.
+
+        c1:
+            The kill rate of tumour cells by effector cells.
+
+        rho2:
+            The IL-2 production rate by effector-tumour encounters.
+
+        alpha3:
+            The tumour at half the IL-2 production.
+
+        du:
+            The loss rate of IL-2.
+
+        a1:
+            The effector cells per unit of adoptive therapy.
+
+        a2:
+            The IL-2 per unit of IL-2 injection.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -415,7 +376,7 @@ class OptimalImmunotherapySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import OptimalImmunotherapySystem
-        >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.elements[0].w1
+        >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.get_params()['cost__w1']
         0.5
     """
 
@@ -429,6 +390,16 @@ class OptimalImmunotherapySystem(BaseSystem):
         alpha_a: float = 0.005,
         w1: float = 1.0,
         w2: float = 1.0,
+        d1: Annotated[float, RealSet.closed_open(0, oo)] = 0.03,
+        rho1: Annotated[float, RealSet.closed_open(0, oo)] = 0.1245,
+        r1: Annotated[float, RealSet.open(0, oo)] = 0.18,
+        b: Annotated[float, RealSet.closed_open(0, oo)] = 0.0001,
+        c1: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        rho2: Annotated[float, RealSet.closed_open(0, oo)] = 0.025,
+        alpha3: Annotated[float, RealSet.open(0, oo)] = 0.01,
+        du: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        a1: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        a2: Annotated[float, RealSet.closed_open(0, oo)] = 3.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50.0,
@@ -453,6 +424,16 @@ class OptimalImmunotherapySystem(BaseSystem):
         self.alpha_a = alpha_a
         self.w1 = w1
         self.w2 = w2
+        self.d1 = d1
+        self.rho1 = rho1
+        self.r1 = r1
+        self.b = b
+        self.c1 = c1
+        self.rho2 = rho2
+        self.alpha3 = alpha3
+        self.du = du
+        self.a1 = a1
+        self.a2 = a2
 
     @staticmethod
     def _get_immunotherapy_cost(s: SimpleNamespace) -> Expression:
@@ -461,7 +442,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         It sums the tumour and the squared doses of both therapies.
         """
         site = s.site
-        cost: Expression = site.y + site.w1 * site.u1**2 / 2 + site.w2 * site.u2**2 / 2
+        cost: Expression = site.y + s.w1 * site.u1**2 / 2 + s.w2 * site.u2**2 / 2
         return cost
 
     @staticmethod
@@ -478,63 +459,78 @@ class OptimalImmunotherapySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        site = OptimalImmunotherapyElement('site', x=self.x, y=self.y, alpha_a=self.alpha_a, w1=self.w1, w2=self.w2)
+        site = OptimalImmunotherapyElement('site', x=self.x, y=self.y)
         interactions = [
             Interaction(
                 'stimulation',
                 roles={'target': 'site'},
-                laws=lambda s: [RateLaw(s.target.x, s.target.alpha_a * s.target.y)],
+                params={'alpha_a': self.alpha_a},
+                laws=lambda s: [RateLaw(s.target.x, s.alpha_a * s.target.y)],
             ),
             ReactionInteraction(
                 'effector_death',
                 target='site',
                 reactants={'x': 1},
-                propensity=lambda s: s.target.d1 * s.target.x,
+                k=self.d1,
             ),
-            DosingInteraction('adoptive_therapy', target='site', state='x', dose=lambda s: s.target.a1 * s.target.u1),
+            DosingInteraction(
+                'adoptive_therapy',
+                target='site',
+                state='x',
+                params={'a1': self.a1},
+                dose=lambda s: s.a1 * s.target.u1,
+            ),
             MichaelisMentenInteraction(
                 'effector_proliferation',
                 target='site',
                 products={'x': 1},
                 substrate='z',
-                vmax=lambda s: s.target.rho1,
+                vmax=self.rho1,
                 km=1.0,
                 modifiers={'x': 1},
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                laws=lambda s: [RateLaw(s.target.y, s.target.r1 * s.target.y * (1 - s.target.b * s.target.y))],
+                params={'r1': self.r1, 'b': self.b},
+                laws=lambda s: [RateLaw(s.target.y, s.r1 * s.target.y * (1 - s.b * s.target.y))],
             ),
             MichaelisMentenInteraction(
                 'kill',
                 target='site',
                 reactants={'y': 1},
                 substrate='y',
-                vmax=lambda s: s.target.c1,
+                vmax=self.c1,
                 km=1.0,
                 modifiers={'x': 1},
             ),
-            DosingInteraction('il2_injection', target='site', state='z', dose=lambda s: s.target.a2 * s.target.u2),
+            DosingInteraction(
+                'il2_injection',
+                target='site',
+                state='z',
+                params={'a2': self.a2},
+                dose=lambda s: s.a2 * s.target.u2,
+            ),
             MichaelisMentenInteraction(
                 'il2_production',
                 target='site',
                 products={'z': 1},
                 substrate='y',
-                vmax=lambda s: s.target.rho2,
-                km=lambda s: s.target.alpha3,
+                vmax=self.rho2,
+                km=self.alpha3,
                 modifiers={'x': 1},
             ),
             ReactionInteraction(
                 'il2_loss',
                 target='site',
                 reactants={'z': 1},
-                propensity=lambda s: s.target.du * s.target.z,
+                k=self.du,
             ),
         ]
         cost = Interaction(
             'cost',
             roles={'site': 'site'},
+            params={'w1': self.w1, 'w2': self.w2},
             laws=lambda s: [
                 ObjectiveLaw(
                     self._get_immunotherapy_cost(s),

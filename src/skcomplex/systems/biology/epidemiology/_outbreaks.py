@@ -52,9 +52,6 @@ class ImmunizingDegreeClassElement(Element):
         beta:
             The rate of transmission along one contact.
 
-        mu:
-            The recovery rate.
-
         k:
             The degree of the class.
 
@@ -78,7 +75,6 @@ class ImmunizingDegreeClassElement(Element):
         i: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.001,
         r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         beta: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        mu: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
         P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
@@ -88,7 +84,6 @@ class ImmunizingDegreeClassElement(Element):
         self.i = i
         self.r = r
         self.beta = beta
-        self.mu = mu
         self.k = k
         self.P = P
 
@@ -234,7 +229,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     @staticmethod
     def _get_recovery(namespace: SimpleNamespace) -> Expression:
         """Return the recovery `mu i_k` of a degree class."""
-        return namespace.target.mu * namespace.target.i
+        return namespace.mu * namespace.target.i
 
     @staticmethod
     def _get_mean(s: SimpleNamespace, term: Callable[[SimpleNamespace], Expression]) -> Expression:
@@ -260,7 +255,6 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             i=self.infected,
             r=0.0,
             beta=self.beta,
-            mu=self.mu,
             k=degrees,
             P=weights,
             n_members=len(degrees),
@@ -279,6 +273,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
+                params={'mu': self.mu},
                 laws=lambda s: [
                     RateLaw({s.target.i: -1, s.target.r: +1}, self._get_recovery(s), label='flow'),
                 ],

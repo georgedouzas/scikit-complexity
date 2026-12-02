@@ -20,7 +20,7 @@ from skcomplex.systems.biology.oncology import LQCellSurvivalSystem
 SYSTEM = 'lq_cell_survival'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0).prepare().simulate(observers=[observer], until=1.0)
+trajectory = LQCellSurvivalSystem(dose=60.0, fractions=30.0, until=1.0).prepare().simulate(observers=[observer])
 
 # %%
 # Survival against the dose

@@ -1785,6 +1785,61 @@ future cases.
   own components become declared attributes or `isinstance` checks. `getattr` stays only on objects of other libraries.
 - Tasks 7.3.4.2 to 7.3.4.4 hold the work: the core first, then the fields.
 
+### Wave 4, phase 2: biology (7.3.4.1)
+
+- **Every parameter on the system.** A parameter that an element held as a default and its system did not take moved
+  onto the system as a constructor parameter, with the default, the constraint and the description it had on the
+  element, and the system gives it to the interactions that read it. So `set_params` and sweeps of the system reach
+  every model parameter, and a parameter several interactions read stays one parameter, as `F` of Gray-Scott. The
+  systems with many parameters, such as `DelayedDCVaccineSystem`, take them all, as the element did.
+- **The forms of the move.** A propensity `p X` of a reaction whose one reactant is `X` became `k=p`, and one with no
+  reactant `modifiers={'X': 1}` with `k=p`. A Michaelis-Menten rate or constant that only read a parameter, a dose
+  that only read one, and the goal or time of a leaky integration became the number itself, a parameter of that
+  interaction. Every other law reads `s.<name>` from `params`. `MichaelisMentenInteraction`, `DosingInteraction` and
+  `LeakyIntegrationInteraction` take `params`, as `ReactionInteraction` does, for the functions of their namespace.
+- **Helpers of the namespace.** A helper method that took the namespace of the target, such as `_get_room(target)`,
+  takes the namespace of the interaction, reads the parameters as `s.<name>` and the states as `s.target.<name>`, and
+  its calls pass `s`.
+- **Indexed parameters.** The rates of `MultidrugResistanceSystem` per drug, `m1` to `eta3`, and of
+  `DelayedMetastasisSystem` per site, `r1` to `g4`, which the interactions read with `getattr` on the element by a
+  computed name, are parameters of the systems. The system collects them by drug or by site in plain mappings and
+  tuples, and gives each interaction its own under one name, such as `params={'m': ...}`, or as its `k`, `vmax` or
+  dose, so no parameter is read by a computed name. The elimination rate `alpha beta / k21` of each drug of
+  `AngiogenesisImmunotherapySystem` is the `k` of its elimination, and the half-effect amount `u50` of each drug a
+  parameter of the interaction its effect enters.
+- **Inputs and schedules (answer of the user, 2026-12-02).** Model parameters live on interactions in every system,
+  so the therapy inputs, such as `u`, `u1`, `u_ap`, `ud`, `uv` and `dose`, the schedules (`start`, `period`, `width`,
+  `doses`, the hormone pulse, the meal, the exercise and the injury) and the applied current `I` of the Hodgkin-Huxley
+  neuron moved too. A value that the builder of a system read from its element in Python, such as `tumour.period`
+  for the schedule of a `DosingInteraction`, is read from the system, and one read inside a law is a parameter of its
+  interaction. The weights `w`, `w1` and `w2` of the costs are parameters of the cost interactions.
+- **Two variants of one system.** `CellCycleChemotherapySystem` builds one of two elements whose tables give the
+  exits from the second and third compartments different values. The rates of the cycle without a dormant phase
+  keep their names `l1` to `l3`, and those of the dormant variant are `l0`, `l1_dormant` and `l2_dormant`, with `b0`
+  and `b1`, so each default stays the one of its table.
+- **What stays on elements.** States, and values per member, such as `age`, the degrees `k` and shares `P` of degree
+  classes, genomes, positions and homes. The controls that an `ObjectiveLaw` optimises, `u` of
+  `OptimalChemotherapySystem` and `TumourImmuneChemotherapyElement`, and `u1` and `u2` of
+  `OptimalImmunotherapySystem`, stay, since the law controls values of elements.
+- **Waiting for the core.** The parameters that observables read, `tox_an` and `tox_im` of
+  `AngiogenesisImmunotherapySystem` and the PSA weights `x1` to `x3` of the prostate systems, and the systems built
+  on the general recipes, such as `MinProteinSkeletonSystem`, `BarkleySystem`, `QuenchedMeanFieldSISSystem`,
+  `MetapopulationSystem`, `SIRVaccinationSystem`, `SteerableFeedbackLoopSystem` and the `DynamicalSystem` subclasses
+  of combination therapy, wait for the core agent.
+- **Not yet converted.** Elements whose parameters a dedicated interaction class or an agent rule reads still hold
+  them, since moving them changes those classes and rules: the agent models of collective behaviour (flocks,
+  foraging, herding, leadership, trails, colony optimisation), of ecology (agent predation, meadow, stigmergy, wolf
+  sheep, sequential ecosystems) and of epidemiology (agents, adaptive networks, records, recurrent centres,
+  differentiable COVID), the angiogenesis, cell-cycle invasion and off-lattice tumours of oncology, the neural
+  populations, networks, fields, masses, plastic networks, excitable media and associative memory of neuroscience,
+  the consumer-resource, microbial and speciation models of ecology, the assembly, drift, finite population,
+  substitution and network models of evolution, the circulation, disease, distribution, exchange and transport
+  models of physiology, the fates and Boolean majority nodes of systems biology, and the degree classes of
+  epidemiology, whose `beta` and `lam` the mean fields read through pair namespaces. Each needs its interaction
+  class or rule to take the parameter, read by an agent rule with `system.get_parameter(name)`.
+- **Doctests.** A doctest that read a moved parameter from the first element reads it from the built system by its
+  nested name, such as `get_params()['kill__km']`.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

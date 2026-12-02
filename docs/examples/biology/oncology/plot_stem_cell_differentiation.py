@@ -38,7 +38,7 @@ lineages.legend()
 rates, finals = [], []
 for seed in range(8):
     run = StemCellDifferentiationSystem(random_state=seed).prepare().system_
-    rates.append(run.elements[0].m1)
+    rates.append(run.get_params()['mutation__k'])
     finals.append(run.prepare().simulate(dt=10.0, until=2000).get_values('tissue.AD')[-1])
 mutation.plot(rates, finals, 'o')
 mutation.set_xlabel('mutation rate m1')

@@ -168,8 +168,8 @@ class HodgkinHuxleyElement(Element):
     The potential follows `C v' = I - g_Na m³ h (v - E_Na) - g_K n⁴ (v - E_K) - g_L (v - E_L)`, and each gate `x` of
     `n`, `m`, and `h` relaxes as `x' = alpha_x(v) (1 - x) - beta_x(v) x`, in the modern convention with rest near -65
     mV. Upward crossings of 0 mV are recorded as `spike` events. Units are mV, ms, mS/cm², and µA/cm². The element holds
-    the states and parameters and has no laws of its own: the current, gating, and crossing interactions of
-    `HodgkinHuxleySystem` read its parameters.
+    the states and has no laws of its own. The current, gating, and crossing interactions of `HodgkinHuxleySystem` hold
+    the parameters.
 
     Args:
         label:
@@ -187,34 +187,10 @@ class HodgkinHuxleyElement(Element):
         h:
             The initial sodium inactivation.
 
-        C:
-            The membrane capacitance.
-
-        g_na:
-            The maximal sodium conductance.
-
-        g_k:
-            The maximal potassium conductance.
-
-        g_l:
-            The leak conductance.
-
-        e_na:
-            The sodium reversal potential.
-
-        e_k:
-            The potassium reversal potential.
-
-        e_l:
-            The leak reversal potential.
-
-        I:
-            The applied current.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import HodgkinHuxleyElement
-        >>> HodgkinHuxleyElement('axon', I=10.0).g_na
-        120.0
+        >>> HodgkinHuxleyElement('axon', v=-65.0).v
+        -65.0
     """
 
     def __init__(
@@ -225,28 +201,12 @@ class HodgkinHuxleyElement(Element):
         n: Annotated[float, RealSet.closed_open(0, oo)] = 0.3177,
         m: Annotated[float, RealSet.closed_open(0, oo)] = 0.0529,
         h: Annotated[float, RealSet.closed_open(0, oo)] = 0.5961,
-        C: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        g_na: Annotated[float, RealSet.closed_open(0, oo)] = 120.0,
-        g_k: Annotated[float, RealSet.closed_open(0, oo)] = 36.0,
-        g_l: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        e_na: float = 50.0,
-        e_k: float = -77.0,
-        e_l: float = -54.387,
-        I: float = 10.0,
     ) -> None:
         super().__init__(label)
         self.v = v
         self.n = n
         self.m = m
         self.h = h
-        self.C = C
-        self.g_na = g_na
-        self.g_k = g_k
-        self.g_l = g_l
-        self.e_na = e_na
-        self.e_k = e_k
-        self.e_l = e_l
-        self.I = I
 
 
 class HodgkinHuxleySystem(BaseSystem):
@@ -277,6 +237,15 @@ class HodgkinHuxleySystem(BaseSystem):
 
         g_l:
             The leak conductance in mS/cm².
+
+        e_na:
+            The sodium reversal potential.
+
+        e_k:
+            The potassium reversal potential.
+
+        e_l:
+            The leak reversal potential.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -325,6 +294,9 @@ class HodgkinHuxleySystem(BaseSystem):
         g_na: float = 120.0,
         g_k: float = 36.0,
         g_l: float = 0.3,
+        e_na: float = 50.0,
+        e_k: float = -77.0,
+        e_l: float = -54.387,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 50.0,
@@ -350,6 +322,9 @@ class HodgkinHuxleySystem(BaseSystem):
         self.g_na = g_na
         self.g_k = g_k
         self.g_l = g_l
+        self.e_na = e_na
+        self.e_k = e_k
+        self.e_l = e_l
 
     @staticmethod
     def _get_gate_rates(v: Expression) -> GateRates:
@@ -397,11 +372,6 @@ class HodgkinHuxleySystem(BaseSystem):
                 HodgkinHuxleyElement(
                     'neuron',
                     v=self.v,
-                    I=self.I,
-                    C=self.C,
-                    g_na=self.g_na,
-                    g_k=self.g_k,
-                    g_l=self.g_l,
                     n=gates['n'],
                     m=gates['m'],
                     h=gates['h'],
@@ -411,29 +381,33 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'applied_current',
                     roles={'target': 'neuron'},
-                    laws=lambda s: [RateLaw(s.target.v, s.target.I / s.target.C)],
+                    params={'I': self.I, 'C': self.C},
+                    laws=lambda s: [RateLaw(s.target.v, s.I / s.C)],
                 ),
                 Interaction(
                     'sodium_current',
                     roles={'target': 'neuron'},
+                    params={'g_na': self.g_na, 'e_na': self.e_na, 'C': self.C},
                     laws=lambda s: [
                         RateLaw(
                             s.target.v,
-                            -s.target.g_na * s.target.m**3 * s.target.h * (s.target.v - s.target.e_na) / s.target.C,
+                            -s.g_na * s.target.m**3 * s.target.h * (s.target.v - s.e_na) / s.C,
                         ),
                     ],
                 ),
                 Interaction(
                     'potassium_current',
                     roles={'target': 'neuron'},
+                    params={'g_k': self.g_k, 'e_k': self.e_k, 'C': self.C},
                     laws=lambda s: [
-                        RateLaw(s.target.v, -s.target.g_k * s.target.n**4 * (s.target.v - s.target.e_k) / s.target.C),
+                        RateLaw(s.target.v, -s.g_k * s.target.n**4 * (s.target.v - s.e_k) / s.C),
                     ],
                 ),
                 Interaction(
                     'leak_current',
                     roles={'target': 'neuron'},
-                    laws=lambda s: [RateLaw(s.target.v, -s.target.g_l * (s.target.v - s.target.e_l) / s.target.C)],
+                    params={'g_l': self.g_l, 'e_l': self.e_l, 'C': self.C},
+                    laws=lambda s: [RateLaw(s.target.v, -s.g_l * (s.target.v - s.e_l) / s.C)],
                 ),
                 *[
                     Interaction(f'{gate}_gating', roles={'target': 'neuron'}, laws=self._get_gate_kinetics(gate))

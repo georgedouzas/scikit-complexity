@@ -47,22 +47,13 @@ class GroundElement(Element):
         V:
             The initial trail potential.
 
-        T:
-            The durability of trails, the time over which they fade.
-
-        D:
-            The diffusion of the trail potential.
-
-        tau:
-            The relaxation time of the trail potential.
-
         space:
             The lattice whose cells hold the ground, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import GroundElement
-        >>> GroundElement('ground').T
-        200.0
+        >>> GroundElement('ground').G
+        0.0
     """
 
     def __init__(
@@ -71,17 +62,11 @@ class GroundElement(Element):
         *,
         G: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         V: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        T: Annotated[float, RealSet.open(0, oo)] = 200.0,
-        D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.G = G
         self.V = V
-        self.T = T
-        self.D = D
-        self.tau = tau
 
 
 @runtime_checkable
@@ -213,6 +198,12 @@ class ActiveWalkersSystem(BaseSystem):
         T:
             The durability of trails.
 
+        D:
+            The diffusion of the trail potential.
+
+        tau:
+            The relaxation time of the trail potential.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -256,6 +247,8 @@ class ActiveWalkersSystem(BaseSystem):
         n_walkers: int = 20,
         attraction: float = 1.0,
         T: float = 200.0,
+        D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        tau: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 300,
@@ -279,6 +272,8 @@ class ActiveWalkersSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.attraction = attraction
         self.T = T
+        self.D = D
+        self.tau = tau
 
     @staticmethod
     def _get_corners(width: int, height: int) -> list[tuple[int, int]]:
@@ -291,13 +286,13 @@ class ActiveWalkersSystem(BaseSystem):
 
         It is the time over which the structure fades to bare ground.
         """
-        durability: Expression = namespace.target.T
+        durability: Expression = namespace.T
         return durability
 
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D` of the trail potential."""
-        coefficient: Expression = namespace.target.D
+        coefficient: Expression = namespace.D
         return coefficient
 
     @staticmethod
@@ -309,7 +304,7 @@ class ActiveWalkersSystem(BaseSystem):
     @staticmethod
     def _get_relaxation(namespace: SimpleNamespace) -> Expression:
         """Return the relaxation time `tau` of the trail potential."""
-        time: Expression = namespace.target.tau
+        time: Expression = namespace.tau
         return time
 
     def _get_goal(self, walker: AgentViewProtocol | None, system: SystemViewProtocol) -> dict[str, object]:
@@ -423,7 +418,7 @@ class ActiveWalkersSystem(BaseSystem):
             n_members=self.n_walkers,
             space=grid,
         )
-        ground = GroundElement('ground', T=self.T, space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
+        ground = GroundElement('ground', space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
         self.system_ = System(
             self.label,
             systems=[
@@ -435,16 +430,19 @@ class ActiveWalkersSystem(BaseSystem):
                         Interaction(
                             'fading',
                             roles={'target': 'ground'},
+                            params={'T': self.T},
                             laws=lambda s: [RateLaw(s.target.G, -s.target.G / self._get_durability(s))],
                         ),
                         Interaction(
                             'spreading',
                             roles={'target': 'ground'},
+                            params={'D': self.D},
                             laws=lambda s: [RateLaw(s.target.V, self._get_diffusion(s) * laplacian(s.target.V))],
                         ),
                         Interaction(
                             'smoothing',
                             roles={'target': 'ground'},
+                            params={'tau': self.tau},
                             laws=lambda s: [
                                 RateLaw(s.target.V, (self._get_structure(s) - s.target.V) / self._get_relaxation(s)),
                             ],

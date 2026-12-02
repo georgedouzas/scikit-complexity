@@ -21,7 +21,7 @@ from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
 SYSTEM = 'off_lattice_tumour_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=24)
-trajectory = OffLatticeTumourGrowthSystem(random_state=0).prepare().simulate(until=480, dt=24, observers=[observer])
+trajectory = OffLatticeTumourGrowthSystem(random_state=0, until=480, dt=24).prepare().simulate(observers=[observer])
 
 # %%
 # Tumour area and the tissue at the end

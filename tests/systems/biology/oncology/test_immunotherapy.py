@@ -8,7 +8,6 @@ from skcomplex.systems.biology.oncology import (
     DelayedDCVaccineSystem,
     DendriticCellVaccineSystem,
     KirschnerPanettaSystem,
-    KirschnerPanettaTumourElement,
     TumourImmuneSuppressionSystem,
 )
 
@@ -76,4 +75,4 @@ def test_tumour_immune_suppression_escapes_only_when_weakly_antigenic():
 
 def test_kirschner_panetta_is_not_registered_twice():
     """Test that the scaled tumour of the immunotherapy system is a new element, not the book's dimensional one."""
-    assert KirschnerPanettaTumourElement('site').alpha1 == 2e7
+    assert KirschnerPanettaSystem().alpha1 == 2e7

@@ -52,24 +52,6 @@ class PolyhomeostaticNeuronElement(Element):
         mu:
             The target mean firing rate.
 
-        eps_a:
-            The adaptation rate of the gain.
-
-        eps_b:
-            The adaptation rate of the threshold.
-
-        Gamma:
-            The leak rate of the membrane potential.
-
-        I0:
-            The mean input.
-
-        A:
-            The amplitude of the periodic input.
-
-        omega:
-            The angular frequency of the periodic input.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronElement
         >>> PolyhomeostaticNeuronElement('neuron').mu
@@ -84,24 +66,12 @@ class PolyhomeostaticNeuronElement(Element):
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
         b: float = 0.0,
         mu: Annotated[float, RealSet.open(0, oo)] = 0.2,
-        eps_a: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        eps_b: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        I0: float = 0.0,
-        A: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.a = a
         self.b = b
         self.mu = mu
-        self.eps_a = eps_a
-        self.eps_b = eps_b
-        self.Gamma = Gamma
-        self.I0 = I0
-        self.A = A
-        self.omega = omega
 
 
 class RateUnitElement(Element):
@@ -234,12 +204,6 @@ class WilsonCowanElement(Element):
         Q:
             The external input to the inhibitory population.
 
-        tau_e:
-            The time constant of the excitatory population.
-
-        tau_i:
-            The time constant of the inhibitory population.
-
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import WilsonCowanElement
         >>> WilsonCowanElement('cortex', P=1.25).c1
@@ -264,8 +228,6 @@ class WilsonCowanElement(Element):
         r_i: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         P: float = 1.25,
         Q: float = 0.0,
-        tau_e: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        tau_i: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.E = E
@@ -282,8 +244,6 @@ class WilsonCowanElement(Element):
         self.r_i = r_i
         self.P = P
         self.Q = Q
-        self.tau_e = tau_e
-        self.tau_i = tau_i
 
 
 class MutualInhibitionInteraction(Interaction):
@@ -430,6 +390,12 @@ class WilsonCowanSystem(BaseSystem):
         c4:
             The inhibitory to inhibitory coupling.
 
+        tau_e:
+            The time constant of the excitatory population.
+
+        tau_i:
+            The time constant of the inhibitory population.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -477,6 +443,8 @@ class WilsonCowanSystem(BaseSystem):
         c2: float = 12.0,
         c3: float = 15.0,
         c4: float = 3.0,
+        tau_e: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        tau_i: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
@@ -504,6 +472,8 @@ class WilsonCowanSystem(BaseSystem):
         self.c2 = c2
         self.c3 = c3
         self.c4 = c4
+        self.tau_e = tau_e
+        self.tau_i = tau_i
 
     @staticmethod
     def _get_response(x: Expression, gain: Expression, threshold: Expression) -> Expression:
@@ -565,14 +535,14 @@ class WilsonCowanSystem(BaseSystem):
                 target='cortex',
                 state='E',
                 goal=self._get_excitation,
-                time=lambda s: s.target.tau_e,
+                time=self.tau_e,
             ),
             LeakyIntegrationInteraction(
                 'inhibitory_relaxation',
                 target='cortex',
                 state='I',
                 goal=self._get_inhibition,
-                time=lambda s: s.target.tau_i,
+                time=self.tau_i,
             ),
         ]
         self.system_ = System(self.label, elements=[cortex], interactions=relaxations)
@@ -847,6 +817,9 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         omega:
             The angular frequency of the periodic input.
 
+        Gamma:
+            The leak rate of the membrane potential.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -893,6 +866,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         I0: float = 0.0,
         A: float = 1.0,
         omega: float = 1.0,
+        Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 400.0,
@@ -918,6 +892,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         self.I0 = I0
         self.A = A
         self.omega = omega
+        self.Gamma = Gamma
 
     @staticmethod
     def _get_kl_gradient(s: SimpleNamespace) -> Expression:
@@ -941,34 +916,32 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         neuron = PolyhomeostaticNeuronElement(
             'neuron',
             mu=self.mu,
-            eps_a=self.eps_a,
-            eps_b=self.eps_b,
-            I0=self.I0,
-            A=self.A,
-            omega=self.omega,
         )
         interactions = [
             LeakyIntegrationInteraction(
                 'membrane',
                 target='neuron',
                 state='x',
-                goal=lambda s: s.target.I0 + s.target.A * sin(s.target.omega * s.t),
-                time=lambda s: 1 / s.target.Gamma,
+                params={'I0': self.I0, 'A': self.A, 'omega': self.omega, 'Gamma': self.Gamma},
+                goal=lambda s: s.I0 + s.A * sin(s.omega * s.t),
+                time=lambda s: 1 / s.Gamma,
             ),
             Interaction(
                 'gain_plasticity',
                 roles={'target': 'neuron'},
+                params={'eps_a': self.eps_a},
                 laws=lambda s: [
                     RateLaw(
                         s.target.a,
-                        s.target.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s)),
+                        s.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s)),
                     ),
                 ],
             ),
             Interaction(
                 'threshold_plasticity',
                 roles={'target': 'neuron'},
-                laws=lambda s: [RateLaw(s.target.b, -s.target.eps_b * s.target.a * self._get_kl_gradient(s))],
+                params={'eps_b': self.eps_b},
+                laws=lambda s: [RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s))],
             ),
         ]
         self.system_ = System(self.label, elements=[neuron], interactions=interactions)

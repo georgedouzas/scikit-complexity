@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = ImmuneCompetitionSystem().prepare().simulate(until=10, dt=0.1, observers=[observer])
+trajectory = ImmuneCompetitionSystem(until=10, dt=0.1).prepare().simulate(observers=[observer])
 
 # %%
 # The activation threshold
@@ -41,7 +41,7 @@ trajectory = ImmuneCompetitionSystem().prepare().simulate(until=10, dt=0.1, obse
 
 def final_density(activation):
     """Return the tumour density after 20 time units for an initial immune activation."""
-    run = ImmuneCompetitionSystem(activation=activation).prepare().simulate(until=20, dt=20.0)
+    run = ImmuneCompetitionSystem(activation=activation, until=20, dt=20.0).prepare().simulate()
     return run.get_values('tumour_density')[-1]
 
 

@@ -32,7 +32,7 @@ l1, l2, l3, u2 = 0.197, 0.395, 0.107, 0.3
 kills = np.linspace(0.0, 0.8, 9)
 rates, eigenvalues = [], []
 for u1 in kills:
-    trajectory = CellCycleChemotherapySystem(u1=u1, u2=u2).prepare().simulate(dt=2.0, until=300)
+    trajectory = CellCycleChemotherapySystem(u1=u1, u2=u2, dt=2.0, until=300).prepare().simulate()
     total = np.log(
         trajectory.get_values('tumour.A1') + trajectory.get_values('tumour.A2') + trajectory.get_values('tumour.A3'),
     )

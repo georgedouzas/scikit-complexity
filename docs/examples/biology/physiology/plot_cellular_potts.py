@@ -46,7 +46,7 @@ plt.show()
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(series.get_values('homotypic_contacts'), label='differential adhesion')
 mixed = (
-    CellularPottsSystem(shape=SHAPE, adhesion=((1.5, 1.5), (1.5, 1.5)), random_state=0).prepare().simulate(until=3000)
+    CellularPottsSystem(shape=SHAPE, adhesion=((1.5, 1.5), (1.5, 1.5)), random_state=0, until=3000).prepare().simulate()
 )
 ax.plot(mixed.get_values('homotypic_contacts'), label='equal adhesion')
 ax.set_xlabel('sweep')

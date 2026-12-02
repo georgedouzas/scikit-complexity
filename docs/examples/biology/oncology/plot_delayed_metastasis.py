@@ -18,7 +18,7 @@ from skcomplex.systems.biology.oncology import DelayedMetastasisSystem
 SYSTEM = 'delayed_metastasis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DelayedMetastasisSystem().prepare().simulate(observers=[observer], until=6)
+trajectory = DelayedMetastasisSystem(until=6).prepare().simulate(observers=[observer])
 
 # %%
 # Takeover at both sites

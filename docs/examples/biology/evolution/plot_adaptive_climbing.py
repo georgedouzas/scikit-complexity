@@ -33,9 +33,17 @@ trajectory = (
 best = []
 for seed in range(8):
     trajectory = (
-        AdaptiveClimbingSystem(n_individuals=10, u=0.1, length=20, landscape_seed=seed, random_state=seed)
+        AdaptiveClimbingSystem(
+            n_individuals=10,
+            u=0.1,
+            length=20,
+            landscape_seed=seed,
+            random_state=seed,
+            until=200,
+            dt=1,
+        )
         .prepare()
-        .simulate(until=200, dt=1)
+        .simulate()
     )
     best.append(
         [trajectory.get_agents('population', frame).values['fitness'].max() for frame in range(len(trajectory.times))],

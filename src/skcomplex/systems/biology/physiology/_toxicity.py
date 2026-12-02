@@ -31,8 +31,8 @@ class DrugToxicityElement(Element):
     schedule of `DrugToxicitySystem`, and the toxicity `dT/dt = c - eta T`, which the metabolism lowers at the rate
     `eta`.
 
-    The element holds the states and parameters and has no laws of its own: the interactions of `DrugToxicitySystem`
-    read its parameters.
+    The element holds the states and has no laws of its own. The interactions of `DrugToxicitySystem` hold the
+    parameters.
 
     Args:
         label:
@@ -44,19 +44,10 @@ class DrugToxicityElement(Element):
         T:
             The initial toxicity.
 
-        k:
-            The elimination rate of the drug.
-
-        eta:
-            The rate at which the metabolism lowers the toxicity, 0 for a cumulative toxicity.
-
-        dose:
-            The infusion rate during a dose.
-
     Examples:
         >>> from skcomplex.systems.biology.physiology import DrugToxicityElement
-        >>> DrugToxicityElement('patient', dose=2.0).dose
-        2.0
+        >>> DrugToxicityElement('patient', c=0.0).c
+        0.0
     """
 
     def __init__(
@@ -65,16 +56,10 @@ class DrugToxicityElement(Element):
         *,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         T: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        k: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        eta: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.c = c
         self.T = T
-        self.k = k
-        self.eta = eta
-        self.dose = dose
 
 
 class DrugToxicitySystem(BaseSystem):
@@ -135,7 +120,7 @@ class DrugToxicitySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import DrugToxicitySystem
-        >>> DrugToxicitySystem(eta=0.0).prepare().system_.elements[0].eta
+        >>> DrugToxicitySystem(eta=0.0).prepare().system_.get_params()['toxicity_recovery__k']
         0.0
     """
 
@@ -184,18 +169,13 @@ class DrugToxicitySystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        patient = DrugToxicityElement(
-            'patient',
-            k=self.k,
-            eta=self.eta,
-            dose=self.dose,
-        )
+        patient = DrugToxicityElement('patient')
         interactions = [
             DosingInteraction(
                 'dosing',
                 target='patient',
                 state='c',
-                dose=lambda s: s.target.dose,
+                dose=self.dose,
                 period=self.period,
                 width=self.width,
                 n_pulses=self.doses,
@@ -204,14 +184,14 @@ class DrugToxicitySystem(BaseSystem):
                 'clearance',
                 target='patient',
                 reactants={'c': 1},
-                propensity=lambda s: s.target.k * s.target.c,
+                k=self.k,
             ),
             Interaction('toxicity', roles={'target': 'patient'}, laws=lambda s: [RateLaw(s.target.T, s.target.c)]),
             ReactionInteraction(
                 'toxicity_recovery',
                 target='patient',
                 reactants={'T': 1},
-                propensity=lambda s: s.target.eta * s.target.T,
+                k=self.eta,
             ),
         ]
         self.system_ = System(self.label, elements=[patient], interactions=interactions)

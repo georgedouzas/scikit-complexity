@@ -39,8 +39,7 @@ class AngiogenicTumourElement(Element):
     infusion `u` is `dose` for `width` time units every `period`, from `start` on. A `width` equal to the `period`
     is a continuous infusion.
 
-    The element holds the states and the infusion schedule and has no laws of its own. The interactions of
-    `HahnfeldtSystem` hold the rates and read the schedule.
+    The element holds the states and has no laws of its own. The interactions of `HahnfeldtSystem` hold the parameters.
 
     Args:
         label:
@@ -55,22 +54,10 @@ class AngiogenicTumourElement(Element):
         U:
             The initial concentration of the inhibitor.
 
-        dose:
-            The infusion rate during a dose.
-
-        period:
-            The time between the starts of doses.
-
-        width:
-            The duration of a dose.
-
-        start:
-            The time of the first dose.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import AngiogenicTumourElement
-        >>> AngiogenicTumourElement('tumour').dose
-        20.0
+        >>> AngiogenicTumourElement('tumour').A
+        17347.0
     """
 
     def __init__(
@@ -80,19 +67,11 @@ class AngiogenicTumourElement(Element):
         A: Annotated[float, RealSet.closed_open(0, oo)] = 17347.0,
         Vb: Annotated[float, RealSet.open(0, oo)] = 17347.0,
         U: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        dose: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        period: float = 1.0,
-        width: float = 1.0,
-        start: float = 0.0,
     ) -> None:
         super().__init__(label)
         self.A = A
         self.Vb = Vb
         self.U = U
-        self.dose = dose
-        self.period = period
-        self.width = width
-        self.start = start
 
 
 class HahnfeldtSystem(BaseSystem):
@@ -175,7 +154,7 @@ class HahnfeldtSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import HahnfeldtSystem
-        >>> HahnfeldtSystem(dose=0.0).prepare().system_.elements[0].dose
+        >>> HahnfeldtSystem(dose=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
 
@@ -240,10 +219,6 @@ class HahnfeldtSystem(BaseSystem):
             'tumour',
             A=self.A,
             Vb=self.Vb,
-            dose=self.dose,
-            period=self.period,
-            width=self.width,
-            start=self.start,
         )
         interactions = [
             Interaction(
@@ -271,10 +246,10 @@ class HahnfeldtSystem(BaseSystem):
                 'dosing',
                 target='tumour',
                 state='U',
-                dose=lambda s: s.target.dose,
-                period=tumour.period,
-                width=tumour.width,
-                start=tumour.start,
+                dose=self.dose,
+                period=self.period,
+                width=self.width,
+                start=self.start,
             ),
             ReactionInteraction('clearance', target='tumour', reactants={'U': 1}, k=self.du),
         ]

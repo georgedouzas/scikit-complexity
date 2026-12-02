@@ -24,9 +24,9 @@ probabilities = degrees**-2.5 / np.sum(degrees**-2.5)
 first, second = np.sum(degrees * probabilities), np.sum(degrees**2 * probabilities)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    HeterogeneousMeanFieldSIRSystem(k_max=30, beta=2.5 * first / second)
+    HeterogeneousMeanFieldSIRSystem(k_max=30, beta=2.5 * first / second, until=40, dt=0.5)
     .prepare()
-    .simulate(until=40, dt=0.5, observers=[observer])
+    .simulate(observers=[observer])
 )
 
 # %%
@@ -39,9 +39,9 @@ trajectory = (
 
 rates = np.linspace(0.2, 3.0, 15) * first / second
 final_sizes = [
-    HeterogeneousMeanFieldSIRSystem(k_max=30, beta=rate, infected=1e-6)
+    HeterogeneousMeanFieldSIRSystem(k_max=30, beta=rate, infected=1e-6, until=300, dt=1.0)
     .prepare()
-    .simulate(until=300, dt=1.0)
+    .simulate()
     .get_values(
         'recovered',
     )[-1]

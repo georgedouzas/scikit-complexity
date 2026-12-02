@@ -18,7 +18,7 @@ from skcomplex.systems.biology.ecology import PenaeidShrimpSystem
 SYSTEM = 'penaeid_shrimp'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = PenaeidShrimpSystem().prepare().simulate(dt=1.0, observers=[observer], until=240)
+trajectory = PenaeidShrimpSystem(dt=1.0, until=240).prepare().simulate(observers=[observer])
 
 # %%
 # Von Bertalanffy growth

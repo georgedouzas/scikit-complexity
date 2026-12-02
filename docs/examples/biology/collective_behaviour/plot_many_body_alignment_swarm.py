@@ -24,9 +24,9 @@ SYSTEM = 'many_body_alignment_swarm'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0, backend=NumbaBackend())
+    ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0, backend=NumbaBackend(), until=100)
     .prepare()
-    .simulate(observers=[observer], until=100)
+    .simulate(observers=[observer])
 )
 
 # %%

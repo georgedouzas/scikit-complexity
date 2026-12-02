@@ -22,7 +22,7 @@ from skcomplex.systems.biology.physiology import CoagulationPositiveFeedbackSyst
 SYSTEM = 'coagulation_positive_feedback'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CoagulationPositiveFeedbackSystem().prepare().simulate(observers=[observer], until=40)
+trajectory = CoagulationPositiveFeedbackSystem(until=40).prepare().simulate(observers=[observer])
 
 # %%
 # All or nothing
