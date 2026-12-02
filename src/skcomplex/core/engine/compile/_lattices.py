@@ -177,13 +177,13 @@ class LatticeProblemPass(BasePass):
         return _Arguments(tuple(names), (False,) * len(names), tuple(starts), tuple(sizes))
 
     @staticmethod
-    def _get_lattice_context(spec: KernelScope, declarations: _Declarations, fused: bool) -> _LatticeContext:
+    def _get_lattice_context(scope: KernelScope, declarations: _Declarations, fused: bool) -> _LatticeContext:
         """Return the lattice states, arguments, and neighbour symbols of a component.
 
         They are those of the symbols the component reads.
         """
         states, arguments, others = {}, {}, {}
-        for item, reference in spec.references.items():
+        for item, reference in scope.references.items():
             entry = reference.entry
             owner, _, variable = entry.name.rpartition('.')
             block = declarations.blocks.get(owner)
@@ -197,24 +197,24 @@ class LatticeProblemPass(BasePass):
                 arguments[item] = (variable, reference.is_state, entry.start, entry.size)
             if reference.source is ReadKind.OTHER:
                 others[item] = entry.name
-        return _LatticeContext(spec.owner, states, arguments, fused, others)
+        return _LatticeContext(scope.owner, states, arguments, fused, others)
 
     @staticmethod
-    def _get_monte_carlo_step(spec: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
+    def _get_monte_carlo_step(scope: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
         """Return the Monte Carlo sampling of a sample.
 
         It uses Metropolis acceptance at `intensity` by default.
         """
         sampler = law.sampler
         if sampler is None:
-            if not hasattr(spec.namespace, 'intensity'):
-                error_msg = f'{spec.owner} declares a sample without a sampler and no parameter `intensity`.'
+            if not hasattr(scope.namespace, 'intensity'):
+                error_msg = f'{scope.owner} declares a sample without a sampler and no parameter `intensity`.'
                 raise ValidationError(error_msg)
-            sampler = _Sampler(intensity=spec.namespace.intensity)
+            sampler = _Sampler(intensity=scope.namespace.intensity)
         return LatticeProblemPass._compile_monte_carlo(law.objective, law.move, sampler, context)
 
     @staticmethod
-    def _get_lattice_step(spec: KernelScope, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
+    def _get_lattice_step(scope: KernelScope, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
         """Return the step of a lattice law, or `None` for a law of another kind."""
         if isinstance(law, LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
@@ -223,12 +223,12 @@ class LatticeProblemPass(BasePass):
         if isinstance(law, _RelaxationLaw):
             return LatticeProblemPass._compile_cascade(law, context)
         if isinstance(law, _SampleLaw):
-            return LatticeProblemPass._get_monte_carlo_step(spec, law, context)
+            return LatticeProblemPass._get_monte_carlo_step(scope, law, context)
         return None
 
     @staticmethod
     def _compile_lattice(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
         fused: bool,
     ) -> tuple[LatticeStep, ...]:
@@ -237,11 +237,11 @@ class LatticeProblemPass(BasePass):
         They are local rules, drives, cascades, and samples.
         """
         steps: list[LatticeStep] = []
-        for spec, laws in specs:
+        for scope, laws in scopes:
             if not any(isinstance(law, LATTICE_LAWS) for law in laws):
                 continue
-            context = LatticeProblemPass._get_lattice_context(spec, declarations, fused)
-            found = [LatticeProblemPass._get_lattice_step(spec, law, context) for law in laws]
+            context = LatticeProblemPass._get_lattice_context(scope, declarations, fused)
+            found = [LatticeProblemPass._get_lattice_step(scope, law, context) for law in laws]
             steps += [step for step in found if step is not None]
         return tuple(steps)
 

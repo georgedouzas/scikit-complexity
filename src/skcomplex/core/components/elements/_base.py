@@ -127,5 +127,9 @@ class BaseElement(BaseComponent[BaseSpace]):
             states:
                 The declaration of every state, by name.
         """
-        specs = self._get_component_specs()
-        return {name: self._get_fields_of(spec) for name, spec in specs.items() if isinstance(spec, _State)}
+        declarations = self._get_own_declarations()
+        return {
+            name: self._get_fields_of(declaration)
+            for name, declaration in declarations.items()
+            if isinstance(declaration, _State)
+        }

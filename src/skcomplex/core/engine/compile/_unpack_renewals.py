@@ -41,7 +41,7 @@ class UnpackRenewalsPass(BasePass):
         compilation = self.compilation_
         compilation.collected = [
             (
-                spec,
+                scope,
                 [
                     (
                         _RenewalLaw(law.waiting, law.reset, label=law.label)
@@ -52,5 +52,5 @@ class UnpackRenewalsPass(BasePass):
                 ],
                 block,
             )
-            for spec, laws, block in Compilation._get_required(compilation.collected, 'collected')
+            for scope, laws, block in Compilation._get_required(compilation.collected, 'collected')
         ]

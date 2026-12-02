@@ -220,7 +220,7 @@ class Element(BaseElement):
         A value named `on` that the element declares as its own state or parameter names no place. The space is the
         element's own, or else that of its system.
         """
-        if isinstance(type(self)._get_specs().get('on'), _State | _Parameter):
+        if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Parameter):
             return
         on = getattr(self, 'on', None)
         if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
@@ -269,7 +269,7 @@ class Element(BaseElement):
         An element that declares no states has the domains of all its numeric values, since the laws of the system
         decide which of them are states, such as `boolean` for `opinion: Annotated[int, {0, 1}] = 0`.
         """
-        if self._get_component_specs():
+        if self._get_own_declarations():
             return super()._get_domain_tags()
         params = self.get_params(deep=False)
         values = {name: params.get(name) for name in self._get_hints()}

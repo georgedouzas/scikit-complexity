@@ -531,7 +531,9 @@ class PassCompiler(BaseCompiler):
         A name joins the path of a group and one of its states, such as `voters.opinion` or `walkers.node`.
         """
         return {
-            f'{spec.path}.{state}': (index, state) for index, spec in enumerate(problem.agents) for state in spec.states
+            f'{compiled.path}.{state}': (index, state)
+            for index, compiled in enumerate(problem.agents)
+            for state in compiled.states
         }
 
     @staticmethod
@@ -557,15 +559,15 @@ class PassCompiler(BaseCompiler):
         agents = list(problem.agents)
         for name, value in values.items():
             index, state = names[name]
-            spec = agents[index]
+            compiled = agents[index]
             entries = np.asarray(value, dtype=object)
-            if entries.ndim > 0 and len(entries) != spec.n_members:
+            if entries.ndim > 0 and len(entries) != compiled.n_members:
                 error_msg = (
-                    f'The initial value of {name} has {len(entries)} entries, but the group {spec.path} has '
-                    f'{spec.n_members} agents. Give one value per agent or one shared value.'
+                    f'The initial value of {name} has {len(entries)} entries, but the group {compiled.path} has '
+                    f'{compiled.n_members} agents. Give one value per agent or one shared value.'
                 )
                 raise ValidationError(error_msg)
-            agents[index] = dataclasses.replace(spec, values={**spec.values, state: value})
+            agents[index] = dataclasses.replace(compiled, values={**compiled.values, state: value})
         return dataclasses.replace(problem, agents=tuple(agents))
 
     @staticmethod

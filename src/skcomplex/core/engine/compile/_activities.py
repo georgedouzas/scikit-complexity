@@ -62,8 +62,8 @@ class ActivitiesPass(BasePass):
         declarations = Compilation._get_required(compilation.layout, 'layout')
         problem = Compilation._get_required(compilation.problem, 'problem')
         recorders = tuple(
-            self._get_recorder(spec, law, declarations)
-            for spec, laws in Compilation._get_required(compilation.reduced, 'reduced')
+            self._get_recorder(scope, law, declarations)
+            for scope, laws in Compilation._get_required(compilation.reduced, 'reduced')
             for law in laws
             if isinstance(law, UpdateLaw | LocalRuleLaw) and law.activity is not None
         )
@@ -97,14 +97,14 @@ class ActivitiesPass(BasePass):
 
     @staticmethod
     def _get_recorder(
-        spec: KernelScope,
+        scope: KernelScope,
         law: UpdateLaw | LocalRuleLaw,
         declarations: _Declarations,
     ) -> _ActivityRecorder:
         """Return the recorder of the events of the activity of an update law.
 
         Args:
-            spec:
+            scope:
                 What the laws of the component of the law read.
 
             law:
@@ -124,9 +124,9 @@ class ActivitiesPass(BasePass):
         label = law.label
         target = law._get_targets()[0]
         target = target[0] if isinstance(target, FreeModuleElement) else target
-        members = spec.references.get(target)
+        members = scope.references.get(target)
         if members is None:
-            error_msg = f'The update law {label!r} of {spec.owner} has an activity, but its target is no state.'
+            error_msg = f'The update law {label!r} of {scope.owner} has an activity, but its target is no state.'
             raise ValidationError(error_msg)
         size = int(members.flat_indices.size)
         expression = SR(law.activity)
@@ -134,10 +134,10 @@ class ActivitiesPass(BasePass):
         arguments = sorted(set(expression.variables()) - {time}, key=str)
         reads: list[tuple[bool, Indices]] = []
         for item in arguments:
-            reference = spec.references.get(item)
+            reference = scope.references.get(item)
             if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE}:
                 error_msg = (
-                    f'The activity of the update law {label!r} of {spec.owner} reads {item}, which is no value of the '
+                    f'The activity of the update law {label!r} of {scope.owner} reads {item}, which is no value of the '
                     'member the law runs for. Give an expression of its values and parameters.'
                 )
                 raise ValidationError(error_msg)

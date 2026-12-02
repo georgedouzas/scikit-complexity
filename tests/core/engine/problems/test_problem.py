@@ -1,4 +1,4 @@
-"""Test the `problem_spec` module."""
+"""Test the `_problem` module of `skcomplex.core.engine.problems`."""
 
 from sage.all__sagemath_symbolics import I
 

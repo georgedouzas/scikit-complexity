@@ -433,7 +433,7 @@ class _StateInference:
                 return item.group
         return None
 
-    def _get_spec(
+    def _get_declared_value(
         self,
         element: Element,
         name: str,
@@ -1237,7 +1237,7 @@ class _StateInference:
         return 'sites'
 
     @staticmethod
-    def _get_rule_derivative_specs(
+    def _get_rule_derivative_declarations(
         element: Element,
         derivatives: Mapping[str, tuple[str, str, object]],
         count: int | None,
@@ -1312,7 +1312,7 @@ class _StateInference:
             member = self._get_member_value(element, name, value, count)
             kept = growing or name in axes
             free = None if probing else self._get_free_order(element, name)
-            variables[name] = self._get_spec(
+            variables[name] = self._get_declared_value(
                 element,
                 name,
                 member,
@@ -1347,7 +1347,7 @@ class _StateInference:
                         element._get_matrix_entries(given, tensor),
                     )
         if not probing:
-            variables |= self._get_rule_derivative_specs(element, derivatives, count, axes)
+            variables |= self._get_rule_derivative_declarations(element, derivatives, count, axes)
             arrays |= {
                 name: self._get_rows(element, given)
                 for name, (_, _, given) in derivatives.items()

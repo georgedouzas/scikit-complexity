@@ -61,15 +61,15 @@ class DelaysPass(BasePass):
         compilation = self.compilation_
         compilation.delays, compilation.placeholders, compilation.events = [], {}, []
         compilation.delayed = []
-        for spec, laws in Compilation._get_required(compilation.ordered, 'ordered'):
+        for scope, laws in Compilation._get_required(compilation.ordered, 'ordered'):
             references: dict[Expression, Reference] = {}
-            compilation.delayed.append((spec, self._copy_with_delays(spec, laws, compilation, references)))
+            compilation.delayed.append((scope, self._copy_with_delays(scope, laws, compilation, references)))
             if references:
-                compilation._replace_specs({id(spec): replace(spec, references={**spec.references, **references})})
+                compilation._replace_scopes({id(scope): replace(scope, references={**scope.references, **references})})
 
     @staticmethod
     def _get_delay_minimum(
-        spec: KernelScope,
+        scope: KernelScope,
         tau: Expression,
         minimum: Expression | None,
         declarations: _Declarations,
@@ -83,7 +83,7 @@ class DelaysPass(BasePass):
         if minimum is not None and SR(minimum).is_numeric():
             return float(minimum)
         symbols = sorted(SR(tau).variables(), key=str)
-        references = [spec.references.get(item) for item in symbols]
+        references = [scope.references.get(item) for item in symbols]
         if symbols and all(reference is not None and not reference.is_state for reference in references):
             values = np.concatenate([np.zeros(0), *declarations.initial_parameters])
             columns = [
@@ -93,11 +93,11 @@ class DelaysPass(BasePass):
             function = printer.apply([SR(tau)]).code_
             delays = function(0.0, *columns) if callable(function) else None
             if not isinstance(delays, list):
-                error_msg = f'The printer returns no function of the delay of {spec.owner}.'
+                error_msg = f'The printer returns no function of the delay of {scope.owner}.'
                 raise TypeError(error_msg)
             return float(np.min(np.asarray(delays[0], dtype=float)))
         error_msg = (
-            f'A delay of {spec.owner} is the expression {tau}, whose smallest value is unknown. Give it as the third '
+            f'A delay of {scope.owner} is the expression {tau}, whose smallest value is unknown. Give it as the third '
             'argument, `delayed(x, tau, minimum)`.'
         )
         raise ValidationError(error_msg)
@@ -105,7 +105,7 @@ class DelaysPass(BasePass):
     @staticmethod
     def _substitute_delays(
         value: object,
-        spec: KernelScope,
+        scope: KernelScope,
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> object:
@@ -116,7 +116,7 @@ class DelaysPass(BasePass):
         delays one state by one delay twice reads one hidden parameter.
         """
         if isinstance(value, FreeModuleElement):
-            return vector(DelaysPass._substitute_delays(item, spec, compilation, references) for item in value)
+            return vector(DelaysPass._substitute_delays(item, scope, compilation, references) for item in value)
         if not isinstance(value, Expression):
             return value
         placeholders, delays = compilation.placeholders, compilation.delays
@@ -127,14 +127,14 @@ class DelaysPass(BasePass):
         for call in BasePass._get_calls_of(value, 'delayed'):
             arguments = call.operands()
             item, tau = arguments[0], arguments[1]
-            reference = spec.references.get(item)
+            reference = scope.references.get(item)
             if reference is None or not reference.is_state or reference.source not in DELAYED_READS:
                 error_msg = (
-                    f'{spec.owner} delays {item}, which is not a state of an element, a group member, or an end of an '
+                    f'{scope.owner} delays {item}, which is not a state of an element, a group member, or an end of an '
                     'edge.'
                 )
                 raise ValidationError(error_msg)
-            key = (spec.owner, spec.set_index, reference.entry.name, reference.column, str(tau), reference.source)
+            key = (scope.owner, scope.set_index, reference.entry.name, reference.column, str(tau), reference.source)
             if key in placeholders:
                 placeholder = placeholders[key]
                 hidden = next(delay.entry for delay in delays if delay.symbol is placeholder)
@@ -168,8 +168,8 @@ class DelaysPass(BasePass):
                     entry=hidden,
                     states=np.asarray(indices, dtype=np.intp),
                     tau=tau,
-                    minimum=DelaysPass._get_delay_minimum(spec, tau, next(iter(arguments[2:]), None), declarations),
-                    spec=spec,
+                    minimum=DelaysPass._get_delay_minimum(scope, tau, next(iter(arguments[2:]), None), declarations),
+                    scope=scope,
                     symbol=placeholder,
                     state=item,
                 ),
@@ -180,7 +180,7 @@ class DelaysPass(BasePass):
 
     @staticmethod
     def _copy_with_delays(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
         references: dict[Expression, Reference],
@@ -199,23 +199,23 @@ class DelaysPass(BasePass):
                 guard = (
                     law.guard
                     if BaseLaw._is_function(law.guard)
-                    else DelaysPass._substitute_delays(SR(law.guard), spec, compilation, references)
+                    else DelaysPass._substitute_delays(SR(law.guard), scope, compilation, references)
                 )
                 reset = {
                     target: (
                         value
                         if BaseLaw._is_function(value)
-                        else DelaysPass._substitute_delays(SR(value), spec, compilation, references)
+                        else DelaysPass._substitute_delays(SR(value), scope, compilation, references)
                     )
                     for target, value in (law.reset or {}).items()
                 }
                 events.append(
-                    (spec, EventLaw(guard, reset, law.direction, law.terminal, label=law.label)),
+                    (scope, EventLaw(guard, reset, law.direction, law.terminal, label=law.label)),
                 )
             elif isinstance(law, JumpLaw):
                 result.append(
                     JumpLaw(
-                        DelaysPass._substitute_delays(law.rate, spec, compilation, references),
+                        DelaysPass._substitute_delays(law.rate, scope, compilation, references),
                         law.changes,
                         request=law.request,
                         request_params=law.request_params,
@@ -225,7 +225,7 @@ class DelaysPass(BasePass):
                 result.append(
                     BasePass._get_replaced(
                         law,
-                        value=DelaysPass._substitute_delays(law.value, spec, compilation, references),
+                        value=DelaysPass._substitute_delays(law.value, scope, compilation, references),
                     ),
                 )
             else:

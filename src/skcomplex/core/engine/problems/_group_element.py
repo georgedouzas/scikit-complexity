@@ -161,7 +161,7 @@ class GroupElement(BaseElement):
             return None
         return self._get_member()._get_compiler()
 
-    def _get_member_specs(self) -> dict[str, Declaration]:
+    def _get_member_declarations(self) -> dict[str, Declaration]:
         """Return the declarations of a member.
 
         They are read from a member only when it declares variables from data.
@@ -189,7 +189,7 @@ class GroupElement(BaseElement):
             states:
                 The declaration of every state, by name.
         """
-        return {name: fields for name, fields in self._get_member_specs().items() if fields['kind'] == 'state'}
+        return {name: fields for name, fields in self._get_member_declarations().items() if fields['kind'] == 'state'}
 
     def _get_tags(self) -> Tags:
         """Return the tags of the group.
@@ -258,16 +258,16 @@ class GroupElement(BaseElement):
 
         The value is that of a state or a parameter.
         """
-        specs = self._get_member_specs()
+        declarations = self._get_member_declarations()
         for name, value in self.values_.items():
-            spec = specs.get(name)
-            if spec is None or spec['kind'] == 'role':
+            declaration = declarations.get(name)
+            if declaration is None or declaration['kind'] == 'role':
                 continue
             try:
                 shape = np.asarray(value).shape
             except ValueError:
                 continue
-            shared = 1 if spec['vector'] or spec['tensor'] else 0
+            shared = 1 if declaration['vector'] or declaration['tensor'] else 0
             if len(shape) <= shared or shape[0] == self.n_members_:
                 continue
             error_msg = (

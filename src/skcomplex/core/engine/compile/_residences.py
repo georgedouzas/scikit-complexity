@@ -61,14 +61,14 @@ class ResidencesPass(BasePass):
         compilation = self.compilation_
         lowered = Compilation._get_required(compilation.lowered, 'lowered')
         replaced: dict[int, KernelScope] = {}
-        for index, (spec, laws, block) in enumerate(lowered):
+        for index, (scope, laws, block) in enumerate(lowered):
             if not any(self._get_calls_in(law) for law in laws):
                 continue
             references: dict[Expression, Reference] = {}
-            found = self._copy_with_residences(spec, laws, compilation, references)
-            lowered[index] = (spec, found, block)
-            replaced[id(spec)] = replace(spec, references={**spec.references, **references})
-        compilation._replace_specs(replaced)
+            found = self._copy_with_residences(scope, laws, compilation, references)
+            lowered[index] = (scope, found, block)
+            replaced[id(scope)] = replace(scope, references={**scope.references, **references})
+        compilation._replace_scopes(replaced)
 
     @staticmethod
     def _get_calls_in(law: BaseLaw) -> list[Expression]:
@@ -116,7 +116,7 @@ class ResidencesPass(BasePass):
 
     @staticmethod
     def _copy_with_residences(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         compilation: Compilation,
         references: dict[Expression, Reference],
@@ -132,12 +132,12 @@ class ResidencesPass(BasePass):
             for call in ResidencesPass._get_calls_in(law):
                 if not isinstance(law, UpdateLaw):
                     error_msg = (
-                        f'A {law._get_name()} of {spec.owner} reads {call}, which only update laws of discrete time '
+                        f'A {law._get_name()} of {scope.owner} reads {call}, which only update laws of discrete time '
                         'read.'
                     )
                     raise ValidationError(error_msg)
                 item = call.operands()[0]
-                reference = spec.references.get(item)
+                reference = scope.references.get(item)
                 if (
                     reference is None
                     or not reference.is_state
@@ -147,7 +147,9 @@ class ResidencesPass(BasePass):
                         ReadKind.MEMBER,
                     }
                 ):
-                    error_msg = f'{spec.owner} reads {call}, but {item} is not a state of an element or a group member.'
+                    error_msg = (
+                        f'{scope.owner} reads {call}, but {item} is not a state of an element or a group member.'
+                    )
                     raise ValidationError(error_msg)
                 if call in counts:
                     continue

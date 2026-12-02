@@ -300,11 +300,11 @@ class LowerComplexPass(BasePass):
         compilation = self.compilation_
         compilation.lowered = [
             (
-                spec,
-                [item for law in laws for item in self._split_law(law, spec.owner, spec._get_state_name)],
+                scope,
+                [item for law in laws for item in self._split_law(law, scope.owner, scope._get_state_name)],
                 block,
             )
-            for spec, laws, block in Compilation._get_required(compilation.collected, 'collected')
+            for scope, laws, block in Compilation._get_required(compilation.collected, 'collected')
         ]
 
     @staticmethod

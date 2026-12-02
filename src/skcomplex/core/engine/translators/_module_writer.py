@@ -444,8 +444,8 @@ class _ModuleWriter:
                     f'{INDENT}return values',
                 ),
             )
-        specs = '\n'.join(self._write_observable(name) for name in [*names, *relaxations])
-        return functions, f'OBSERVABLES = (\n{specs}\n)' if specs else 'OBSERVABLES = ()'
+        written = '\n'.join(self._write_observable(name) for name in [*names, *relaxations])
+        return functions, f'OBSERVABLES = (\n{written}\n)' if written else 'OBSERVABLES = ()'
 
     def _get_system_name(self) -> str:
         """Return the name of the system class, after the label of the element."""

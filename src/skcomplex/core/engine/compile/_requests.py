@@ -30,7 +30,7 @@ class SplitRequestsPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
         >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).compilation_
-        >>> [spec.owner for spec, _ in compilation.apart]
+        >>> [scope.owner for scope, _ in compilation.apart]
         ['growth']
     """
 
@@ -47,11 +47,11 @@ class SplitRequestsPass(BasePass):
         compilation = self.compilation_
         collected: BlockLaws = []
         apart = Compilation._get_required(compilation.apart, 'apart')
-        for spec, laws, block in Compilation._get_required(compilation.collected, 'collected'):
+        for scope, laws, block in Compilation._get_required(compilation.collected, 'collected'):
             kept, updates = self._split_requests(laws)
-            collected.append((spec, kept, block))
+            collected.append((scope, kept, block))
             if updates:
-                apart.append((spec, updates))
+                apart.append((scope, updates))
         compilation.collected = collected
 
     @staticmethod
@@ -82,7 +82,7 @@ class MaskRequestsPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
         >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
-        >>> [spec.owner for spec, _ in compilation.drawn_apart]
+        >>> [scope.owner for scope, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """
 
@@ -99,17 +99,17 @@ class MaskRequestsPass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         compilation.drawn_apart = [
-            (spec, self._get_masked_requests(spec, laws, declarations))
-            for spec, laws in Compilation._get_required(compilation.drawn_apart, 'drawn_apart')
+            (scope, self._get_masked_requests(scope, laws, declarations))
+            for scope, laws in Compilation._get_required(compilation.drawn_apart, 'drawn_apart')
         ]
 
     @staticmethod
-    def _get_masked_requests(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked_requests(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return update laws that request topology changes, masked on free rows.
 
         Their probabilities vanish on free rows.
         """
-        mask = MaskRequestsPass._mask_of(spec, declarations)
+        mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
             return laws
         return [
@@ -127,13 +127,13 @@ class MaskRequestsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_activity_symbol(spec: KernelScope, group: str | None) -> Expression | None:
+    def _get_activity_symbol(scope: KernelScope, group: str | None) -> Expression | None:
         """Return the symbol of the activity of the rows of a capacity group.
 
         The scope reads it per member, and it is `None` otherwise.
 
         Args:
-            spec:
+            scope:
                 The kernel scope.
 
             group:
@@ -147,20 +147,20 @@ class MaskRequestsPass(BasePass):
         return next(
             (
                 item
-                for item, reference in spec.references.items()
+                for item, reference in scope.references.items()
                 if reference.entry.name == name and reference.source is ReadKind.MEMBER
             ),
             None,
         )
 
     @staticmethod
-    def _mask_of(spec: KernelScope, declarations: _Declarations) -> Expression | None:
+    def _mask_of(scope: KernelScope, declarations: _Declarations) -> Expression | None:
         """Return the activity of the rows a scope runs on.
 
         The rows are the edges of a changing layer or the members of a capacity group.
 
         Args:
-            spec:
+            scope:
                 The kernel scope.
 
             declarations:
@@ -170,11 +170,11 @@ class MaskRequestsPass(BasePass):
             mask:
                 The symbol of the activity, or `None` for a scope that runs on no capacity rows.
         """
-        if spec.pairs is not None and spec.pairs.method == 'edges' and spec.pairs.source is not None:
-            name = spec.pairs.source.name.rpartition('.')[0]
-            return MaskRequestsPass._get_activity_symbol(spec, name)
-        if spec.group in declarations.capacity:
-            return MaskRequestsPass._get_activity_symbol(spec, spec.group)
+        if scope.pairs is not None and scope.pairs.method == 'edges' and scope.pairs.source is not None:
+            name = scope.pairs.source.name.rpartition('.')[0]
+            return MaskRequestsPass._get_activity_symbol(scope, name)
+        if scope.group in declarations.capacity:
+            return MaskRequestsPass._get_activity_symbol(scope, scope.group)
         return None
 
     @staticmethod
@@ -235,7 +235,7 @@ class RequestJumpsPass(BasePass):
 
     @staticmethod
     def _set_request_jumps_apart(
-        specs: Laws,
+        scopes: Laws,
     ) -> tuple[Laws, dict[int, tuple[KernelScope, _TopologyRequest]]]:
         """Return laws whose topology request jumps change no state, with the requests.
 
@@ -243,7 +243,7 @@ class RequestJumpsPass(BasePass):
         """
         requests: dict[int, tuple[KernelScope, _TopologyRequest]] = {}
         result: Laws = []
-        for spec, laws in specs:
+        for scope, laws in scopes:
             kept: list[BaseLaw] = []
             for law in laws:
                 request = TopologyKernel._request_of(law) if isinstance(law, JumpLaw) else None
@@ -251,7 +251,7 @@ class RequestJumpsPass(BasePass):
                     kept.append(law)
                     continue
                 jump = JumpLaw(law.rate, {})
-                requests[id(jump)] = (spec, request)
+                requests[id(jump)] = (scope, request)
                 kept.append(jump)
-            result.append((spec, kept))
+            result.append((scope, kept))
         return result, requests

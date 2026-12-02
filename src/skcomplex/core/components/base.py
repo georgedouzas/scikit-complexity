@@ -219,7 +219,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @classmethod
     @functools.cache
-    def _get_specs(cls) -> dict[str, _Declaration]:
+    def _get_annotated_declarations(cls) -> dict[str, _Declaration]:
         """Return the declaration of every argument of the constructor annotated with one.
 
         The declarations come in the order of the constructor. The annotations of the constructors of the bases count
@@ -228,10 +228,10 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         every component. The words after a role, such as `Annotated[Role, 'boolean']`, are the domains the role accepts.
 
         Returns:
-            specs:
+            declarations:
                 A mapping from argument name to its declaration.
         """
-        specs: dict[str, _Declaration] = {}
+        declarations: dict[str, _Declaration] = {}
         for klass in reversed(cls.__mro__):
             init = vars(klass).get('__init__')
             if init is None:
@@ -240,15 +240,15 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 metadata = getattr(cls._get_annotated(argument.annotation), '__metadata__', ())
                 for item in metadata:
                     if isinstance(item, _State | _Parameter | _RoleBinding):
-                        specs[name] = item
+                        declarations[name] = item
                 hinted = None if metadata else cls._get_role_of(argument.annotation)
                 if hinted is not None:
-                    specs[name] = hinted
+                    declarations[name] = hinted
                 domains = tuple(item for item in metadata if isinstance(item, str))
-                role = specs.get(name)
+                role = declarations.get(name)
                 if domains and isinstance(role, _RoleBinding) and role in metadata:
-                    specs[name] = replace(role, domains=(*role.domains, *domains))
-        return {name: specs[name] for name in inspect.signature(cls).parameters if name in specs}
+                    declarations[name] = replace(role, domains=(*role.domains, *domains))
+        return {name: declarations[name] for name in inspect.signature(cls).parameters if name in declarations}
 
     @staticmethod
     def _get_role_of(annotation: object) -> _RoleBinding | None:
@@ -371,49 +371,55 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """
         return {}
 
-    def _get_declared_specs(self) -> dict[str, _Declaration]:
+    def _get_data_declarations(self) -> dict[str, _Declaration]:
         """Return the declaration of every variable declared from data."""
-        return {name: self._get_spec_of(fields) for name, (_, fields) in self._get_declared().items()}
+        return {name: self._get_declaration_of(fields) for name, (_, fields) in self._get_declared().items()}
 
-    def _get_component_specs(self) -> dict[str, _Declaration]:
+    def _get_own_declarations(self) -> dict[str, _Declaration]:
         """Return the declarations of this component.
 
         They are those of its class, then those it declares from data.
         """
-        return {**self._get_specs(), **self._get_declared_specs()}
+        return {**self._get_annotated_declarations(), **self._get_data_declarations()}
 
     @staticmethod
-    def _get_spec_of(fields: Declaration) -> _Declaration:
+    def _get_declaration_of(fields: Declaration) -> _Declaration:
         """Return the declaration a dict of its kind and fields gives."""
         kind = fields.get('kind')
         if kind not in DECLARATION_CLASSES:
             error_msg = f'A declaration has the kind {kind!r}. Use one of {", ".join(DECLARATION_CLASSES)}.'
             raise ValidationError(error_msg)
-        spec_class = DECLARATION_CLASSES[str(kind)]
+        declaration_class = DECLARATION_CLASSES[str(kind)]
         given = {name: value for name, value in fields.items() if name not in HIDDEN_FIELDS}
-        unknown = sorted(set(given) - {item.name for item in dataclass_fields(spec_class)})
+        unknown = sorted(set(given) - {item.name for item in dataclass_fields(declaration_class)})
         if unknown:
             error_msg = f'A declaration of the kind {kind!r} has the unknown field {unknown[0]!r}.'
             raise ValidationError(error_msg)
-        return spec_class(**given)
+        return declaration_class(**given)
 
     @staticmethod
-    def _get_fields_of(spec: _Declaration) -> Declaration:
+    def _get_fields_of(declaration: _Declaration) -> Declaration:
         """Return a declaration as a dict of its kind and fields.
 
         A state and a parameter also give their domain tag.
         """
-        kind = next(name for name, spec_class in DECLARATION_CLASSES.items() if isinstance(spec, spec_class))
-        fields = cast(Declaration, {'kind': kind, **vars(spec)})
-        if not isinstance(spec, _RoleBinding):
-            fields['domain_tag'] = spec._get_domain_tag()
+        kind = next(
+            name
+            for name, declaration_class in DECLARATION_CLASSES.items()
+            if isinstance(declaration, declaration_class)
+        )
+        fields = cast(Declaration, {'kind': kind, **vars(declaration)})
+        if not isinstance(declaration, _RoleBinding):
+            fields['domain_tag'] = declaration._get_domain_tag()
         return fields
 
     @classmethod
     @functools.cache
     def _get_class_declarations(cls) -> dict[str, Declaration]:
         """Return the declaration of every variable the constructor of the class declares."""
-        return {name: cls._get_fields_of(spec) for name, spec in cls._get_specs().items()}
+        return {
+            name: cls._get_fields_of(declaration) for name, declaration in cls._get_annotated_declarations().items()
+        }
 
     def get_declarations(self) -> dict[str, Declaration]:
         """Return the declaration of every variable the component declares.
@@ -452,7 +458,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         given = self._get_declared()
         known = getattr(self, '_declared_fields', None)
         if known is None or known[0] is not given:
-            fields = {name: self._get_fields_of(self._get_spec_of(item)) for name, (_, item) in given.items()}
+            fields = {name: self._get_fields_of(self._get_declaration_of(item)) for name, (_, item) in given.items()}
             known = (given, fields)
             self._declared_fields = known
         declarations = {**self._get_class_declarations(), **known[1]}
@@ -468,7 +474,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             ValidationError:
                 The label or a declaration is invalid, named in the message.
         """
-        self._check_specs()
+        self._check_declarations()
 
     def _prepare(self, context: ContextT) -> None:
         """Prepare nothing, since `_check` has checked the arguments.
@@ -480,7 +486,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 The context of the component, which this base does not read.
         """
 
-    def _check_specs(self) -> None:
+    def _check_declarations(self) -> None:
         """Raise an error for a label or a declaration that is invalid.
 
         Raises:
@@ -492,53 +498,55 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         declared = {}
         for name, (_, fields) in self._get_declared().items():
             try:
-                declared[name] = self._get_spec_of(fields)
+                declared[name] = self._get_declaration_of(fields)
             except ValidationError as error:
                 error_msg = f'The declared variable {name} of {self._get_owner()} is invalid. {error}'
                 raise ValidationError(error_msg) from error
-        specs = {**self._get_specs(), **declared}
-        for name, spec in specs.items():
+        declarations = {**self._get_annotated_declarations(), **declared}
+        for name, declaration in declarations.items():
             try:
-                self._check_declared(spec)
+                self._check_declared(declaration)
             except ValidationError as error:
                 error_msg = f'The argument {name} of {self._get_owner()} is invalid. {error}'
                 raise type(error)(error_msg) from error
 
     @staticmethod
-    def _check_declared(spec: _Declaration) -> None:
+    def _check_declared(declaration: _Declaration) -> None:
         """Raise an error for an invalid declaration of a state, a parameter, or a role.
 
         A role is invalid when it is both variadic and a noise role.
         """
-        if isinstance(spec, _State):
-            BaseComponent._check_declared_state(spec)
-        elif isinstance(spec, _Parameter):
-            BaseComponent._check_declared_parameter(spec)
-        elif spec.variadic and spec.noise:
+        if isinstance(declaration, _State):
+            BaseComponent._check_declared_state(declaration)
+        elif isinstance(declaration, _Parameter):
+            BaseComponent._check_declared_parameter(declaration)
+        elif declaration.variadic and declaration.noise:
             error_msg = 'A role takes either variadic=True or noise=True, not both.'
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_declared_group(spec: _State) -> None:
+    def _check_declared_group(declaration: _State) -> None:
         """Raise an error for a matrix group state that is not a plain state.
 
         A matrix group state cannot also be a vector, a tensor, or of another order or with lags.
         """
-        if spec.group is not None and (spec.vector or spec.tensor is not None or spec.order != 1 or spec.lags):
+        if declaration.group is not None and (
+            declaration.vector or declaration.tensor is not None or declaration.order != 1 or declaration.lags
+        ):
             error_msg = (
-                f'A state of the group {spec.group.name}({spec.group.degree}) holds its matrices alone. Remove '
-                '`vector`, `tensor`, `order`, and `lags`.'
+                f'A state of the group {declaration.group.name}({declaration.group.degree}) holds its matrices alone. '
+                'Remove `vector`, `tensor`, `order`, and `lags`.'
             )
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_declared_state(spec: _State) -> None:
+    def _check_declared_state(declaration: _State) -> None:
         """Raise an error for a state with bad order, lags, initial values, or reference.
 
         The reference of a state must be scalar.
 
         Args:
-            spec:
+            declaration:
                 The state to check.
 
         Raises:
@@ -548,48 +556,56 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 given together with a vector, or an algebraic state has an order other than 1 or lags, or a matrix
                 group state is also a vector, a tensor, or a state of another order or with lags.
         """
-        BaseComponent._check_declared_group(spec)
-        if spec.algebraic and (spec.order != 1 or spec.lags):
+        BaseComponent._check_declared_group(declaration)
+        if declaration.algebraic and (declaration.order != 1 or declaration.lags):
             error_msg = (
-                f'An algebraic state has order 1 and no lags, but got the order {spec.order!r} and {spec.lags!r} lags. '
-                'Its equations determine its value, so remove `order` and `lags`.'
+                f'An algebraic state has order 1 and no lags, but got the order {declaration.order!r} and '
+                f'{declaration.lags!r} lags. Its equations determine its value, so remove `order` and `lags`.'
             )
             raise ValidationError(error_msg)
-        if spec.tensor is not None and spec.vector:
-            error_msg = f'A state takes either vector=True or tensor={spec.tensor!r}, not both.'
+        if declaration.tensor is not None and declaration.vector:
+            error_msg = f'A state takes either vector=True or tensor={declaration.tensor!r}, not both.'
             raise ValidationError(error_msg)
-        if spec.tensor is not None and spec.tensor not in SymmetryKind:
-            error_msg = f'The tensor symmetry is {spec.tensor!r}. Use one of {", ".join(SymmetryKind)}.'
+        if declaration.tensor is not None and declaration.tensor not in SymmetryKind:
+            error_msg = f'The tensor symmetry is {declaration.tensor!r}. Use one of {", ".join(SymmetryKind)}.'
             raise ValidationError(error_msg)
-        if spec.role not in STATE_ROLES:
-            error_msg = f'The role of a state is one of {", ".join(map(repr, STATE_ROLES))}, but got {spec.role!r}.'
+        if declaration.role not in STATE_ROLES:
+            error_msg = (
+                f'The role of a state is one of {", ".join(map(repr, STATE_ROLES))}, but got {declaration.role!r}.'
+            )
             raise ValidationError(error_msg)
-        if spec.reference is not None and (spec.vector or spec.tensor or spec.group or spec.order != 1 or spec.lags):
-            error_msg = f'The state naming a member of {spec.reference!r} is not a scalar of order 1 without lags.'
+        if declaration.reference is not None and (
+            declaration.vector or declaration.tensor or declaration.group or declaration.order != 1 or declaration.lags
+        ):
+            error_msg = (
+                f'The state naming a member of {declaration.reference!r} is not a scalar of order 1 without lags.'
+            )
             raise ValidationError(error_msg)
-        integral = float(spec.order).is_integer()
-        if not (math.isfinite(spec.order) and spec.order > 0 and (integral or spec.order < 1)):
-            error_msg = f'The order {spec.order!r} is neither an integer of at least 1 nor a real number in (0, 1).'
+        integral = float(declaration.order).is_integer()
+        if not (math.isfinite(declaration.order) and declaration.order > 0 and (integral or declaration.order < 1)):
+            error_msg = (
+                f'The order {declaration.order!r} is neither an integer of at least 1 nor a real number in (0, 1).'
+            )
             raise ValidationError(error_msg)
-        if not (isinstance(spec.lags, int) and spec.lags >= 0):
-            error_msg = f'The lags {spec.lags!r} are not a nonnegative integer.'
+        if not (isinstance(declaration.lags, int) and declaration.lags >= 0):
+            error_msg = f'The lags {declaration.lags!r} are not a nonnegative integer.'
             raise ValidationError(error_msg)
-        if spec.order != 1 and spec.lags:
+        if declaration.order != 1 and declaration.lags:
             error_msg = 'A state takes either an order other than 1 or lags, not both.'
             raise ValidationError(error_msg)
-        companions = max(int(spec.order) - 1 if integral else 0, spec.lags)
-        if len(spec.initial) > companions:
-            error_msg = f'{len(spec.initial)} initial values were given for {companions} derivatives or lags.'
+        companions = max(int(declaration.order) - 1 if integral else 0, declaration.lags)
+        if len(declaration.initial) > companions:
+            error_msg = f'{len(declaration.initial)} initial values were given for {companions} derivatives or lags.'
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_declared_parameter(spec: _Parameter) -> None:
+    def _check_declared_parameter(declaration: _Parameter) -> None:
         """Raise an error for an invalid parameter per role, bad bounds, or a bad shape.
 
         A parameter per role must not be a vector or adaptive.
 
         Args:
-            spec:
+            declaration:
                 The parameter to check.
 
         Raises:
@@ -598,20 +614,25 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 with a lower bound above the upper one, or has a shape that is empty, not role names, or combined with
                 `vector` or `per`.
         """
-        if spec.per is not None and (spec.vector or spec.adaptive):
-            error_msg = f'A parameter per entry of the role {spec.per!r} is neither a vector nor adaptive.'
+        if declaration.per is not None and (declaration.vector or declaration.adaptive):
+            error_msg = f'A parameter per entry of the role {declaration.per!r} is neither a vector nor adaptive.'
             raise ValidationError(error_msg)
-        if spec.bounds is not None and not (spec.adaptive and float(spec.bounds[0]) <= float(spec.bounds[1])):
-            error_msg = (
-                f'The bounds {spec.bounds!r} need an adaptive parameter and a lower bound at most the upper one.'
-            )
-            raise ValidationError(error_msg)
-        if spec.shape is not None and (
-            not spec.shape or not all(isinstance(role, str) for role in spec.shape) or spec.vector or spec.per
+        if declaration.bounds is not None and not (
+            declaration.adaptive and float(declaration.bounds[0]) <= float(declaration.bounds[1])
         ):
             error_msg = (
-                f'The shape {spec.shape!r} of a parameter is a nonempty tuple of role names, and a shaped parameter is '
-                'neither a vector nor per entry of a role.'
+                f'The bounds {declaration.bounds!r} need an adaptive parameter and a lower bound at most the upper one.'
+            )
+            raise ValidationError(error_msg)
+        if declaration.shape is not None and (
+            not declaration.shape
+            or not all(isinstance(role, str) for role in declaration.shape)
+            or declaration.vector
+            or declaration.per
+        ):
+            error_msg = (
+                f'The shape {declaration.shape!r} of a parameter is a nonempty tuple of role names, and a shaped '
+                'parameter is neither a vector nor per entry of a role.'
             )
             raise ValidationError(error_msg)
 

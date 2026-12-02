@@ -51,14 +51,14 @@ class DeclareRenewalsPass(BasePass):
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
         renewals: list[_BoundRenewal] = []
-        for spec, laws in Compilation._get_required(compilation.delayed, 'delayed'):
-            declarations, declared = self._get_declared_renewals(spec, laws, declarations)
+        for scope, laws in Compilation._get_required(compilation.delayed, 'delayed'):
+            declarations, declared = self._get_declared_renewals(scope, laws, declarations)
             renewals += declared
         compilation.layout, compilation.renewals = declarations, renewals
 
     @staticmethod
     def _declare_renewal(
-        spec: KernelScope,
+        scope: KernelScope,
         law: _RenewalLaw,
         declarations: _Declarations,
         label: str,
@@ -68,14 +68,14 @@ class DeclareRenewalsPass(BasePass):
         The state counts the renewals of every member of a renewal law. Returns the declarations and the renewal law
         with its hidden state.
         """
-        group = CensusPass._get_renewal_group(spec, law)
-        rows = spec.rows
+        group = CensusPass._get_renewal_group(scope, law)
+        rows = scope.rows
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', label)
         shape, members = ((rows,), rows) if rows > 1 else ((), None)
         entry = Entry(f'{group}.{sanitized}~renewals', declarations.ends[True], shape, NN, members)
         declarations = LayoutPass._copy_with_entry(declarations, entry, np.zeros(rows), is_state=True)
         return declarations, _BoundRenewal(
-            spec,
+            scope,
             law,
             label,
             group,
@@ -85,7 +85,7 @@ class DeclareRenewalsPass(BasePass):
 
     @staticmethod
     def _get_declared_renewals(
-        spec: KernelScope,
+        scope: KernelScope,
         laws: list[BaseLaw],
         declarations: _Declarations,
     ) -> tuple[_Declarations, list[_BoundRenewal]]:
@@ -96,7 +96,7 @@ class DeclareRenewalsPass(BasePass):
         renewals = [law for law in laws if isinstance(law, _RenewalLaw)]
         declared = []
         for position, law in enumerate(renewals):
-            label = law.label or (spec.owner if len(renewals) == 1 else f'{spec.owner}:{position}')
-            declarations, renewal = DeclareRenewalsPass._declare_renewal(spec, law, declarations, label)
+            label = law.label or (scope.owner if len(renewals) == 1 else f'{scope.owner}:{position}')
+            declarations, renewal = DeclareRenewalsPass._declare_renewal(scope, law, declarations, label)
             declared.append(renewal)
         return declarations, declared

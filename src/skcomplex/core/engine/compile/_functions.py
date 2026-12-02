@@ -301,28 +301,32 @@ class FunctionsPass(BasePass):
         return form in STEPWISE_FORMS.values()
 
     @staticmethod
-    def _get_key_function(spec: KernelScope, order: object, time: Expression) -> Callable[[float, Array, Array], Array]:
+    def _get_key_function(
+        scope: KernelScope,
+        order: object,
+        time: Expression,
+    ) -> Callable[[float, Array, Array], Array]:
         """Return the function of the order of the members of an update law at a state."""
         expression = SR(order)
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
-        unknown = [item for item in arguments if item not in spec.references]
+        unknown = [item for item in arguments if item not in scope.references]
         if unknown:
             error_msg = (
-                f'The order of an update law of {spec.owner} reads {", ".join(map(str, unknown))}, which its members '
+                f'The order of an update law of {scope.owner} reads {", ".join(map(str, unknown))}, which its members '
                 'do not hold. Order the members by their states, parameters, and draws.'
             )
             raise ValidationError(error_msg)
-        references = [spec.references[item] for item in arguments]
+        references = [scope.references[item] for item in arguments]
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
-            error_msg = f'The printer returns no function of the order of an update law of {spec.owner}.'
+            error_msg = f'The printer returns no function of the order of an update law of {scope.owner}.'
             raise TypeError(error_msg)
-        rows = spec.rows
+        rows = scope.rows
 
         def key(t: float, x: Array, q: Array) -> Array:
             values = function(t, *(reference.get_column_of(x, q) for reference in references))
             if not isinstance(values, list):
-                error_msg = f'The function of the order of an update law of {spec.owner} returns no list of values.'
+                error_msg = f'The function of the order of an update law of {scope.owner} returns no list of values.'
                 raise TypeError(error_msg)
             return np.broadcast_to(np.asarray(values[0], dtype=float), (rows,))
 
@@ -340,10 +344,10 @@ class FunctionsPass(BasePass):
         found: dict[int, tuple[KernelScope, UpdateLaw, list[Indices]]] = {}
         for kernel in lowered.kernels.get(UpdateLaw, []):
             for item in kernel.outputs:
-                spec, law = lowered.laws[id(item)]
+                scope, law = lowered.laws[id(item)]
                 if not isinstance(law, UpdateLaw) or law._get_sequence() is None or item.target is None:
                     continue
-                if not isinstance(spec, KernelScope):
+                if not isinstance(scope, KernelScope):
                     error_msg = f'The update law {law.label!r} has no kernel scope to order its members by.'
                     raise TypeError(error_msg)
                 target = item.target
@@ -352,10 +356,10 @@ class FunctionsPass(BasePass):
                     if target.source is ReadKind.MEMBER
                     else np.asarray([target.index], dtype=np.intp)
                 )
-                found.setdefault(id(law), (spec, law, []))[2].append(indices)
+                found.setdefault(id(law), (scope, law, []))[2].append(indices)
         return [
-            (np.stack(columns, axis=1), FunctionsPass._get_key_function(spec, law._get_sequence(), time))
-            for spec, law, columns in found.values()
+            (np.stack(columns, axis=1), FunctionsPass._get_key_function(scope, law._get_sequence(), time))
+            for scope, law, columns in found.values()
         ]
 
     @staticmethod

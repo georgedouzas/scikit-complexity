@@ -193,7 +193,7 @@ class Interaction(BaseInteraction):
         if self.among is not None and self.within is not None:
             for name in PAIR_ROLES:
                 declared.setdefault(name, (self.among, {'kind': 'role'}))
-        elif self.among is not None and 'among' not in declared and 'among' not in self._get_specs():
+        elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
             declared['among'] = (self.among, {'kind': 'role'})
         return declared
 

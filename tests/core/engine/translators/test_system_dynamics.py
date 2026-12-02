@@ -183,7 +183,7 @@ def test_run_module_has_one_shape(translate):
     assert system.prepare().system_.elements[0].get_params()['values']['contact_rate'] == 2.0
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
-    assert all(isinstance(spec, Observable) for spec in system.observables)
+    assert all(isinstance(observable, Observable) for observable in system.observables)
     assert (system.until, system.dt) == (module.UNTIL, module.SAVE_EVERY)
     assert (module.START, module.UNTIL, module.DT, module.SAVE_EVERY) == (0.0, 40.0, 0.125, 0.125)
 

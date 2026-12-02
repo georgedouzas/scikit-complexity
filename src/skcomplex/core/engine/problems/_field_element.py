@@ -148,7 +148,7 @@ class FieldElement(GroupElement):
 
         The result is `None` for any other state.
         """
-        fields = self._get_member_specs().get(state)
+        fields = self._get_member_declarations().get(state)
         if fields is None or fields['kind'] != 'state' or fields['tensor'] is None:
             return None
         tensor = TensorEntries(str(fields['tensor']), int(cast(BaseSpace, self.space).prepare().n_dim_))

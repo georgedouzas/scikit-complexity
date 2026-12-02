@@ -132,7 +132,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
             RoleElementError:
                 A role is bound to an element with a state of a domain the role does not accept.
         """
-        self._check_specs()
+        self._check_declarations()
         space = self.space if self.space is not None else context
         if self.space is not None:
             self.space.prepare()
@@ -227,8 +227,8 @@ class CompositeSystem(BaseComponent[BaseSpace]):
                         continue
                     states = element.get_states() or self._get_parameter_states(element)
                     read = {name: states[name] for name in needs['states'] if name in states} or states
-                    for name, spec in read.items():
-                        domain = spec['domain_tag']
+                    for name, declaration in read.items():
+                        domain = declaration['domain_tag']
                         if domain is None or domain in needs['domains']:
                             continue
                         error_msg = (

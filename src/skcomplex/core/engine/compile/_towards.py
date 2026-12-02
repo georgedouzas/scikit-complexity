@@ -32,7 +32,7 @@ class TowardsPass(BasePass):
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
         >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
-        >>> [spec.owner for spec, _ in compilation.drawn_apart]
+        >>> [scope.owner for scope, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """
 
@@ -48,7 +48,7 @@ class TowardsPass(BasePass):
         """Set the weights of the requests apart."""
         compilation = self.compilation_
         apart = Compilation._get_required(compilation.drawn_apart, 'drawn_apart')
-        towards = self._get_toward_specs(
+        towards = self._get_toward_scopes(
             [*Compilation._get_required(compilation.drawn, 'drawn'), *apart],
             Compilation._get_required(compilation.layout, 'layout'),
         )
@@ -64,8 +64,8 @@ class TowardsPass(BasePass):
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_toward_specs(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+    def _get_toward_scopes(
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
         """Return the scopes of the nodes of every request with a weight or a score.
@@ -73,20 +73,20 @@ class TowardsPass(BasePass):
         Each comes with the law to lower.
         """
         towards: list[tuple[KernelScope, list[BaseLaw]]] = []
-        for spec, laws in specs:
+        for scope, laws in scopes:
             for law in laws:
                 request = TopologyKernel._request_of(law)
                 if request is None or (request.toward is None and request.score is None):
                     continue
-                space, _ = TopologyFunctionsPass._request_network(spec, declarations)
+                space, _ = TopologyFunctionsPass._request_network(scope, declarations)
                 nodes = TowardsPass._get_node_block(space, declarations)
-                node_spec = ScopesPass._get_member_spec(nodes, declarations.time)
-                references = dict(node_spec.references)
-                namespace = ScopesPass._copy_with_source(nodes, node_spec.namespace, references)
+                node_scope = ScopesPass._get_member_scope(nodes, declarations.time)
+                references = dict(node_scope.references)
+                namespace = ScopesPass._copy_with_source(nodes, node_scope.namespace, references)
                 weights: list[BaseLaw] = [
                     UpdateLaw(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
                     for part, function in (('toward', request.toward), ('score', request.score))
                     if function is not None
                 ]
-                towards.append((replace(node_spec, references=references), weights))
+                towards.append((replace(node_scope, references=references), weights))
         return towards

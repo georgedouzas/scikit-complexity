@@ -48,12 +48,12 @@ class BoundaryLawsPass(BasePass):
         """Add the boundary laws of continuous spaces."""
         compilation = self.compilation_
         compilation.collected = [
-            (spec, [*laws, *self._get_space_boundary_laws(block, spec)], block)
-            for spec, laws, block in Compilation._get_required(compilation.collected, 'collected')
+            (scope, [*laws, *self._get_space_boundary_laws(block, scope)], block)
+            for scope, laws, block in Compilation._get_required(compilation.collected, 'collected')
         ]
 
     @staticmethod
-    def _get_space_boundary_laws(block: _Block, spec: KernelScope) -> list[BaseLaw]:
+    def _get_space_boundary_laws(block: _Block, scope: KernelScope) -> list[BaseLaw]:
         """Return the laws by which a continuous space boundary acts on a component.
 
         It acts on the position states of the component: a vector position, or a scalar value named after an axis of
@@ -81,9 +81,9 @@ class BoundaryLawsPass(BasePass):
             else:
                 continue
             velocity_name = f'{name}_d1' if declaration.order > 1 else None
-            positions = [SR(item) for item in components_of(getattr(spec.namespace, name))]
+            positions = [SR(item) for item in components_of(getattr(scope.namespace, name))]
             velocities = (
-                [SR(item) for item in components_of(getattr(spec.namespace, velocity_name))]
+                [SR(item) for item in components_of(getattr(scope.namespace, velocity_name))]
                 if velocity_name
                 else [None] * len(positions)
             )

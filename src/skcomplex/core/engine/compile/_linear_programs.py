@@ -45,7 +45,7 @@ class _BoundLaw:
     The kernel scope is that of the component that returns the law.
     """
 
-    spec: KernelScope
+    scope: KernelScope
     law: _LinearProgramLaw
     owner: str
 
@@ -129,8 +129,8 @@ class LinearProgramsPass(BasePass):
         """
         laws: Laws = Compilation._get_required(compilation.programs, 'programs')
         found = [
-            _BoundLaw(spec, law, CensusPass._get_law_owner(spec, law, set()))
-            for spec, items in laws
+            _BoundLaw(scope, law, CensusPass._get_law_owner(scope, law, set()))
+            for scope, items in laws
             for law in items
             if isinstance(law, _LinearProgramLaw)
         ]
@@ -138,18 +138,18 @@ class LinearProgramsPass(BasePass):
         return [item for item in found if not owned or owners is None or item.owner in owners]
 
     @staticmethod
-    def _get_key_of(spec: KernelScope, item: Expression) -> _Key | None:
+    def _get_key_of(scope: KernelScope, item: Expression) -> _Key | None:
         """Return what a symbol reads.
 
         It is the name of its state and its column, or `None` for no state.
         """
-        reference = spec.references.get(item)
+        reference = scope.references.get(item)
         return None if reference is None or not reference.is_state else (reference.entry.name, reference.column)
 
     @staticmethod
     def _get_variable_keys(bound: _BoundLaw) -> list[_Key]:
         """Return the states a law sets."""
-        keys = [LinearProgramsPass._get_key_of(bound.spec, item) for item in bound.law._get_targets()]
+        keys = [LinearProgramsPass._get_key_of(bound.scope, item) for item in bound.law._get_targets()]
         return [item for item in keys if item is not None]
 
     @staticmethod
@@ -178,7 +178,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_symbols_in(
-        spec: KernelScope,
+        scope: KernelScope,
         expression: Expression,
         columns: Mapping[_Key, int],
     ) -> dict[Expression, int]:
@@ -188,39 +188,39 @@ class LinearProgramsPass(BasePass):
         """
         found = {}
         for item in expression.variables():
-            key = LinearProgramsPass._get_key_of(spec, item)
+            key = LinearProgramsPass._get_key_of(scope, item)
             if key is not None and key in columns:
                 found[item] = columns[key]
         return found
 
     @staticmethod
-    def _get_linear_parts(spec: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> _LinearSplit:
+    def _get_linear_parts(scope: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> _LinearSplit:
         """Return the coefficients of an expression and what is left at zero variables.
 
         There is a coefficient for every column. The coefficients come from substitutions, since a condition in a bound
         has no derivative.
         """
-        symbols = LinearProgramsPass._get_symbols_in(spec, expression, columns)
+        symbols = LinearProgramsPass._get_symbols_in(scope, expression, columns)
         zero = dict.fromkeys(symbols, 0)
         rest = expression.subs(zero)
         coefficients = {column: expression.subs({**zero, item: 1}) - rest for item, column in symbols.items()}
         return _LinearSplit(coefficients, rest)
 
     @staticmethod
-    def _get_form_problem(spec: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> str | None:
+    def _get_form_problem(scope: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> str | None:
         """Return what makes an expression not linear in the variables, or `None`.
 
         The coefficients must be free of states.
         """
-        parts = LinearProgramsPass._get_linear_parts(spec, expression, columns)
-        symbols = LinearProgramsPass._get_symbols_in(spec, expression, columns)
+        parts = LinearProgramsPass._get_linear_parts(scope, expression, columns)
+        symbols = LinearProgramsPass._get_symbols_in(scope, expression, columns)
         names = {column: str(item) for item, column in symbols.items()}
         linear = sum((parts.coefficients[column] * item for item, column in symbols.items()), parts.rest)
         if not (expression - linear).expand().is_trivial_zero():
             return f'it is not linear in the variables {", ".join(sorted(names.values()))}'
         for column, coefficient in parts.coefficients.items():
             states = [
-                str(item) for item in coefficient.variables() if LinearProgramsPass._get_key_of(spec, item) is not None
+                str(item) for item in coefficient.variables() if LinearProgramsPass._get_key_of(scope, item) is not None
             ]
             if states:
                 return f'the coefficient of {names[column]} reads the states {", ".join(states)}'
@@ -231,12 +231,12 @@ class LinearProgramsPass(BasePass):
         """Return the variables of a law that are not algebraic states."""
         issues = []
         for item in bound.law._get_targets():
-            reference = bound.spec.references.get(item)
+            reference = bound.scope.references.get(item)
             name = str(item) if reference is None else reference.entry.name
             if reference is None or name not in algebraic:
-                message = f'The linear program law of {bound.spec.owner} sets {name}, which is not an algebraic state.'
+                message = f'The linear program law of {bound.scope.owner} sets {name}, which is not an algebraic state.'
                 fix = f'Set {name} by an algebraic equation of the linear program, not by a rate or an update.'
-                issues.append(Issue('linear-program-variable', bound.spec.owner, message, fix))
+                issues.append(Issue('linear-program-variable', bound.scope.owner, message, fix))
         return issues
 
     @staticmethod
@@ -246,20 +246,20 @@ class LinearProgramsPass(BasePass):
         fix = 'Move the term to the right side or to a bound, and keep every coefficient of a variable free of states.'
         issues = []
         for bound in group:
-            spec = bound.spec
+            scope = bound.scope
             for constraint in bound.law.constraints:
-                problem = LinearProgramsPass._get_form_problem(spec, constraint.lhs() - constraint.rhs(), columns)
+                problem = LinearProgramsPass._get_form_problem(scope, constraint.lhs() - constraint.rhs(), columns)
                 if problem is not None:
-                    message = f'The relation {constraint} of {spec.owner} cannot enter a linear program: {problem}.'
-                    issues.append(Issue('linear-program-form', spec.owner, message, fix))
+                    message = f'The relation {constraint} of {scope.owner} cannot enter a linear program: {problem}.'
+                    issues.append(Issue('linear-program-form', scope.owner, message, fix))
             for objective in bound.law.objectives:
                 linear = LinearProgramsPass._copy_without_absolutes(objective)
-                problem = LinearProgramsPass._get_form_problem(spec, linear, columns)
+                problem = LinearProgramsPass._get_form_problem(scope, linear, columns)
                 if problem is None:
-                    problem = LinearProgramsPass._get_absolute_problem(spec, objective, columns)
+                    problem = LinearProgramsPass._get_absolute_problem(scope, objective, columns)
                 if problem is not None:
-                    message = f'The objective {objective.expression} of {spec.owner} is not usable: {problem}.'
-                    issues.append(Issue('linear-program-form', spec.owner, message, fix))
+                    message = f'The objective {objective.expression} of {scope.owner} is not usable: {problem}.'
+                    issues.append(Issue('linear-program-form', scope.owner, message, fix))
         return issues
 
     @staticmethod
@@ -271,12 +271,12 @@ class LinearProgramsPass(BasePass):
             for bound in group
             for constraint in bound.law.constraints
             for column in LinearProgramsPass._get_symbols_in(
-                bound.spec,
+                bound.scope,
                 constraint.lhs() - constraint.rhs(),
                 columns,
             ).values()
         }
-        owner = next((bound.spec.owner for bound in group if bound.law.objectives), group[0].spec.owner)
+        owner = next((bound.scope.owner for bound in group if bound.law.objectives), group[0].scope.owner)
         issues = []
         for (name, _), column in columns.items():
             if column not in bounded:
@@ -288,7 +288,7 @@ class LinearProgramsPass(BasePass):
     @staticmethod
     def _get_objective_issues(group: Sequence[_BoundLaw]) -> list[Issue]:
         """Return the issue of a program with two laws that hold objectives."""
-        holders = [bound.spec.owner for bound in group if bound.law.objectives]
+        holders = [bound.scope.owner for bound in group if bound.law.objectives]
         if len(holders) <= 1:
             return []
         message = f'The merged linear program laws of {" and ".join(holders)} both hold objectives.'
@@ -333,7 +333,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_absolute_problem(
-        spec: KernelScope,
+        scope: KernelScope,
         objective: _LinearObjective,
         columns: Mapping[_Key, int],
     ) -> str | None:
@@ -345,7 +345,7 @@ class LinearProgramsPass(BasePass):
         linear = LinearProgramsPass._copy_without_absolutes(objective)
         for position, call in enumerate(BasePass._get_calls_of(expression, ABSOLUTE)):
             argument = call.operands()[0]
-            if LinearProgramsPass._get_key_of(spec, argument) not in columns:
+            if LinearProgramsPass._get_key_of(scope, argument) not in columns:
                 return f'the absolute value {call} does not hold a single variable'
             coefficient = linear.diff(symbol(f'_absolute_{position}'))
             if not coefficient.is_numeric():
@@ -507,8 +507,8 @@ class _Lowering:
 
         The dual has a place when the law records it.
         """
-        spec = bound.spec
-        parts = LinearProgramsPass._get_linear_parts(spec, relation.lhs() - relation.rhs(), self._columns)
+        scope = bound.scope
+        parts = LinearProgramsPass._get_linear_parts(scope, relation.lhs() - relation.rhs(), self._columns)
         side = -parts.rest
         sense = relation.operator()
         text = str(relation)
@@ -541,11 +541,11 @@ class _Lowering:
 
         The absolute values of its variables get parts.
         """
-        spec = bound.spec
+        scope = bound.scope
         expression = SR(objective.expression)
         linear = LinearProgramsPass._copy_without_absolutes(objective)
         sign = 1.0 if objective.sense == 'min' else -1.0
-        parts = LinearProgramsPass._get_linear_parts(spec, linear, self._columns)
+        parts = LinearProgramsPass._get_linear_parts(scope, linear, self._columns)
         costs: dict[int, float] = {}
         for column, coefficient in parts.coefficients.items():
             if coefficient.is_numeric():
@@ -557,7 +557,7 @@ class _Lowering:
             placeholder = symbol(f'_absolute_{index}')
             coefficient = float(linear.diff(placeholder))
             rest = rest.subs({placeholder: 0})
-            key = LinearProgramsPass._get_key_of(spec, call.operands()[0])
+            key = LinearProgramsPass._get_key_of(scope, call.operands()[0])
             column = self._columns[key] if key is not None else -1
             place = self._parts.setdefault(column, len(self._parts))
             costs[-1 - place] = sign * coefficient
@@ -618,7 +618,7 @@ class _Lowering:
             (triplets[:, 2], (triplets[:, 0].astype(np.intp), triplets[:, 1].astype(np.intp))),
             shape=(rows, len(self._columns)),
         )
-        references = {key: value for bound in group for key, value in bound.spec.references.items()}
+        references = {key: value for bound in group for key, value in bound.scope.references.items()}
         function, arguments = LinearProgramsPass._get_printed_values(self._expressions, references, self.time)
         return _LinearProgram(
             path=holder.owner,
@@ -635,7 +635,7 @@ class _Lowering:
             entries=np.array(self._entries, dtype=np.intp).reshape(-1, 3),
             function=function,
             arguments=arguments,
-            members=max(bound.spec.rows for bound in group),
+            members=max(bound.scope.rows for bound in group),
             activity=tuple(activity),
             costs=self._get_cost_matrix(),
             cost_entries=np.array(self._cost_entries, dtype=np.intp).reshape(-1, 3),

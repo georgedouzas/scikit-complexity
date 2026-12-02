@@ -662,8 +662,8 @@ def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | N
     for element in system.elements:
         if not isinstance(element, GroupElement):
             continue
-        for spec in element._get_member_specs().values():
-            domain = spec.get('domain')
+        for declaration in element._get_member_declarations().values():
+            domain = declaration.get('domain')
             if isinstance(domain, Subshift):
                 domain._check()
                 return element, domain
@@ -1270,16 +1270,16 @@ def _read_network(system: CompositeSystem) -> _Network:
     for element in system.elements:
         size = element._get_size_of(system.space) if isinstance(element, GroupElement) else 1
         symbols = {}
-        for name, spec in element.get_states().items():
+        for name, declaration in element.get_states().items():
             symbol = SR.var(f'value_{len(columns)}')
             start = sum(item.size for item in columns.values())
             columns[str(symbol)] = np.arange(start, start + size)
             symbols[name] = symbol
-            count = _get_states(spec['domain'], None)
+            count = _get_states(declaration['domain'], None)
             if count is None:
                 error_msg = (
                     f'A finite network has states of finitely many values, but {element.label}.{name} has the domain '
-                    f'{spec["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
+                    f'{declaration["domain"]}. Give it the values 0 to m - 1, such as `x: Annotated[int, {{0, 1}}]`.'
                 )
                 raise AnalysisError(error_msg)
             counts.add(count)
@@ -1308,8 +1308,8 @@ def _get_parameters(element: object) -> dict[str, object]:
         return {}
     values = element.values or {}
     parameters = {}
-    for name, spec in element._get_member_specs().items():
-        if spec['kind'] == 'parameter' and name in values:
+    for name, declaration in element._get_member_declarations().items():
+        if declaration['kind'] == 'parameter' and name in values:
             array = np.asarray(values[name])
             parameters[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
     return parameters

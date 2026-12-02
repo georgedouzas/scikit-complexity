@@ -55,7 +55,7 @@ class OwnersPass(BasePass):
         declarations = Compilation._get_required(compilation.layout, 'layout')
         agents = {node.path for node in Compilation._get_required(compilation.nodes, 'nodes') if node.is_agent}
         owned = self._get_owned(Compilation._get_required(compilation.shifted, 'shifted'), compilation.owners, agents)
-        compilation.drawn = [(spec, self._get_masked(spec, laws, declarations)) for spec, laws in owned]
+        compilation.drawn = [(scope, self._get_masked(scope, laws, declarations)) for scope, laws in owned]
         apart = Compilation._get_required(compilation.apart, 'apart')
         compilation.drawn_apart = self._get_owned(apart, compilation.owners, agents)
         programs = self._get_owned(
@@ -81,12 +81,12 @@ class OwnersPass(BasePass):
         return BasePass._get_replaced(law, value=SR(value) + SR(kept))
 
     @staticmethod
-    def _get_masked(spec: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
         """Return laws that leave the free rows of a capacity layout unchanged.
 
         They fire no event for those rows.
         """
-        mask = MaskRequestsPass._mask_of(spec, declarations)
+        mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
             return laws
         masked: list[BaseLaw] = []
@@ -102,18 +102,18 @@ class OwnersPass(BasePass):
         return masked
 
     @staticmethod
-    def _get_owned(specs: Laws, owners: frozenset[str] | None, agents: set[str]) -> Laws:
+    def _get_owned(scopes: Laws, owners: frozenset[str] | None, agents: set[str]) -> Laws:
         """Return the laws of the components in `owners`, or every law."""
         return [
             (
-                spec,
+                scope,
                 (
                     laws
                     if owners is None
-                    else [law for law in laws if CensusPass._get_law_owner(spec, law, agents) in owners]
+                    else [law for law in laws if CensusPass._get_law_owner(scope, law, agents) in owners]
                 ),
             )
-            for spec, laws in specs
+            for scope, laws in scopes
         ]
 
     @staticmethod
@@ -144,12 +144,12 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _get_law_kinds(
-        specs: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseLaw]]],
         agents: set[str],
     ) -> dict[str, set[type[BaseLaw]]]:
         """Return the kinds of the laws of every component."""
         kinds: dict[str, set[type[BaseLaw]]] = defaultdict(set)
-        for spec, laws in specs:
+        for scope, laws in scopes:
             for law in laws:
-                kinds[CensusPass._get_law_owner(spec, law, agents)].add(KernelsPass._get_kind_of(law))
+                kinds[CensusPass._get_law_owner(scope, law, agents)].add(KernelsPass._get_kind_of(law))
         return kinds

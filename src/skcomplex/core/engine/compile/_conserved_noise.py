@@ -58,23 +58,23 @@ class ConservedNoisePass(BasePass):
         compilation.outputs = self._get_conserved_outputs(reduced, declarations)
 
     @staticmethod
-    def _get_conserved_outputs(specs: Laws, declarations: _Declarations) -> dict[int, list[_Output]]:
+    def _get_conserved_outputs(scopes: Laws, declarations: _Declarations) -> dict[int, list[_Output]]:
         """Return the outputs of every conserved noise law, by law identity.
 
         There is one process per link of its field.
         """
         places = FieldLowering._get_field_entries(declarations)
         outputs = {}
-        for spec, laws in specs:
+        for scope, laws in scopes:
             for law in laws:
                 if isinstance(law, NoiseLaw) and law.conserved:
-                    targets = spec._get_target_references(law._get_targets()[0])
+                    targets = scope._get_target_references(law._get_targets()[0])
                     outputs[id(law)] = ConservedNoisePass._get_law_outputs(
-                        spec.owner,
+                        scope.owner,
                         law,
                         targets,
                         places,
-                        spec.references,
+                        scope.references,
                     )
         return outputs
 

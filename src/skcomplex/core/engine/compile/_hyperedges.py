@@ -48,7 +48,7 @@ class HyperedgeTables:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems.social.spreading import SimplicialContagionSystem
         >>> compilation = PassCompiler().prepare(SimplicialContagionSystem(random_state=0)).compilation_
-        >>> [spec.rows for spec, _ in compilation.specs if spec.hyperedge == 'hyperedge']
+        >>> [scope.rows for scope, _ in compilation.scopes if scope.hyperedge == 'hyperedge']
         [1835, 364]
     """
 
@@ -340,7 +340,7 @@ class HyperedgeTables:
         return found
 
     @staticmethod
-    def _get_activity(spec: KernelScope) -> Expression | None:
+    def _get_activity(scope: KernelScope) -> Expression | None:
         """Return the symbol of the hyperedge activity of every row, or `None`.
 
         The hyperedges are those of a growing hypergraph.
@@ -348,7 +348,7 @@ class HyperedgeTables:
         return next(
             (
                 item
-                for item, reference in spec.references.items()
+                for item, reference in scope.references.items()
                 if reference.source is ReadKind.NEIGHBOR and reference.entry.name.endswith(f'.{ACTIVE}')
             ),
             None,
@@ -356,7 +356,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_scaled(
-        spec: KernelScope,
+        scope: KernelScope,
         law: BaseLaw,
         value: object,
         activity: Expression,
@@ -367,7 +367,7 @@ class HyperedgeTables:
         """
         if not isinstance(value, Expression | FreeModuleElement | Number):
             error_msg = (
-                f'{spec.owner} returns {law._get_name()} with the value {value!r} for the members of hyperedges '
+                f'{scope.owner} returns {law._get_name()} with the value {value!r} for the members of hyperedges '
                 'that change during a run, but a free row of the hypergraph switches off only a symbolic value. Write '
                 'the value as an expression, or keep the hyperedges fixed.'
             )
@@ -377,7 +377,7 @@ class HyperedgeTables:
         return SR(value) * activity
 
     @staticmethod
-    def _get_masked(spec: KernelScope, law: BaseLaw) -> BaseLaw:
+    def _get_masked(scope: KernelScope, law: BaseLaw) -> BaseLaw:
         """Return a law of a scope on a growing hypergraph that vanishes on free rows.
 
         The free rows are those of the group on hyperedges. A rate, a noise, or a jump is multiplied by the activity of
@@ -385,7 +385,7 @@ class HyperedgeTables:
         so it stays as it is.
 
         Args:
-            spec:
+            scope:
                 The scope of the hyperedge interaction for one kind of laws.
 
             law:
@@ -400,21 +400,21 @@ class HyperedgeTables:
                 A law of the focal member other than a rate, a noise, or a jump runs on a growing hypergraph, or its
                 value is not symbolic.
         """
-        activity = HyperedgeTables._get_activity(spec)
+        activity = HyperedgeTables._get_activity(scope)
         if activity is None:
             return law
         if isinstance(law, RateLaw | NoiseLaw):
             return BasePass._get_checked_law(
-                BasePass._get_replaced(law, value=HyperedgeTables._get_scaled(spec, law, law.value, activity)),
+                BasePass._get_replaced(law, value=HyperedgeTables._get_scaled(scope, law, law.value, activity)),
             )
         if isinstance(law, JumpLaw):
             return BasePass._get_checked_law(
-                BasePass._get_replaced(law, rate=HyperedgeTables._get_scaled(spec, law, law.rate, activity)),
+                BasePass._get_replaced(law, rate=HyperedgeTables._get_scaled(scope, law, law.rate, activity)),
             )
-        if isinstance(law, UpdateLaw) and spec.hyperedge == HYPEREDGE_LAWS:
+        if isinstance(law, UpdateLaw) and scope.hyperedge == HYPEREDGE_LAWS:
             return law
         error_msg = (
-            f'{spec.owner} returns {law._get_name()} for the members of hyperedges that change during a run, where '
+            f'{scope.owner} returns {law._get_name()} for the members of hyperedges that change during a run, where '
             'its free rows would write to a node. Write a rate, a noise, or a jump, or update the hyperedge member.'
         )
         raise ValidationError(error_msg)
@@ -506,9 +506,9 @@ class HyperedgeTables:
         return [SR(value)]
 
     @staticmethod
-    def _get_slots(spec: KernelScope) -> dict[Expression, list[Expression]]:
+    def _get_slots(scope: KernelScope) -> dict[Expression, list[Expression]]:
         """Return the focal and other member symbols that every member symbol stands for."""
-        namespace = spec.namespace
+        namespace = scope.namespace
         slots: dict[Expression, list[Expression]] = {}
         for name, value in vars(namespace.members).items():
             readers = [namespace.member, *namespace.others]
@@ -519,7 +519,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_around(
-        spec: KernelScope,
+        scope: KernelScope,
         kind: ReadKind,
     ) -> tuple[dict[Expression, list[Expression]], dict[Expression, int]]:
         """Return the slots of a hyperedge around a member, by member symbol.
@@ -529,7 +529,7 @@ class HyperedgeTables:
         `others`, the other members.
 
         Args:
-            spec:
+            scope:
                 The scope.
 
             kind:
@@ -541,8 +541,8 @@ class HyperedgeTables:
                 the position among the other members of every symbol of the other members.
         """
         candidates = [
-            spec.namespace,
-            *(item for item in vars(spec.namespace).values() if isinstance(item, SimpleNamespace)),
+            scope.namespace,
+            *(item for item in vars(scope.namespace).values() if isinstance(item, SimpleNamespace)),
         ]
         columns: dict[Expression, list[Expression]] = {}
         positions: dict[Expression, int] = {}
@@ -553,7 +553,7 @@ class HyperedgeTables:
             for name, value in vars(members).items():
                 found = [HyperedgeTables._get_components(getattr(other, name)) for other in others]
                 for index, item in enumerate(HyperedgeTables._get_components(value)):
-                    reference = spec.references.get(item)
+                    reference = scope.references.get(item)
                     if reference is None or reference.source is not kind:
                         continue
                     columns[item] = [column[index] for column in found]
@@ -606,13 +606,13 @@ class HyperedgeTables:
         return summed if reduction.kind == 'sum' else summed / counted
 
     @staticmethod
-    def _get_expansions(spec: KernelScope, expressions: list[Expression]) -> dict[Expression, Expression]:
+    def _get_expansions(scope: KernelScope, expressions: list[Expression]) -> dict[Expression, Expression]:
         """Return every hyperedge member reduction in expressions with its expansion.
 
         The expansion is over the slots.
 
         Args:
-            spec:
+            scope:
                 The scope of the hyperedge interaction.
 
             expressions:
@@ -622,7 +622,7 @@ class HyperedgeTables:
             expansions:
                 The expansion of every reduction call over the members.
         """
-        return HyperedgeTables._get_expansions_over(HyperedgeTables._get_slots(spec), expressions)
+        return HyperedgeTables._get_expansions_over(HyperedgeTables._get_slots(scope), expressions)
 
     @staticmethod
     def _get_expansions_over(

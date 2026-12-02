@@ -777,10 +777,10 @@ class ObservableEvaluator:
 
         The agents of the evaluation give the values.
         """
-        if not any(spec.path == group for spec in self.problem.agents) and not self.problem.partition_problems:
+        if not any(item.path == group for item in self.problem.agents) and not self.problem.partition_problems:
             error_msg = f'Observable {path} reduces {group}, which is neither an element group nor an agent group.'
             raise ValidationError(error_msg)
-        objects = {name for spec in self.problem.agents if spec.path == group for name in spec.objects}
+        objects = {name for item in self.problem.agents if item.path == group for name in item.objects}
 
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del t, x, p
