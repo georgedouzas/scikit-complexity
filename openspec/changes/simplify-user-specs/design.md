@@ -1253,6 +1253,50 @@ future cases.
   in the docs, and local variables named `rng` stay. The model seeds of fitness landscapes, such as `seed` of the NK
   climbers, are parameters of the model and keep `np.random.default_rng`.
 
+### Biology (wave 3)
+
+- **SIR as one system.** `SIRSystem(mode='rate'|'jump'|'langevin'|'agents', mode_params=None)` replaces
+  `NetworkSIRSystem` and the `stochastic` flag, confirmed by the user on 2026-12-02. The mode `'agents'` runs the
+  travellers on a network of cities that `NetworkSIRSystem` ran, with its settings in `mode_params`, and its gallery
+  section moved into the page of `SIRSystem`.
+- **Merged pairs (W5).** `BoidsSystem(n_dim=2|3)` replaces `Boids3dSystem`. `FitzhughNagumoSystem(shape=None|(rows,
+  columns))` in `neuroscience/_conductances.py` replaces `FitzhughNagumoODESystem` and the medium of physiology, and
+  the states of the medium are `medium.v` and `medium.w`. Their inventory rows merge into one row each.
+- **Stochastic option (S5).** The five modules with `stochastic` take `mode='rate'|'jump'`, the vocabulary of
+  `ReactionInteraction`, so a reaction and the system that builds it name the variant the same way.
+- **Seeds (R2).** Seeds that defaulted to 0 or 1 default to `None`, and the tests, doctests and gallery pass the old
+  seed, so their numbers do not change. `MetapopulationSystem` takes `n_nodes`, 30 by default, and draws its
+  Barabási-Albert graph from `random_state` once per prepare, so a given graph is used as it is and no seed is hidden.
+- **Names (N1).** The grid systems take `shape` in place of `width` and `height`. Where the lattice is a
+  `LatticeSpace`, `shape` is the shape of the space, `(width, height)`, so the sites keep their order. The rhombus of
+  `CellCycleInvasionSystem` is not a `LatticeSpace` and takes `shape=(rows, columns)`. `GoodwinOscillatorSystem`
+  takes `n_stages` for `variables`, and `ManyBodyAlignmentSwarmSystem` takes `n_dim` for `dimension`. The initial
+  counts of populations, such as `prey`, `cows` and `walkers`, keep their names, since they are initial values of
+  the model rather than counts of members of a fixed group.
+- **Checks (R1).** The checks that `_prepare` still ran moved into `_check`, which computes what it reads from the
+  arguments: the sizes of `GeneralizedLotkaVolterraSystem` and `ConsumerResourceSystem`, with the options `kind`
+  and `supply` of the latter, the cell shape of `CellularPottsSystem`, the links of `EnzymeAdaptationCircuitSystem`,
+  the stages of `GoodwinOscillatorSystem`, the form of `BiochemicalSystemsTheorySystem` and `n_dim` of
+  `ManyBodyAlignmentSwarmSystem`. Messages begin with the system and its label, `<System> 'label': ...`.
+- **Parameters on interactions (S7), where an interaction class reads them.** The model parameters of an element
+  that one dedicated interaction class reads move onto that class: the de Pillis-Radunskaya rates of
+  `TumourImmuneChemotherapyInteraction`, the linear-quadratic coefficients and the schedule of
+  `LinearQuadraticSurvivalInteraction`, the rates of `CellCycleInvasionInteraction`, the weights of
+  `PiecewiseLinearAndrogenInteraction`, and the kinetics of `AlievPanfilovInteraction` and
+  `HyperbolicChemotaxisInteraction`. The interactions declare them as parameters, so they reach the laws as symbols
+  and nested names become `<interaction>__<name>`. Inputs a control or a schedule changes, such as the infusion `u`
+  of the de Pillis-Radunskaya patient, stay on the element, since an `ObjectiveLaw` controls values of elements.
+- **What S7 left on elements.** Three kinds of values stay on elements. Values per member, such as the natural
+  frequency of a cell oscillator, the genome of a climber, the home of a commuter, or the rates of a neural population
+  that several interaction classes read, are properties of the members. The values of agent-based elements, read by
+  rules through the agent view, stay as they are. The model parameters that one-off `Interaction(roles=..., laws=...)`
+  read, which is most of oncology and many ODE systems of physiology and systems biology, stay because a one-off
+  interaction holds no parameters, so moving them needs either a parameter argument of `Interaction`, a core change,
+  or one interaction class per model. This is left to the user.
+- **General bases.** The subclasses of `ReactionNetworkSystem`, `DynamicalSystem`, `ReactionDiffusionSystem` and
+  `NetworkDynamicalSystem` set `until`, `dt`, `observables`, `invariants` and `random_state` after
+  `super().__init__()`, since those bases do not take them yet and `systems/general` belongs to another agent.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
