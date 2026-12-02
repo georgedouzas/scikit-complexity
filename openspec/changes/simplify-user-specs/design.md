@@ -1683,6 +1683,49 @@ future cases.
   `backend_params` exist, so the analogy with `LogisticRegression(solver=...)` is not yet true. It needs the names and
   the parameters in the core, which this part did not add.
 
+### Wave 4: parameters of one-off interactions in economics and chemistry (7.3.4)
+
+- **Which parameters move.** The pattern moves a model parameter of the system, a constructor argument of the system
+  class, that only laws read. A constant of an element that the system never sets, such as the durations of the hilsa
+  stages or the research time of the rice sector, stays on the element. So do the values the observables read, such as
+  the demand of the commodity market or the price of the cocoa, and the values of agents that rules read through the
+  agent view, which are per member values.
+- **Chemistry.** The rate constants went to `k` of the reactions: the decay of cubic autocatalysis, the feed and the
+  conversion of the Brusselator, the productions of Schnakenberg, the four channels of Schlögl's reaction, and the
+  surface reaction of the catalyst pellet. The other parameters went to `params`: the scales `epsilon` and `delta`,
+  `q` and `f` of the Oregonator on every reaction that reads them, `A` and `B` of Schlögl, `K` of the pellet, and the
+  diffusivities of the Brusselator on its one-off diffusions. `MassExchangeInteraction` takes `params` like
+  `Interaction`, so the feed and outflow of cubic autocatalysis hold `F` and the transfer of the pellet holds `h`. The
+  elements `OregonatorElement`, `CubicAutocatalysisElement`, `SchloglElement`, `CatalystPelletElement`, and
+  `BrusselatorElement` keep only their states. `SchnakenbergSystem` keeps `Du` and `Dv` on its element, since its
+  general recipe holds them. Every trajectory is bit for bit the same as before.
+- **Economics.** `BouchaudMezardWealthSystem` gives `sigma` to the returns and `J` with the mean degree to the exchange.
+  `ExchangeRatesSystem` gives the rise of prices, the floating flag, and the volumes, prices, and elasticities of the
+  balanced start to the four adjustments, and the economy keeps the world price and the parts of the output the
+  observables read. `CircuitInteraction` takes the shares and rates of `StockFlowConsistentEconomySystem` as its
+  arguments, and the one-off updates of loans and sales take the ones they read, so the three sectors keep only their
+  stocks. `CommodityCycleSystem` gives the elasticities and the construction delay to its flows, `CarDealerSystem` the
+  delivery delay, `FisheryCapitalSystem` the cost, the growth goal, and the lifetime, `RiceFoodBalanceSystem` the land
+  and population rates, and `CocoaSystem` the growth of the insects and the subsidy. `FoodSecuritySystem` gives the
+  funding of research to the sector and the three targets to its partial adjustments as their `goal`.
+  `HilsaFisherySystem` gives every stage the shares of its losses and catch, from the table `STAGES` or the system, and
+  the egg deposition the eggs per nest. Every trajectory is bit for bit the same as before.
+- **Left as they are.** The systems built on the general recipes (`OptimalConsumptionSystem`,
+  `OptimalHarvestingSystem`, `OilEconomySystem`) and the agent models (`MetaphoriaSystem`, `ShopsSystem`,
+  `SugarscapeSystem`, `PerishableGoodsDuopolySystem`, `TragedyOfTheCommonsSystem`), whose rules read per member values
+  of agents. `BrockMirmanGrowthSystem` and the other systems whose observables read every parameter. The modules that
+  only captured numbers in their laws, such as `TapCatalysisSystem`, or that already held their parameters on their
+  interactions, such as `GaugeArbitrageMarketSystem`, `BoltzmannWealthSystem`, and `WilhiteTradeNetworksSystem`.
+  `BeerGameSystem` keeps `theta` and the three delays on each echelon, since every echelon holds its own and four
+  interaction classes and the one-off rates read them. Moving them would give those classes new arguments and leave
+  `FactoryElement` with nothing of its own, a choice for the user.
+- **Core finding.** The dispersion relation of `stability` reads the parameters of an interaction with `getattr`, so it
+  fails on the entries of `params` of a one-off `Interaction`. It should read `_get_law_params()`. Its test builds a
+  field element of its own with `a`, `b`, `Du`, and `Dv`, since `BrusselatorElement` no longer holds them.
+- **Run settings of the gallery.** The gallery scripts of economics and chemistry give `until` and `dt` to the system,
+  `System(..., until=...)` or `set_params(until=...)`, where every call on that system ran with the same settings, so
+  no script passes `until` to `simulate` any more.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
