@@ -638,9 +638,7 @@ class Observable:
 class PerMember:
     """A parameter of an interaction with one value per member of a group.
 
-    The group is the one a role binds.
-
-    It is written in `Annotated` beside the allowed values, such as `m: Annotated[npt.ArrayLike,
+    The group is the one a role binds. It is written in `Annotated` beside the allowed values, such as `m: Annotated[npt.ArrayLike,
     PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0` for the maintenance of every consumer species. A law that
     runs over the members of that group reads `s.m` as the value of its own member, as it reads `s.consumers.N`, a
     reduction over that group reads the value of every member it reduces, and a number stands for the same value for
