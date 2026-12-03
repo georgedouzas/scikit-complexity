@@ -16,7 +16,7 @@ from typing import Annotated, Protocol, cast
 import numpy as np
 import numpy.typing as npt
 import shapely
-from sage.all__sagemath_symbolics import oo
+from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 from shapely import Polygon
 from shapely.geometry import shape
@@ -30,7 +30,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 AT_WORK = 1
@@ -69,20 +69,14 @@ OLDEST_AGE = 90.0
 class ResidentView(AgentViewProtocol, Protocol):
     """View of a resident of the Kauai population system.
 
-    Its states and parameters are attributes.
+    Its values are attributes.
     """
 
     sentiment: float
     weights: Array
     home: Array
     census: float
-    work: float
-    favourite: float
     visits: float
-    race: float
-    gender: float
-    occupation: float
-    age: float
 
 
 class ResidentElement(Element):
@@ -90,8 +84,8 @@ class ResidentElement(Element):
 
     The resident lives, works, and spends time at points of a map. A resident starts at its home, a point of its census
     region, which the value `region` names, such as `values={'region': 'census_0'}`. It holds a sentiment between -1 and
-    1, one weight per topic of the events that move the sentiment, and the demographic scalars of Carmichael et al.
-    (2019 ch. 3 §4.2).
+    1 and one weight per topic of the events that move the sentiment. The commute holds the work and the favourite place
+    of every resident, and the sentiment its demographic scalars of Carmichael et al. (2019 ch. 3 §4.2).
 
     Args:
         label:
@@ -109,26 +103,8 @@ class ResidentElement(Element):
         census:
             The index of the census region of the home.
 
-        work:
-            The index of the facility of the work.
-
-        favourite:
-            The index of the favourite place.
-
         visits:
             The number of steps the resident stood in its favourite place.
-
-        race:
-            The index of the race.
-
-        gender:
-            The index of the gender.
-
-        occupation:
-            The index of the occupation.
-
-        age:
-            The age in years.
 
         values:
             Further values by name, such as the region `region` a resident starts in or its position `x` and `y`, or
@@ -156,13 +132,7 @@ class ResidentElement(Element):
         weights: npt.ArrayLike = (0.0,),
         home: npt.ArrayLike = (math.nan, math.nan),
         census: object = 0.0,
-        work: object = 0.0,
-        favourite: object = 0.0,
         visits: object = 0.0,
-        race: object = 0.0,
-        gender: object = 0.0,
-        occupation: object = 0.0,
-        age: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -172,13 +142,7 @@ class ResidentElement(Element):
         self.weights = weights
         self.home = home
         self.census = census
-        self.work = work
-        self.favourite = favourite
         self.visits = visits
-        self.race = race
-        self.gender = gender
-        self.occupation = occupation
-        self.age = age
 
 
 class CommuteInteraction(MovementInteraction):
@@ -186,7 +150,7 @@ class CommuteInteraction(MovementInteraction):
 
     The steps go to work, to its favourite place, and back home. The work and the favourite place are regions of the
     layers `facilities` and `places`, so a resident stands at a new uniform point of the region at every visit, and at
-    the same point of its home.
+    the same point of its home. The commute holds the work and the favourite place of every resident.
 
     Args:
         label:
@@ -195,14 +159,29 @@ class CommuteInteraction(MovementInteraction):
         target:
             The path of the group of residents.
 
+        work:
+            The index of the facility of the work of every resident.
+
+        favourite:
+            The index of the favourite place of every resident.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import CommuteInteraction
         >>> CommuteInteraction('commute', target='residents').schedule
         'member'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        work: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
+        favourite: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
+    ) -> None:
         super().__init__(label, target=target, step=self._commute, schedule='member')
+        self.work = work
+        self.favourite = favourite
 
     @staticmethod
     def _commute(agent: AgentViewProtocol, system: SystemViewProtocol) -> object:
@@ -215,9 +194,9 @@ class CommuteInteraction(MovementInteraction):
             resident.home = np.asarray(resident.location, dtype=float)
         stop = int(system.time) % STOPS
         if stop == AT_WORK:
-            return system.get_region('facilities', int(resident.work))
+            return system.get_region('facilities', int(system.get_parameter('work', resident)))
         if stop == AT_PLACE:
-            return system.get_region('places', int(resident.favourite))
+            return system.get_region('places', int(system.get_parameter('favourite', resident)))
         return resident.home
 
 
@@ -233,15 +212,20 @@ class PlaceVisitsInteraction(Interaction):
         target:
             The path of the group of residents.
 
+        favourite:
+            The parameter of another interaction that holds the favourite place of every resident, as
+            `'<interaction>.<name>'`, such as `'commute.favourite'`.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import PlaceVisitsInteraction
         >>> PlaceVisitsInteraction('visits', target='residents').target
         'residents'
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, favourite: str = 'commute.favourite') -> None:
         super().__init__(label)
         self.target = target
+        self.favourite = favourite
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that counts the visits of every resident.
@@ -253,11 +237,11 @@ class PlaceVisitsInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [UpdateLaw(context.target, self._count)]
 
-    @staticmethod
-    def _count(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    def _count(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Add 1 to the visits of a resident that stands in its favourite place."""
         resident = cast(ResidentView, agent)
-        resident.visits = float(resident.visits) + float(int(resident.favourite) in resident.get_regions_here('places'))
+        favourite = int(system.get_parameter(self.favourite, resident))
+        resident.visits = float(resident.visits) + float(favourite in resident.get_regions_here('places'))
 
 
 class SentimentInteraction(Interaction):
@@ -296,6 +280,18 @@ class SentimentInteraction(Interaction):
         partners:
             The largest number of residents drawn from the grid cell as possible partners.
 
+        race:
+            The index of the race of every resident.
+
+        gender:
+            The index of the gender of every resident.
+
+        occupation:
+            The index of the occupation of every resident.
+
+        age:
+            The age of every resident in years.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import SentimentInteraction
         >>> SentimentInteraction('sentiment', target='residents', events=[(1, 0, 0.5)]).events
@@ -314,6 +310,10 @@ class SentimentInteraction(Interaction):
         event_rate: Annotated[float, RealSet.closed(0, 1)] = 0.05,
         cell_size: Annotated[float, RealSet.open(0, oo)] = 1000.0,
         partners: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
+        race: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
+        gender: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
+        occupation: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
+        age: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -322,6 +322,10 @@ class SentimentInteraction(Interaction):
         self.event_rate = event_rate
         self.cell_size = cell_size
         self.partners = partners
+        self.race = race
+        self.gender = gender
+        self.occupation = occupation
+        self.age = age
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that moves the sentiment of every resident.
@@ -345,16 +349,18 @@ class SentimentInteraction(Interaction):
         return float(np.clip(sentiment + sum(changes), -1.0, 1.0))
 
     @staticmethod
-    def _read_probability(first: ResidentView, second: ResidentView) -> float:
+    def _read_probability(first: ResidentView, second: ResidentView, system: SystemViewProtocol) -> float:
         """Return the probability of interaction of two residents, by Eqs.
 
         1 and 2.
         """
+        ones, others = (
+            [system.get_parameter(name, resident) for name in ('race', 'gender', 'occupation', 'age')]
+            for resident in (first, second)
+        )
         similarities = (
-            float(first.race == second.race),
-            float(first.gender == second.gender),
-            float(first.occupation == second.occupation),
-            1 - abs(first.age - second.age) / AGE_RANGE,
+            *(float(one == other) for one, other in zip(ones[:3], others[:3], strict=True)),
+            1 - abs(ones[3] - others[3]) / AGE_RANGE,
             1 - abs(first.sentiment - second.sentiment) / SENTIMENT_RANGE,
         )
         shared = np.mean((np.asarray(first.weights) > 0) & (np.asarray(second.weights) > 0))
@@ -378,7 +384,7 @@ class SentimentInteraction(Interaction):
         if count == 0:
             return None
         drawn = [here[int(index)] for index in system.random_state.choice(len(here), size=count, replace=False)]
-        return max(drawn, key=lambda other: self._read_probability(resident, other))
+        return max(drawn, key=lambda other: self._read_probability(resident, other, system))
 
     def _set_sentiment(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Set the sentiment of a resident after the step, and of its partner."""
@@ -623,24 +629,26 @@ class KauaiPopulationSystem(BaseSystem):
         tracts = {f'census_{index}': polygon for index, polygon in enumerate(regions['census'])}
         layers = {layer: polygons for layer, polygons in regions.items() if layer != 'census'}
         space = ContinuousSpace(extent=(float(bounds[2]), float(bounds[3])), regions={**layers, **tracts})
+        sentiment = rng.uniform(-0.2, 0.2, size)
+        weights = self._get_weights(size, self.n_topics, self.weighted_share, rng)
+        work = rng.integers(len(regions['facilities']), size=size).astype(float)
+        favourite = rng.integers(len(regions['places']), size=size).astype(float)
+        race = rng.integers(RACES, size=size).astype(float)
+        gender = rng.integers(GENDERS, size=size).astype(float)
+        occupation = rng.choice(len(shares), size=size, p=shares).astype(float)
+        age = rng.uniform(0.0, OLDEST_AGE, size)
         residents = ResidentElement(
             'residents',
-            sentiment=rng.uniform(-0.2, 0.2, size),
-            weights=self._get_weights(size, self.n_topics, self.weighted_share, rng),
+            sentiment=sentiment,
+            weights=weights,
             home=np.full((size, 2), np.nan),
             census=census.astype(float),
-            work=rng.integers(len(regions['facilities']), size=size).astype(float),
-            favourite=rng.integers(len(regions['places']), size=size).astype(float),
-            race=rng.integers(RACES, size=size).astype(float),
-            gender=rng.integers(GENDERS, size=size).astype(float),
-            occupation=rng.choice(len(shares), size=size, p=shares).astype(float),
-            age=rng.uniform(0.0, OLDEST_AGE, size),
             values={'region': [f'census_{region}' for region in census.tolist()]},
             n_members=size,
             space=space,
         )
         interactions = [
-            CommuteInteraction('commute', target='residents'),
+            CommuteInteraction('commute', target='residents', work=work, favourite=favourite),
             PlaceVisitsInteraction('visits', target='residents'),
             SentimentInteraction(
                 'sentiment',
@@ -650,6 +658,10 @@ class KauaiPopulationSystem(BaseSystem):
                 event_rate=self.event_rate,
                 cell_size=self.cell_size,
                 partners=float(self.partners),
+                race=race,
+                gender=gender,
+                occupation=occupation,
+                age=age,
             ),
         ]
         return System(self.label, elements=[residents], interactions=interactions, space=space)

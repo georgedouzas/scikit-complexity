@@ -4,23 +4,25 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated, Protocol
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 
 DAYS_PER_YEAR = 365
@@ -40,7 +42,6 @@ class EmployeeView(AgentViewProtocol, Protocol):
     disgruntlement: float
     stress: float
     skill: float
-    affect: float
     risk: float
     days: float
     first: float
@@ -54,11 +55,11 @@ class EmployeeElement(Element):
 
     The risk is `R = P + D + S + K + A`: the predisposition `P`, the disgruntlement `D` of predisposed employees whose
     daily feeling about the organization falls short of their expectation, the stress `S` raised by seeing a supervisor,
-    the skill `K` that grows every day, and the fixed affect `A`. The expectation weighs the first, the mean, and the
-    latest feeling. Every day an employee wanders to an adjacent cell and leaves with the daily probability of the
-    yearly turnover, replaced by a new hire. In `InsiderSabotageSystem`, a movement, a map of every state, and a life
-    cycle that renews the employees who leave run these steps in turn in the activation of every employee, and they hold
-    the parameters of the feelings, the stress, the skill, and the turnover.
+    the skill `K` that grows every day, and the fixed affect `A`, which the `RiskInteraction` holds. The expectation
+    weighs the first, the mean, and the latest feeling. Every day an employee wanders to an adjacent cell and leaves
+    with the daily probability of the yearly turnover, replaced by a new hire. In `InsiderSabotageSystem`, a movement, a
+    map of every state, and a life cycle that renews the employees who leave run these steps in turn in the activation
+    of every employee, and they hold the parameters of the feelings, the stress, the skill, and the turnover.
 
     Args:
         label:
@@ -75,9 +76,6 @@ class EmployeeElement(Element):
 
         skill:
             The initial skill `K`.
-
-        affect:
-            The affect `A`.
 
         risk:
             The initial risk `R`.
@@ -102,7 +100,7 @@ class EmployeeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmployeeElement
-        >>> group = EmployeeElement('employees', affect=0.5, n_members=10)
+        >>> group = EmployeeElement('employees', predisposed=1.0, n_members=10)
         >>> group.label, group.n_members
         ('employees', 10)
     """
@@ -117,7 +115,6 @@ class EmployeeElement(Element):
         disgruntlement: object = 0.0,
         stress: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         skill: object = 0.0,
-        affect: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         risk: object = 0.5,
         days: Annotated[object, NN] = 0.0,
         first: object = 0.0,
@@ -131,13 +128,65 @@ class EmployeeElement(Element):
         self.disgruntlement = disgruntlement
         self.stress = stress
         self.skill = skill
-        self.affect = affect
         self.risk = risk
         self.days = days
         self.first = first
         self.mean_feeling = mean_feeling
         self.expectation = expectation
         self.feeling = feeling
+
+
+class RiskInteraction(Interaction):
+    """Risk of insider sabotage of every employee, the sum of its five factors.
+
+    The risk is `R = P + D + S + K + A`, the predisposition, the disgruntlement, the stress, and the skill of the
+    employee, and its affect `A`, which the risk holds for every employee. A new hire keeps the affect of the employee
+    it replaces.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of employees.
+
+        affect:
+            The affect `A` of every employee.
+
+    Examples:
+        >>> from skcomplex.systems.social.organizations import RiskInteraction
+        >>> RiskInteraction('risk', target='employees', affect=[0.0, 1.0]).affect
+        [0.0, 1.0]
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        affect: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.5,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.affect = affect
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the sum of the risk of every employee as its rule.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._set_risk)]
+
+    @staticmethod
+    def _set_risk(agent: EmployeeView, system: SystemViewProtocol) -> None:
+        """Set the risk of an employee to the sum of its factors."""
+        factors = agent.predisposed + agent.disgruntlement + agent.stress + agent.skill
+        agent.risk = float(factors + system.get_parameter('affect', agent))
 
 
 class InsiderSabotageSystem(BaseSystem):
@@ -405,14 +454,6 @@ class InsiderSabotageSystem(BaseSystem):
         """
         return {'predisposed': float(system.random_state.random() < PREDISPOSED), **dict.fromkeys(HIRE_RESETS, 0.0)}
 
-    @staticmethod
-    def _sum_risk(agent: EmployeeView, system: SystemViewProtocol) -> float:
-        """Return the risk.
-
-        It is the sum of the predisposition, the disgruntlement, the stress, the skill, and the affect.
-        """
-        return float(agent.predisposed + agent.disgruntlement + agent.stress + agent.skill + agent.affect)
-
     def _work(self, agent: EmployeeView, system: SystemViewProtocol) -> None:
         """Run the day of an employee.
 
@@ -428,10 +469,6 @@ class InsiderSabotageSystem(BaseSystem):
         agent.stress = agent.stress + float(self._get_stress(agent, system))
         agent.skill = agent.skill + float(self._learn(agent, system))
 
-    def _set_risk(self, agent: EmployeeView, system: SystemViewProtocol) -> None:
-        """Set the risk of an employee to the sum of its factors."""
-        agent.risk = float(self._sum_risk(agent, system))
-
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
@@ -440,7 +477,6 @@ class InsiderSabotageSystem(BaseSystem):
         employees = EmployeeElement(
             'employees',
             predisposed=predisposed,
-            affect=affect,
             risk=predisposed + affect,
             n_members=self.n_employees,
         )
@@ -475,7 +511,7 @@ class InsiderSabotageSystem(BaseSystem):
                 values=self._hire,
                 schedule='member',
             ),
-            Interaction('risk', roles={'target': 'employees'}, laws=lambda s: [UpdateLaw(s.target, self._set_risk)]),
+            RiskInteraction('risk', target='employees', affect=affect),
         ]
         return System(
             self.label,
