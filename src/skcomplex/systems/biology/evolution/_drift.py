@@ -27,7 +27,7 @@ KIMURA_DIFFUSION_SOLVER = SDESolver(dt=0.001)
 
 
 class AlleleFrequencyElement(Element):
-    """Frequency `x` of an allele in a population, with the scaled selection `Ns` of the allele.
+    """Frequency `x` of an allele in a population, which `KimuraDriftInteraction` moves by selection and drift.
 
     Args:
         label:
@@ -36,16 +36,13 @@ class AlleleFrequencyElement(Element):
         x:
             The initial frequency.
 
-        Ns:
-            The scaled selection, the population size times the excess fitness.
-
         n_members:
             The number of replicate populations, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AlleleFrequencyElement
-        >>> AlleleFrequencyElement('allele', Ns=2.0).Ns
-        2.0
+        >>> AlleleFrequencyElement('allele', x=0.2).x
+        0.2
     """
 
     def __init__(
@@ -53,19 +50,17 @@ class AlleleFrequencyElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed(0, 1)] = 0.5,
-        Ns: float = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.Ns = Ns
 
 
 class KimuraDriftInteraction(Interaction):
     """Selection and genetic drift of an allele frequency, Kimura's diffusion.
 
     The population is large. The frequency follows the Itô equation `dx = N s x (1 - x) dt + sqrt(2 x (1 - x)) dW`,
-    the continuum limit of the Moran process with the scaled selection `N s` of the target, in units of `N`
+    the continuum limit of the Moran process with the scaled selection `Ns`, in units of `N`
     generations. The frequencies 0 and 1, loss and fixation, are absorbing, and a boundary keeps the frequency between
     them.
 
@@ -74,7 +69,10 @@ class KimuraDriftInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the alleles, whose values are `x` and `Ns`.
+            The path of the alleles, whose value is `x`.
+
+        Ns:
+            The scaled selection, the population size times the excess fitness.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import KimuraDriftInteraction
@@ -88,9 +86,10 @@ class KimuraDriftInteraction(Interaction):
         RateLaw,
     )
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, Ns: float = 0.0) -> None:
         super().__init__(label)
         self.target = target
+        self.Ns = Ns
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the selection, the drift, and the absorbing boundaries of the frequency.
@@ -100,7 +99,7 @@ class KimuraDriftInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        x, Ns = context.target.x, context.target.Ns
+        x, Ns = context.target.x, context.Ns
         variance = clip(x * (1 - x), low=0)
         self.laws_ = [
             RateLaw(x, Ns * variance),
@@ -214,9 +213,9 @@ class KimuraDiffusionSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        alleles = AlleleFrequencyElement('alleles', x=self.x, Ns=self.Ns, n_members=self.replicates)
+        alleles = AlleleFrequencyElement('alleles', x=self.x, n_members=self.replicates)
         self.system_ = System(
             self.label,
             elements=[alleles],
-            interactions=[KimuraDriftInteraction('drift', target='alleles')],
+            interactions=[KimuraDriftInteraction('drift', target='alleles', Ns=self.Ns)],
         )

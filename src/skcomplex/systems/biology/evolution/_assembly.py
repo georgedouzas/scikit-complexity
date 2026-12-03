@@ -45,18 +45,12 @@ class AssemblyLevelElement(Element):
         N:
             The initial number of objects.
 
-        k:
-            The rate of discovery.
-
-        alpha:
-            The selectivity of reuse.
-
         n_members:
             The number of levels, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyLevelElement
-        >>> AssemblyLevelElement('levels', alpha=0.5).alpha
+        >>> AssemblyLevelElement('levels', N=0.5).N
         0.5
     """
 
@@ -65,21 +59,17 @@ class AssemblyLevelElement(Element):
         label: str,
         *,
         N: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        k: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        alpha: Annotated[float | Array, RealSet.closed(0, 1)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.N = N
-        self.k = k
-        self.alpha = alpha
 
 
 class AssemblyDiscoveryInteraction(Interaction):
     """Discovery of the objects of every assembly level from the level below, `dN_{a+1}/dt = k (N_a)^alpha`.
 
-    The rate `k` and the selectivity `alpha` are values of the levels, an `AssemblyLevelElement`, and the first level
-    is discovered from the pool of building blocks `N0`.
+    The rate `k` and the selectivity `alpha` are the same for every level, an `AssemblyLevelElement`, and the first
+    level is discovered from the pool of building blocks `N0`.
 
     Args:
         label:
@@ -91,6 +81,12 @@ class AssemblyDiscoveryInteraction(Interaction):
         N0:
             The number of building blocks below the first level.
 
+        k:
+            The rate of discovery.
+
+        alpha:
+            The selectivity of reuse.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AssemblyDiscoveryInteraction
         >>> AssemblyDiscoveryInteraction('discovery', target='levels').N0
@@ -99,10 +95,20 @@ class AssemblyDiscoveryInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, N0: float = 1.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        N0: float = 1.0,
+        k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        alpha: Annotated[float, RealSet.closed(0, 1)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.N0 = N0
+        self.k = k
+        self.alpha = alpha
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the discovery of the objects of every level from the level below.
@@ -112,9 +118,9 @@ class AssemblyDiscoveryInteraction(Interaction):
                 The namespace of the group of levels.
         """
         super()._prepare(context)
-        s = context.target
-        below = shift_member(s.N, -1, boundary='fixed', fill=self.N0)
-        self.laws_: list[BaseLaw] = [RateLaw(s.N, s.k * below**s.alpha)]
+        levels = context.target
+        below = shift_member(levels.N, -1, boundary='fixed', fill=self.N0)
+        self.laws_: list[BaseLaw] = [RateLaw(levels.N, context.k * below**context.alpha)]
 
 
 class PolymerView(AgentViewProtocol, Protocol):
@@ -344,8 +350,8 @@ class AssemblyGrowthSystem(BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        group = AssemblyLevelElement('levels', k=self.k, alpha=self.alpha, n_members=self.levels)
-        discovery = AssemblyDiscoveryInteraction('discovery', target='levels')
+        group = AssemblyLevelElement('levels', n_members=self.levels)
+        discovery = AssemblyDiscoveryInteraction('discovery', target='levels', k=self.k, alpha=self.alpha)
         self.system_ = System(self.label, elements=[group], interactions=[discovery])
 
 

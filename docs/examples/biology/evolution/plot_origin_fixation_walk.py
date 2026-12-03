@@ -35,7 +35,7 @@ trajectory = OriginFixationWalkSystem(random_state=0).prepare().simulate(observe
 # population of 100 keeps loci with weak fields mixed. A long run of four loci with couplings, a rugged landscape,
 # should spend on each of its 16 genomes the share of time that this law predicts.
 
-fields = OriginFixationWalkSystem(random_state=0).prepare().system_.elements[0].h
+fields = OriginFixationWalkSystem(random_state=0).prepare().system_.get_params()['substitution__h']
 stationary = 1.0
 for _ in range(100):
     stationary = 1 + np.sum(fields * np.tanh(99 * fields / stationary))
@@ -52,7 +52,9 @@ visited = np.bincount(((alleles > 0) * 2 ** np.arange(4)).sum(axis=1).astype(int
 genomes = np.array([[2 * bit - 1 for bit in reversed(bits)] for bits in itertools.product((0, 1), repeat=4)])
 built = small.prepare().system_
 couplings = built.interactions[0].couplings
-fitness = 1.0 + genomes @ built.elements[0].h + np.einsum('gi,ij,gj->g', genomes, couplings, genomes) / 2
+fitness = (
+    1.0 + genomes @ built.get_params()['substitution__h'] + np.einsum('gi,ij,gj->g', genomes, couplings, genomes) / 2
+)
 
 fig, (climb, law) = plt.subplots(1, 2, figsize=(10, 4))
 climb.plot(trajectory.times, trajectory.get_values('fitness'), label='simulated')

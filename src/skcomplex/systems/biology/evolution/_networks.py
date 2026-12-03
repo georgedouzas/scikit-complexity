@@ -6,7 +6,6 @@ They cover autocatalytic sets and the extinctions of Solé and Manrubia.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -48,22 +47,13 @@ class ChemicalElement(Element):
         fresh:
             Whether the species appeared at the previous graph update.
 
-        h:
-            The growth of a step from the catalysts.
-
-        p:
-            The probability of every catalytic link of a new species.
-
-        period:
-            The number of steps between two graph updates.
-
         space:
             The network whose nodes hold one species each, or `None` for one species.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import ChemicalElement
-        >>> ChemicalElement('species').period
-        10.0
+        >>> ChemicalElement('species').tie
+        0.5
     """
 
     _visual = ('sites', {'states': ['x']})
@@ -75,18 +65,12 @@ class ChemicalElement(Element):
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         tie: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
         fresh: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 1.0,
-        h: Annotated[float | Array, RealSet.open(0, oo)] = 0.5,
-        p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.02,
-        period: Annotated[float | Array, RealSet.open(0, oo)] = 10.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.tie = tie
         self.fresh = fresh
-        self.h = h
-        self.p = p
-        self.period = period
 
 
 class AutocatalyticGrowthInteraction(Interaction):
@@ -95,8 +79,8 @@ class AutocatalyticGrowthInteraction(Interaction):
     The populations follow the catalytic network: every species gains `h` times the populations of the species that
     catalyse it, and the populations are normalised, so they approach the Perron eigenvector of the network. Every
     `period` steps the least populated species, with ties broken at random, is replaced by a new species with `k`
-    random catalysts, and every species catalyses the new one with probability `p`. The growth `h`, the probability
-    `p`, and the period are values of the species, a `ChemicalElement`.
+    random catalysts, and every species catalyses the new one with probability `p`. The species are a
+    `ChemicalElement`.
 
     Args:
         label:
@@ -108,6 +92,15 @@ class AutocatalyticGrowthInteraction(Interaction):
         k:
             The number of catalysts of a new species.
 
+        h:
+            The growth of a step from the catalysts.
+
+        p:
+            The probability of every catalytic link of a new species.
+
+        period:
+            The number of steps between two graph updates.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import AutocatalyticGrowthInteraction
         >>> AutocatalyticGrowthInteraction('growth', target='species', k=2).k
@@ -118,10 +111,22 @@ class AutocatalyticGrowthInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, k: int = 1) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        k: int = 1,
+        h: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        p: Annotated[float, RealSet.closed(0, 1)] = 0.02,
+        period: Annotated[float, RealSet.open(0, oo)] = 10.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
+        self.h = h
+        self.p = p
+        self.period = period
 
     @staticmethod
     def _get_fresh(node: SimpleNamespace) -> object:
@@ -137,9 +142,9 @@ class AutocatalyticGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        grown = s.x + s.h * neighbors(s.other.x) + 1e-6
+        grown = s.x + context.h * neighbors(s.other.x) + 1e-6
         key = s.x + 1e-9 * s.tie
-        update = mod(context.t, s.period) > s.period - 3 / 2
+        update = mod(context.t, context.period) > context.period - 3 / 2
         least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
         newcomer = where(reduction(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
         self.laws_: list[BaseLaw] = [
@@ -148,7 +153,7 @@ class AutocatalyticGrowthInteraction(Interaction):
             UpdateLaw(s.fresh, 0),
             UpdateLaw(None, least, request='add-node', request_params={'edges': self.k}),
             UpdateLaw(None, least, request='remove-node'),
-            UpdateLaw(None, s.p * newcomer, request='add-edge', request_params={'toward': self._get_fresh}),
+            UpdateLaw(None, context.p * newcomer, request='add-edge', request_params={'toward': self._get_fresh}),
         ]
 
 
@@ -331,7 +336,9 @@ class CompetitiveSelectionInteraction(Interaction):
         size = len(species)
         weakest = np.flatnonzero(populations <= populations.min() + 1e-12)
         k = int(system.random_state.choice(weakest))
-        drawn = system.random_state.uniform(-1, 1, (2, size)) * (system.random_state.random((2, size)) < self.p)
+        drawn = system.random_state.uniform(-1, 1, (2, size)) * (
+            system.random_state.random((2, size)) < system.get_parameter('p')
+        )
         matrix[k, :], matrix[:, k] = drawn[0], drawn[1]
         matrix[k, k] = -system.random_state.random()
         populations[k] = 1 / size
@@ -663,13 +670,17 @@ class JainKrishnaSystem(BaseSystem):
             x=np.full(self.n_species, 1 / self.n_species),
             tie=rng.random(self.n_species),
             fresh=np.zeros(self.n_species),
-            h=self.h,
-            p=self.p,
-            period=float(self.period),
             space=space,
         )
         links = CatalyticLinkElement('links', space=space, on='edges')
-        growth = AutocatalyticGrowthInteraction('growth', target='species', k=max(1, round(self.p * self.n_species)))
+        growth = AutocatalyticGrowthInteraction(
+            'growth',
+            target='species',
+            k=max(1, round(self.p * self.n_species)),
+            h=self.h,
+            p=self.p,
+            period=float(self.period),
+        )
         self.system_ = System(self.label, elements=[species, links], interactions=[growth])
 
 
