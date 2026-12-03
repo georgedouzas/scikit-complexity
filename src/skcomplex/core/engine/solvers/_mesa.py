@@ -26,6 +26,7 @@ from ...components.elements import BaseElement
 from ...components.laws import BaseLaw
 from ...components.laws.utils._draws import get_draw_arguments
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from ...components.types import AgentViewProtocol
 from ...enums import DrawKind, VariableKind
 from ...errors import ConservationError, LabelError, SimulationError, SpaceError, ValidationError
 from ...types import Array
@@ -33,7 +34,7 @@ from .._utils import declarations_of, default_of
 from ..compile._laws import _RuleLaw
 from ..compile._observables import ObservableEvaluator
 from ..compile._phase import ACTIVATIONS, DEFAULT_PHASE, _Phase
-from ..problems import AgentSnapshotResult, Problem
+from ..problems import AgentSnapshotResult, Entry, Problem
 from ..problems._base_problem import _CompiledAgents
 from ..problems._compiled_element import _Variable
 from ..problems._composite_system import CompositeSystem
@@ -140,19 +141,26 @@ class SystemView:
             error_msg = f'No role or agent group named {name!r} for {owner}. Its roles are: {roles}. {error}'
             raise SimulationError(error_msg) from error
 
-    def get_parameter(self, name: str) -> float:
+    def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
         """Return the current value of a parameter of the owner or of another interaction.
 
         One component is read as `name[i]`, also of a sequence of numbers that the system does not compile, such as
         the tuple of weights of a rule, read from the arguments of the owner. A parameter of another interaction of the
         same system is read as `<label>.<name>`, as a law reads `s.<label>.<name>`, so a value that several
         interactions read lives on one of them, such as `'quotes.fundamental'` for the fundamental value that the
-        limit orders of a market hold.
+        limit orders of a market hold. Given an agent, a parameter per member, `PerMember('<role>')`, gives the value
+        of that agent, such as `system.get_parameter('threshold', agent)` for the threshold of one adopter. Its entry
+        is the place of the agent among the members its group starts with. An agent created during the run has no
+        such place, so reading a value per member for it raises an error, and an agent removed during the run keeps
+        its entry. A parameter of one value is the value of every agent.
 
         Args:
             name:
                 The name of a scalar parameter, such as `threshold`, of one component, such as `weights[1]`, or of a
                 parameter of another interaction, such as `quotes.fundamental`.
+
+            agent:
+                The agent whose value of a parameter per member to read, or `None` for a parameter of one value.
 
         Returns:
             value:
@@ -160,12 +168,15 @@ class SystemView:
 
         Raises:
             SimulationError:
-                The owner has no such parameter, or the parameter has several components and no index.
+                The owner has no such parameter, the parameter has several components and no index or agent, or the
+                agent is no starting member of the group the role of the parameter binds.
 
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
         label, dot, parameter = name.partition('.')
+        if agent is not None:
+            return self._get_member_value(label if dot else '', parameter if dot else name, agent)
         if dot:
             return self._get_parameter_of(label, parameter)
         stepper = self._stepper
@@ -195,32 +206,88 @@ class SystemView:
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
-        stepper = self._stepper
-        system, _, _ = self._owner.rpartition('/')
-        path = f'{system}/{label}' if system else label
-        owner = self._owner or 'the system'
-        paths = [item.path for item in stepper.problem_.interactions]
-        if path not in paths:
-            labels = [item.rpartition('/')[2] for item in paths if item.rpartition('/')[0] == system]
-            error_msg = (
-                f'The rules of {owner} read {label}.{name}, but no interaction of its system has the label {label!r}. '
-                f'Its interactions are: {", ".join(labels) or "none"}.'
-            )
-            raise LabelError(error_msg)
-        layout = stepper.problem_.parameters
-        try:
-            entry, indices = layout.locate(f'{path}.{name}')
-        except KeyError as error:
-            names = [item.name[len(path) + 1 :] for item in layout.entries if item.name.startswith(f'{path}.')]
-            error_msg = (
-                f'The rules of {owner} read {label}.{name}, but the interaction {label!r} has no parameter {name!r}. '
-                f'Its parameters are: {", ".join(names) or "none"}.'
-            )
-            raise LabelError(error_msg) from error
+        entry, indices = self._locate_of(label, name)
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {label}.{name}[i].'
             raise SimulationError(error_msg)
-        return float(stepper.parameters_[indices][0])
+        return float(self._stepper.parameters_[indices][0])
+
+    def _locate_of(self, label: str, name: str) -> tuple[Entry, slice]:
+        """Return the entry and the slice of a parameter of another interaction of the system.
+
+        Raises:
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+        """
+        path = self._get_interaction_path(label, name)
+        layout = self._stepper.problem_.parameters
+        try:
+            return layout.locate(f'{path}.{name}')
+        except KeyError as error:
+            names = [item.name[len(path) + 1 :] for item in layout.entries if item.name.startswith(f'{path}.')]
+            error_msg = (
+                f'The rules of {self._owner or "the system"} read {label}.{name}, but the interaction {label!r} has no '
+                f'parameter {name!r}. Its parameters are: {", ".join(names) or "none"}.'
+            )
+            raise LabelError(error_msg) from error
+
+    def _get_interaction_path(self, label: str, name: str) -> str:
+        """Return the path of the interaction of a label in the system of the owner.
+
+        Raises:
+            LabelError:
+                No interaction of the system of the owner has the label.
+        """
+        system, _, _ = self._owner.rpartition('/')
+        path = f'{system}/{label}' if system else label
+        paths = [item.path for item in self._stepper.problem_.interactions]
+        if path not in paths:
+            labels = [item.rpartition('/')[2] for item in paths if item.rpartition('/')[0] == system]
+            error_msg = (
+                f'The rules of {self._owner or "the system"} read {label}.{name}, but no interaction of its system has '
+                f'the label {label!r}. Its interactions are: {", ".join(labels) or "none"}.'
+            )
+            raise LabelError(error_msg)
+        return path
+
+    def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
+        """Return the value of a parameter per member of the owner or of another interaction for one agent.
+
+        A parameter of one value is the value of every agent.
+
+        Raises:
+            SimulationError:
+                The owner has no such parameter, or the agent is no starting member of the group its role binds.
+
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+        """
+        stepper = self._stepper
+        layout = stepper.problem_.parameters
+        path = self._get_interaction_path(label, name) if label else self._owner
+        shown = f'{label}.{name}' if label else name
+        if label:
+            entry, indices = self._locate_of(label, name)
+        elif layout.has(f'{path}.{name}'):
+            entry, indices = layout.locate(f'{path}.{name}')
+        else:
+            error_msg = f'{path or "The system"} has no parameter {name!r} to read for an agent.'
+            raise SimulationError(error_msg)
+        values = stepper.parameters_[indices]
+        if entry.size == 1:
+            return float(values[0])
+        record = next(item for item in stepper.problem_.interactions if item.path == path)
+        shape = record.interaction.get_declarations().get(name, {}).get('shape') or ()
+        group = record.roles.get(str(shape[0])) if len(shape) == 1 else None
+        member = agent.member
+        if group != agent.group or member is None or member >= len(values):
+            error_msg = (
+                f'The rules of {self._owner or "the system"} read {shown} for the agent {agent.id} of {agent.group}, '
+                f'but {shown} holds one value per starting member of {group or "no group"}. Read it for an agent '
+                'that group starts with.'
+            )
+            raise SimulationError(error_msg)
+        return float(values[member])
 
     def _get_sequence_item(self, name: str) -> float | None:
         """Return one number of a sequence argument of the owner, or `None`.
@@ -834,6 +901,15 @@ class AgentView:
     def id(self) -> int:
         """Unique id of the agent."""
         return int(self._agent.unique_id)
+
+    @property
+    def member(self) -> int | None:
+        """Place of the agent among the members its group starts with, or `None` for an agent created in the run.
+
+        It is the entry of the agent in a parameter per member, such as the threshold of one adopter.
+        """
+        member = vars(self._agent).get('member_')
+        return None if member is None else int(member)
 
     @property
     def group(self) -> str:
@@ -1699,7 +1775,7 @@ class MesaSolver(ExternalSolver):
             )
             if location is None and not self._positions[compiled.path] and compiled.n_members <= len(network_nodes):
                 location = network_nodes[index]
-            self._create_agent(compiled.path, location, values)
+            vars(self._create_agent(compiled.path, location, values))['member_'] = index
 
     def _get_reference_of(self, compiled: _CompiledAgents, state: str) -> str | None:
         """Return the path of the group a reference state of a group names members of.

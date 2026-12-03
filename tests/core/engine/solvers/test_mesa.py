@@ -8,6 +8,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import pytest
 from shapely import Point, Polygon, box
 
@@ -33,7 +34,7 @@ from skcomplex.core.errors import (
     ValidationError,
 )
 from skcomplex.core.systems import System
-from skcomplex.core.types import Member, Observable, Role, Step
+from skcomplex.core.types import Member, Observable, PerMember, Role, Step
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.general.agents import MovementInteraction
@@ -257,6 +258,68 @@ def test_get_parameter_raises_label_error_for_unknown_labels(source, params, mes
     """Test that a rule reading a label or a parameter no interaction of its system has raises a `LabelError`."""
     with pytest.raises(LabelError, match=message):
         _taxed_system(source, params).prepare().simulate(until=1)
+
+
+class Levy(Interaction):
+    """Every agent pays its own fee, a parameter per member, and newborn agents join the group."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        fee: Annotated[npt.ArrayLike, PerMember('target')] = 0.25,
+        breed: bool = False,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.fee = fee
+        self.breed = breed
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the paying rule of the agents."""
+        super()._prepare(context)
+        self.laws_ = [UpdateLaw(context.target, self.pay)]
+
+    def pay(self, agent, system):
+        """Pay the own fee, or create a newborn agent before paying."""
+        if self.breed:
+            agent.create()
+        agent.wealth -= system.get_parameter('fee', agent)
+
+
+def _paid(s):
+    """Return what an agent paid and its own fee."""
+    return 1.0 - s.wealth + s.levy.fee
+
+
+def _levied_system(fee, breed=False):
+    """Return two agents that pay their own fees, with the total of what they paid and own as an observable."""
+    agents = Element('agents', values={'wealth': 1.0}, n_members=2)
+    paid = Observable('paid', group='agents', expression=_paid, kind='sum')
+    return System(
+        elements=[agents],
+        interactions=[Levy('levy', target='agents', fee=fee, breed=breed)],
+        observables=[paid],
+    )
+
+
+def test_get_parameter_reads_the_value_of_one_agent():
+    """Test that rules and group observables read the value per member of every agent, also after `set_params`."""
+    system = _levied_system([0.25, 0.5])
+    trajectory = system.prepare().simulate(until=1)
+    assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.5]
+    assert trajectory.get_values('paid')[1] == pytest.approx(1.5)
+    system.set_params(levy__fee=[0.5, 0.125])
+    trajectory = system.prepare().simulate(until=1)
+    assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.875]
+    assert trajectory.get_values('paid')[1] == pytest.approx(1.25)
+
+
+def test_get_parameter_raises_for_an_agent_created_during_the_run():
+    """Test that reading a value per member of an agent the group does not start with raises a `SimulationError`."""
+    with pytest.raises(SimulationError, match=r'holds one value per starting member of agents'):
+        _levied_system([0.25, 0.5], breed=True).prepare().simulate(until=2)
 
 
 class Culler(Interaction):

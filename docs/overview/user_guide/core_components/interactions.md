@@ -178,6 +178,10 @@ After one unit of time the three species have grown to 1.0, 1.65 and 2.72, the e
 system compiles the rates once, as `growth.r[i]`, so `set_params(growth__r=...)`, a sweep, or a calibration moves
 them together, and a rate below zero raises a `ValidationError`, as the allowed values say.
 
+A rule of agents reads the value of one agent with `system.get_parameter('r', agent)`, and an observable of the group
+reads it as `s.growth.r`. The value of an agent is the entry at its place among the members its group starts with, so
+an agent that a rule creates during the run has none, and reading one for it raises a `SimulationError`.
+
 **Random groups and neighbourhoods.** `along='partition'` with `along_params={'size': k}` binds random groups of `k`
 members drawn at every step, which [Random groups](#random-groups) shows. `along='neighborhoods'` gives every member of a group on a lattice or a
 network one group with the members around it, so a member belongs to its own group and to the groups of its neighbours,
