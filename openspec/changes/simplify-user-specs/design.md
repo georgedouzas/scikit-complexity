@@ -2243,6 +2243,24 @@ future cases.
   Properties that read the learned attributes of `system_` would hide them from `vars`, which scikit-learn reads to
   tell a fitted object. So the copy stays in `prepare`, the one public method that `BaseSystem` writes over its base.
 
+### The fields on one recipe interaction (7.3.4.2, wave 4 phase 4)
+
+- **Names.** The doctests, tests and gallery scripts of the field systems on the recipes read `equations__<name>`, or
+  `flows__<name>` on `StockFlowSystem`, and the compiled names `equations.<name>`, such as `equations.mu` of the tent
+  map. Systems that build their own interactions keep their labels, such as `v_diffusion` of the Brusselator and
+  `depreciation` of the fishery capital, since only the recipes changed.
+- **Observables.** An observable of a recipe system reads the parameters as `s.equations.<name>`, in place of the
+  label of one rate or map, such as `s.x_rate.q` of optimal harvesting, `s.k_map.n_traders` of Kirman's market, the
+  wealth map of the crop and livestock household, the white daisies of Daisyworld, the population rate of the
+  population and pollution model, the net saving of optimal consumption and the angle of the satellite transfer.
+- **Reactions.** The Min proteins give every reaction the rates its propensity reads, `k_d` and `k_dd` to the
+  attachment, `k_de` to the recruitment, `k_off` to the release and `lam` to the exchange, and their `_get_parameters`
+  returns only the diffusivities `Dm` and `Dc`. Gray-Scott and Schnakenberg already did so.
+- **Spacetimes.** `SpacetimeSpace` sets `axes_` to no axes, as the compiler now reads `axes_` of every continuous
+  space where it used to probe for it. A spacetime has no box and places no points by axes.
+- **Left.** The medium of the FitzHugh-Nagumo neuron reads its diffusivity from the system, and the elements of
+  several fields still hold model parameters. This phase moves no parameters, and the next round converts them.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
