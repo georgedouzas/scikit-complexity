@@ -33,9 +33,10 @@ DUOPOLY = 2
 
 
 class CournotBestResponseElement(Element):
-    """Quantities of two firms of a Cournot game, with the demand and the costs of the firms.
+    """Quantities of two firms of a Cournot game.
 
-    Each firm holds a share of the other. `CournotBestResponseInteraction` sets the quantities at the best responses.
+    Each firm holds a share of the other. `CournotBestResponseInteraction` sets the quantities at the best responses,
+    with the demand and the costs of the firms it holds.
 
     Args:
         label:
@@ -46,6 +47,32 @@ class CournotBestResponseElement(Element):
 
         q_j:
             The initial guess of the quantity of the second firm, which the equations replace.
+
+    Examples:
+        >>> from skcomplex.systems.economics.markets import CournotBestResponseElement
+        >>> CournotBestResponseElement('duopoly', q_i=3.0).q_i
+        3.0
+    """
+
+    def __init__(self, label: str, *, q_i: float = 0.0, q_j: float = 0.0) -> None:
+        super().__init__(label)
+        self.q_i = q_i
+        self.q_j = q_j
+
+
+class CournotBestResponseInteraction(Interaction):
+    """Best responses of the two firms of a Cournot game.
+
+    The conditions are `alpha - 2 q_i - q_j = c_i / (1 + lambda_i)` and its mirror (Forrest 2018 Eq. 21.5), whose
+    solution is `q_i = (alpha - 2 c_i / (1 + lambda_i) + c_j / (1 + lambda_j)) / 3` (Eq. 21.6), with the intercept
+    `alpha` of the inverse demand held as `demand`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The duopoly whose quantities the conditions set.
 
         demand:
             The intercept `alpha` of the inverse demand.
@@ -63,17 +90,18 @@ class CournotBestResponseElement(Element):
             The cross holding of the second firm.
 
     Examples:
-        >>> from skcomplex.systems.economics.markets import CournotBestResponseElement
-        >>> CournotBestResponseElement('duopoly', demand=8.0).demand
+        >>> from skcomplex.systems.economics.markets import CournotBestResponseInteraction
+        >>> CournotBestResponseInteraction('best_responses', demand=8.0).demand
         8.0
     """
+
+    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,
         label: str,
         *,
-        q_i: float = 0.0,
-        q_j: float = 0.0,
+        target: Role = 'cournot',
         demand: float = 10.0,
         c_i: float = 1.0,
         c_j: float = 2.0,
@@ -81,39 +109,12 @@ class CournotBestResponseElement(Element):
         lambda_j: float = 0.0,
     ) -> None:
         super().__init__(label)
-        self.q_i = q_i
-        self.q_j = q_j
+        self.target = target
         self.demand = demand
         self.c_i = c_i
         self.c_j = c_j
         self.lambda_i = lambda_i
         self.lambda_j = lambda_j
-
-
-class CournotBestResponseInteraction(Interaction):
-    """Best responses of the two firms of a Cournot game.
-
-    The conditions are `alpha - 2 q_i - q_j = c_i / (1 + lambda_i)` and its mirror (Forrest 2018 Eq. 21.5), whose
-    solution is `q_i = (alpha - 2 c_i / (1 + lambda_i) + c_j / (1 + lambda_j)) / 3` (Eq. 21.6).
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The duopoly whose quantities the conditions set.
-
-    Examples:
-        >>> from skcomplex.systems.economics.markets import CournotBestResponseInteraction
-        >>> CournotBestResponseInteraction('best_responses').target
-        'cournot'
-    """
-
-    _law_classes = (ConstraintLaw,)
-
-    def __init__(self, label: str, *, target: Role = 'cournot') -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the two conditions of the best responses.
@@ -123,10 +124,10 @@ class CournotBestResponseInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s = context.target
+        s, q_i, q_j = context, context.target.q_i, context.target.q_j
         self.laws_: list[BaseLaw] = [
-            ConstraintLaw(s.demand - 2 * s.q_i - s.q_j == s.c_i / (1 + s.lambda_i), target=s.q_i),
-            ConstraintLaw(s.demand - 2 * s.q_j - s.q_i == s.c_j / (1 + s.lambda_j), target=s.q_j),
+            ConstraintLaw(s.demand - 2 * q_i - q_j == s.c_i / (1 + s.lambda_i), target=q_i),
+            ConstraintLaw(s.demand - 2 * q_j - q_i == s.c_j / (1 + s.lambda_j), target=q_j),
         ]
 
 
@@ -134,7 +135,8 @@ class PricePointElement(Element):
     """Distribution of prices at one price of a pricing game.
 
     `IndifferenceInteraction` sets it at the equilibrium. A firm that charges `P` sells to its loyal share `alpha`, and
-    to the switchers `beta` when it undercuts all its `m - 1` rivals, each with the probability `1 - F(P)`.
+    to the switchers `beta` when it undercuts all its `m - 1` rivals, each with the probability `1 - F(P)`, with the
+    shares and the number of firms that the interaction holds.
 
     Args:
         label:
@@ -145,15 +147,6 @@ class PricePointElement(Element):
 
         price:
             The price `P`.
-
-        alpha:
-            The loyal share of every firm.
-
-        beta:
-            The share of switchers.
-
-        n_firms:
-            The number of firms `m`.
 
         n_members:
             The number of prices, or `None` for one.
@@ -170,33 +163,29 @@ class PricePointElement(Element):
         *,
         distribution: object = 0.5,
         price: Annotated[object, RealSet.open_closed(0, 1)] = 1.0,
-        alpha: Annotated[object, RealSet.open(0, oo)] = 0.25,
-        beta: Annotated[object, RealSet.open(0, oo)] = 0.5,
-        n_firms: Annotated[object, RealSet.closed_open(2, oo)] = 2.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.distribution = distribution
         self.price = price
-        self.alpha = alpha
-        self.beta = beta
-        self.n_firms = n_firms
 
     @staticmethod
-    def get_profit(member: SimpleNamespace) -> Expression:
+    def get_profit(s: SimpleNamespace) -> Expression:
         """Return the expected profit of a firm at the price of a member.
 
-        It serves the observables of a run.
+        It serves the observables of a run, and reads the shares and the number of firms of the interaction
+        `indifference`.
 
         Args:
-            member:
-                The namespace of the states and parameters of the member.
+            s:
+                The namespace of the states of the member, beside the namespace of the system.
 
         Returns:
             profit:
                 The expected profit `P (alpha + beta (1 - F)^(m - 1))`.
         """
-        return member.price * (member.alpha + member.beta * (1 - member.distribution) ** (member.n_firms - 1))
+        game = s.indifference
+        return s.price * (game.alpha + game.beta * (1 - s.distribution) ** (game.n_firms - 1))
 
 
 class IndifferenceInteraction(Interaction):
@@ -214,17 +203,37 @@ class IndifferenceInteraction(Interaction):
         target:
             The prices whose distribution the condition sets.
 
+        alpha:
+            The loyal share of every firm.
+
+        beta:
+            The share of switchers.
+
+        n_firms:
+            The number of firms `m`.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import IndifferenceInteraction
-        >>> IndifferenceInteraction('indifference').target
-        'prices'
+        >>> IndifferenceInteraction('indifference', alpha=0.2).alpha
+        0.2
     """
 
     _law_classes = (ConstraintLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'prices') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'prices',
+        alpha: Annotated[float, RealSet.open(0, oo)] = 0.25,
+        beta: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        n_firms: Annotated[float, RealSet.closed_open(2, oo)] = 2.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.alpha = alpha
+        self.beta = beta
+        self.n_firms = n_firms
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equation of the distribution at every price.
@@ -234,9 +243,9 @@ class IndifferenceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s = context.target
-        distribution = 1 - (s.alpha * (1 - s.price) / (s.beta * s.price)) ** (1 / (s.n_firms - 1))
-        self.laws_: list[BaseLaw] = [ConstraintLaw(s.distribution == distribution, target=s.distribution)]
+        s, point = context, context.target
+        distribution = 1 - (s.alpha * (1 - point.price) / (s.beta * point.price)) ** (1 / (s.n_firms - 1))
+        self.laws_: list[BaseLaw] = [ConstraintLaw(point.distribution == distribution, target=point.distribution)]
 
 
 class PricingFirmView(AgentViewProtocol, Protocol):
@@ -554,24 +563,18 @@ class OligopolyEquilibriaSystem(BaseSystem):
         if self.dynamics == 'fictitious-play':
             self.system_ = self._get_fictitious_play(self.label, prices, self.alpha, beta)
             return
-        points = PricePointElement(
-            'prices',
-            price=prices,
-            alpha=self.alpha,
-            beta=beta,
-            n_firms=float(self.n_firms),
-            n_members=self.n_prices,
-        )
-        cournot = CournotBestResponseElement(
-            'cournot',
+        points = PricePointElement('prices', price=prices, n_members=self.n_prices)
+        best_responses = CournotBestResponseInteraction(
+            'best_responses',
             demand=self.demand,
             c_i=self.c_i,
             c_j=self.c_j,
             lambda_i=self.lambda_i,
             lambda_j=self.lambda_j,
         )
+        indifference = IndifferenceInteraction('indifference', alpha=self.alpha, beta=beta, n_firms=float(self.n_firms))
         self.system_ = System(
             self.label,
-            elements=[cournot, points],
-            interactions=[CournotBestResponseInteraction('best_responses'), IndifferenceInteraction('indifference')],
+            elements=[CournotBestResponseElement('cournot'), points],
+            interactions=[best_responses, indifference],
         )

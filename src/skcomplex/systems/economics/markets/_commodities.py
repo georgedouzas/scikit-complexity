@@ -6,7 +6,8 @@ The price cycles because capacity arrives after a construction delay.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,6 +21,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import distributed_delay, series, step
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 
@@ -34,8 +36,8 @@ class CommodityMarketElement(Element):
     inventory relative to the desired coverage. Production is the capacity times the relative price to the supply
     elasticity, consumption the demand times the relative price to minus the demand elasticity. Capacity is ordered at
     the rate of retirements times a rising table function of the smoothed price, completed through a third-order delay,
-    and retired over its lifetime. The market holds the stocks and the parameters the observables read, and labelled
-    flows of the system move the commodity and the capacity and hold the elasticities and the construction delay.
+    and retired over its lifetime. The market holds the stocks, and labelled flows of the system move the commodity and
+    the capacity and hold the parameters of the market, which the observables read from the flows of the capacity.
 
     Args:
         label:
@@ -47,31 +49,10 @@ class CommodityMarketElement(Element):
         capacity:
             The initial production capacity per year.
 
-        demand:
-            The demand per year at the reference price.
-
-        demand_step:
-            The permanent change of the demand.
-
-        step_time:
-            The year of the change of the demand.
-
-        desired_coverage:
-            The years of demand producers want the inventory to hold.
-
-        reference_price:
-            The price at the desired coverage.
-
-        expectation_time:
-            The time over which producers smooth the price into their expected price.
-
-        lifetime:
-            The average lifetime of capacity.
-
     Examples:
         >>> from skcomplex.systems.economics.markets import CommodityMarketElement
-        >>> CommodityMarketElement('market', lifetime=20.0).lifetime
-        20.0
+        >>> CommodityMarketElement('market', capacity=120.0).capacity
+        120.0
     """
 
     def __init__(
@@ -80,24 +61,10 @@ class CommodityMarketElement(Element):
         *,
         inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('commodity')] = 25.0,
         capacity: Annotated[float, RealSet.closed_open(0, oo), Quantity('capacity')] = 100.0,
-        demand: Annotated[float, RealSet.open(0, oo)] = 100.0,
-        demand_step: float = 10.0,
-        step_time: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
-        desired_coverage: Annotated[float, RealSet.open(0, oo)] = 0.25,
-        reference_price: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        expectation_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        lifetime: Annotated[float, RealSet.open(0, oo)] = 15.0,
     ) -> None:
         super().__init__(label)
         self.inventory = inventory
         self.capacity = capacity
-        self.demand = demand
-        self.demand_step = demand_step
-        self.step_time = step_time
-        self.desired_coverage = desired_coverage
-        self.reference_price = reference_price
-        self.expectation_time = expectation_time
-        self.lifetime = lifetime
 
 
 def _get_coverage(s: SimpleNamespace) -> Expression:
@@ -120,11 +87,16 @@ def _get_capacity_orders(s: SimpleNamespace) -> Expression:
     return s.capacity / s.lifetime * series(_get_expected_price(s) / s.reference_price, *INVESTMENT_TABLE)
 
 
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the stocks of the market and of the parameters of the flows of the capacity."""
+    return function(SimpleNamespace(**vars(s.capacity_flows), **vars(s.market), t=s.t))
+
+
 OBSERVABLES = (
-    Observable('coverage', _get_coverage, element='market'),
-    Observable('price', _get_price, element='market'),
-    Observable('expected_price', _get_expected_price, element='market'),
-    Observable('capacity_orders', _get_capacity_orders, element='market'),
+    Observable('market.coverage', partial(_observe, _get_coverage)),
+    Observable('market.price', partial(_observe, _get_price)),
+    Observable('market.expected_price', partial(_observe, _get_expected_price)),
+    Observable('market.capacity_orders', partial(_observe, _get_capacity_orders)),
 )
 
 
@@ -233,8 +205,8 @@ class CommodityCycleSystem(BaseSystem):
 
     @staticmethod
     def _get_market(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the symbols of the market whose commodity or capacity a flow moves, with the time."""
-        return SimpleNamespace(t=s.t, **vars(s.target))
+        """Return the stocks of the market whose commodity or capacity a flow moves, with the parameters of the flow."""
+        return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     def __init__(
         self,
@@ -287,6 +259,30 @@ class CommodityCycleSystem(BaseSystem):
         self.construction_delay = construction_delay
         self.lifetime = lifetime
 
+    def _check(self) -> None:
+        """Raise an error for a negative step time or a demand, coverage, price, or time that is not positive.
+
+        Raises:
+            ValidationError:
+                The step time is negative, or the demand, the desired coverage, the reference price, the expectation
+                time, or the lifetime is not positive, named in the message.
+        """
+        super()._check()
+        if self.step_time < 0:
+            error_msg = f'The step_time of the system {self.label!r} must not be negative, not {self.step_time!r}.'
+            raise ValidationError(error_msg)
+        positive = (
+            ('demand', self.demand),
+            ('desired_coverage', self.desired_coverage),
+            ('reference_price', self.reference_price),
+            ('expectation_time', self.expectation_time),
+            ('lifetime', self.lifetime),
+        )
+        for name, value in positive:
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_production(s: SimpleNamespace) -> Expression:
         """Return the production.
@@ -326,34 +322,44 @@ class CommodityCycleSystem(BaseSystem):
         capacity = s.target.capacity
         return [
             RateLaw({capacity: +1}, CommodityCycleSystem._get_completions(s), label='completions'),
-            RateLaw({capacity: -1}, capacity / s.target.lifetime, label='retirements'),
+            RateLaw({capacity: -1}, capacity / s.lifetime, label='retirements'),
         ]
 
     def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
+        """Set the system of the components built from the model parameters.
+
+        Both flows read the demand and the price, so each holds their parameters, and the flows of the capacity also
+        hold the expectation time and the lifetime that the orders read.
+        """
         super()._prepare(context)
-        market = CommodityMarketElement(
-            'market',
-            inventory=self.inventory,
-            capacity=self.capacity,
-            demand=self.demand,
-            demand_step=self.demand_step,
-            step_time=self.step_time,
-            desired_coverage=self.desired_coverage,
-            reference_price=self.reference_price,
-            expectation_time=self.expectation_time,
-            lifetime=self.lifetime,
-        )
+        market = CommodityMarketElement('market', inventory=self.inventory, capacity=self.capacity)
+        pricing = {
+            'demand': self.demand,
+            'demand_step': self.demand_step,
+            'step_time': self.step_time,
+            'desired_coverage': self.desired_coverage,
+            'reference_price': self.reference_price,
+        }
         commodity = Interaction(
             'commodity',
             roles={'target': 'market'},
-            params={'supply_elasticity': self.supply_elasticity, 'demand_elasticity': self.demand_elasticity},
+            params={
+                'supply_elasticity': self.supply_elasticity,
+                'demand_elasticity': self.demand_elasticity,
+                **pricing,
+            },
             laws=self._get_commodity_flows,
         )
         capacity_flows = Interaction(
             'capacity_flows',
             roles={'target': 'market'},
-            params={'construction_delay': self.construction_delay},
+            params={
+                'construction_delay': self.construction_delay,
+                'expectation_time': self.expectation_time,
+                'lifetime': self.lifetime,
+                **pricing,
+            },
             laws=self._get_capacity_flows,
         )
+
         self.system_ = System(self.label, elements=[market], interactions=[commodity, capacity_flows])

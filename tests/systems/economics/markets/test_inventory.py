@@ -53,3 +53,11 @@ def test_car_dealer_holds_its_delivery_delay_on_the_flows():
     slower = built.set_params(cars__delivery_delay=10.0).prepare().simulate(until=100.0, dt=1.0)
     faster = CarDealerSystem(delivery_delay=4.0).prepare().simulate(until=100.0, dt=1.0)
     assert np.ptp(slower.get_values('dealer.inventory')) > np.ptp(faster.get_values('dealer.inventory'))
+
+
+def test_car_dealer_desired_inventory_reads_the_coverage_of_the_flows():
+    """Test that the desired inventory reads the coverage of the flows of cars, after `set_params` too."""
+    built = CarDealerSystem().prepare().system_
+    assert built.get_params()['cars__coverage'] == 10.0
+    desired = _run_seeded(built.set_params(cars__coverage=20.0), 1.0, 1.0, CarDealerSystem())
+    assert desired.get_values('dealer.desired_inventory')[0] == pytest.approx(20.0 * 20.0)

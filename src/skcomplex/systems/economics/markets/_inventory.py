@@ -6,7 +6,8 @@ The delays are of perception, response, and delivery.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,6 +21,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import distributed_delay, maximum, minimum, step
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 
@@ -30,8 +32,8 @@ class CarDealershipElement(Element):
     Its orders close the gap to a desired coverage. Sales are the demand, stepping up at `step_time`, limited by the
     inventory. The dealer perceives sales through a first-order smoothing, desires `coverage` days of perceived sales,
     and orders the perceived sales plus the gap to the desired inventory over the response delay, never negative. Orders
-    arrive through a third-order delay. The dealership holds the inventory and the parameters the observables read, and
-    the flows of deliveries and sales of the system move the cars and hold the delivery delay.
+    arrive through a third-order delay. The dealership holds the inventory, and the flows of deliveries and sales of the
+    system move the cars and hold the parameters of the dealer, which the observables read.
 
     Args:
         label:
@@ -39,24 +41,6 @@ class CarDealershipElement(Element):
 
         inventory:
             The initial number of cars on the lot.
-
-        demand:
-            The customer demand in cars per day.
-
-        demand_step:
-            The permanent change of the demand.
-
-        step_time:
-            The day of the change of the demand.
-
-        coverage:
-            The days of perceived sales the dealer wants on the lot.
-
-        perception_delay:
-            The time over which the dealer averages sales.
-
-        response_delay:
-            The time over which the dealer closes the inventory gap.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarDealershipElement
@@ -69,21 +53,9 @@ class CarDealershipElement(Element):
         label: str,
         *,
         inventory: Annotated[float, RealSet.closed_open(0, oo), Quantity('cars')] = 200.0,
-        demand: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        demand_step: float = 2.0,
-        step_time: Annotated[float, RealSet.closed_open(0, oo)] = 25.0,
-        coverage: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        perception_delay: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        response_delay: Annotated[float, RealSet.open(0, oo)] = 3.0,
     ) -> None:
         super().__init__(label)
         self.inventory = inventory
-        self.demand = demand
-        self.demand_step = demand_step
-        self.step_time = step_time
-        self.coverage = coverage
-        self.perception_delay = perception_delay
-        self.response_delay = response_delay
 
 
 def _get_perceived(s: SimpleNamespace) -> Expression:
@@ -111,10 +83,15 @@ def _get_orders(s: SimpleNamespace) -> Expression:
     return maximum(gap_orders, 0)
 
 
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the inventory of the dealer and of the parameters of the flows of its cars."""
+    return function(SimpleNamespace(**vars(s.cars), **vars(s.dealer), t=s.t))
+
+
 OBSERVABLES = (
-    Observable('perceived', _get_perceived, element='dealer'),
-    Observable('desired_inventory', _get_desired_inventory, element='dealer'),
-    Observable('orders', _get_orders, element='dealer'),
+    Observable('dealer.perceived', partial(_observe, _get_perceived)),
+    Observable('dealer.desired_inventory', partial(_observe, _get_desired_inventory)),
+    Observable('dealer.orders', partial(_observe, _get_orders)),
 )
 
 
@@ -201,7 +178,7 @@ class CarDealerSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import CarDealerSystem
-        >>> CarDealerSystem(response_delay=6.0).prepare().system_.elements[0].response_delay
+        >>> CarDealerSystem(response_delay=6.0).prepare().system_.get_params()['cars__response_delay']
         6.0
     """
 
@@ -209,8 +186,8 @@ class CarDealerSystem(BaseSystem):
 
     @staticmethod
     def _get_dealer(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the symbols of the dealership the flows move cars of, with the time."""
-        return SimpleNamespace(t=s.t, **vars(s.target))
+        """Return the inventory of the dealership the flows move cars of, with the parameters of the flows."""
+        return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     def __init__(
         self,
@@ -255,6 +232,29 @@ class CarDealerSystem(BaseSystem):
         self.response_delay = response_delay
         self.delivery_delay = delivery_delay
 
+    def _check(self) -> None:
+        """Raise an error for a negative demand or step time, or a coverage or delay that is not positive.
+
+        Raises:
+            ValidationError:
+                The demand or the step time is negative, or the coverage, the perception delay, or the response delay
+                is not positive, named in the message.
+        """
+        super()._check()
+        for name, value in (('demand', self.demand), ('step_time', self.step_time)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
+        positive = (
+            ('coverage', self.coverage),
+            ('perception_delay', self.perception_delay),
+            ('response_delay', self.response_delay),
+        )
+        for name, value in positive:
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the deliveries into the lot, the orders through a third-order delay, and the sales out of it."""
@@ -268,20 +268,19 @@ class CarDealerSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        dealer = CarDealershipElement(
-            'dealer',
-            inventory=self.inventory,
-            demand=self.demand,
-            demand_step=self.demand_step,
-            step_time=self.step_time,
-            coverage=self.coverage,
-            perception_delay=self.perception_delay,
-            response_delay=self.response_delay,
-        )
+        dealer = CarDealershipElement('dealer', inventory=self.inventory)
         cars = Interaction(
             'cars',
             roles={'target': 'dealer'},
-            params={'delivery_delay': self.delivery_delay},
+            params={
+                'demand': self.demand,
+                'demand_step': self.demand_step,
+                'step_time': self.step_time,
+                'coverage': self.coverage,
+                'perception_delay': self.perception_delay,
+                'response_delay': self.response_delay,
+                'delivery_delay': self.delivery_delay,
+            },
             laws=self._get_flows,
         )
         self.system_ = System(self.label, elements=[dealer], interactions=[cars])

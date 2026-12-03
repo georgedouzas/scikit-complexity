@@ -20,6 +20,7 @@ from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Member, Observable, Role, check_random_state
 from ...general.matching import MatchingInteraction
@@ -29,22 +30,18 @@ from ...general.matching import MatchingInteraction
 class EmployerView(AgentViewProtocol, Protocol):
     """Employer as the rules see it.
 
-    It holds its offer `bid`, vacancy `demand`, step `posted`, and its wage parameters. The parameters are the
-    `vacancy_rate` and the range `low_wage` to `high_wage` of the wage offers.
+    It holds its offer `bid`, vacancy `demand`, and step `posted`.
     """
 
     bid: float
     demand: float
     posted: float
-    vacancy_rate: float
-    low_wage: float
-    high_wage: float
 
 
 class EmployerElement(Element):
     """Firm that posts a vacancy with a random wage offer in some steps.
 
-    At most one worker fills the vacancy.
+    At most one worker fills the vacancy. The offers hold the vacancy rate and the range of the wage offers.
 
     Args:
         label:
@@ -58,15 +55,6 @@ class EmployerElement(Element):
 
         posted:
             The step in which the vacancy was posted.
-
-        vacancy_rate:
-            The probability of posting a vacancy in a step.
-
-        low_wage:
-            The lowest wage offer.
-
-        high_wage:
-            The highest wage offer.
 
         n_members:
             The number of firms, or `None` for one.
@@ -84,18 +72,12 @@ class EmployerElement(Element):
         bid: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         demand: Annotated[object, NN] = 0.0,
         posted: object = -1.0,
-        vacancy_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        low_wage: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        high_wage: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.bid = bid
         self.demand = demand
         self.posted = posted
-        self.vacancy_rate = vacancy_rate
-        self.low_wage = low_wage
-        self.high_wage = high_wage
 
 
 @runtime_checkable
@@ -103,8 +85,7 @@ class JobseekerView(AgentViewProtocol, Protocol):
     """Worker as the rules see it.
 
     The states are the reservation wage `ask`, the search flag `supply`, the `employer`, the `wage`, the `duration` of
-    search, and the steps `hired` and `offer` of the last hire. The parameters are the `separation` rate, the initial
-    `reservation` wage, and its `decline` per step of search.
+    search, and the steps `hired` and `offer` of the last hire.
     """
 
     ask: float
@@ -114,9 +95,6 @@ class JobseekerView(AgentViewProtocol, Protocol):
     duration: float
     hired: float
     offer: float
-    separation: float
-    reservation: float
-    decline: float
 
 
 class JobseekerElement(Element):
@@ -124,7 +102,7 @@ class JobseekerElement(Element):
 
     While unemployed, it lowers its reservation wage. A worker who loses its job searches from the next step. An
     unemployed worker asks the reservation wage `w_0 (1 - decline)^d`, where `d` is the number of steps of search, and
-    is hired by the matching market.
+    is hired by the matching market. The offers hold the separation rate, the reservation wage `w_0`, and its decline.
 
     Args:
         label:
@@ -151,15 +129,6 @@ class JobseekerElement(Element):
         offer:
             The step in which the offer of the last hire was posted.
 
-        separation:
-            The probability that a job is destroyed in a step.
-
-        reservation:
-            The reservation wage at the start of a search.
-
-        decline:
-            The relative fall of the reservation wage per step of search.
-
         n_members:
             The number of workers, or `None` for one.
 
@@ -180,9 +149,6 @@ class JobseekerElement(Element):
         duration: Annotated[object, NN] = 0.0,
         hired: object = -1.0,
         offer: object = -1.0,
-        separation: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
-        reservation: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        decline: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -193,9 +159,6 @@ class JobseekerElement(Element):
         self.duration = duration
         self.hired = hired
         self.offer = offer
-        self.separation = separation
-        self.reservation = reservation
-        self.decline = decline
 
 
 class JobOffersInteraction(Interaction):
@@ -217,8 +180,30 @@ class JobOffersInteraction(Interaction):
         workers:
             The path of the group of workers.
 
+        vacancy_rate:
+            The probability that a firm posts a vacancy in a step.
+
+        low_wage:
+            The lowest wage offer.
+
+        high_wage:
+            The highest wage offer.
+
+        separation:
+            The probability that a job is destroyed in a step.
+
+        reservation:
+            The reservation wage at the start of a search.
+
+        decline:
+            The relative fall of the reservation wage per step of search.
+
         phase:
             The phase the offers run in.
+
+    Raises:
+        ValidationError:
+            The lowest wage offer exceeds the highest.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import JobOffersInteraction
@@ -229,11 +214,45 @@ class JobOffersInteraction(Interaction):
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, firms: Role, workers: Role, phase: str | None = 'offers') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        firms: Role,
+        workers: Role,
+        vacancy_rate: Annotated[float, RealSet.closed(0, 1)] = 0.5,
+        low_wage: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        high_wage: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        separation: Annotated[float, RealSet.closed(0, 1)] = 0.05,
+        reservation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        decline: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        phase: str | None = 'offers',
+    ) -> None:
         super().__init__(label)
         self.firms = firms
         self.workers = workers
+        self.vacancy_rate = vacancy_rate
+        self.low_wage = low_wage
+        self.high_wage = high_wage
+        self.separation = separation
+        self.reservation = reservation
+        self.decline = decline
         self.phase = phase
+
+    def _check(self) -> None:
+        """Raise an error for a lowest wage offer above the highest.
+
+        Raises:
+            ValidationError:
+                The lowest wage offer exceeds the highest.
+        """
+        super()._check()
+        if self.low_wage > self.high_wage:
+            error_msg = (
+                f'The wage offers of {self.label!r} run from {self.low_wage!r} to {self.high_wage!r}. '
+                'Give low_wage <= high_wage.'
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the offers of every step as the rule of the system.
@@ -255,19 +274,23 @@ class JobOffersInteraction(Interaction):
                 The system view of the offers.
         """
         firms = cast(list[EmployerView], system.get_agents('firms'))
+        vacancy_rate = system.get_parameter('vacancy_rate')
+        low_wage, high_wage = system.get_parameter('low_wage'), system.get_parameter('high_wage')
         for firm in firms:
-            firm.demand = float(system.random_state.random() < firm.vacancy_rate)
+            firm.demand = float(system.random_state.random() < vacancy_rate)
         for firm in firms:
-            firm.bid = float(system.random_state.uniform(firm.low_wage, firm.high_wage)) if firm.demand else firm.bid
+            firm.bid = float(system.random_state.uniform(low_wage, high_wage)) if firm.demand else firm.bid
         for firm in firms:
             firm.posted = float(system.time if firm.demand else firm.posted)
         workers = cast(list[JobseekerView], system.get_agents('workers'))
         for worker in workers:
             worker.supply = float(worker.employer < 0)
+        reservation, decline = system.get_parameter('reservation'), system.get_parameter('decline')
+        separation = system.get_parameter('separation')
         for worker in workers:
-            worker.ask = worker.reservation * (1 - worker.decline) ** worker.duration if worker.supply else worker.ask
+            worker.ask = reservation * (1 - decline) ** worker.duration if worker.supply else worker.ask
         for worker in workers:
-            if worker.employer >= 0 and system.random_state.random() < worker.separation:
+            if worker.employer >= 0 and system.random_state.random() < separation:
                 worker.employer = -1.0
         for worker in workers:
             worker.wage = 0.0 if worker.employer < 0 else worker.wage
@@ -454,24 +477,25 @@ class LabourMarketSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         employed = rng.random(self.n_workers) >= self.unemployment
         employers = np.where(employed, rng.integers(self.n_firms, size=self.n_workers), -1)
-        firms = EmployerElement(
-            'firms',
-            vacancy_rate=self.vacancy_rate,
-            low_wage=self.low_wage,
-            high_wage=self.high_wage,
-            bid=self.low_wage,
-            n_members=self.n_firms,
-        )
+        firms = EmployerElement('firms', bid=self.low_wage, n_members=self.n_firms)
         workers = JobseekerElement(
             'workers',
             employer=employers,
             wage=np.where(employed, (self.low_wage + self.high_wage) / 2, 0.0),
             supply=0.0,
             ask=self.reservation,
+            n_members=self.n_workers,
+        )
+        offers = JobOffersInteraction(
+            'offers',
+            firms='firms',
+            workers='workers',
+            vacancy_rate=self.vacancy_rate,
+            low_wage=self.low_wage,
+            high_wage=self.high_wage,
             separation=self.separation,
             reservation=self.reservation,
             decline=self.decline,
-            n_members=self.n_workers,
         )
         market = MatchingInteraction[SystemView](
             'labour',
@@ -487,9 +511,6 @@ class LabourMarketSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[firms, workers],
-            interactions=[
-                JobOffersInteraction('offers', firms='firms', workers='workers'),
-                market,
-            ],
+            interactions=[offers, market],
             solver=MesaSolver(phases={'offers': {}, 'matching': {}}),
         )

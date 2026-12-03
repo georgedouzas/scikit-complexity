@@ -41,3 +41,11 @@ def test_householddemand_system_rejects_an_unknown_demand():
     """Test that an unknown demand fails at prepare, naming the system and the parameter."""
     with pytest.raises(ValidationError, match="demand of the system 'model'"):
         HouseholdDemandSystem(demand='linear', label='model', random_state=0).prepare()
+
+
+def test_household_demand_holds_the_change_of_the_price():
+    """Test that the demand holds the change of the price, and the price follows it after `set_params`."""
+    system = HouseholdDemandSystem(random_state=0).prepare().system_
+    assert system.get_params()['demand__change'] == 0.1
+    trajectory = _run(system.set_params(demand__change=0.5), 1)
+    assert trajectory.get_values('households.price')[-1] == pytest.approx(1.5)
