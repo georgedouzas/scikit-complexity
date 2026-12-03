@@ -2721,6 +2721,58 @@ build was read with the values they pass.
   and `AccountingInteraction` reads it as `quotes.fundamental`, so `accounts__fundamental` is gone. `opening` of the
   book stays, since it is the first price of a general matching, a setting of its own.
 
+### Parameters on interactions everywhere: economics, social, chemistry, computer science and engineering, phase 8
+
+- **Values per member of agents.** The values that phase 5 kept on the elements as data per member are parameters per
+  member, `PerMember('<role>')`, of the interactions that read them: the volatility `sigma` of every guru trader on the
+  market, the budget, the budget share `alpha` and the elasticity of every household on the demand, the persuasiveness
+  and the supportiveness on the social impact, the threshold of every adopter on the adoption, the willingness on the
+  willing majority, and whether a voter is a contrarian on the voting. The influence of the influentials is an entry of
+  `params` of the one-off `learning`, a vector that `get_parameter('influence[i]')` reads. The Watts threshold is a
+  parameter per member of the activation again, so a number gives one threshold to every node and an array one per
+  node, as the model of Watts allows.
+- **The member index.** An agent rule reads one value with `system.get_parameter(f'<name>[{index}]')`, where `index` is
+  the place of the agent in `system.get_agents(role)`, as the Cournot firms did in phase 5. These groups never gain or
+  lose members, so the place of an agent is its member index. A rule that runs per agent, `UpdateLaw(s.target, rule)`,
+  has no index, so the learning and the caring of the influentials are now system rules, `UpdateLaw(s, rule)`, that
+  walk the agents in a random order, and the Watts activation builds the thresholds by agent id before
+  `_update_agents`, whose `get_next(agent, system)` has no index either.
+- **Weights of the barter.** `ExchangeInteraction` holds the Cobb-Douglas weights as `first_weight`, `second_weight` and
+  `third_weight`, one per good of `goods` in order, so the goods traders and the barterers share it. `cobb_douglas`,
+  `marginal_rate` and `trade_goods` take the weights as numbers in place of the names of agent values. The group
+  observable `utility` read the weights per agent, which an observable of an agent group cannot read from an
+  interaction, so the exchange sets the logarithm of the utility of every trader as the state `utility` at the end of
+  every step, the systems give its starting value, and the observable and the visual read that state.
+- **One place for a shared value.** Gray-Scott holds `F` on one interaction, `flow`, with the feed of the substrate and
+  the washouts of both species, `flow__F`, so `feed__k`, `washout__k` and `outflow__k` are gone. The outflow of
+  `CubicAutocatalysisSystem` reads `s.feed.F`. The time scales of the Oregonator live on a lawless interaction
+  `scales`, `scales__epsilon` and `scales__delta`, since every reaction reads them and none owns them. The road, tire,
+  wheel load and ballast forces of engineering take `mass` as the path of the parameter that holds it, such as
+  `'suspension.m2'`, so the masses live only on the spring dampers. The relaxation of `PayneSystem` reads `vmax`,
+  `rho_max` and `tau` of `flow`. The loans and sales of `StockFlowConsistentEconomySystem` read the shares of
+  `circuit`, the price adjustment of the shops reads `settlement.unit_cost`, and the growth of the urban interactions
+  holds `population`, which the bridging reads.
+- **Left, and why.**
+  - Observables and visuals of agent groups. `ObservableEvaluator._get_agent_getter` passes the single values of the
+    system, `entry.members is None`, and the values of the agent, so a group observable of agents cannot read the
+    value per member of an interaction for its own agent. The core needs either the member index of an agent or the
+    parameters per member of the interactions bound to the group in that namespace, as compiled groups have since
+    phase 6. The utility of the barter works around it with a state. An agent view that knows its member index, or
+    `SystemView.get_parameter(name, agent)`, would also serve rules that run per agent and `_update_agents`.
+  - Shared values in reusable classes. The `need` of Metaphoria is an argument of `LivingInteraction`,
+    `ProductionInteraction` and `FoodMarketInteraction`, and `labour` of `ProductionInteraction` and
+    `CommonsInteraction`. The food market reads `need` in `_read`, which has no system view, and the others are
+    reusable classes, so reading one holder would bind them to its label. The beer game keeps `dispatch_time` and
+    `mail_delay` on several interactions, as phase 5 decided. Derived values, such as the infection rates of the
+    simplicial contagion computed from the recovery and the prices of the trade computed from the exchange rate, are
+    different parameters and stay.
+  - Element values not yet audited one by one in this phase: the reservation values of the double and adaptive
+    auctions, the vision and metabolism of the foragers and the capacities of the sugar patches and pastures, the
+    settlers and plots of Metaphoria, the income and class of the phone adopters, the strategies of the minority and El
+    Farol players, the residents of Kauai and the eaters of the obesity model, the employees of the sabotage, the
+    patterns of the diluted Hopfield network, the input weights of the echo state network and the Hebbian weights of
+    the Hopfield network, and the capacities of the process systems of engineering.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
