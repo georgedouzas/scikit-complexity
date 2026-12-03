@@ -167,8 +167,8 @@ class ColocationInteraction(Interaction):
         health = np.array([person.health for person in people])
         infected = np.bincount(places[health == INFECTED], minlength=places.max() + 1)[places]
         draws = system.random_state.random(len(people))
-        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - self.p) ** infected)
-        recovery = (health == INFECTED) & (draws < self.gamma)
+        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - system.get_parameter('p')) ** infected)
+        recovery = (health == INFECTED) & (draws < system.get_parameter('gamma'))
         health = np.where(infection, INFECTED, np.where(recovery, RECOVERED, health))
         for person, place, state in zip(people, places, health, strict=True):
             person.node = int(place)

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import NN, Expression, oo
+from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -29,7 +29,7 @@ MAX_RECOVERY = 12
 class EpidemicCenterElement(Element):
     """City in a discrete-time SIRS epidemic.
 
-    An infection lasts one step and immunity `recovery` steps.
+    An infection lasts one step and immunity `recovery` steps, a parameter of the visits that update the city.
 
     The state keeps the infected fractions of the last 12 steps, so the recovery time is at most 12.
 
@@ -40,22 +40,13 @@ class EpidemicCenterElement(Element):
         x:
             The initial fraction of infected individuals.
 
-        a:
-            The rate of transmission per contact.
-
-        recovery:
-            The number of steps a recovered individual stays immune, at most 12.
-
-        e:
-            The fraction of the infected of the center who visit another center.
-
         values:
             Further values by name, such as the past fractions `'x[-1]'` that the immunity reads, or `None`.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import EpidemicCenterElement
-        >>> EpidemicCenterElement('city', x=0.01).recovery
-        6
+        >>> EpidemicCenterElement('city', x=0.01).x
+        0.01
     """
 
     def __init__(
@@ -63,16 +54,10 @@ class EpidemicCenterElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        a: Annotated[float, RealSet.closed_open(0, oo)] = 2.2,
-        recovery: Annotated[int, NN] = 6,
-        e: Annotated[float, RealSet.closed_open(0, oo)] = 0.005,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.x = x
-        self.a = a
-        self.recovery = recovery
-        self.e = e
 
 
 class DelayedSIRSSystem(BaseSystem):
@@ -150,9 +135,9 @@ class DelayedSIRSSystem(BaseSystem):
         *,
         first: float = 0.01,
         second: float = 0.0,
-        a: float = 2.0,
-        recovery: int = 6,
-        e: float = 0.005,
+        a: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
+        recovery: Annotated[int, RealSet.closed(0, MAX_RECOVERY)] = 6,
+        e: Annotated[float, RealSet.closed(0, 1)] = 0.005,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200,
@@ -183,12 +168,13 @@ class DelayedSIRSSystem(BaseSystem):
         self.e = e
 
     @staticmethod
-    def _get_infected_or_immune(center: SimpleNamespace, t: Expression) -> Expression:
-        """Return the fraction of a center that cannot be infected.
+    def _get_infected_or_immune(s: SimpleNamespace) -> Expression:
+        """Return the fraction of the target center that cannot be infected.
 
         The fraction is the one infected now or in the last `recovery` steps.
         """
-        past = sum(where(step <= center.recovery, center.x(t=t - step), 0) for step in range(1, MAX_RECOVERY + 1))
+        center = s.target
+        past = sum(where(step <= s.recovery, center.x(t=s.t - step), 0) for step in range(1, MAX_RECOVERY + 1))
         return center.x + past
 
     def _get_next_infected(self, s: SimpleNamespace) -> list[BaseLaw]:
@@ -200,7 +186,7 @@ class DelayedSIRSSystem(BaseSystem):
         visit, and `s = 1 - x - x(t - 1) - ... - x(t - recovery)` is the susceptible fraction of the center.
         """
         home, away = s.target, s.other
-        infected = home.a * (home.x + away.e * away.x) * (1 - self._get_infected_or_immune(home, s.t))
+        infected = s.a * (home.x + s.e * away.x) * (1 - self._get_infected_or_immune(s))
         return [UpdateLaw(home.x, infected)]
 
     def _prepare(self, context: None = None) -> None:
@@ -212,22 +198,25 @@ class DelayedSIRSSystem(BaseSystem):
         """
         super()._prepare(context)
         past = {f'x[-{step}]': 0.0 for step in range(1, MAX_RECOVERY + 1)}
+        params = {'a': self.a, 'recovery': self.recovery, 'e': self.e}
         self.system_ = System(
             self.label,
             elements=[
-                EpidemicCenterElement('first', x=self.first, a=self.a, recovery=self.recovery, e=self.e, values=past),
-                EpidemicCenterElement('second', x=self.second, a=self.a, recovery=self.recovery, e=self.e, values=past),
+                EpidemicCenterElement('first', x=self.first, values=past),
+                EpidemicCenterElement('second', x=self.second, values=past),
             ],
             interactions=[
                 Interaction(
                     'visits_first',
                     roles={'target': 'first', 'other': 'second'},
                     laws=self._get_next_infected,
+                    params=params,
                 ),
                 Interaction(
                     'visits_second',
                     roles={'target': 'second', 'other': 'first'},
                     laws=self._get_next_infected,
+                    params=params,
                 ),
             ],
         )

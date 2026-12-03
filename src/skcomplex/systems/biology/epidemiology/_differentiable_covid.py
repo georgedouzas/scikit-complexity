@@ -21,7 +21,7 @@ from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 BINARY = FiniteEnumeratedSet([0, 1])
 HOUSEHOLD_ADULTS = 2
@@ -47,21 +47,6 @@ class CovidAgentElement(Element):
         new:
             1 for an agent infected in the last step.
 
-        beta_household:
-            The transmission of households.
-
-        beta_school:
-            The transmission of schools.
-
-        beta_company:
-            The transmission of companies.
-
-        psi:
-            The susceptibility of the agent.
-
-        gamma:
-            The probability per day that an infected agent recovers.
-
         n_members:
             The number of members, or `None` for one.
 
@@ -79,11 +64,6 @@ class CovidAgentElement(Element):
         i: Annotated[float | Array, BINARY] = 0,
         r: Annotated[float | Array, BINARY] = 0,
         new: Annotated[float | Array, BINARY] = 0,
-        beta_household: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.9,
-        beta_school: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.6,
-        beta_company: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.3,
-        psi: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        gamma: Annotated[float | Array, RealSet.closed(0, 1)] = 0.2,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -91,11 +71,6 @@ class CovidAgentElement(Element):
         self.i = i
         self.r = r
         self.new = new
-        self.beta_household = beta_household
-        self.beta_school = beta_school
-        self.beta_company = beta_company
-        self.psi = psi
-        self.gamma = gamma
 
 
 class CaseCountElement(Element):
@@ -154,6 +129,21 @@ class CovidTransmissionInteraction(Interaction):
         hard:
             Whether JAX runs draw exact agents with the gradients of the relaxation.
 
+        beta_household:
+            The transmission of households.
+
+        beta_school:
+            The transmission of schools.
+
+        beta_company:
+            The transmission of companies.
+
+        psi:
+            The susceptibility of every agent.
+
+        gamma:
+            The probability per day that an infected agent recovers.
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.biology.epidemiology import CovidTransmissionInteraction
@@ -173,12 +163,22 @@ class CovidTransmissionInteraction(Interaction):
         contacts: tuple[scipy.sparse.csr_array | npt.NDArray[np.float64], ...],
         temperature: float = 0.1,
         hard: bool = False,
+        beta_household: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
+        beta_school: Annotated[float, RealSet.closed_open(0, oo)] = 0.6,
+        beta_company: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
+        psi: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        gamma: Annotated[float, RealSet.closed(0, 1)] = 0.2,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.contacts = contacts
         self.temperature = temperature
         self.hard = hard
+        self.beta_household = beta_household
+        self.beta_school = beta_school
+        self.beta_company = beta_company
+        self.psi = psi
+        self.gamma = gamma
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the updates of the states of every agent.
@@ -190,18 +190,18 @@ class CovidTransmissionInteraction(Interaction):
         super()._prepare(context)
         namespace = context
         s = namespace.target
-        betas = (s.beta_household, s.beta_school, s.beta_company)
+        betas = (namespace.beta_household, namespace.beta_school, namespace.beta_company)
         pressure = sum(
             beta * reduction(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
         )
         infected = draw(
             'infect',
             'bernoulli',
-            p=1 - exp(-s.psi * pressure),
+            p=1 - exp(-namespace.psi * pressure),
             temperature=self.temperature,
             hard=self.hard,
         )
-        recovered = draw('recover', 'bernoulli', p=s.gamma, temperature=self.temperature, hard=self.hard)
+        recovered = draw('recover', 'bernoulli', p=namespace.gamma, temperature=self.temperature, hard=self.hard)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(s.s, s.s - s.s * infected),
             UpdateLaw(s.i, s.i + s.s * infected - s.i * recovered),
@@ -431,10 +431,6 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             'people',
             s=1.0 - infected,
             i=infected,
-            beta_household=self.beta_household,
-            beta_school=self.beta_school,
-            beta_company=self.beta_company,
-            gamma=self.gamma,
             n_members=n_agents,
         )
         contacts = tuple(self._get_contacts(places) for places in (households, schools, companies))
@@ -444,6 +440,10 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             contacts=contacts,
             temperature=self.temperature,
             hard=self.hard,
+            beta_household=self.beta_household,
+            beta_school=self.beta_school,
+            beta_company=self.beta_company,
+            gamma=self.gamma,
         )
         count = CaseCountInteraction('count', target='cases', source='people', children=children.astype(float))
         self.system_ = System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])
