@@ -129,7 +129,7 @@ class ScopesPass(BasePass):
     def _read_per_member(references: dict[Expression, Reference]) -> dict[Expression, Reference]:
         """Return the references of the parameters of an interaction, read per member.
 
-        Only a parameter per member is read per member. A parameter per member, shaped by one role, is the only parameter of an interaction that has members, and every
+        A parameter per member, shaped by one role, is the only parameter of an interaction that has members, and every
         member of the group the laws run over reads its own value.
         """
         return {

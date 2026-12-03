@@ -123,7 +123,8 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
     def _get_scalars(self, scope: str) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
         """Return the namespace of the single elements and interactions of a system.
 
-        The references of its symbols come with it. The namespace nests them by their dotted names and holds the time `t`.
+        The references of its symbols come with it. The namespace nests them by their dotted names and holds the time
+        `t`.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}

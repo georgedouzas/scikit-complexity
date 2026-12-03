@@ -183,7 +183,9 @@ def test_parameter_per_member_gives_every_member_its_own_value(resources, taken)
     system = _species(resources=resources, r=[0.5, 1.0, 1.5])
     trajectory = system.prepare().simulate(until=1.0, dt=1.0)
     np.testing.assert_allclose(
-        trajectory.get_values('species.x')[-1], np.exp([0.5 - taken, 1 - taken, 1.5 - taken]), rtol=1e-4,
+        trajectory.get_values('species.x')[-1],
+        np.exp([0.5 - taken, 1 - taken, 1.5 - taken]),
+        rtol=1e-4,
     )
     assert 'growth.r[i]' in system.parameters_
     trajectory = system.set_params(growth__r=2.0).prepare().simulate(until=1.0, dt=1.0)
