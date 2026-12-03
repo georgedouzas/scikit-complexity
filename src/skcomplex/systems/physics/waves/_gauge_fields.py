@@ -10,7 +10,7 @@ import math
 from collections.abc import Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
-from typing import Annotated, cast
+from typing import Annotated
 
 import numpy as np
 import scipy.sparse
@@ -360,11 +360,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         The field comes from static charges and a transverse wave.
         """
         density = np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
-        place = cast(LatticeSpace, space.space)
         sources = space.edges_[None][0]
-        along_last = space.link_axes_ == place.n_dim_ - 1
-        first = np.unravel_index(sources, place.shape_)[0]
-        wave = self.amplitude * np.cos(2 * np.pi * first / place.shape_[0]) * along_last
+        along_last = space.link_axes_ == self.dimension - 1
+        first = np.unravel_index(sources, (self.shape,) * self.dimension)[0]
+        wave = self.amplitude * np.cos(2 * np.pi * first / self.shape) * along_last
         links = MaxwellLinkElement(
             'links',
             A=wave,
