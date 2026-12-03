@@ -34,7 +34,7 @@ from ._oligopoly import (
 )
 from ._perishables import CustomerElement, PerishableGoodsDuopolySystem, ProductElement
 from ._prices import RiccatiPricesSystem
-from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction, StallElement
+from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction
 from ._queues import (
     CarElement,
     CarWashOperationInteraction,
@@ -119,7 +119,6 @@ __all__: list[str] = [
     'ShopperElement',
     'ShoppingInteraction',
     'ShopsSystem',
-    'StallElement',
     'StoreElement',
     'SugarPatchElement',
     'SugarscapeSystem',

@@ -19,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
@@ -28,10 +28,9 @@ OUTSIDE, COMMITTED, MEMBER = 0, 1, 2
 class ProgramMemberView(AgentViewProtocol, Protocol):
     """Buyer or farm as the programme sees it.
 
-    It holds its acres of tomatoes, its level, and what it traded in the period.
+    It holds its level and what it traded in the period.
     """
 
-    acres: float
     level: float
     traded: float
 
@@ -39,17 +38,14 @@ class ProgramMemberView(AgentViewProtocol, Protocol):
 class ProgramMemberElement(Element):
     """Tomato buyer or farm with its acres of tomatoes.
 
-    It holds its level in the Fair Food Program and what it traded. A buyer needs `acres` of tomatoes every period and
+    It holds its level in the Fair Food Program and what it traded. A buyer needs acres of tomatoes every period and
     has the level 0 outside the programme, 1 when it buys from member farms first, and 2 when it buys only from member
-    farms. A farm grows `acres` of tomatoes and has the level 0 outside the programme and 1 inside. `traded` is what a
-    buyer bought or a farm sold in the period.
+    farms. A farm grows acres of tomatoes and has the level 0 outside the programme and 1 inside. The market holds the
+    acres of every buyer and farm. `traded` is what a buyer bought or a farm sold in the period.
 
     Args:
         label:
             The label of the agent or group.
-
-        acres:
-            The tomatoes a buyer needs or a farm grows every period, in acres.
 
         level:
             The level of involvement in the programme.
@@ -62,7 +58,7 @@ class ProgramMemberElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ProgramMemberElement
-        >>> ProgramMemberElement('farms', acres=10.0, n_members=3).n_members
+        >>> ProgramMemberElement('farms', level=1.0, n_members=3).n_members
         3
     """
 
@@ -72,13 +68,11 @@ class ProgramMemberElement(Element):
         self,
         label: str,
         *,
-        acres: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         level: Annotated[object, NN] = 0.0,
         traded: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.acres = acres
         self.level = level
         self.traded = traded
 
@@ -110,6 +104,12 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         pressure:
             The probability per period that a buyer outside the programme joins it at level 1.
 
+        need:
+            The tomatoes every buyer needs every period, in acres.
+
+        acres:
+            The tomatoes every farm grows every period, in acres.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import FairFoodMarketInteraction
         >>> FairFoodMarketInteraction('market', shops='shops', farms='farms').label
@@ -126,11 +126,15 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         shops: Role,
         farms: Role,
         pressure: Annotated[float, RealSet.closed(0, 1)] = 0.001,
+        need: Annotated[npt.ArrayLike, PerMember('shops'), RealSet.closed_open(0, oo)] = 0.0,
+        acres: Annotated[npt.ArrayLike, PerMember('farms'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label, phase=phase)
         self.shops = shops
         self.farms = farms
         self.pressure = pressure
+        self.need = need
+        self.acres = acres
 
     @staticmethod
     def _buy(need: float, order: npt.NDArray[np.int64], left: Array) -> float:
@@ -152,9 +156,9 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         rng = system.random_state
         shops = sorted(cast(list[ProgramMemberView], system.get_agents('shops')), key=lambda shop: shop.id)
         farms = sorted(cast(list[ProgramMemberView], system.get_agents('farms')), key=lambda farm: farm.id)
-        need = np.array([shop.acres for shop in shops])
+        need = np.array([system.get_parameter('need', shop) for shop in shops])
         shop_level = np.array([shop.level for shop in shops])
-        acres = np.array([farm.acres for farm in farms])
+        acres = np.array([system.get_parameter('acres', farm) for farm in farms])
         farm_level = np.array([farm.level for farm in farms])
         joining = (shop_level == OUTSIDE) & (rng.random(len(shops)) < system.get_parameter('pressure'))
         shop_level = np.where(joining, float(COMMITTED), shop_level)
@@ -308,7 +312,14 @@ class FairFoodProgramSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)
-        shops = ProgramMemberElement('shops', acres=np.floor(needs), n_members=self.n_shops)
-        farms = ProgramMemberElement('farms', acres=np.ceil(grown), n_members=self.n_farms)
-        market = FairFoodMarketInteraction('market', shops='shops', farms='farms', pressure=self.pressure)
+        shops = ProgramMemberElement('shops', n_members=self.n_shops)
+        farms = ProgramMemberElement('farms', n_members=self.n_farms)
+        market = FairFoodMarketInteraction(
+            'market',
+            shops='shops',
+            farms='farms',
+            pressure=self.pressure,
+            need=np.floor(needs),
+            acres=np.ceil(grown),
+        )
         return System(self.label, elements=[shops, farms], interactions=[market])
