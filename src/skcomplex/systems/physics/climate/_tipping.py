@@ -13,6 +13,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -24,16 +25,16 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 
 FOLD = math.sqrt(4 / 27)
 
 
 class TippingElementElement(Element):
-    """Tipping elements in the normal form of a fold, their states and controls.
+    """Tipping elements in the normal form of a fold, with their states.
 
     Alone, an element has a lower and an upper stable state for `|c| < 1` and only the upper one beyond the critical
-    value `c = 1`. `TippingCascadeInteraction` gives the fold and the pushes of the neighbours.
+    value `c = 1`. `TippingCascadeInteraction` gives the fold, with the controls `c`, and the pushes of the neighbours.
 
     Args:
         label:
@@ -41,9 +42,6 @@ class TippingElementElement(Element):
 
         x:
             The initial state, near `-1` for an element in its lower state, one value or one per element.
-
-        c:
-            The control parameter, critical at 1, one value or one per element.
 
         space:
             The network of the elements, or `None` for one element.
@@ -59,12 +57,10 @@ class TippingElementElement(Element):
         label: str,
         *,
         x: object = -1.0,
-        c: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
-        self.c = c
 
 
 class TippingCascadeInteraction(Interaction):
@@ -83,6 +79,9 @@ class TippingCascadeInteraction(Interaction):
         d:
             The coupling strength of every link.
 
+        c:
+            The control parameter, critical at 1, one value or one per element.
+
     Examples:
         >>> from skcomplex.systems.physics.climate import TippingCascadeInteraction
         >>> TippingCascadeInteraction('cascade', target='elements', d=0.1).d
@@ -97,10 +96,12 @@ class TippingCascadeInteraction(Interaction):
         *,
         target: Role,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        c: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.d = d
+        self.c = c
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fold of every element and the pushes of its neighbours.
@@ -110,7 +111,7 @@ class TippingCascadeInteraction(Interaction):
                 The namespace of the elements, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        x, c = context.target.x, context.target.c
+        x, c = context.target.x, context.c
         push = neighbors(context.d * (context.target.other.x + 1))
         self.laws_ = [RateLaw(x.diff(context.t), -(x**3) + x + FOLD * c + push)]
 
@@ -232,8 +233,8 @@ class TippingCascadeNetworkSystem(BaseSystem):
         elements = TippingElementElement(
             'elements',
             x=np.broadcast_to(np.asarray(self.x, dtype=float), size).copy(),
-            c=np.broadcast_to(np.asarray(self.c, dtype=float), size).copy(),
             space=NetworkSpace(graph),
         )
-        cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d)
+        controls = np.broadcast_to(np.asarray(self.c, dtype=float), size).copy()
+        cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d, c=controls)
         self.system_ = System(self.label, elements=[elements], interactions=[cascade])
