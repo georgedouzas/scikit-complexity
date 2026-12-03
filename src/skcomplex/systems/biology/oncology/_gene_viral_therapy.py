@@ -356,16 +356,11 @@ class TCRGeneTherapySystem(BaseSystem):
         self.a = a
         self.g2 = g2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the predator-prey system of a gene therapy.
+    def _build_system(self) -> System:
+        """Return the system of the predator-prey system of a gene therapy.
 
         The therapy lets the T cells recognise the tumour.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         s = self.s
         site = TcrGeneTherapyElement(
             'site',
@@ -410,7 +405,7 @@ class TCRGeneTherapySystem(BaseSystem):
                 modifiers={'E': 1},
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions)
+        return System(self.label, elements=[site], interactions=interactions)
 
 
 class SirnaTGFBetaSystem(BaseSystem):
@@ -629,14 +624,8 @@ class SirnaTGFBetaSystem(BaseSystem):
         self.mu = mu
         self.d3 = d3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Kirschner-Panetta system with TGF-beta.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Kirschner-Panetta system with TGF-beta."""
         site = SirnaTgfBetaElement(
             'site',
             E=self.E,
@@ -735,7 +724,7 @@ class SirnaTGFBetaSystem(BaseSystem):
                 k=self.du,
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions)
+        return System(self.label, elements=[site], interactions=interactions)
 
 
 class OncolyticVirusSystem(BaseSystem):
@@ -846,16 +835,11 @@ class OncolyticVirusSystem(BaseSystem):
         self.r = r
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of uninfected and infected tumour cells.
+    def _build_system(self) -> System:
+        """Return the system of uninfected and infected tumour cells.
 
         The cells share a carrying capacity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         tumour = OncolyticVirusElement('tumour', AU=self.AU, AV=self.AV)
         interactions = [
             Interaction(
@@ -885,7 +869,7 @@ class OncolyticVirusSystem(BaseSystem):
                 k=self.d,
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class OncolyticVirusDendriticSystem(BaseSystem):
@@ -1059,14 +1043,8 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         self.d2 = d2
         self.du2 = du2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour treated with an oncolytic adenovirus.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour treated with an oncolytic adenovirus."""
         site = OncolyticVirusDendriticElement(
             'site',
             AU=self.AU,
@@ -1175,7 +1153,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 k=self.du2,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[site],
             interactions=interactions,

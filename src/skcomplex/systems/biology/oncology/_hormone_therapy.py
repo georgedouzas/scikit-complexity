@@ -729,14 +729,8 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         self.du = du
         self.a = a
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of prostate cancer under continuous androgen suppression.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of prostate cancer under continuous androgen suppression."""
         tumour = AndrogenSuppressionElement(
             'tumour',
             AD=self.AD,
@@ -794,7 +788,7 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 laws=lambda s: [RateLaw(s.target.U, -s.U0 * s.du * s.a)],
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class IdetaIntermittentAndrogenSystem(BaseSystem):
@@ -991,14 +985,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         self.x1 = x1
         self.x2 = x2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Ideta system of intermittent androgen suppression.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Ideta system of intermittent androgen suppression."""
         tumour = IntermittentSuppressionElement(
             'tumour',
             AD=self.AD,
@@ -1064,7 +1052,7 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             ),
             *switches,
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class ProstateCellQuotaSystem(BaseSystem):
@@ -1303,14 +1291,8 @@ class ProstateCellQuotaSystem(BaseSystem):
         uptake: Expression = s.vm * (s.qm - Q) / (s.qm - q) * s.target.U / (s.target.U + s.v50)
         return uptake
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Portz cell-quota system of prostate cancer.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Portz cell-quota system of prostate cancer."""
         tumour = CellQuotaProstateElement(
             'tumour',
             AD=self.AD,
@@ -1430,7 +1412,7 @@ class ProstateCellQuotaSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class ProstateAndrogenReceptorSystem(BaseSystem):
@@ -1737,14 +1719,8 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         division: Expression = self._get_receptor_growth(s, s.psi1_d, s.phi1_d) * s.target.AD * (1 - crowding)
         return division
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Jain system of prostate epithelium and cancer, with PSA.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Jain system of prostate epithelium and cancer, with PSA."""
         prostate = AndrogenReceptorProstateElement(
             'prostate',
             N=self.N,
@@ -1918,7 +1894,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 k=self.du3,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[prostate],
             interactions=interactions,
@@ -2059,14 +2035,8 @@ class PiecewiseLinearIASSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Hirata piecewise-linear system of intermittent androgen suppression.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Hirata piecewise-linear system of intermittent androgen suppression."""
         factors = PATIENT_FACTORS[self.patient]
         on11, on21, on22, on31, on32, on33 = factors['on']
         off11, off12, off22, off33 = factors['off']
@@ -2098,7 +2068,7 @@ class PiecewiseLinearIASSystem(BaseSystem):
             w22_off=off22 - 1,
             w33_off=off33 - 1,
         )
-        self.system_ = System(self.label, elements=[tumour], interactions=[dynamics, *switches])
+        return System(self.label, elements=[tumour], interactions=[dynamics, *switches])
 
 
 class TamoxifenCellCycleSystem(BaseSystem):
@@ -2295,14 +2265,8 @@ class TamoxifenCellCycleSystem(BaseSystem):
         room: Expression = log(s.Asat / (s.target.Ag + s.target.As + s.target.Am))
         return room
 
-    def _prepare(self, context: None = None) -> None:
-        """Set a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen."""
         tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am)
         interactions = [
             ReactionInteraction(
@@ -2389,7 +2353,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 propensity=lambda s: s.a2 * s.target.E * (s.target.X2 / s.V + s.delta2 * s.target.X3 / s.V),
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[tumour],
             interactions=interactions,

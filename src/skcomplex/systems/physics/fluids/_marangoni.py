@@ -206,19 +206,13 @@ class BenardMarangoniSystem(BaseSystem):
         self.r = r
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a convecting layer with a thermocapillary surface, from a small random field.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a convecting layer with a thermocapillary surface, from a small random field."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         u = 0.01 * rng.uniform(-1.0, 1.0, shape)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[MarangoniLayerElement('layer', u=u.ravel(), space=space)],
             interactions=[ThermocapillaryInteraction('relaxation', target='layer', r=self.r, g=self.g)],

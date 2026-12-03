@@ -583,14 +583,8 @@ class VicsekSystem(BaseSystem):
             )
             raise ParameterError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Vicsek particles in a periodic box.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Vicsek particles in a periodic box."""
         neighborhood: BaseNeighborhood | None = None
         if self.neighbors is not None:
             neighborhood = Neighborhood('nearest', {'k': self.neighbors, 'center': True})
@@ -615,7 +609,7 @@ class VicsekSystem(BaseSystem):
             memory=self.memory,
             eta=self.eta,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), alignment],
@@ -737,14 +731,8 @@ class GregoireChateSystem(BaseSystem):
         self.alpha = alpha
         self.beta = beta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Grégoire-Chaté system of aligning particles that also attract and repel.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Grégoire-Chaté system of aligning particles that also attract and repel."""
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
         flock = CohesiveParticleElement(
             'flock',
@@ -760,7 +748,7 @@ class GregoireChateSystem(BaseSystem):
             alpha=self.alpha,
             beta=self.beta,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), cohesion],
@@ -877,14 +865,8 @@ class GinelliNematicsSystem(BaseSystem):
         self.v0 = v0
         self.eta = eta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of polar particles with nematic alignment.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of polar particles with nematic alignment."""
         x, theta = GregoireChateSystem._get_flockers(self.n_particles, self.size, self.random_state)
         flock = NematicParticleElement(
             'flock',
@@ -893,7 +875,7 @@ class GinelliNematicsSystem(BaseSystem):
             n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[

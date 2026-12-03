@@ -214,14 +214,8 @@ class StochasticResonanceSystem(BaseSystem):
         self.frequency = frequency
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle in a double well.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a particle in a double well."""
         well = DoubleWellInteraction(
             'well',
             target='particle',
@@ -229,7 +223,7 @@ class StochasticResonanceSystem(BaseSystem):
             frequency=self.frequency,
             D=self.D,
         )
-        self.system_ = System(self.label, elements=[DoubleWellElement('particle', x=self.x)], interactions=[well])
+        return System(self.label, elements=[DoubleWellElement('particle', x=self.x)], interactions=[well])
 
 
 class BrownianNearWallSystem(BaseSystem):
@@ -339,14 +333,8 @@ class BrownianNearWallSystem(BaseSystem):
         self.drift = drift
         self.convention = convention
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Brownian particle that settles on a wall.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Brownian particle that settles on a wall."""
         mobility = WallMobilityInteraction(
             'mobility',
             target='particle',
@@ -355,7 +343,7 @@ class BrownianNearWallSystem(BaseSystem):
             drift=self.drift,
             convention=self.convention,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[WallParticleElement('particle', z=self.z)],
             interactions=[mobility],

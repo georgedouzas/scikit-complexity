@@ -220,14 +220,8 @@ class TippingCascadeNetworkSystem(BaseSystem):
         self.d = d
         self.x = x
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the tipping elements on the network and their cascade.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the tipping elements on the network and their cascade."""
         graph = nx.path_graph(4) if self.graph is None else self.graph
         size = graph.number_of_nodes()
         elements = TippingElementElement(
@@ -237,4 +231,4 @@ class TippingCascadeNetworkSystem(BaseSystem):
         )
         controls = np.broadcast_to(np.asarray(self.c, dtype=float), size).copy()
         cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d, c=controls)
-        self.system_ = System(self.label, elements=[elements], interactions=[cascade])
+        return System(self.label, elements=[elements], interactions=[cascade])

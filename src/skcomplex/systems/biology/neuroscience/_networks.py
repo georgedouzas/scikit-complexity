@@ -557,14 +557,8 @@ class DelayedLIFNetworkSystem(BaseSystem):
         """Return the directed links of a random network without self-links."""
         return list(nx.gnp_random_graph(n_neurons, probability, seed=rng, directed=True).edges)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a random network of leaky integrate-and-fire neurons.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a random network of leaky integrate-and-fire neurons."""
         rng = check_random_state(self.random_state)
         potentials = rng.uniform(10.0, 20.0, self.n_neurons)
         neurons = [
@@ -610,7 +604,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
             )
             for source, target in self._get_random_connections(self.n_neurons, self.probability, rng)
         ]
-        self.system_ = System(self.label, elements=neurons, interactions=[*leaks, *traces, *spikes, *synapses])
+        return System(self.label, elements=neurons, interactions=[*leaks, *traces, *spikes, *synapses])
 
 
 class LegionSystem(BaseSystem):
@@ -760,14 +754,8 @@ class LegionSystem(BaseSystem):
         neighbours = convolve(stimulus, NEAREST, mode='constant')
         return 1.0 / np.maximum(neighbours, 1.0)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a LEGION network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a LEGION network."""
         marks = np.asarray(self.stimulus, dtype=float)
         rng = check_random_state(self.random_state)
         oscillators = TermanWangElement(
@@ -792,7 +780,7 @@ class LegionSystem(BaseSystem):
             oscillators='oscillators',
             W_z=self.W_z,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillators, InhibitorElement('inhibitor')],
             interactions=[

@@ -200,10 +200,9 @@ class SolowSystem(BaseSystem):
         self.alpha = alpha
         self.delta = delta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        return System(
             self.label,
             elements=[EconomyElement('economy', k=self.k)],
             interactions=[

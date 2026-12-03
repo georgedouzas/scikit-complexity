@@ -214,20 +214,15 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
             tensor[i, j, k] = tensor[i, k, j] = values[:, position]
         return tensor
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a random Lotka-Volterra community of third order.
+    def _build_system(self) -> System:
+        """Return the system of a random Lotka-Volterra community of third order.
 
         Its interactions are of third order.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         rng = check_random_state(self.random_state)
         tensor = self._draw_tensor(self.n_species, self.mu, self.sigma, self.gamma, rng)
         species = Element('species', values={'x': rng.random(self.n_species)}, n_members=self.n_species)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species],
             interactions=[

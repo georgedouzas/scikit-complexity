@@ -253,9 +253,8 @@ class WillingMajoritySystem(BaseSystem):
         self.zealot_opinion = zealot_opinion
         self.willingness = willingness
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         opinions = rng.integers(2, size=self.n_agents).astype(float)
         stubborn = rng.random(self.n_agents) < self.zealots
@@ -268,4 +267,4 @@ class WillingMajoritySystem(BaseSystem):
             n_members=self.n_agents,
         )
         majority = WillingMajorityInteraction('majority', target='voters', group_size=self.group_size)
-        self.system_ = System(self.label, elements=[voters], interactions=[majority])
+        return System(self.label, elements=[voters], interactions=[majority])

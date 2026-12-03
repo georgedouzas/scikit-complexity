@@ -251,14 +251,8 @@ class AlievPanfilovSystem(BaseSystem):
         self.mu1 = mu1
         self.mu2 = mu2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Aliev-Panfilov system of cardiac tissue.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Aliev-Panfilov system of cardiac tissue."""
         rows, columns = self.shape
         u, v = np.zeros(self.shape), np.zeros(self.shape)
         u[: rows // 2, :] = 1.0
@@ -284,7 +278,7 @@ class AlievPanfilovSystem(BaseSystem):
             mu1=self.mu1,
             mu2=self.mu2,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[tissue],
             interactions=[kinetics, diffusion],

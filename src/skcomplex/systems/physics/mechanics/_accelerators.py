@@ -264,15 +264,9 @@ class BeamBeamMapSystem(BaseSystem):
         self.nu = nu
         self.c = c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle that meets the opposite beam once every turn.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a particle that meets the opposite beam once every turn."""
+        return System(
             self.label,
             elements=[Element('particle', values={'x': self.x, 'y': self.y})],
             interactions=[BeamBeamInteraction('turn', target='particle', nu=self.nu, c=self.c)],
@@ -408,14 +402,8 @@ class FrictionOscillatorSystem(BaseSystem):
         self.g = g
         self.v_stick = v_stick
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a mass on a spring that sticks and slips under friction.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a mass on a spring that sticks and slips under friction."""
         friction = StickSlipInteraction(
             'friction',
             target='mass',
@@ -426,7 +414,7 @@ class FrictionOscillatorSystem(BaseSystem):
             g=self.g,
             v_stick=self.v_stick,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('mass', values={'x': self.x, 'v': self.v, 'm': self.m})],
             interactions=[friction],

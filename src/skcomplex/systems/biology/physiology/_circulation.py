@@ -297,14 +297,8 @@ class CardiovascularSystem(BaseSystem):
         self.C_venous = C_venous
         self.volume = volume
 
-    def _prepare(self, context: None = None) -> None:
-        """Set a closed lumped system of the systemic circulation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return a closed lumped system of the systemic circulation."""
         period = 60.0 / self.heart_rate
         systole = 0.375 * period
         ventricle = ChamberElement('ventricle', V=0.1 * self.volume)
@@ -337,4 +331,4 @@ class CardiovascularSystem(BaseSystem):
                 ('mitral_valve', 'veins', 'ventricle', 0.02, True),
             )
         ]
-        self.system_ = System(self.label, elements=[ventricle, arteries, veins], interactions=flows)
+        return System(self.label, elements=[ventricle, arteries, veins], interactions=flows)

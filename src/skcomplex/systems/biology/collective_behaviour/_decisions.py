@@ -367,16 +367,11 @@ class BinaryAntDecisionSystem(BaseSystem):
         self.evaporation = evaporation
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of ants that choose between two equal branches to food.
+    def _build_system(self) -> System:
+        """Return the system of ants that choose between two equal branches to food.
 
         The branches lead to a food source.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         branches = [BranchElement(label) for label in ('left', 'right')]
         evaporations = [
             ReactionInteraction(
@@ -399,7 +394,7 @@ class BinaryAntDecisionSystem(BaseSystem):
             )
             for chosen, other in (('left', 'right'), ('right', 'left'))
         ]
-        self.system_ = System(self.label, elements=branches, interactions=[*evaporations, *choices])
+        return System(self.label, elements=branches, interactions=[*evaporations, *choices])
 
 
 class RatsSystem(BaseSystem):
@@ -513,14 +508,8 @@ class RatsSystem(BaseSystem):
         self.calming = calming
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a colony of calm and nervous rats.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a colony of calm and nervous rats."""
         groups = [
             RatsElement('calm', x=float(self.n_rats - self.nervous)),
             RatsElement('nervous', x=float(self.nervous)),
@@ -540,4 +529,4 @@ class RatsSystem(BaseSystem):
             k=self.calming,
             mode=self.mode,
         )
-        self.system_ = System(self.label, elements=groups, interactions=[alarm, calming_reaction])
+        return System(self.label, elements=groups, interactions=[alarm, calming_reaction])

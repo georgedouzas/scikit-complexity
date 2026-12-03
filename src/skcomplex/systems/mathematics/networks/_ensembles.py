@@ -390,24 +390,19 @@ class NetworkAttackSystem(BaseSystem):
         self.strategy = strategy
         self.rate = rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Barabási-Albert network and the removal of its nodes.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of the Barabási-Albert network and the removal of its nodes.
 
         Raises:
             ValidationError:
                 The strategy is unknown.
         """
-        super()._prepare(context)
         if self.strategy not in STRATEGIES:
             error_msg = f'Unknown strategy {self.strategy!r}. Use one of {", ".join(STRATEGIES)}.'
             raise ValidationError(error_msg)
         space = NetworkSpace(nx.barabasi_albert_graph(self.n_nodes, self.edges, seed=self.random_state))
         removal = AttackInteraction('removal', target='nodes', rate=self.rate, targeted=self.strategy == 'targeted')
-        self.system_ = System(self.label, elements=[FailingElement('nodes', space=space)], interactions=[removal])
+        return System(self.label, elements=[FailingElement('nodes', space=space)], interactions=[removal])
 
 
 class RandomGraphEnsemblesSystem(BaseSystem):
@@ -593,14 +588,8 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         self._check_ensemble()
         if self.ensemble == 'erdos_renyi':
             space = NetworkSpace(nx.empty_graph(self.n_nodes, create_using=nx.DiGraph if self.directed else nx.Graph))
@@ -612,13 +601,12 @@ class RandomGraphEnsemblesSystem(BaseSystem):
                 params={'rate': rate},
                 laws=lambda s: [UpdateLaw(None, s.rate, request='add-edge', request_params={'direction': 'out'})],
             )
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=groups,
                 interactions=[RandomGraphEnsemblesSystem._get_degree(), linking],
                 space=space,
             )
-            return
         ring = nx.watts_strogatz_graph(self.n_nodes, int(self.mean_degree), 0.0)
         space = NetworkSpace(ring)
         ends = np.sort(np.asarray(ring.edges(), dtype=float).reshape(-1, 2), axis=1)
@@ -630,7 +618,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         if self.ensemble == 'newman_watts':
             name, get_laws = ('shortcuts', self._get_shortcuts)
         change = Interaction(name, among='nodes', along='edges', laws=lambda s: get_laws(s, rate, reach))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, links],
             interactions=[RandomGraphEnsemblesSystem._get_degree(), change],
@@ -788,14 +776,13 @@ class KroneckerGraphSystem(BaseSystem):
         self.first = first
         self.second = second
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
         rng = check_random_state(self.random_state)
         first = nx.barabasi_albert_graph(30, 2, seed=int(rng.integers(2**31))) if self.first is None else self.first
         second = nx.barabasi_albert_graph(20, 1, seed=int(rng.integers(2**31))) if self.second is None else self.second
         graph = nx.convert_node_labels_to_integers(nx.tensor_product(first, second), label_attribute='pair')
-        self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
+        return KroneckerGraphSystem._get_static_system(self.label, graph)
 
 
 class ConfigurationModelSystem(BaseSystem):
@@ -1067,12 +1054,11 @@ class ConfigurationModelSystem(BaseSystem):
         graph.add_edges_from(links)
         return graph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
         rng = check_random_state(self.random_state)
         graph = self._get_directed_graph(rng) if self.directed else self._get_undirected_graph(rng)
-        self.system_ = KroneckerGraphSystem._get_static_system(self.label, graph)
+        return KroneckerGraphSystem._get_static_system(self.label, graph)
 
 
 class InterdependentNetworkCascadeSystem(BaseSystem):
@@ -1177,9 +1163,8 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         self.mean_degree = mean_degree
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the network and its nodes."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the network and its nodes."""
         rng = check_random_state(self.random_state)
         probability = self.mean_degree / (self.n_nodes - 1)
         first = nx.gnp_random_graph(self.n_nodes, probability, seed=int(rng.integers(2**31)))
@@ -1191,4 +1176,4 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
             space=NetworkSpace(first, layers={'dependent': second}),
         )
         cascade = InterdependenceInteraction('cascade', target='nodes', layer='dependent')
-        self.system_ = System(self.label, elements=[nodes], interactions=[cascade])
+        return System(self.label, elements=[nodes], interactions=[cascade])

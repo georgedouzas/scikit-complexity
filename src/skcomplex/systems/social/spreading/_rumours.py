@@ -207,10 +207,9 @@ class MakiThompsonSystem(BaseSystem):
         self.spread = spread
         self.stifle = stifle
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
+        return System(
             self.label,
             elements=[
                 ListenersElement('ignorants', n=self.n_people - 1),

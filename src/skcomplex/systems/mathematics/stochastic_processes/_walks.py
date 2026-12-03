@@ -815,9 +815,8 @@ class RandomWalkSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers and their steps, or of the master equation."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers and their steps, or of the master equation."""
         if self.walk == 'line':
             walkers = RandomWalkerElement(
                 'walkers',
@@ -825,12 +824,10 @@ class RandomWalkSystem(BaseSystem):
                 n_members=self.n_walkers,
                 space=ContinuousSpace(n_dim=1),
             )
-            self.system_ = System(self.label, elements=[walkers], interactions=[self._get_steps()])
-            return
+            return System(self.label, elements=[walkers], interactions=[self._get_steps()])
         graph = nx.karate_club_graph() if self.graph is None else self.graph
         if self.walk == 'master':
-            self.system_ = self._get_master_system(graph)
-            return
+            return self._get_master_system(graph)
         space = NetworkSpace(graph)
         walkers = NetworkWalkerElement(
             'walkers',
@@ -838,7 +835,7 @@ class RandomWalkSystem(BaseSystem):
             n_members=self.n_walkers,
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[NetworkStepInteraction('walk', target='walkers')],
@@ -1012,12 +1009,11 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         self.ell = ell
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the particles on a line and the force that holds them."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the particles on a line and the force that holds them."""
         particles = WeakeningParticleElement('particles', n_members=self.n_particles, space=ContinuousSpace(n_dim=1))
         restoring = WeakeningForceInteraction('restoring', target='particles', k=self.k, ell=self.ell, D=self.D)
-        self.system_ = System(self.label, elements=[particles], interactions=[restoring])
+        return System(self.label, elements=[particles], interactions=[restoring])
 
 
 class AgeingRandomWalkSystem(BaseSystem):
@@ -1115,12 +1111,11 @@ class AgeingRandomWalkSystem(BaseSystem):
         self.p = p
         self.nu = nu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers and the rule of their steps."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers and the rule of their steps."""
         step = AgeingStepInteraction('step', target='walkers', p=self.p, nu=self.nu)
         walkers = AgeingWalkerElement('walkers', n_members=self.n_walkers)
-        self.system_ = System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, elements=[walkers], interactions=[step])
 
 
 class PersistentRandomWalkSystem(BaseSystem):
@@ -1214,9 +1209,8 @@ class PersistentRandomWalkSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.persistence = persistence
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers on a line and their persistent steps."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers on a line and their persistent steps."""
         directions = check_random_state(self.random_state).choice([-1.0, 1.0], size=self.n_walkers)
         walkers = PersistentWalkerElement(
             'walkers',
@@ -1225,7 +1219,7 @@ class PersistentRandomWalkSystem(BaseSystem):
             space=ContinuousSpace(n_dim=1),
         )
         step = PersistentStepInteraction('step', target='walkers', persistence=self.persistence)
-        self.system_ = System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, elements=[walkers], interactions=[step])
 
 
 class RandomWalkWithMemorySystem(BaseSystem):
@@ -1324,9 +1318,8 @@ class RandomWalkWithMemorySystem(BaseSystem):
         self.alpha = alpha
         self.sigma = sigma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers on a line and their steps."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers on a line and their steps."""
         walkers = MemoryWalkerElement('walkers', n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
         step = MemoryStepInteraction('step', target='walkers', alpha=self.alpha, sigma=self.sigma)
-        self.system_ = System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, elements=[walkers], interactions=[step])

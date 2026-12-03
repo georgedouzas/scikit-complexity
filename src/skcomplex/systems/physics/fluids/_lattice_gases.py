@@ -489,14 +489,8 @@ class FHPLatticeGasSystem(BaseSystem):
         self.bump = bump
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the gas, built from its model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the gas, built from its model parameters."""
         space = LatticeSpace(tuple(self.shape), geometry='triangular').prepare()
         positions = space.positions_
         centre = positions.mean(axis=0)
@@ -508,7 +502,7 @@ class FHPLatticeGasSystem(BaseSystem):
         )
         channels = {name: occupied[:, direction] for direction, name in enumerate(CHANNELS)}
         gas = FHPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[
@@ -631,14 +625,8 @@ class HPPLatticeGasSystem(BaseSystem):
         self.radius = radius
         self.full = full
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the gas, built from its model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the gas, built from its model parameters."""
         space = LatticeSpace(tuple(self.shape), boundary='periodic').prepare()
         rng = check_random_state(self.random_state)
         if self.full:
@@ -652,7 +640,7 @@ class HPPLatticeGasSystem(BaseSystem):
             occupied = (rng.random((space.size_, SQUARE_DIRECTIONS)) < probability).astype(float)
         channels = {name: occupied[:, direction] for direction, name in enumerate(SQUARE_CHANNELS)}
         gas = HPPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[

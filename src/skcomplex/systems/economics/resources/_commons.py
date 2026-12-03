@@ -701,9 +701,8 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')
@@ -746,7 +745,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             },
             herders='herders',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[meadow, herd, herders],
             interactions=[

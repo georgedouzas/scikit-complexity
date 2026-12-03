@@ -479,9 +479,8 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         for trader in cast(list[BarterTraderView], system.get_agents('target')):
             trader.mrs = trader.good2 / trader.good1
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         graph = self._trade_network(self.topology, self.n_agents, self.n_groups, self.shortcuts, rng)
         goods = rng.integers(1, int(self.endowment) + 1, size=(2, self.n_agents)).astype(float)
@@ -496,7 +495,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
             n_members=self.n_agents,
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[

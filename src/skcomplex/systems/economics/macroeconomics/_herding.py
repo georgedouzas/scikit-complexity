@@ -257,9 +257,8 @@ class NetworkHerdingSystem(BaseSystem):
         rows = links.sum(axis=1, keepdims=True)
         return np.divide(herding * links, rows, out=np.zeros_like(links), where=rows > 0)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         weights = (
             self._get_random_links(self.n_agents, self.density, self.herding, rng)
@@ -282,4 +281,4 @@ class NetworkHerdingSystem(BaseSystem):
             sigma=self.sigma,
         )
 
-        self.system_ = System(self.label, elements=[agents], interactions=[herding_map])
+        return System(self.label, elements=[agents], interactions=[herding_map])

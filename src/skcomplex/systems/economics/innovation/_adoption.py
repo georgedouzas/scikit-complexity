@@ -304,9 +304,8 @@ class PhoneAdoptionSystem(BaseSystem):
             queue.extend(((column + dx) % width) * height + (row + dy) % height for dx, dy in MOORE)
         return owners
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the households on a torus and their adoption."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the households on a torus and their adoption."""
         width, height = (int(side) for side in self.shape)
         rng = check_random_state(self.random_state)
         classes = self._get_social_classes(width, height)
@@ -324,7 +323,7 @@ class PhoneAdoptionSystem(BaseSystem):
             space=LatticeSpace((width, height), boundary='periodic'),
             values={'x': columns, 'y': rows},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[households],
             interactions=[

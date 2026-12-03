@@ -378,14 +378,8 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a circuit of three enzymes A, B, and C of Ma et al.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a circuit of three enzymes A, B, and C of Ma et al."""
         signs = np.asarray(self.links)
         rates, constants = np.asarray(self.k, dtype=float), np.asarray(self.K, dtype=float)
         interactions: list[BaseInteraction] = [
@@ -423,7 +417,7 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
                             K=float(self.K_basal[index]),
                         ),
                     )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[EnzymeNodeElement(node) for node in NODES],
             interactions=interactions,

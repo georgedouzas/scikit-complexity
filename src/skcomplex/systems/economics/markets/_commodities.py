@@ -328,14 +328,13 @@ class CommodityCycleSystem(BaseSystem):
             RateLaw({capacity: -1}, capacity / s.lifetime, label='retirements'),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters.
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters.
 
         Both flows read the demand and the price, whose parameters the commodity flows hold and the flows of the
         capacity read as `s.commodity.<name>`. The flows of the capacity hold the expectation time and the lifetime that
         the orders read.
         """
-        super()._prepare(context)
         market = CommodityMarketElement('market', inventory=self.inventory, capacity=self.capacity)
         pricing = {
             'demand': self.demand,
@@ -365,4 +364,4 @@ class CommodityCycleSystem(BaseSystem):
             laws=self._get_capacity_flows,
         )
 
-        self.system_ = System(self.label, elements=[market], interactions=[commodity, capacity_flows])
+        return System(self.label, elements=[market], interactions=[commodity, capacity_flows])

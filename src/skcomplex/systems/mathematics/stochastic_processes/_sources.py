@@ -237,10 +237,9 @@ class MarkovSourceSystem(BaseSystem):
         self.transition = transition
         self.symbol = symbol
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the source and its chain."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the source and its chain."""
+        return System(
             self.label,
             elements=[MarkovSourceElement('source', symbol=self.symbol)],
             interactions=[MarkovChainInteraction('chain', target='source', transition=self.transition)],
@@ -338,9 +337,8 @@ class HiddenMarkovSourceSystem(BaseSystem):
         self.transition = transition
         self.emission = emission
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the source and its hidden chain."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the source and its hidden chain."""
         chain = MarkovChainInteraction(
             'chain',
             target='source',
@@ -349,4 +347,4 @@ class HiddenMarkovSourceSystem(BaseSystem):
             state='hidden',
             observed='symbol',
         )
-        self.system_ = System(self.label, elements=[HiddenMarkovSourceElement('source')], interactions=[chain])
+        return System(self.label, elements=[HiddenMarkovSourceElement('source')], interactions=[chain])

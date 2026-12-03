@@ -267,9 +267,8 @@ class RandomTypewritingSystem(BaseSystem):
         self.space = space
         self.keystrokes = keystrokes
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         code, length = 0, 0
         while length == 0 or rng.random() >= self.space:
@@ -282,4 +281,4 @@ class RandomTypewritingSystem(BaseSystem):
             space_bar=self.space,
             keystrokes=self.keystrokes,
         )
-        self.system_ = System(self.label, elements=[words], interactions=[typing])
+        return System(self.label, elements=[words], interactions=[typing])

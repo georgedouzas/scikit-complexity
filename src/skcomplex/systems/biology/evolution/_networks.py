@@ -508,14 +508,8 @@ class SoleManrubiaSystem(BaseSystem):
         self.k = k
         self.noise = noise
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the ecosystem of Solé and Manrubia.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the ecosystem of Solé and Manrubia."""
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n_species))
@@ -529,7 +523,7 @@ class SoleManrubiaSystem(BaseSystem):
         fields = np.bincount(sources, weights=couplings, minlength=self.n_species)
         species = TaxonElement('species', h=fields, space=space)
         edge_group = CouplingEdgeElement('couplings', w=couplings, fresh=np.zeros(edges), space=space, on='edges')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species, edge_group],
             interactions=[
@@ -654,14 +648,8 @@ class JainKrishnaSystem(BaseSystem):
         self.h = h
         self.period = period
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Jain and Krishna.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Jain and Krishna."""
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_species, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
@@ -681,7 +669,7 @@ class JainKrishnaSystem(BaseSystem):
             p=self.p,
             period=float(self.period),
         )
-        self.system_ = System(self.label, elements=[species, links], interactions=[growth])
+        return System(self.label, elements=[species, links], interactions=[growth])
 
 
 class CompetitiveJainKrishnaSystem(BaseSystem):
@@ -783,14 +771,8 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         self.p = p
         self.duration = duration
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Jain-Krishna model with signed interactions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Jain-Krishna model with signed interactions."""
         rng = check_random_state(self.random_state)
         matrix = rng.uniform(-1, 1, (self.n_species, self.n_species)) * (
             rng.random((self.n_species, self.n_species)) < self.p
@@ -803,4 +785,4 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
             n_members=self.n_species,
         )
         selection = CompetitiveSelectionInteraction('selection', species='species', p=self.p, duration=self.duration)
-        self.system_ = System(self.label, elements=[species], interactions=[selection])
+        return System(self.label, elements=[species], interactions=[selection])

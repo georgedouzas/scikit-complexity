@@ -723,14 +723,8 @@ class FLRWCosmologySystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a homogeneous universe whose expansion follows from the Einstein equations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a homogeneous universe whose expansion follows from the Einstein equations."""
         square = self._get_square()
         universe = HomogeneousUniverseElement(
             'universe',
@@ -752,7 +746,7 @@ class FLRWCosmologySystem(BaseSystem):
                 'omega_lambda': self.omega_lambda,
             },
         )
-        self.system_ = System(self.label, elements=[universe], interactions=[einstein])
+        return System(self.label, elements=[universe], interactions=[einstein])
 
 
 class OppenheimerSnyderCollapseSystem(BaseSystem):
@@ -879,14 +873,8 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ball of dust shells that collapses under its own gravity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ball of dust shells that collapses under its own gravity."""
         radii = self.radius * np.arange(1, self.n_shells + 1) / self.n_shells
         energies = -self.mass * radii**2 / self.radius**3
         ball = DustShellElement(
@@ -904,4 +892,4 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             coupling=COUPLING,
             axes={1: 0},
         )
-        self.system_ = System(self.label, elements=[ball], interactions=[einstein])
+        return System(self.label, elements=[ball], interactions=[einstein])

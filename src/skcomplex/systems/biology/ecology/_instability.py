@@ -303,15 +303,9 @@ class IntrinsicInstabilitySystem(BaseSystem):
         self.p = p
         self.sigma = sigma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Jensen's coupled populations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Jensen's coupled populations."""
+        return System(
             self.label,
             elements=[UnstablePopulationsElement('populations', x=self.x)],
             interactions=[

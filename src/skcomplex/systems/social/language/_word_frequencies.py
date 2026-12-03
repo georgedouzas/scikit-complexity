@@ -213,13 +213,12 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         )
         self.n_words = n_words
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)
         words = WordElement('words', cost=costs, n_members=self.n_words)
         effort = LeastEffortInteraction('effort', target='language', words='words')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[words, LanguageElement('language')],
             interactions=[effort],

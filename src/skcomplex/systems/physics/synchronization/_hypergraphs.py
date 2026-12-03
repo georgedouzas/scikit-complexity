@@ -209,14 +209,8 @@ class HypergraphKuramotoSystem(BaseSystem):
         """
         return xgi.fast_random_hypergraph(n_oscillators, [links, triangles], seed=rng)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Kuramoto oscillators coupled in pairs and by three-body interactions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Kuramoto oscillators coupled in pairs and by three-body interactions."""
         structure, rng = check_random_state(self.random_state).spawn(2)
         hypergraph = self._get_simplices(self.n_oscillators, self.links, self.triangles, structure)
         space = NetworkSpace(nx.complete_graph(self.n_oscillators), hyperedges=hypergraph)
@@ -235,7 +229,7 @@ class HypergraphKuramotoSystem(BaseSystem):
             K1=self.K1 / mean_links,
             K2=self.K2 / mean_triangles,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('oscillators', values={'theta': theta, 'omega': omega}, space=space)],
             interactions=[coupling, PhaseRotationInteraction('rotation', target='oscillators')],

@@ -377,9 +377,8 @@ class AjanisChoiceSystem(BaseSystem):
         self.chat = chat
         self.adjustment = adjustment
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         employers = FarmerElement(
             'employers',
@@ -397,4 +396,4 @@ class AjanisChoiceSystem(BaseSystem):
             chat=self.chat,
             adjustment=self.adjustment,
         )
-        self.system_ = System(self.label, elements=[employers, workers], interactions=[day])
+        return System(self.label, elements=[employers, workers], interactions=[day])

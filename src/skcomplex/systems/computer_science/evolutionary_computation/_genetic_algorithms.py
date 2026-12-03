@@ -515,9 +515,8 @@ class RobbyGASystem(BaseSystem):
         self.starvation = starvation
         self.switch = switch
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.regime not in REGIMES:
             error_msg = f'Unknown regime {self.regime!r}. Use one of {", ".join(REGIMES)}.'
             raise ParameterError(error_msg)
@@ -557,9 +556,8 @@ class RobbyGASystem(BaseSystem):
                 age=ages,
                 n_members=self.n_strategies,
             )
-            self.system_ = System(self.label, elements=[strategies], interactions=[circumstance, scoring])
-            return
-        self.system_ = System(
+            return System(self.label, elements=[strategies], interactions=[circumstance, scoring])
+        return System(
             self.label,
             elements=[StrategyElement('strategies', actions=actions, score=scores, n_members=self.n_strategies)],
             interactions=[evolution, scoring],

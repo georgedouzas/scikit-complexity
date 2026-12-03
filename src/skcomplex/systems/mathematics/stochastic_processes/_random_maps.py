@@ -194,11 +194,10 @@ class RandomBranchMapSystem(BaseSystem):
         self.p1 = p1
         self.mu = mu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the orbits and their random map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the orbits and their random map."""
         start = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_orbits)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits)],
             interactions=[RandomBranchMapInteraction('map', target='orbits', p1=self.p1, mu=self.mu)],

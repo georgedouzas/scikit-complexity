@@ -276,9 +276,8 @@ class CognitiveConsistencySystem(BaseSystem):
         self.positive = positive
         self.decay = decay
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         graph = self.graph
         graph = nx.complete_graph(40) if graph is None else graph
         size = nx.number_of_nodes(graph)
@@ -290,7 +289,7 @@ class CognitiveConsistencySystem(BaseSystem):
             attitude=valences[:, 1],
             n_members=size,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[thinkers],
             interactions=[ConversationsInteraction('talks', target='thinkers', decay=self.decay)],

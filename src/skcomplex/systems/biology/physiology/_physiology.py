@@ -210,15 +210,9 @@ class MackeyGlassSystem(BaseSystem):
         self.n = n
         self.tau = tau
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Mackey-Glass equation of blood cell production.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the Mackey-Glass equation of blood cell production."""
+        return System(
             self.label,
             elements=[MackeyGlassElement('cells', x=self.x)],
             interactions=[

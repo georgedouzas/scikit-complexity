@@ -336,9 +336,8 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         self.interaction_cost = interaction_cost
         self.fixed_cost = fixed_cost
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         population = PunisherGroupElement(
             'groups',
@@ -357,4 +356,4 @@ class TwoLevelBirthDeathSystem(BaseSystem):
             interaction_cost=self.interaction_cost,
             fixed_cost=self.fixed_cost,
         )
-        self.system_ = System(self.label, elements=[population], interactions=[competition])
+        return System(self.label, elements=[population], interactions=[competition])

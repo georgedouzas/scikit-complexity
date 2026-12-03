@@ -397,20 +397,14 @@ class DiscreteMasterEquationSystem(BaseSystem):
         self.depth = depth
         self.w = w
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the ring of states with all the probability on the state of highest potential.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the ring of states with all the probability on the state of highest potential."""
         potential = self.depth * np.cos(2 * np.pi * np.arange(self.n_states) / self.n_states)
         probability = np.zeros(self.n_states)
         probability[0] = 1.0
         states = MicrostateElement('states', P=probability, U=potential, space=LatticeSpace(self.n_states))
         moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w)
-        self.system_ = System(self.label, elements=[states], interactions=[moves])
+        return System(self.label, elements=[states], interactions=[moves])
 
 
 class TwoPhaseZoneExchangeSystem(BaseSystem):
@@ -512,15 +506,9 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         self.p = p
         self.k = k
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the zones and their exchange of particles.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the zones and their exchange of particles."""
+        return System(
             self.label,
             elements=[ZoneElement('zones', n_members=self.n_zones)],
             interactions=[ZoneExchangeInteraction('exchange', target='zones', Na=self.Na, p=self.p, k=self.k)],
@@ -642,14 +630,8 @@ class LandauRelaxationSystem(BaseSystem):
         self.h = h
         self.Gamma = Gamma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the magnet and the relaxation of its order parameter.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the magnet and the relaxation of its order parameter."""
         relaxation = LandauRelaxationInteraction(
             'relaxation',
             target='magnet',
@@ -660,7 +642,7 @@ class LandauRelaxationSystem(BaseSystem):
             h=self.h,
             Gamma=self.Gamma,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('magnet', values={'phi': self.phi})],
             interactions=[relaxation],

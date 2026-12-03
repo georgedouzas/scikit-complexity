@@ -397,17 +397,12 @@ class MangroveSuccessionSystem(BaseSystem):
         self.mature_gewa = mature_gewa
         self.mature_sundari = mature_sundari
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the regrowth of a mangrove forest after a clear cut.
+    def _build_system(self) -> System:
+        """Return the system of the regrowth of a mangrove forest after a clear cut.
 
         The forest is of the Sundarbans.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 StandElement('keora', volume=self.keora),

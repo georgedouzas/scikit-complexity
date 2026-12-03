@@ -256,9 +256,8 @@ class FairFoodSystem(BaseSystem):
             + system.get_parameter('social_weight') * share,
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', capacity=1)
@@ -287,7 +286,7 @@ class FairFoodSystem(BaseSystem):
             },
         )
 
-        self.system_ = System(
+        return System(
             self.label,
             elements=[consumers],
             interactions=[choice],

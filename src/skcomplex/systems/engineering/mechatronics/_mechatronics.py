@@ -339,10 +339,9 @@ class DcMotorSystem(BaseSystem):
         dissipation: Expression = s.b * s.target.phi.diff(s.t) ** 2 / 2
         return dissipation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
+        return System(
             self.label,
             elements=[
                 *[Element(name, values={'v': 0.0}) for name in ('supply', 'middle', 'terminal', 'neutral')],
@@ -495,9 +494,8 @@ class QuarterCarSystem(BaseSystem):
         self.b = b
         self.kt = kt
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         car = Element('car', values={'y1': 0.0, 'y2': 0.0})
         suspension = SpringDamperInteraction(
             'suspension',
@@ -509,4 +507,4 @@ class QuarterCarSystem(BaseSystem):
             b=self.b,
         )
         tire = TireInteraction('tire', target='car', mass=self.m2, kt=self.kt, height=self.height, at=self.at)
-        self.system_ = System(self.label, elements=[car], interactions=[tire, suspension])
+        return System(self.label, elements=[car], interactions=[tire, suspension])

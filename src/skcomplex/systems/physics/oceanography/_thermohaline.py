@@ -187,15 +187,9 @@ class StommelSystem(BaseSystem):
         self.eta2 = eta2
         self.eta3 = eta3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the two ocean boxes and their circulation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the two ocean boxes and their circulation."""
+        return System(
             self.label,
             elements=[Element('ocean', values={'T': self.T, 'S': self.S})],
             interactions=[

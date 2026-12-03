@@ -550,9 +550,8 @@ class LightSeekingRobotsSystem(BaseSystem):
         self.tau = tau
         self.R = R
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         headings = np.linspace(0.0, 2 * np.pi, self.n_robots, endpoint=False)
         robots = LightSensitiveRobotElement(
             'robots',
@@ -573,7 +572,7 @@ class LightSeekingRobotsSystem(BaseSystem):
             R=self.R,
             delay=self.delay,
         )
-        self.system_ = System(self.label, elements=[robots], interactions=[light])
+        return System(self.label, elements=[robots], interactions=[light])
 
 
 class SwarmtaxisSystem(BaseSystem):
@@ -692,9 +691,8 @@ class SwarmtaxisSystem(BaseSystem):
         self.avoid_illuminated = avoid_illuminated
         self.avoid_shadowed = avoid_shadowed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         start = np.array([self.size / 5, self.size / 2])
         points = np.clip(start + rng.normal(0.0, self.spread, (self.n_robots, 2)), 0.0, self.size)
@@ -718,7 +716,7 @@ class SwarmtaxisSystem(BaseSystem):
             beacon_y=self.size / 2,
             arena=self.size,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[robots],
             interactions=[swarmtaxis],

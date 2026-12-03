@@ -205,16 +205,10 @@ class KimuraDiffusionSystem(BaseSystem):
         self.Ns = Ns
         self.replicates = replicates
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of replicate populations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of replicate populations."""
         alleles = AlleleFrequencyElement('alleles', x=self.x, n_members=self.replicates)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[alleles],
             interactions=[KimuraDriftInteraction('drift', target='alleles', Ns=self.Ns)],

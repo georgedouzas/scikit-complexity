@@ -338,15 +338,14 @@ class KineticWealthExchangeSystem(BaseSystem):
             error_msg = f'The saving of the system {self.label!r} must lie in [0, 1), not {self.saving!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         trades = (
             SavingExchangeInteraction('trades', target='traders', saving=self.saving)
             if self.debt is None
             else DebtExchangeInteraction('trades', target='traders', debt=self.debt, amount=self.amount)
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[SavingTraderElement('traders', wealth=self.wealth, n_members=self.n_agents)],
             interactions=[trades],

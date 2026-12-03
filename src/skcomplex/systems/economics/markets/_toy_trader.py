@@ -479,9 +479,8 @@ class ToyTraderSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         places = rng.uniform(0, self.size, (self.n_traders, 2))
         stocks = dict(zip(GOODS, STOCKS[: self.n_goods] + (0.0,) * (len(GOODS) - self.n_goods), strict=True))
@@ -496,4 +495,4 @@ class ToyTraderSystem(BaseSystem):
             n_goods=self.n_goods,
             fitness=self.fitness,
         )
-        self.system_ = System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, elements=[traders], interactions=[market])

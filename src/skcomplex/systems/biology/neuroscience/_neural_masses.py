@@ -427,17 +427,11 @@ class NextGenerationNeuralMassSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the exact quadratic integrate-and-fire neural mass.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the exact quadratic integrate-and-fire neural mass."""
         if self.setup == 'ing':
             population = NeuralMassElement('inhibitory')
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[population],
                 interactions=[
@@ -464,9 +458,8 @@ class NextGenerationNeuralMassSystem(BaseSystem):
                     ),
                 ],
             )
-            return
         width = 1.0 if self.delta is None else self.delta
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 NeuralMassElement('excitatory'),

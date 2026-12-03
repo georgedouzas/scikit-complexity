@@ -270,14 +270,8 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system, a system that meets recurring demands by stimulus-response.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system, a system that meets recurring demands by stimulus-response."""
         eta, anticipation = STRATEGIES[self.strategy]
         organism = AdaptiveResponderElement('organism')
         interactions = [
@@ -358,4 +352,4 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[organism], interactions=interactions)
+        return System(self.label, elements=[organism], interactions=interactions)

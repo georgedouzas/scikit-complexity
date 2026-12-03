@@ -177,10 +177,9 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         self.mu = mu
         self.lam = lam
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('flow', values={'x1': self.x1, 'x2': self.x2})],
             interactions=[

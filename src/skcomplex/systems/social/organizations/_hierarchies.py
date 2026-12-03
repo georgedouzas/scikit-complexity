@@ -271,9 +271,8 @@ class BonabeauHierarchiesSystem(BaseSystem):
         self.eta = eta
         self.relaxation = relaxation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         size = int(self.shape[0] * self.shape[1] * self.density)
         cells = check_random_state(self.random_state).permutation(self.shape[0] * self.shape[1])[:size]
         contenders = ContenderElement(
@@ -283,7 +282,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
             n_members=size,
             space=LatticeSpace((self.shape[0], self.shape[1]), boundary='periodic', capacity=1),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[contenders],
             interactions=[WanderInteraction('wander', target='contenders', eta=self.eta, relaxation=self.relaxation)],

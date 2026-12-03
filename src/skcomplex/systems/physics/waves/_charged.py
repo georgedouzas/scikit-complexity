@@ -267,14 +267,8 @@ class ChargedSchrodingerSystem(BaseSystem):
         self.E = E
         self.duration = duration
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Gaussian wave packet of a charge in the electromagnetic potential.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Gaussian wave packet of a charge in the electromagnetic potential."""
         spacing = self.length / self.n_sites
         positions = spacing * np.arange(self.n_sites) - self.length / 2
         envelope = np.exp(-(positions**2) / (4 * self.width**2)) / (2 * np.pi * self.width**2) ** 0.25
@@ -291,4 +285,4 @@ class ChargedSchrodingerSystem(BaseSystem):
             E=self.E,
             duration=self.duration,
         )
-        self.system_ = System(self.label, elements=[packet], interactions=[coupling])
+        return System(self.label, elements=[packet], interactions=[coupling])

@@ -1108,11 +1108,10 @@ class HeatedRoomSystem(BaseSystem):
         self.wall_conductance = wall_conductance
         self.surface_conductance = surface_conductance
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 Element('supply', values={'v': 0.0}),

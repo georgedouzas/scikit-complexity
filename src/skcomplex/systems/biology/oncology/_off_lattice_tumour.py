@@ -383,14 +383,8 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self.lam = lam
         self.initial_radius = initial_radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the cells on a hexagonal layout with a cancer cluster at the centre.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the cells on a hexagonal layout with a cancer cluster at the centre."""
         side = float(self.side)
         rows, columns = np.arange(0.5, side, ROW_SPACING), np.arange(0.5, side - 0.5)
         positions = np.asarray(
@@ -414,7 +408,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
             n_members=len(positions),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[TumourGrowthInteraction('growth', target='cells', **parameters)],

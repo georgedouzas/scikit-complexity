@@ -271,14 +271,8 @@ class OptimalChemotherapySystem(BaseSystem):
         tumour: Expression = s.patient.A
         return tumour
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a patient under the chemotherapy.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a patient under the chemotherapy."""
         cost = Interaction(
             'cost',
             roles={'patient': 'patient'},
@@ -287,7 +281,7 @@ class OptimalChemotherapySystem(BaseSystem):
                 ObjectiveLaw(self._get_chemotherapy_cost(s), controls=[s.patient.u], terminal=self._get_tumour(s)),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N)],
             interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
@@ -473,14 +467,8 @@ class OptimalImmunotherapySystem(BaseSystem):
         tumour: Expression = s.site.y
         return tumour
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour under the adoptive therapy and IL-2 injection.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour under the adoptive therapy and IL-2 injection."""
         site = OptimalImmunotherapyElement('site', x=self.x, y=self.y)
         interactions = [
             Interaction(
@@ -561,7 +549,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[site],
             interactions=[*interactions, cost],

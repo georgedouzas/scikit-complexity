@@ -206,14 +206,8 @@ class CometsSystem(BaseSystem):
         self.km = km
         self.interval = interval
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of an expanding colony of the E. coli core system on a lattice.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of an expanding colony of the E. coli core system on a lattice."""
         source = load_network('textbook', 'cells', needed_by='comets')
         plain = {
             name: (coefficients, lower, upper, '') for name, (coefficients, lower, upper, _) in source.reactions.items()
@@ -230,7 +224,7 @@ class CometsSystem(BaseSystem):
         initial = np.zeros(self.shape)
         initial[self.shape[0] // 2, self.shape[1] // 2] = self.inoculum / volume
         space = LatticeSpace(self.shape, spacing=self.box)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ColonyCellElement('cells', values=network.get_values(), space=space),

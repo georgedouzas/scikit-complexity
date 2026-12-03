@@ -253,9 +253,8 @@ class PolyaUrnSystem(BaseSystem):
         self.added = added
         self.time = time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the urns and their draws in the chosen time."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the urns and their draws in the chosen time."""
         if self.time not in TIMES:
             error_msg = f'Unknown time {self.time!r}. Use one of {", ".join(TIMES)}.'
             raise ValidationError(error_msg)
@@ -264,7 +263,7 @@ class PolyaUrnSystem(BaseSystem):
             error_msg = f'The urns of {self.label!r} hold balls={self.balls!r}. Give the counts of two or more colours.'
             raise ValidationError(error_msg)
         draws = PolyaDrawInteraction if self.time == 'continuous' else PolyaStepInteraction
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PolyaUrnElement('urns', balls=np.tile(balls, (self.n_urns, 1)), n_members=self.n_urns)],
             interactions=[draws('draws', target='urns', added=self.added)],

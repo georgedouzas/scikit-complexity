@@ -563,14 +563,8 @@ class STDPNetworkSystem(BaseSystem):
         self.tau = tau
         self.kappa = kappa
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of theta neurons on a random directed network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of theta neurons on a random directed network."""
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_neurons, self.p, seed=int(rng.integers(2**31)), directed=True)
         space = NetworkSpace(graph)
@@ -591,7 +585,7 @@ class STDPNetworkSystem(BaseSystem):
         )
         phases = ThetaNeuronInteraction('phases', target='neurons', eta=excitabilities)
         traces = SpikeTraceInteraction('traces', target='neurons', tau_plus=self.tau, tau_minus=self.tau)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons, synapses],
             interactions=[phases, traces, plasticity],
@@ -716,14 +710,8 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         self.rho = rho
         self.tau0 = tau0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of phase units coupled all to all through adaptive delays.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of phase units coupled all to all through adaptive delays."""
         rng = check_random_state(self.random_state)
         phases, frequencies = rng.uniform(0, 2 * np.pi, self.n_units), rng.normal(self.omega, self.spread, self.n_units)
         units = [PhaseUnitElement(f'unit_{index}', theta=float(phases[index])) for index in range(self.n_units)]
@@ -746,4 +734,4 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
             RotationInteraction(f'rotation_{index}', target=f'unit_{index}', omega=float(frequencies[index]))
             for index in range(self.n_units)
         ]
-        self.system_ = System(self.label, elements=[*units, *axons], interactions=[*rotations, *adaptations])
+        return System(self.label, elements=[*units, *axons], interactions=[*rotations, *adaptations])

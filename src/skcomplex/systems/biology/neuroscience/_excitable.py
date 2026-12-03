@@ -225,14 +225,8 @@ class KinouchiCopelliSystem(BaseSystem):
         phase = s.target.phase
         return [UpdateLaw(phase, where(phase == source, where(SR(1), destination, source), phase), source=source)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Kinouchi-Copelli network of excitable elements.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Kinouchi-Copelli network of excitable elements."""
         graph = self.graph
         rng = check_random_state(self.random_state)
         graph = (
@@ -258,7 +252,7 @@ class KinouchiCopelliSystem(BaseSystem):
             laws=self._get_excitation,
             params={'p': self.sigma / degree, 'stimulus': self.stimulus},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons],
             interactions=[excitation, *self._get_cycle(self.n_states)],

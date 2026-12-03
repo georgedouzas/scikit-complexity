@@ -559,14 +559,13 @@ class EvacuationSystem(BaseSystem):
         self.crowding = crowding
         self.recovery = recovery
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rooms = building_of(self.branching, self.depth).number_of_nodes()
         initial = np.zeros((rooms + 1, self.speeds))
         initial[:rooms, self.speeds // 2] = 1.0 / rooms
         crowd_space = LatticeSpace((rooms + 1, self.speeds), boundary='fixed')
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement('crowd', x=initial.ravel(), space=crowd_space),
@@ -601,5 +600,6 @@ class EvacuationSystem(BaseSystem):
             ],
             space=crowd_space,
         )
-        if not self.observables_:
-            self.observables_ = tuple(evacuation_observables(*EvacuationSystem._get_sizes_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(evacuation_observables(*EvacuationSystem._get_sizes_of(system))))

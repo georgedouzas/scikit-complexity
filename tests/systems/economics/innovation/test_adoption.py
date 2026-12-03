@@ -35,5 +35,6 @@ def test_adoption_holds_the_growth_of_the_incomes():
     assert (system.get_params()['adoption__growth'], system.get_params()['adoption__threshold']) == (0.02, 1.2)
     trajectory = _run(system.set_params(adoption__growth=0.0), 5)
     assert np.array_equal(
-        _agents(trajectory, 'households', 5)['income'], _agents(trajectory, 'households', 0)['income'],
+        _agents(trajectory, 'households', 5)['income'],
+        _agents(trajectory, 'households', 0)['income'],
     )

@@ -418,19 +418,13 @@ class MeadowCapacitySystem(BaseSystem):
         self.bite = bite
         self.threshold = threshold
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of cows that graze a summer of 25 weeks on a meadow.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of cows that graze a summer of 25 weeks on a meadow."""
         rng = check_random_state(self.random_state)
         cells = [(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]
         picks = rng.choice(len(cells), size=self.cows, replace=False)
         space = LatticeSpace(self.shape, boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 PastureElement(

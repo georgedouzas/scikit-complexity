@@ -422,9 +422,8 @@ class ElmanNetworkSystem(BaseSystem):
             'weights': {'xor_error': xor, 'random_error': 1.0 - xor},
         }
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the network and the solver that teaches it the temporal XOR stream."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the network and the solver that teaches it the temporal XOR stream."""
         rng = check_random_state(self.random_state)
         data = self._get_dataset(self._get_temporal_xor(self.n_bits, rng), self.window)
         net = System(
@@ -467,4 +466,4 @@ class ElmanNetworkSystem(BaseSystem):
                 Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
-        self.system_ = System(self.label, systems=[net], solver=solver)
+        return System(self.label, systems=[net], solver=solver)

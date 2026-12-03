@@ -259,9 +259,8 @@ class BarterSystem(BaseSystem):
             error_msg = f'The n_barterers of the system {self.label!r} must be at least two, not {self.n_barterers!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         if self.n_barterers == EDGEWORTH_BARTERERS:
             holdings: dict[str, list[float] | npt.NDArray[np.float64]] = {
@@ -282,7 +281,7 @@ class BarterSystem(BaseSystem):
             **holdings,
             n_members=self.n_barterers,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[barterers],
             interactions=[

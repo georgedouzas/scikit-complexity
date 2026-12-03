@@ -296,14 +296,8 @@ class EpisimsCitySystem(BaseSystem):
         self.infected = infected
         self.closed = closed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a synthetic city in the spirit of EpiSims.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a synthetic city in the spirit of EpiSims."""
         rng = check_random_state(self.random_state)
         homes = rng.integers(0, max(1, round(self.people / self.household)), self.people)
         n_homes = int(homes.max()) + 1
@@ -324,4 +318,4 @@ class EpisimsCitySystem(BaseSystem):
             space=space,
         )
         contacts = ColocationInteraction('contacts', people='people', p=self.p, gamma=self.gamma, closed=self.closed)
-        self.system_ = System(self.label, elements=[group], interactions=[contacts], space=space)
+        return System(self.label, elements=[group], interactions=[contacts], space=space)

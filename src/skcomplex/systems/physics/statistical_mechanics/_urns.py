@@ -160,16 +160,10 @@ class EhrenfestUrnSystem(BaseSystem):
         self.n_balls = n_balls
         self.in_first = in_first
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the urn and the move of its balls.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the urn and the move of its balls."""
         n = self.n_balls if self.in_first is None else self.in_first
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('urn', values={'n': n})],
             interactions=[EhrenfestMoveInteraction('move', target='urn', n_balls=self.n_balls)],

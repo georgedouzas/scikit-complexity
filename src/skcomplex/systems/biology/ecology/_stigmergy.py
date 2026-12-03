@@ -818,14 +818,8 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """Return the cells of the members of a group as their values `x` and `y`."""
         return {'x': np.array([cell[0] for cell in cells]), 'y': np.array([cell[1] for cell in cells])}
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of plants, prey, and predators on a grid.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of plants, prey, and predators on a grid."""
         rng = check_random_state(self.random_state)
         plant_cells, prey_cells, predator_cells = self._get_random_cells(
             rng,
@@ -860,7 +854,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
             EvaporationInteraction(f'evaporation_{mark}', target='marks', state=mark, evaporation=self.decay)
             for mark in EMOTIONS
         ]
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('life', elements=groups, space=grid),

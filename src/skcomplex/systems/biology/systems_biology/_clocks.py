@@ -232,14 +232,8 @@ class CircadianClockSystem(BaseSystem):
         self.V4 = V4
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set Goldbeter's system of the Drosophila circadian clock.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return Goldbeter's system of the Drosophila circadian clock."""
         clock = PerClockElement(
             'clock',
         )
@@ -325,4 +319,4 @@ class CircadianClockSystem(BaseSystem):
                 km=self.K_d,
             ),
         ]
-        self.system_ = System(self.label, elements=[clock], interactions=reactions)
+        return System(self.label, elements=[clock], interactions=reactions)

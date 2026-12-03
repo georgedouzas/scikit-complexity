@@ -363,16 +363,10 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         )
         self.x = x
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the three-gene Boolean network of Raman.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the three-gene Boolean network of Raman."""
         active = [name for name, value in zip(THREE_GENE_RULES, self.x, strict=True) if value]
-        self.system_ = ThreeGeneBooleanNetworkSystem._get_rule_network(self.label, THREE_GENE_RULES, active)
+        return ThreeGeneBooleanNetworkSystem._get_rule_network(self.label, THREE_GENE_RULES, active)
 
 
 class MammalianCellCycleSystem(BaseSystem):
@@ -471,15 +465,9 @@ class MammalianCellCycleSystem(BaseSystem):
         self.active = active
         self.knockouts = knockouts
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Boolean system of the mammalian cell cycle.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = ThreeGeneBooleanNetworkSystem._get_rule_network(
+    def _build_system(self) -> System:
+        """Return the system of the Boolean system of the mammalian cell cycle."""
+        return ThreeGeneBooleanNetworkSystem._get_rule_network(
             self.label,
             CELL_CYCLE_RULES,
             self.active,
@@ -599,14 +587,8 @@ class BooleanRepressilatorSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Boolean repressilator.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Boolean repressilator."""
         genes = [
             BooleanNodeElement(name, x=int(value)) for name, value in zip(REPRESSILATOR_GENES, self.x, strict=True)
         ]
@@ -627,7 +609,7 @@ class BooleanRepressilatorSystem(BaseSystem):
             functions.append(
                 BooleanFunctionInteraction(f'repression_{target}', target=target, inputs=(chain[-1],), table=(1, 0)),
             )
-        self.system_ = System(self.label, elements=[*genes, *relays], interactions=functions)
+        return System(self.label, elements=[*genes, *relays], interactions=functions)
 
 
 class NoisyBooleanNetworkSystem(BaseSystem):
@@ -747,14 +729,8 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Boolean network of Huepe and Aldana-González.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Boolean network of Huepe and Aldana-González."""
         rng = check_random_state(self.random_state)
         inputs = np.zeros((self.n_nodes, self.n_nodes))
         for node in range(self.n_nodes):
@@ -766,4 +742,4 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             inputs=scipy.sparse.csr_array(inputs),
             eta=self.eta,
         )
-        self.system_ = System(self.label, elements=[nodes], interactions=[majority])
+        return System(self.label, elements=[nodes], interactions=[majority])

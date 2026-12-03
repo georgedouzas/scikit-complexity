@@ -192,13 +192,12 @@ class MagneticLevitationSystem(BaseSystem):
         self.b = b
         self.m = m
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_`, the ball, its damping, and the impulses that push and pull it."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the ball, its damping, and the impulses that push and pull it."""
         start = self.m / (2 * math.cosh(self.b)) if self.v is None else self.v
         push = {'v': lambda s: s.target.v + self.m}
         pull = {'v': lambda s: s.target.v - self.m}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[LevitatedBallElement('ball', v=start)],
             interactions=[

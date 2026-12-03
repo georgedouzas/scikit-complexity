@@ -296,19 +296,13 @@ class WinfreeSystem(BaseSystem):
         self.K = K
         self.spread = spread
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Winfree oscillators.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Winfree oscillators."""
         values = {
             'theta': check_random_state(self.random_state).uniform(0, 2 * np.pi, self.n_oscillators),
             'omega': np.linspace(1 - self.spread, 1 + self.spread, self.n_oscillators),
         }
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K)],
@@ -418,16 +412,10 @@ class MirolloStrogatzSystem(BaseSystem):
         self.gamma = gamma
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of integrate-and-fire oscillators coupled by pulses.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of integrate-and-fire oscillators coupled by pulses."""
         charges = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_oscillators)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[IntegrateAndFireOscillatorElement('oscillators', x=charges, n_members=self.n_oscillators)],
             interactions=[

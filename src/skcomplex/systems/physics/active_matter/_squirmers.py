@@ -281,14 +281,8 @@ class SquirmersSystem(BaseSystem):
         self.viscosity = viscosity
         self.spacing = spacing
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of spherical squirmers that swim at `2 B1 / 3`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of spherical squirmers that swim at `2 B1 / 3`."""
         rng = check_random_state(self.random_state)
         side = math.ceil(self.n_squirmers ** (1 / 3) - 1e-9)
         grid = np.stack(np.meshgrid(*[np.arange(side)] * 3, indexing='ij'), axis=-1).reshape(-1, 3)[: self.n_squirmers]
@@ -304,4 +298,4 @@ class SquirmersSystem(BaseSystem):
             radius=self.radius,
             viscosity=self.viscosity,
         )
-        self.system_ = System(self.label, elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
+        return System(self.label, elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))

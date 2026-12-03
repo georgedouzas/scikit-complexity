@@ -165,15 +165,9 @@ class NeutralMacroecologySystem(BaseSystem):
         self.d0 = d0
         self.d1 = d1
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of many species under neutral birth.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of many species under neutral birth."""
+        return System(
             self.label,
             elements=[NeutralSpeciesElement('species', x=self.n, n_members=self.species)],
             interactions=[

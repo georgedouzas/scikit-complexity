@@ -1426,9 +1426,8 @@ class MetaphoriaSystem(BaseSystem):
                 bank.money -= income
                 holder.money += income
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         shape = self.shape
         rng = check_random_state(self.random_state)
         shape = tuple(int(item) for item in shape)
@@ -1526,7 +1525,7 @@ class MetaphoriaSystem(BaseSystem):
             if self.economy == 'hunter_gatherer'
             else [jobs, dividends, shops]
         )
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[patches, people, *economy],
             interactions=[
@@ -1546,4 +1545,4 @@ class MetaphoriaSystem(BaseSystem):
             space=space,
             solver=MesaSolver(phases={name: {} for name in PHASES}),
         )
-        self.observables_ = tuple(MetaphoriaSystem._get_metaphoria_observables(self.system_))
+        return system.set_params(observables=tuple(MetaphoriaSystem._get_metaphoria_observables(system)))

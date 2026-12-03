@@ -457,16 +457,10 @@ class ZeroRangeProcessSystem(BaseSystem):
         sites = check_random_state(random_state).integers(0, n_sites, n_particles)
         return np.bincount(sites, minlength=n_sites).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the zero-range process on a ring, with the particles scattered on random sites, run on Numba.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the zero-range process on a ring, with the particles scattered on random sites, run on Numba."""
         occupations = self._scatter(round(self.density * self.n_sites), self.n_sites, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('sites', values={'n': occupations}, space=LatticeSpace(self.n_sites))],
             interactions=[ZeroRangeHopsInteraction('hops', sites='sites', p=self.p, q=self.q, b=self.b)],
@@ -618,14 +612,8 @@ class DissipativeZeroRangeSystem(BaseSystem):
             rings.append(radius * np.column_stack([np.cos(angles), TREE_ASPECT * np.sin(angles)]))
         return np.concatenate(rings)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the nodes of the tree, the transfers between levels, the injection, and the dissipation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the nodes of the tree, the transfers between levels, the injection, and the dissipation."""
         n_nodes = self._get_level_start(self.n_levels + 1, self.branches)
         nodes = TreeNodeElement('nodes', x=self._get_tree_layout(self.n_levels, self.branches), n_members=n_nodes)
         interactions: list[BaseInteraction] = []
@@ -651,7 +639,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
             ),
             ReservoirInteraction('dissipation', sites=leaves, outflow=self.dissipation),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes],
             interactions=interactions,
@@ -772,14 +760,8 @@ class ASEPSystem(BaseSystem):
         self.q = q
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the asymmetric simple exclusion process on an open line, in continuous time.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the asymmetric simple exclusion process on an open line, in continuous time."""
         occupied = (check_random_state(self.random_state).random(self.n_sites) < self.density).astype(float)
         lane = Element('lane', values={'n': occupied}, space=LatticeSpace(self.n_sites, boundary='fixed'))
         interactions = [
@@ -787,4 +769,4 @@ class ASEPSystem(BaseSystem):
             ReservoirInteraction('entry', sites=('lane[0]',), inflow=self.alpha, exclusion=True),
             ReservoirInteraction('exit', sites=(f'lane[{self.n_sites - 1}]',), outflow=self.gamma, exclusion=True),
         ]
-        self.system_ = System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, elements=[lane], interactions=interactions)

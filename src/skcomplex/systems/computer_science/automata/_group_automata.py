@@ -394,12 +394,11 @@ class FreeGroupAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(free_group(self.rank), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -497,15 +496,14 @@ class LamplighterAutomatonSystem(BaseSystem):
         self.radius = radius
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random cells on a ball of the lamplighter group and their parity rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the lamplighter group and their parity rule."""
         space = CayleySpace(lamplighter(), ball=self.radius)
         cells = np.asarray(
             check_random_state(self.random_state).random(space.prepare().size_) < self.density,
             dtype=float,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[ParityRuleInteraction('parity', target='cells', neighborhood=LAMPLIGHTER_MEMORY)],
@@ -606,12 +604,11 @@ class HeisenbergAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(heisenberg(), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -724,12 +721,11 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(baumslag_solitar(self.m, self.n), ball=self.radius)
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
@@ -827,12 +823,11 @@ class LinearRingAutomatonSystem(BaseSystem):
         self.n_cells = n_cells
         self.modulus = modulus
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring with a single 1 in the middle and the Laplacian."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring with a single 1 in the middle and the Laplacian."""
         values = np.zeros(self.n_cells)
         values[self.n_cells // 2] = 1.0
-        self.system_ = System(
+        return System(
             self.label,
             elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[LaplacianRuleInteraction('laplacian', target='cells', modulus=self.modulus)],
@@ -926,10 +921,9 @@ class SubshiftsSystem(BaseSystem):
         )
         self.n_cells = n_cells
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of an empty ring of the golden mean shift and its random flips."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of an empty ring of the golden mean shift and its random flips."""
+        return System(
             self.label,
             elements=[GoldenCellElement('cells', space=LatticeSpace(self.n_cells))],
             interactions=[GoldenMeanMoveInteraction('flips', target='cells')],
@@ -1032,12 +1026,11 @@ class GrigorchukAutomatonSystem(BaseSystem):
         size = space.prepare().size_
         return np.asarray(check_random_state(self.random_state).random(size) < self.density, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random cells on a ball of the group and their majority rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the group and their majority rule."""
         space = CayleySpace(grigorchuk_group(), ball=self.radius)
         neighborhood = GRIGORCHUK_MEMORY
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
             interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],

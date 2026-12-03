@@ -574,14 +574,8 @@ class RotatingSwingSystem(BaseSystem):
         self.torque = torque
         self.friction = friction
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a stand that turns with chairs on chains.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a stand that turns with chairs on chains."""
         swing = RotatingSwingElement('swing', theta=self.theta, values={"phi'": self.omega})
         motion = RotatingSwingInteraction(
             'motion',
@@ -595,7 +589,7 @@ class RotatingSwingSystem(BaseSystem):
             a=self.a,
             l=self.l,
         )
-        self.system_ = System(self.label, elements=[swing], interactions=[motion])
+        return System(self.label, elements=[swing], interactions=[motion])
 
 
 class RotatingBallsOnRodsSystem(BaseSystem):
@@ -699,16 +693,10 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         self.beta = beta
         self.m = m
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two balls on rods that turn about a vertical axis.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two balls on rods that turn about a vertical axis."""
         momentum = self.m * self.omega * self.r**2 * math.sin(self.beta) ** 2
-        self.system_ = System(
+        return System(
             self.label,
             elements=[RotatingBallElement('right', theta=0.0), RotatingBallElement('left', theta=math.pi)],
             interactions=[
@@ -847,14 +835,8 @@ class GimballedGyroscopeSystem(BaseSystem):
         self.A2 = A2
         self.torque = torque
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a gyroscope in a gimbal, its rotor spinning.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a gyroscope in a gimbal, its rotor spinning."""
         gyroscope = GyroscopeElement('gyroscope', beta=self.beta, values={"gamma'": self.spin})
         motion = GyroscopeInteraction(
             'motion',
@@ -867,4 +849,4 @@ class GimballedGyroscopeSystem(BaseSystem):
             C1=self.C1,
             A2=self.A2,
         )
-        self.system_ = System(self.label, elements=[gyroscope], interactions=[motion])
+        return System(self.label, elements=[gyroscope], interactions=[motion])

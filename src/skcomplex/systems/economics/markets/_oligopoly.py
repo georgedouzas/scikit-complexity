@@ -554,15 +554,13 @@ class OligopolyEquilibriaSystem(BaseSystem):
             solver=MesaSolver(phases={'choose': {}, 'learn': {}}),
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters, with the observables of its dynamics."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters, with the observables of its dynamics."""
         beta = 1 - self.n_firms * self.alpha
         prices = np.linspace(self.alpha / (self.alpha + beta), 1.0, self.n_prices)
-        self.observables_ = (*self.observables_, *self._get_price_observables())
+        observables = self._get_price_observables()
         if self.dynamics == 'fictitious-play':
-            self.system_ = self._get_fictitious_play(self.label, prices, self.alpha, beta)
-            return
+            return self._get_fictitious_play(self.label, prices, self.alpha, beta).set_params(observables=observables)
         points = PricePointElement('prices', price=prices, n_members=self.n_prices)
         best_responses = CournotBestResponseInteraction(
             'best_responses',
@@ -573,8 +571,9 @@ class OligopolyEquilibriaSystem(BaseSystem):
             lambda_j=self.lambda_j,
         )
         indifference = IndifferenceInteraction('indifference', alpha=self.alpha, beta=beta, n_firms=float(self.n_firms))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[CournotBestResponseElement('cournot'), points],
             interactions=[best_responses, indifference],
+            observables=observables,
         )

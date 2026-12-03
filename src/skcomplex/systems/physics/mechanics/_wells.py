@@ -169,15 +169,9 @@ class ParticleInAWellSystem(BaseSystem):
         self.k = k
         self.m = m
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle moving without friction in the potential `U(x) = k x² e^-x`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a particle moving without friction in the potential `U(x) = k x² e^-x`."""
+        return System(
             self.label,
             elements=[Element('particle', values={'x': self.x, "x'": self.v, 'm': self.m})],
             interactions=[ExponentialWellInteraction('well', target='particle', k=self.k)],

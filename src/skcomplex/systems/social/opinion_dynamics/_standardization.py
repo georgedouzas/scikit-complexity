@@ -303,9 +303,8 @@ class StandardizedAgentsSystem(BaseSystem):
         del system
         agent.spin = float(StandardizationInteraction._get_spins(np.array(agent.configuration)))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         marked = rng.random(self.n_agents) < self.standardized
         configurations = np.where(
@@ -314,7 +313,7 @@ class StandardizedAgentsSystem(BaseSystem):
             rng.integers(MARKED, self.H + MARKED, size=self.n_agents),
         )
         configurations = configurations.astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ComplexAgentElement(

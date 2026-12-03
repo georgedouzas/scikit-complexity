@@ -457,9 +457,8 @@ class FoodSecuritySystem(BaseSystem):
             RateLaw(s.practice, series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         sector = RiceSectorElement('rice')
         transfers = [
             Interaction(
@@ -514,4 +513,4 @@ class FoodSecuritySystem(BaseSystem):
             ),
         ]
 
-        self.system_ = System(self.label, elements=[sector], interactions=[*transfers, *relaxations])
+        return System(self.label, elements=[sector], interactions=[*transfers, *relaxations])

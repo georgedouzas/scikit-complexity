@@ -350,9 +350,8 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         self.n_weights = n_weights
         self.load = load
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.n_weights % 2 == 0:
             error_msg = (
                 f'perceptron_satisfiability has n_weights={self.n_weights!r}. Use an odd number, so no pattern ties.'
@@ -367,4 +366,4 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         ]
         weights = BinaryWeightElement('weights', n_members=self.n_weights)
         decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=cardinalities)
-        self.system_ = System(self.label, elements=[weights], interactions=[decide])
+        return System(self.label, elements=[weights], interactions=[decide])

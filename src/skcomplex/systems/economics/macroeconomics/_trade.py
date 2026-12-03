@@ -322,9 +322,8 @@ class ExchangeRatesSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rate = self.imports * self.world_price / (self.exports * self.home_price)
         home = TradingEconomyElement(
             'home',
@@ -334,4 +333,4 @@ class ExchangeRatesSystem(BaseSystem):
             PH=self.home_price,
         )
 
-        self.system_ = System(self.label, elements=[home], interactions=self._get_adjustments(rate))
+        return System(self.label, elements=[home], interactions=self._get_adjustments(rate))

@@ -316,14 +316,8 @@ class CellCycleChemotherapySystem(BaseSystem):
         self.b0 = b0
         self.b1 = b1
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of tumour cells in cell-cycle compartments under killing.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of tumour cells in cell-cycle compartments under killing."""
         if self.dormant:
             dormant_interactions = [
                 ReactionInteraction(
@@ -364,12 +358,11 @@ class CellCycleChemotherapySystem(BaseSystem):
                     ],
                 ),
             ]
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[DormantCellCycleElement('tumour')],
                 interactions=dormant_interactions,
             )
-            return
         interactions = [
             ReactionInteraction(
                 'g1_exit',
@@ -402,7 +395,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 propensity=lambda s: s.u1 * s.l3 * s.target.A3,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[CellCycleElement('tumour')],
             interactions=interactions,
@@ -558,16 +551,11 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         self.g1 = g1
         self.lifespan = lifespan
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the production of red cells under 6-mercaptopurine.
+    def _build_system(self) -> System:
+        """Return the system of the production of red cells under 6-mercaptopurine.
 
         The level of the drug is constant.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         Q = self.Q50 * (self.m0 / self.r1 - 1) ** (1 / self.n)
         patient = ErythropoiesisElement(
             'patient',
@@ -676,4 +664,4 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.d1 * s.target.L / s.target.L)],
             ),
         ]
-        self.system_ = System(self.label, elements=[patient], interactions=interactions)
+        return System(self.label, elements=[patient], interactions=interactions)

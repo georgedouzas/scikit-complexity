@@ -504,14 +504,8 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         self.D_r = D_r
         self.k = k
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of repulsive active Brownian disks of unit diameter.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of repulsive active Brownian disks of unit diameter."""
         size = math.sqrt(self.n_particles * math.pi / 4 / self.packing_fraction)
         swimmers, interactions = MotilityInducedPhaseSeparationSystem._get_active_disks(
             self.n_particles,
@@ -521,7 +515,7 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
             self.random_state,
         )
         repulsion = SoftSphereInteraction('contact', target='swimmers', cutoff=1.0, k=self.k)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion],
@@ -644,14 +638,8 @@ class LivingCrystalsSystem(BaseSystem):
         self.cutoff = cutoff
         self.k = k
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of active colloids with phoretic attraction.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active colloids with phoretic attraction."""
         swimmers, interactions = MotilityInducedPhaseSeparationSystem._get_active_disks(
             self.n_particles,
             self.size,
@@ -667,7 +655,7 @@ class LivingCrystalsSystem(BaseSystem):
             R=1.0,
             cutoff=self.cutoff,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[*interactions, repulsion, attraction],
@@ -786,14 +774,8 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         self.beta = beta
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to agents at random places and velocities that align with all others.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return agents at random places and velocities that align with all others."""
         rng = check_random_state(self.random_state)
         plane = ContinuousSpace(n_dim=2)
         birds = BirdElement(
@@ -811,7 +793,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
             beta=self.beta,
             n_agents=self.n_agents,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[birds],
             interactions=[alignment],
@@ -944,14 +926,8 @@ class TonerTuSystem(BaseSystem):
         self.D = D
         self.spacing = spacing
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Toner-Tu hydrodynamics of a polar flock on a periodic lattice."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         flock = PolarFluidElement(
@@ -971,4 +947,4 @@ class TonerTuSystem(BaseSystem):
             sigma=self.sigma,
             D=self.D,
         )
-        self.system_ = System(self.label, elements=[flock], interactions=[flow])
+        return System(self.label, elements=[flock], interactions=[flow])

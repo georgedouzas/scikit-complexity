@@ -702,20 +702,13 @@ class FuzzyOilDropSystem(BaseSystem):
         positions = geometry.apply(row).read_effective_atoms()
         return FuzzyOilDropSystem._read_value(structure, 'relative-distance', positions) + self._read_clashes(positions)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the fuzzy oil drop of a protein.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the fuzzy oil drop of a protein."""
         import_extra('Bio.PDB', 'fuzzy_oil_drop', 'structures')
-        self.observables_ = self._get_observables()
         structure = read_structure(self.entry)
         if self.dynamics == 'replay':
             ensemble = structure.effective_atoms
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[
                     ChainCoordinateElement(
@@ -725,11 +718,11 @@ class FuzzyOilDropSystem(BaseSystem):
                     ),
                 ],
                 interactions=[EnsembleReplayInteraction('replay', target='chain', state='x', ensemble=ensemble)],
+                observables=self._get_observables(),
             )
-            return
         angles = np.full(BackboneGeometry(structure).prepare().angles_.size, EXTENDED_PHI)
         angles[angles.size // 2 :] = EXTENDED_PSI
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 DihedralAngleElement(
@@ -750,4 +743,5 @@ class FuzzyOilDropSystem(BaseSystem):
                     intensity=float('inf') if self.temperature == 0 else 1 / self.temperature,
                 ),
             ],
+            observables=self._get_observables(),
         )

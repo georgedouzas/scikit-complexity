@@ -460,9 +460,8 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         super()._check()
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, PAIRWISE_VICTORIES)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         win = self._get_pairwise_victory(
@@ -505,7 +504,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[groups],
             interactions=[within, between],
@@ -666,9 +665,8 @@ class TwoLevelReplicatorSystem(BaseSystem):
         super()._check()
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, ADDITIVE_VICTORIES)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         gain = self._get_group_rate(z, payoffs, self.victory) - self._get_group_rate(u, payoffs, self.victory)
@@ -695,7 +693,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[groups],
             interactions=[within, between],
@@ -898,9 +896,8 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         super()._check()
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, TRIMORPHIC_VICTORIES)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         gain = self._get_trimorphic_victory_gain(self.victory, payoffs)
         axes = [('x', self.n_cells, 0.0, 1.0, False), ('y', self.n_cells, 0.0, 1.0, False)]
@@ -920,7 +917,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[groups],
             interactions=[within, between],

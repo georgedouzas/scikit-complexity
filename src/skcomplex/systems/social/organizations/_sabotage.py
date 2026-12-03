@@ -432,9 +432,8 @@ class InsiderSabotageSystem(BaseSystem):
         """Set the risk of an employee to the sum of its factors."""
         agent.risk = float(self._sum_risk(agent, system))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         predisposed = (rng.random(self.n_employees) < PREDISPOSED).astype(float)
         affect = rng.choice(AFFECTS, self.n_employees, p=AFFECT_SHARES)
@@ -478,7 +477,7 @@ class InsiderSabotageSystem(BaseSystem):
             ),
             Interaction('risk', roles={'target': 'employees'}, laws=lambda s: [UpdateLaw(s.target, self._set_risk)]),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[employees, supervisors],
             interactions=[wandering, *work],

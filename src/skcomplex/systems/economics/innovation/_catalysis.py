@@ -151,15 +151,14 @@ class TapCatalysisSystem(BaseSystem):
 
         return laws
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         growth = [
             Interaction(f'order_{order}', roles={'target': 'goods'}, laws=self._get_combination_laws(order))
             for order in range(1, self.parents + 1)
         ]
         space = NetworkSpace(nx.empty_graph(self.m0, create_using=nx.DiGraph))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 Element('goods', space=space),

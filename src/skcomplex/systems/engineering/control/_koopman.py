@@ -550,26 +550,20 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
             reference=case.reference,
         ).prepare()
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the controller and the plant built from the model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the controller and the plant built from the model parameters.
 
         Raises:
             ValidationError:
                 The plant is unknown.
         """
-        super()._prepare(context)
         if self.plant not in PLANTS:
             error_msg = f'The plant {self.plant!r} is unknown. Use one of {", ".join(PLANTS)}.'
             raise ValidationError(error_msg)
         case = PLANTS[self.plant]
         policy = self._fit_problem(case).get_control if self.controlled else None
         reference = functools.partial(self._get_reference, step=case.step, symbolic=case.symbolic_reference)
-        self.observables_ = (*self.observables_, Observable('reference', reference))
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('controller', elements=[ControlInputElement('input')]),
@@ -584,4 +578,5 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
                 ),
                 PlantInteraction('rates', plant='plant/state', control='controller/input', kind=self.plant),
             ],
+            observables=[Observable('reference', reference)],
         )

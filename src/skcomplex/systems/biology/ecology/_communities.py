@@ -309,17 +309,12 @@ class CompetitionSystem(BaseSystem):
         self.alpha12 = alpha12
         self.alpha21 = alpha21
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two species that compete for the same resources.
+    def _build_system(self) -> System:
+        """Return the system of two species that compete for the same resources.
 
         They coexist or exclude each other.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('first', x=self.first), PopulationElement('second', x=self.second)],
             interactions=[
@@ -464,15 +459,9 @@ class MutualismSystem(BaseSystem):
         self.b = b
         self.handling = handling
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two species that grow logistically and feed each other.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of two species that grow logistically and feed each other."""
+        return System(
             self.label,
             elements=[PopulationElement('first', x=self.first), PopulationElement('second', x=self.second)],
             interactions=[
@@ -591,14 +580,8 @@ class FoodWebsSystem(BaseSystem):
         self.mortality = mortality
         self.links = links
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a food web.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a food web."""
         populations = self.populations
         growth = self.growth
         mortality = self.mortality
@@ -615,7 +598,7 @@ class FoodWebsSystem(BaseSystem):
             PredationInteraction(f'{predator}_eat_{prey}', predator=predator, prey=prey, a=a, b=b)
             for predator, prey, a, b in links
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement(name, x=n) for name, n in populations.items()],
             interactions=interactions,

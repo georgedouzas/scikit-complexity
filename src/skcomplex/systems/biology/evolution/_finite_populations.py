@@ -677,17 +677,11 @@ class MoranProcessSystem(BaseSystem):
         self.selection = selection
         self.mutation = mutation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Moran process.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Moran process."""
         traits = np.zeros(self.n_individuals)
         traits[: self.mutants] = 1.0
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 IndividualElement(
@@ -820,14 +814,8 @@ class TangledNatureSystem(BaseSystem):
         self.length = length
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Tangled Nature system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Tangled Nature system."""
         genome = float(check_random_state(self.random_state).integers(2**self.length))
         life_cycle = TangledNatureLifeCycleInteraction(
             'evolution',
@@ -839,7 +827,7 @@ class TangledNatureSystem(BaseSystem):
             length=self.length,
             seed=self.landscape_seed,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[TangledOrganismElement(ORGANISMS, trait=genome, n_members=self.organisms)],
             interactions=[life_cycle],
@@ -947,16 +935,10 @@ class AdaptiveClimbingSystem(BaseSystem):
         self.length = length
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a finite population.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a finite population."""
         fitness = AdaptiveClimbingInteraction._get_random_fitness(0, self.landscape_seed)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ClimbingIndividualElement('population', trait=0.0, fitness=fitness, n_members=self.n_individuals),
@@ -1074,14 +1056,8 @@ class NKLandscapeSystem(BaseSystem):
         self.k = k
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of agents on an NK landscape.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of agents on an NK landscape."""
         genomes = check_random_state(self.random_state).integers(0, 2**self.n_bits, size=self.climbers)
         fitness = [
             ClimberElement._get_nk_fitness(int(genome), self.n_bits, self.k, self.landscape_seed) for genome in genomes
@@ -1099,4 +1075,4 @@ class NKLandscapeSystem(BaseSystem):
             k=float(self.k),
             seed=float(self.landscape_seed),
         )
-        self.system_ = System(self.label, elements=[climbers], interactions=[climbing])
+        return System(self.label, elements=[climbers], interactions=[climbing])

@@ -374,9 +374,8 @@ class HypergraphPublicGoodsSystem(BaseSystem):
             hypergraph.add_edges_from(rng.choice(n_nodes, size, replace=False).tolist() for _ in range(number))
         return hypergraph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         hypergraph = self._get_hypergraph(self.n_nodes, self.sizes, self.hyperdegree, rng)
         graph = xgi.to_graph(hypergraph)
@@ -395,7 +394,7 @@ class HypergraphPublicGoodsSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[players],
             interactions=[
@@ -560,9 +559,8 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             triangles.append((min(first, second), max(first, second), node))
         return graph, triangles
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         graph, triangles = self._get_triangle_attachment(self.n_nodes, rng)
         filled = rng.random(len(triangles)) < self.simplices
@@ -596,4 +594,4 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        self.system_ = System(self.label, elements=[players], interactions=[play, imitation])
+        return System(self.label, elements=[players], interactions=[play, imitation])

@@ -445,18 +445,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the link variables on the cell complex of a periodic lattice, sampled or evolved in real time.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the link variables on the cell complex of a periodic lattice, sampled or evolved in real time."""
         space = CellComplexSpace(LatticeSpace((self.shape,) * self.dimension)).prepare()
-        if not self.observables:
-            self.observables_ = tuple(self._get_gauge_observables(space))
+        observables = () if self.observables else tuple(self._get_gauge_observables(space))
         if self.dynamics == 'hamiltonian':
-            self.system_ = self._get_maxwell_system(space)
-        else:
-            self.system_ = self._get_monte_carlo_system(space)
+            return self._get_maxwell_system(space).set_params(observables=observables)
+        return self._get_monte_carlo_system(space).set_params(observables=observables)

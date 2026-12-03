@@ -328,9 +328,8 @@ class DefaultCascadeSystem(BaseSystem):
         capital = np.full(n_banks, 100.0 * capital_ratio)
         return liabilities, external, capital
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         if self.liabilities is None or self.equity is None:
             rng = check_random_state(self.random_state)
             matrix, external, capital = self._get_gai_kapadia_network(
@@ -357,7 +356,7 @@ class DefaultCascadeSystem(BaseSystem):
             threshold=self.threshold,
             recovery=self.recovery,
         )
-        self.system_ = System(self.label, elements=[banks], interactions=[cascade])
+        return System(self.label, elements=[banks], interactions=[cascade])
 
 
 class EisenbergNoeClearingSystem(BaseSystem):
@@ -468,9 +467,8 @@ class EisenbergNoeClearingSystem(BaseSystem):
         self.n_banks = n_banks
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         if self.liabilities is None or self.external is None:
             rng = check_random_state(self.random_state)
             links = rng.random((self.n_banks, self.n_banks)) < self.density
@@ -481,4 +479,4 @@ class EisenbergNoeClearingSystem(BaseSystem):
             matrix, assets = np.asarray(self.liabilities, dtype=float), np.asarray(self.external, dtype=float)
         banks = BalanceSheetElement('banks', external=assets, payment=matrix.sum(axis=1), n_members=len(matrix))
         clearing = PaymentClearingInteraction('clearing', banks='banks', liabilities=matrix.tolist())
-        self.system_ = System(self.label, elements=[banks], interactions=[clearing])
+        return System(self.label, elements=[banks], interactions=[clearing])

@@ -338,13 +338,12 @@ class HighlifeSystem(BaseSystem):
         random = check_random_state(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells of a torus and their life-like rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells of a torus and their life-like rule."""
         born, survive = self._parse_life_rule()
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
         rule = LifeRuleInteraction('rule', target='cells', born=born, survive=survive)
-        self.system_ = System(self.label, elements=[cells], interactions=[rule])
+        return System(self.label, elements=[cells], interactions=[rule])
 
 
 class NoisyAutomataSystem(BaseSystem):
@@ -445,11 +444,10 @@ class NoisyAutomataSystem(BaseSystem):
         self.n_cells = n_cells
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of random cells and their noisy rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of random cells and their noisy rule."""
         values = (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
             interactions=[NoisyRuleInteraction('rule', target='cells', rule=self.rule, noise=self.noise)],
@@ -548,13 +546,12 @@ class DiffusionAutomatonSystem(BaseSystem):
         self.r = r
         self.width = width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells, a central square of ones, and their diffusion."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells, a central square of ones, and their diffusion."""
         level = np.zeros(tuple(self.shape))
         rows, columns = (self.shape[0] - self.width) // 2, (self.shape[1] - self.width) // 2
         level[rows : rows + self.width, columns : columns + self.width] = 1.0
-        self.system_ = System(
+        return System(
             self.label,
             elements=[DiffusionCellElement('cells', level=level.ravel(), space=LatticeSpace(tuple(self.shape)))],
             interactions=[DiscreteDiffusionInteraction('diffusion', target='cells', r=self.r)],
@@ -647,12 +644,11 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         )
         self.n_cells = n_cells
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells, a single 1, and their additive rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells, a single 1, and their additive rule."""
         value = np.zeros(self.n_cells)
         value[self.n_cells // 2] = 1.0
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PascalCellElement('cells', value=value, space=LatticeSpace(self.n_cells))],
             interactions=[AdditiveRuleInteraction('addition', target='cells')],

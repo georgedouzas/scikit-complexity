@@ -246,14 +246,8 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         mean: Expression = reduction(weight * term(pair), over=s.target.other) / reduction(weight, over=s.target.other)
         return mean
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the SIR epidemic on an uncorrelated power-law network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIR epidemic on an uncorrelated power-law network."""
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)
         weights = degrees**-self.exponent / np.sum(degrees**-self.exponent)
         classes = ImmunizingDegreeClassElement(
@@ -287,4 +281,4 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[classes], interactions=interactions)
+        return System(self.label, elements=[classes], interactions=interactions)

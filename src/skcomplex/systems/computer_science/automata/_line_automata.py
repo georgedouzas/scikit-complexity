@@ -245,14 +245,13 @@ class NilpotentAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of cells and their nilpotent rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and their nilpotent rule."""
         if self.n < MIN_NILPOTENT_CLASS:
             error_msg = f'The nilpotency class of the automaton is at least 2, but it is {self.n}.'
             raise ParameterError(error_msg)
         cells = self._get_cells()
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size))],
             interactions=[NilpotentRuleInteraction('rule', target='cells', n=self.n)],
@@ -372,14 +371,13 @@ class InvolutiveAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float)
         return (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of cells and their involutive rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and their involutive rule."""
         if self.n < MIN_INVOLUTION_RUN:
             error_msg = f'The run length of the involutive automaton is at least 3, but it is {self.n}.'
             raise ParameterError(error_msg)
         cells = self._get_cells()
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size))],
             interactions=[InvolutiveRuleInteraction('rule', target='cells', n=self.n)],

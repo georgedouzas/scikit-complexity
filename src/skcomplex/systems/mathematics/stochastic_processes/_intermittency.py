@@ -206,10 +206,9 @@ class OnOffIntermittencySystem(BaseSystem):
         self.D = D
         self.x = x
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the variables and their drive."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the variables and their drive."""
+        return System(
             self.label,
             elements=[IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations)],
             interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],

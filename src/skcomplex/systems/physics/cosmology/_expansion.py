@@ -248,14 +248,8 @@ class FriedmannExpansionSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the scale factor of a homogeneous universe of matter and dark energy.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the scale factor of a homogeneous universe of matter and dark energy."""
         universe = ScaleFactorElement('universe', a=self.a, values={"a'": math.sqrt(self._get_square())})
         acceleration = FriedmannAccelerationInteraction(
             'acceleration',
@@ -264,4 +258,4 @@ class FriedmannExpansionSystem(BaseSystem):
             omega_matter=self.omega_matter,
             omega_lambda=self.omega_lambda,
         )
-        self.system_ = System(self.label, elements=[universe], interactions=[acceleration])
+        return System(self.label, elements=[universe], interactions=[acceleration])

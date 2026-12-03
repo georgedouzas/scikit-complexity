@@ -489,23 +489,18 @@ class ProjectileSystem(systems.BaseSystem):
         self.mass = mass
         self.drag = drag
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle launched under uniform gravity, optionally slowed by linear drag.
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle launched under uniform gravity, optionally slowed by linear drag.
 
         The drag acts even when its coefficient is zero, so that the horizontal position moves as a state.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         radians = np.radians(self.angle)
         speeds = [round(float(self.speed * trig(radians)), 12) for trig in (np.cos, np.sin)]
         interactions = [
             UniformGravityInteraction('gravity', target='ball'),
             LinearDragInteraction('drag', target='ball', gamma=self.drag, coordinates=('x', 'y')),
         ]
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1], 'm': self.mass})],
             interactions=interactions,
@@ -613,19 +608,13 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         self.mass = mass
         self.damping = damping
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle on a spring, optionally damped.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle on a spring, optionally damped."""
         interactions: list[BaseInteraction] = [RestoringForceInteraction('spring', target='mass', k=self.k)]
         if self.damping:
             interactions.append(LinearDragInteraction('damping', target='mass', gamma=self.damping))
         mass = Element('mass', values={'x': self.x, "x'": self.v, 'm': self.mass})
-        self.system_ = systems.System(self.label, elements=[mass], interactions=interactions)
+        return systems.System(self.label, elements=[mass], interactions=interactions)
 
 
 class PendulumSystem(systems.BaseSystem):
@@ -730,16 +719,10 @@ class PendulumSystem(systems.BaseSystem):
         self.g = g
         self.l = l
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`."""
         bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'l': self.l})
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[bob],
             interactions=[PendulumSwingInteraction('swing', target='bob', g=self.g)],
@@ -859,15 +842,9 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         self.F = F
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a mass on a spring with damping and a periodic force.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of a mass on a spring with damping and a periodic force."""
+        return systems.System(
             self.label,
             elements=[Element('mass', values={'x': self.x, "x'": self.v, 'm': self.m})],
             interactions=[
@@ -980,15 +957,9 @@ class BouncingBallSystem(systems.BaseSystem):
         self.g = g
         self.e = e
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ball that falls under gravity and bounces off the floor.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of a ball that falls under gravity and bounces off the floor."""
+        return systems.System(
             self.label,
             elements=[BouncingBallElement('ball', h=self.h, values={"h'": self.v})],
             interactions=[
@@ -1108,14 +1079,8 @@ class NewtonsCradleSystem(systems.BaseSystem):
         self.length = length
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of pendulum balls in a row that pass momentum along by elastic collisions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of pendulum balls in a row that pass momentum along by elastic collisions."""
         spacing = self.diameter + self.gap
         elements = [
             HangingBallElement(f'ball_{index}', x=index * spacing, values={"x'": self.speed if index == 0 else 0.0})
@@ -1140,7 +1105,7 @@ class NewtonsCradleSystem(systems.BaseSystem):
             )
             for index in range(self.n_balls - 1)
         ]
-        self.system_ = systems.System(self.label, elements=elements, interactions=[*swings, *collisions])
+        return systems.System(self.label, elements=elements, interactions=[*swings, *collisions])
 
 
 class CircularBilliardSystem(systems.BaseSystem):
@@ -1246,16 +1211,10 @@ class CircularBilliardSystem(systems.BaseSystem):
         self.vy = vy
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle moving freely inside a circle and reflecting off its wall.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a particle moving freely inside a circle and reflecting off its wall."""
         particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy)
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[particle],
             interactions=[

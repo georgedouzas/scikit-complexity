@@ -209,9 +209,8 @@ class EmploymentTakeoverSystem(BaseSystem):
         )
         self.shape = shape
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         rows, columns = np.indices(tuple(self.shape))
         employers = ((rows + columns) % 2 == 0).astype(float)
@@ -226,4 +225,4 @@ class EmploymentTakeoverSystem(BaseSystem):
             space=LatticeSpace(tuple(self.shape)),
         )
         takeover = EmploymentTakeoverInteraction('takeover', target='cells')
-        self.system_ = System(self.label, elements=[cells], interactions=[takeover])
+        return System(self.label, elements=[cells], interactions=[takeover])

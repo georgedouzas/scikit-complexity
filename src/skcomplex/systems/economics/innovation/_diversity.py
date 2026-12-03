@@ -196,10 +196,9 @@ class CreativePhaseTransitionSystem(BaseSystem):
         self.x = x
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the combinatorial system and its combinations."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the combinatorial system and its combinations."""
+        return System(
             self.label,
             elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x))],
             interactions=[CombinationInteraction('combination', target='system', r=self.r)],

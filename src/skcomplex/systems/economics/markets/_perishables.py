@@ -366,9 +366,8 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                 product.shelved -= restock
                 customer.freshness += fresh
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         shelf = max(round(self.stock * self.n_customers), 1)
         space = NetworkSpace(nx.empty_graph(N_SHOPS))
@@ -406,7 +405,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             schedule='member',
             phase=PHASE,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 CustomerElement(

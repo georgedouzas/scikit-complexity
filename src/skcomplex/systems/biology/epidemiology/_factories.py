@@ -527,24 +527,20 @@ class SIRSystem(BaseSystem):
         travel = MovementInteraction('travel', target='travellers', accept=self._get_step)
         return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the compartments, or of the travellers in the mode `'agents'`.
+    def _build_system(self) -> System:
+        """Return the system of the compartments, or of the travellers in the mode `'agents'`.
 
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+        It sets `agents_`, the settings of the travellers that their rules read during a run.
         """
-        super()._prepare(context)
         self.agents_ = AGENTS | dict(self.mode_params or {})
         if self.mode == 'agents':
-            self.system_ = self._get_travellers()
-            return
+            return self._get_travellers()
         species = {'S': self.susceptible, 'I': self.infected, 'R': self.recovered}
         interactions = [
             InfectionInteraction('infection', susceptible='S', infected='I', beta=self.beta, mode=self.mode),
             RecoveryInteraction('recovery', infected='I', recovered='R', gamma=self.gamma, mode=self.mode),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[NonnegativeElement(name, x=amount) for name, amount in species.items()],
             interactions=interactions,

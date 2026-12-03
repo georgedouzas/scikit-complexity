@@ -335,9 +335,8 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         space = self._get_complex()
         faces = space.incidences_[1]
         if self.connections is not None:
@@ -351,6 +350,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         agents = PhaseAgentElement('agents', theta=phases, space=space)
         links = ConnectionElement('links', A=connection, space=space, on='edges')
         coupling = TransportedCouplingInteraction('coupling', among='agents', K=self.K)
-        self.system_ = System(self.label, elements=[agents, links], interactions=[coupling])
-        if not self.observables_:
-            self.observables_ = tuple(GaugeNetworkAgentsSystem._get_agent_observables(self.system_))
+        system = System(self.label, elements=[agents, links], interactions=[coupling])
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(GaugeNetworkAgentsSystem._get_agent_observables(system)))

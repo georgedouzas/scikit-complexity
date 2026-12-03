@@ -618,14 +618,8 @@ class ChemoimmunotherapySystem(BaseSystem):
         kill: Expression = s.a1 * ratio / (s.g1 * abs(s.target.A) ** s.l + ratio)
         return kill
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour with NK cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour with NK cells."""
         tumour = ChemoimmunotherapyTumourElement(
             'tumour',
             A=self.A,
@@ -818,7 +812,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 n_pulses=self.doses,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[tumour],
             interactions=interactions,
@@ -1000,14 +994,8 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         self.s1 = s1
         self.s2 = s2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two competing tumour clones.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two competing tumour clones."""
         tumour = ClonalTumourElement(
             'tumour',
             A1=self.A1,
@@ -1105,7 +1093,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class ChemovirotherapySystem(BaseSystem):
@@ -1286,16 +1274,11 @@ class ChemovirotherapySystem(BaseSystem):
         shape: Expression = shapes[infusion]
         return shape
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of tumour cells, an oncolytic virus, and a drug.
+    def _build_system(self) -> System:
+        """Return the system of tumour cells, an oncolytic virus, and a drug.
 
         The tumour cells are uninfected and infected, and the drug is chemotherapeutic.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         tumour = ChemovirotherapyTumourElement('tumour', AU=self.AU, V=self.V, U=self.U)
         interactions = [
             Interaction(
@@ -1361,7 +1344,7 @@ class ChemovirotherapySystem(BaseSystem):
                 laws=lambda s: [RateLaw(s.target.U, s.u1 * self._get_infusion_shape(s, self.infusion))],
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class GliomaChemovirotherapySystem(BaseSystem):
@@ -1555,14 +1538,8 @@ class GliomaChemovirotherapySystem(BaseSystem):
         rate: Expression = s.r1 * G * (1 - s.b * G) - s.c1 * G * s.target.AU - s.a1 * G * s.target.U / (s.g1 + G)
         return rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set glia, neurons, and a glioma under temozolomide and an oncolytic virus.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return glia, neurons, and a glioma under temozolomide and an oncolytic virus."""
         brain = GliomaBrainElement('brain', AU=self.AU, V=self.V)
         interactions = [
             Interaction(
@@ -1665,7 +1642,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
             ),
             DosingInteraction('infusion', target='brain', state='U', dose=self.u1),
         ]
-        self.system_ = System(self.label, elements=[brain], interactions=interactions)
+        return System(self.label, elements=[brain], interactions=interactions)
 
 
 class HER2TargetedTherapySystem(DynamicalSystem):
@@ -2133,14 +2110,8 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         effect: Expression = c**s.g / (((1 + s.delta_r * R) * s.u50) ** s.g + c**s.g)
         return effect
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Hahnfeldt tumour.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Hahnfeldt tumour."""
         tumour = AngiogenesisImmunotherapyTumourElement(
             'tumour',
             A=self.A,
@@ -2297,4 +2268,4 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)

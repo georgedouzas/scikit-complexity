@@ -710,14 +710,8 @@ class DryActiveNematicsSystem(BaseSystem):
         self.beta = beta
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the noisy density and tensor with their alignment, energy, and current.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the noisy density and tensor with their alignment, energy, and current."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         sites = int(np.prod(shape))
@@ -738,7 +732,7 @@ class DryActiveNematicsSystem(BaseSystem):
             ),
             ActiveCurrentInteraction('transport', target='nematic', D=self.D, current=self.current),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nematic],
             interactions=interactions,
@@ -991,14 +985,8 @@ class ActiveGelsSystem(BaseSystem):
             error_msg = f'The film of {self._get_owner()} holds a polarisation at its walls. Use order=polar.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the gel and the flow of its order.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the gel and the flow of its order."""
         polar = self.order == 'polar'
         constants = self._get_constants()
         flow = (
@@ -1006,7 +994,7 @@ class ActiveGelsSystem(BaseSystem):
             if polar
             else NematicGelFlowInteraction('flow', target='gel', **constants)
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[self._get_gel()],
             interactions=[flow],

@@ -262,9 +262,8 @@ class TuringMachineSystem(BaseSystem):
         self.table = table
         self.start = start
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a blank tape with the head on its middle cell and the machine."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a blank tape with the head on its middle cell and the machine."""
         actions = BUSY_BEAVER if self.table is None else self.table
         states = sorted({state for state, _ in actions})
         if self.start not in states or any(move not in MOVES for _, move, _ in actions.values()):
@@ -272,7 +271,7 @@ class TuringMachineSystem(BaseSystem):
             raise ParameterError(error_msg)
         head = np.full(self.n_cells, -1.0)
         head[self.n_cells // 2] = states.index(self.start)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells)),

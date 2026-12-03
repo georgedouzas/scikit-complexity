@@ -520,14 +520,8 @@ class KirschnerPanettaSystem(BaseSystem):
         self.alpha3 = alpha3
         self.du = du
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Kirschner-Panetta system of effector cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Kirschner-Panetta system of effector cells."""
         site = KirschnerPanettaTumourElement(
             'site',
             E=self.E,
@@ -601,7 +595,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 k=self.du,
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
 
 
 class DendriticCellVaccineSystem(BaseSystem):
@@ -804,14 +798,8 @@ class DendriticCellVaccineSystem(BaseSystem):
         self.c2 = c2
         self.c3 = c3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of helper and cytotoxic T cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of helper and cytotoxic T cells."""
         site = VaccinatedTumourElement(
             'site',
             A=self.A,
@@ -906,7 +894,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 k=self.d3,
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
 
 
 class AntiPD1CheckpointSystem(BaseSystem):
@@ -1105,14 +1093,8 @@ class AntiPD1CheckpointSystem(BaseSystem):
         self.du2 = du2
         self.sigma_l = sigma_l
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of activated T cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of activated T cells."""
         site = CheckpointTumourElement(
             'site',
             E=self.E,
@@ -1191,7 +1173,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 k=self.du2,
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
 
 
 class DelayedDCVaccineSystem(BaseSystem):
@@ -1532,14 +1514,8 @@ class DelayedDCVaccineSystem(BaseSystem):
         self.psi3 = psi3
         self.rho10 = rho10
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour and eight innate and adaptive immune populations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour and eight innate and adaptive immune populations."""
         site = DelayedVaccinatedTumourElement('site')
         interactions = [
             Interaction(
@@ -1810,7 +1786,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
 
 
 class TumourImmuneSuppressionSystem(BaseSystem):
@@ -2131,14 +2107,8 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         self.r6 = r6
         self.tau3 = tau3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour against dendritic.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour against dendritic."""
         site = SuppressedTumourElement('site')
 
         def accessible(s: SimpleNamespace) -> Expression:
@@ -2380,4 +2350,4 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 propensity=lambda s: s.target.C3 / s.tau3,
             ),
         ]
-        self.system_ = System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)

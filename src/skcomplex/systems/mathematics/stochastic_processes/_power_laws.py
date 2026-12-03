@@ -219,11 +219,10 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         self.lam = lam
         self.x0 = x0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the samples and their growth."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the samples and their growth."""
         growth = ObservedGrowthInteraction('growth', target='samples', x0=self.x0, mu=self.mu, lam=self.lam)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ObservedGrowthElement('samples', x=self.x0, n_members=self.n_samples)],
             interactions=[growth],

@@ -273,14 +273,8 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         self.gamma = gamma
         self.kT = kT
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of overdamped particles in a tilted periodic potential.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of overdamped particles in a tilted periodic potential."""
         particles = Element(
             'particles',
             values={'x': np.zeros((self.n_particles, 1)), 'gamma': self.gamma},
@@ -288,7 +282,7 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         )
         washboard = TiltedWashboardInteraction('washboard', target='particles', U0=self.U0, L=self.L, f=self.f)
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particles],
             interactions=[washboard, bath],
@@ -422,14 +416,8 @@ class FlashingRatchetSystem(BaseSystem):
         self.gamma = gamma
         self.kT = kT
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Brownian particles in a sawtooth potential switched at random times.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Brownian particles in a sawtooth potential switched at random times."""
         rng = check_random_state(self.random_state)
         times = np.cumsum(rng.exponential(1 / self.rate, int(2 * self.rate * self.duration) + 10))
         particles = Element(
@@ -446,7 +434,7 @@ class FlashingRatchetSystem(BaseSystem):
             switches=tuple(float(time) for time in times[times < self.duration]),
         )
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particles],
             interactions=[sawtooth, bath],

@@ -299,14 +299,8 @@ class EvolutionarySKGameSystem(BaseSystem):
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(n_agents), (n_agents, n_agents)), 1)
         return upper + upper.T
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the agents and their learning, built from the model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the agents and their learning, built from the model parameters."""
         rng = check_random_state(self.random_state)
         couplings = self._get_sk_couplings(self.n_agents, rng)
         spins = rng.choice([-1.0, 1.0], size=self.n_agents)
@@ -324,4 +318,4 @@ class EvolutionarySKGameSystem(BaseSystem):
             couplings=couplings,
             evolving=evolving,
         )
-        self.system_ = System(self.label, elements=[agents], interactions=[learning])
+        return System(self.label, elements=[agents], interactions=[learning])

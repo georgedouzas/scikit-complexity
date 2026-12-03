@@ -219,16 +219,10 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         self.D = D
         self.tau = tau
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of particles whose velocity is driven by Ornstein-Uhlenbeck noise.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of particles whose velocity is driven by Ornstein-Uhlenbeck noise."""
         noise = check_random_state(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles)],
             interactions=[

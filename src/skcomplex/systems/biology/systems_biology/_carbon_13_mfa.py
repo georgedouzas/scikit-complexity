@@ -1136,14 +1136,8 @@ class Carbon13MFASystem(BaseSystem):
         )
         self.network = network
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a metabolic network that `labelling` fits to labelling data.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a metabolic network that `labelling` fits to labelling data."""
         network = TcaFluxBalanceInteraction('fba') if self.network is None else self.network
         cell = MetabolicCellElement(network.cell, values=network.get_values())
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

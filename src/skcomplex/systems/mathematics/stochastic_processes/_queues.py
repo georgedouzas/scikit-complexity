@@ -204,16 +204,15 @@ class BirthDeathQueueSystem(BaseSystem):
         self.service_rate = service_rate
         self.n = n
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the queues and their service."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the queues and their service."""
         service = ServiceInteraction(
             'service',
             target='queues',
             arrival_rate=self.arrival_rate,
             service_rate=self.service_rate,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[QueueElement('queues', n=self.n, n_members=self.n_queues)],
             interactions=[service],

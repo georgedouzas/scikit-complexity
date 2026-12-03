@@ -338,9 +338,8 @@ class ProduceMarketSystem(BaseSystem):
         masks = [sum(1 << int(item) for item in rng.choice(n_items, size, replace=False)) for size in sizes]
         return np.array(masks, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         stocks = self._get_random_masks(np.full(self.n_stalls, self.n_items_stocked), rng)
         markups = rng.integers(1, MAX_MARKUP + 1, self.n_stalls) / 100
@@ -353,7 +352,7 @@ class ProduceMarketSystem(BaseSystem):
             n_members=self.n_stalls,
         )
         shoppers = ShopperElement('shoppers', wanted=lists, n_members=self.n_shoppers)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[stalls, shoppers],
             interactions=[ShoppingInteraction('shopping', target='shoppers', stalls='stalls')],

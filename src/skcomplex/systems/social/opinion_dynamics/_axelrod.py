@@ -335,9 +335,8 @@ class AxelrodSystem(BaseSystem):
         self.features = features
         self.traits = traits
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         digits = rng.integers(self.traits, size=(size, self.features))
@@ -351,14 +350,18 @@ class AxelrodSystem(BaseSystem):
             n_members=size,
             space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', metric='manhattan', capacity=1),
         )
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[villages],
             interactions=[
                 CulturalInfluenceInteraction(
-                    'influence', target='villages', features=self.features, traits=self.traits,
+                    'influence',
+                    target='villages',
+                    features=self.features,
+                    traits=self.traits,
                 ),
             ],
         )
-        if not self.observables_:
-            self.observables_ = tuple(culture_observables(self.shape[0], self.shape[1]))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(culture_observables(self.shape[0], self.shape[1])))

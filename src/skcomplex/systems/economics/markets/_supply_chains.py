@@ -630,9 +630,8 @@ class BeerGameSystem(BaseSystem):
             ],
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         throughput = self.demand * self.dispatch_time
         echelons = []
         for label in ECHELONS:
@@ -677,7 +676,7 @@ class BeerGameSystem(BaseSystem):
             desired=self._get_desired('factory'),
             production_delay=self.production_delay,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=echelons,
             interactions=[*shipping, *links, *customers, self._get_brewery_rate(), brewery],

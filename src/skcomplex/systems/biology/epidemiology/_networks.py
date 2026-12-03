@@ -208,14 +208,8 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         mean = reduction(weight * infection, over=s.target.other) / reduction(weight, over=s.target.other)
         return [RateLaw(s.target.rho, mean)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the SIS epidemic on a network with power-law degrees.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIS epidemic on a network with power-law degrees."""
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)
         weights = degrees**-self.exponent / np.sum(degrees**-self.exponent)
         classes = DegreeClassElement(
@@ -238,7 +232,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
                 params={'lam': self.lam},
             ),
         ]
-        self.system_ = System(self.label, elements=[classes], interactions=interactions)
+        return System(self.label, elements=[classes], interactions=interactions)
 
 
 class MetapopulationSystem(NetworkDynamicalSystem):
@@ -373,16 +367,11 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Draw the graph when none is given, then set the system of the subpopulations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
+    def _build_system(self) -> System:
+        """Draw the graph when none is given, as `graph_`, then return the system of the subpopulations."""
         rng = check_random_state(self.random_state)
         self.graph_ = nx.barabasi_albert_graph(self.n_nodes, 2, seed=rng) if self.graph is None else self.graph
-        super()._prepare(context)
+        return super()._build_system()
 
     def _get_graph(self) -> nx.Graph:
         """Return the graph drawn or given at prepare."""

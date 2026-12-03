@@ -482,9 +482,8 @@ class CarWashSystem(BaseSystem):
         self.valet_price = valet_price
         self.balk = balk
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         operation = CarWashOperationInteraction(
             'wash',
             cars='cars',
@@ -498,7 +497,7 @@ class CarWashSystem(BaseSystem):
             valet_price=self.valet_price,
             balk=float(self.balk),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 WasherElement('workers', n_members=self.n_workers),

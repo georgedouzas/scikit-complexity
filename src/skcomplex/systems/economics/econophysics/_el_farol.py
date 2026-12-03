@@ -447,9 +447,8 @@ class ElFarolSystem(BaseSystem):
         """Return the utility of going, positive when the forecast is below the `capacity` of the choice."""
         return option if agent.forecast < system.get_parameter('capacity') else -option
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         masks = [
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
@@ -483,7 +482,7 @@ class ElFarolSystem(BaseSystem):
             params={'capacity': self.capacity},
         )
 
-        self.system_ = System(
+        return System(
             self.label,
             elements=[patrons, pool],
             interactions=[

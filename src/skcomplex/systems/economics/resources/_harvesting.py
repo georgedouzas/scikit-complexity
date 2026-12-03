@@ -365,9 +365,8 @@ class HarvestingSystem(BaseSystem):
         self.r = r
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         land = System(
             'land',
             elements=[StockElement('stock', n=self.K)],
@@ -379,4 +378,4 @@ class HarvestingSystem(BaseSystem):
             interactions=[CatchInteraction('catch', target='farmers')],
         )
         harvest = HarvestInteraction('harvest', target='land/stock', harvesters='village/farmers', effort=self.effort)
-        self.system_ = System(self.label, interactions=[harvest], systems=[land, village])
+        return System(self.label, interactions=[harvest], systems=[land, village])

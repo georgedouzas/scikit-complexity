@@ -198,9 +198,8 @@ class BouchaudMezardWealthSystem(BaseSystem):
         flow = BouchaudMezardWealthSystem._get_flow
         return [RateLaw(s.target.W, flow(s, s.target, s.source)), RateLaw(s.source.W, flow(s, s.source, s.target))]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         returns = Interaction(
             'returns',
             roles={'target': 'agents'},
@@ -225,4 +224,4 @@ class BouchaudMezardWealthSystem(BaseSystem):
                 params={'J': self.J, 'degree': degree},
                 laws=self._get_edge_exchange,
             )
-        self.system_ = System(self.label, elements=[agents], interactions=[exchange, returns])
+        return System(self.label, elements=[agents], interactions=[exchange, returns])

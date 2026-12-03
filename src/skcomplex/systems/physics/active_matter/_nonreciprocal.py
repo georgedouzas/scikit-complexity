@@ -290,14 +290,8 @@ class NonreciprocalVicsekSystem(BaseSystem):
         self.J_ba = J_ba
         self.eta = eta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two species of Vicsek movers in a periodic box, aligning nonreciprocally.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two species of Vicsek movers in a periodic box, aligning nonreciprocally."""
         rng = check_random_state(self.random_state)
         movers = NonreciprocalMoverElement(
             'movers',
@@ -314,7 +308,7 @@ class NonreciprocalVicsekSystem(BaseSystem):
             J_ab=self.J_ab,
             J_ba=self.J_ba,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[movers],
             interactions=[alignment, PropulsionStepInteraction('propulsion', target='movers', speed=0.05)],

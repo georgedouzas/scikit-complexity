@@ -136,14 +136,8 @@ class IdealGasSystem(BaseSystem):
         self.n_dim = n_dim
         self.mass = mass
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the molecules at uniform positions with thermal velocities.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the molecules at uniform positions with thermal velocities."""
         rng = check_random_state(self.random_state)
         velocities = rng.normal(0.0, np.sqrt(self.kT / self.mass), size=(self.n_molecules, self.n_dim))
         velocities -= velocities.mean(axis=0)
@@ -156,7 +150,7 @@ class IdealGasSystem(BaseSystem):
             n_members=self.n_molecules,
             space=box,
         )
-        self.system_ = System(self.label, elements=[molecules], space=box)
+        return System(self.label, elements=[molecules], space=box)
 
 
 class LennardJonesFluidSystem(BaseSystem):
@@ -259,14 +253,8 @@ class LennardJonesFluidSystem(BaseSystem):
         self.temperature = temperature
         self.cutoff = cutoff
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the particles on a jittered grid, with an optional thermostat.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the particles on a jittered grid, with an optional thermostat."""
         rng = check_random_state(self.random_state)
         size = float(np.sqrt(self.n_particles / self.density))
         side = int(np.ceil(np.sqrt(self.n_particles)))
@@ -285,4 +273,4 @@ class LennardJonesFluidSystem(BaseSystem):
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
         fluid = MassPointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
         solver = SymplecticSolver() if self.temperature is None else 'auto'
-        self.system_ = System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)
+        return System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)

@@ -491,14 +491,8 @@ class WilsonCowanSystem(BaseSystem):
         )
         return inhibition
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Wilson-Cowan system of interacting excitatory and inhibitory populations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Wilson-Cowan system of interacting excitatory and inhibitory populations."""
         cortex = WilsonCowanElement(
             'cortex',
             E=self.E,
@@ -536,7 +530,7 @@ class WilsonCowanSystem(BaseSystem):
                 },
             ),
         ]
-        self.system_ = System(self.label, elements=[cortex], interactions=relaxations)
+        return System(self.label, elements=[cortex], interactions=relaxations)
 
 
 class ThetaNeuronsSystem(BaseSystem):
@@ -654,14 +648,8 @@ class ThetaNeuronsSystem(BaseSystem):
         levels = (np.arange(size) + 0.5) / size
         return [float(value) for value in center + width * stats.cauchy.ppf(levels)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a network of theta neurons.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a network of theta neurons."""
         phases = check_random_state(self.random_state).uniform(0.0, 2 * math.pi, self.n_neurons)
         neurons = ThetaNeuronElement(
             'neurons',
@@ -669,7 +657,7 @@ class ThetaNeuronsSystem(BaseSystem):
             n_members=self.n_neurons,
         )
         excitabilities = np.asarray(self._get_lorentzian_quantiles(self.eta, self.delta, self.n_neurons))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons],
             interactions=[
@@ -783,14 +771,8 @@ class WinnersTakeAllSystem(BaseSystem):
         self.tau = tau
         self.x = x
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a winner-take-all network of units.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a winner-take-all network of units."""
         units = [RateUnitElement(f'unit_{index}', x=self.x) for index in range(len(self.inputs))]
         growth = [
             SaturatingGrowthInteraction(f'growth_{unit.label}', target=unit.label, I=value, tau=self.tau)
@@ -802,7 +784,7 @@ class WinnersTakeAllSystem(BaseSystem):
             beta=self.beta,
             tau=self.tau,
         )
-        self.system_ = System(self.label, elements=units, interactions=[*growth, inhibition])
+        return System(self.label, elements=units, interactions=[*growth, inhibition])
 
 
 class PolyhomeostaticNeuronSystem(BaseSystem):
@@ -934,14 +916,8 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         gradient: Expression = 1 - (2 + 1 / s.mu) * rate + rate**2 / s.mu
         return gradient
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a neuron.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a neuron."""
         neuron = PolyhomeostaticNeuronElement('neuron')
         interactions = [
             LeakyIntegrationInteraction(
@@ -970,4 +946,4 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 laws=lambda s: [RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s))],
             ),
         ]
-        self.system_ = System(self.label, elements=[neuron], interactions=interactions)
+        return System(self.label, elements=[neuron], interactions=interactions)

@@ -286,14 +286,8 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
             error_msg = f'The degree of {owner} is {self.degree!r}. Give a positive degree below n_nodes.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of chaotic logistic maps on the nodes of a network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of chaotic logistic maps on the nodes of a network."""
         structure, rng = check_random_state(self.random_state).spawn(2)
         graph = CoupledMapLatticesOnNetworksSystem._get_graph(
             self.graph,
@@ -309,4 +303,4 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
             space=space,
         )
         coupling = LogisticCouplingInteraction('coupling', target='maps', r=self.r, epsilon=self.epsilon)
-        self.system_ = System(self.label, elements=[maps], interactions=[coupling])
+        return System(self.label, elements=[maps], interactions=[coupling])

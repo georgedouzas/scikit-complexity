@@ -426,14 +426,8 @@ class AgentBasedSIRSystem(BaseSystem):
             rules.append(('incubation', self._incubate, {'incubation': self.incubation}))
         return [RandomWalkerEpidemicsSystem._get_rule(label, 'people', rule, params) for label, rule, params in rules]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of people who walk on a grid and infect those in their cell.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of people who walk on a grid and infect those in their cell."""
         rng = check_random_state(self.random_state)
         cells = rng.integers(0, list(self.shape), size=(self.people, 2))
         space = LatticeSpace(self.shape, boundary='fixed', metric='manhattan')
@@ -456,7 +450,7 @@ class AgentBasedSIRSystem(BaseSystem):
                 'lockdown_d': self.lockdown_d,
             },
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[group],
             interactions=[walk, *self._get_person_transitions()],
@@ -655,14 +649,8 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         """
         return system.get_parameter('infection') if isinstance(other, WalkerView) and other.health == SICK else 0.0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of random walkers among whom a sick walker starts an epidemic.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of random walkers among whom a sick walker starts an epidemic."""
         rng = check_random_state(self.random_state)
         if self.graph is None:
             cells = rng.integers(0, list(self.shape), size=(self.walkers, 2))
@@ -696,4 +684,4 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
             self._get_rule('infection', 'walkers', self._infect, {'infection': self.infection}),
             self._get_rule('death', 'walkers', self._die, {'lifetime': self.lifetime}),
         ]
-        self.system_ = System(self.label, elements=[group], interactions=interactions, space=space)
+        return System(self.label, elements=[group], interactions=interactions, space=space)

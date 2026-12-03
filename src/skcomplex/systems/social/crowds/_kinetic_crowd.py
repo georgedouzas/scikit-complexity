@@ -508,9 +508,8 @@ class KineticCrowdSystem(BaseSystem):
         self.panic_time = panic_time
         self.panic_stress = panic_stress
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         target = (np.arange(self.n_walkers) % 2).astype(float)
         walkers = KineticWalkerElement(
@@ -537,4 +536,4 @@ class KineticCrowdSystem(BaseSystem):
             panic_time=self.panic_time,
             panic_stress=self.panic_stress,
         )
-        self.system_ = System(self.label, elements=[walkers], interactions=[decisions])
+        return System(self.label, elements=[walkers], interactions=[decisions])

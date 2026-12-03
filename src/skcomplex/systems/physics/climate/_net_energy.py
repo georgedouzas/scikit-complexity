@@ -288,14 +288,8 @@ class EnergyReturnSystem(BaseSystem):
             RateLaw({sector.population: -1}, s.death_rate * sector.population, label='deaths'),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the energy sector and its finite reserve.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the energy sector and its finite reserve."""
         sector = EnergySectorElement('energy', reserve=self.reserve, capacity=self.capacity)
         params = {
             'reserve_size': self.reserve,
@@ -312,4 +306,4 @@ class EnergyReturnSystem(BaseSystem):
             params=params,
             laws=EnergyReturnSystem._get_sector_laws,
         )
-        self.system_ = System(self.label, elements=[sector], interactions=[flows])
+        return System(self.label, elements=[sector], interactions=[flows])

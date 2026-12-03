@@ -235,14 +235,8 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             RateLaw(s.target.c, -divergence([velocity * s.target.c])),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of contractile cells that concentrate by dragging the gel.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of contractile cells that concentrate by dragging the gel."""
         rng = check_random_state(self.random_state)
         gel = ContractileGelSiteElement(
             'gel',
@@ -257,4 +251,4 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             laws=self._get_stress_laws,
         )
         diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self.D)
-        self.system_ = System(self.label, elements=[gel], interactions=[stress, diffusion])
+        return System(self.label, elements=[gel], interactions=[stress, diffusion])

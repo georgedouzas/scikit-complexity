@@ -254,9 +254,8 @@ class HypergraphExposureSisSystem(BaseSystem):
         self.recovery = recovery
         self.share = share
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         hypergraph = xgi.Hypergraph()
         hypergraph.add_nodes_from(range(self.n_nodes))
@@ -276,4 +275,4 @@ class HypergraphExposureSisSystem(BaseSystem):
             exponent=self.exponent,
             recovery=self.recovery,
         )
-        self.system_ = System(self.label, elements=[participants], interactions=[exposure])
+        return System(self.label, elements=[participants], interactions=[exposure])

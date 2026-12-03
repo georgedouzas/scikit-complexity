@@ -446,14 +446,8 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             )
             raise ParameterError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of overdamped axisymmetric Brownian particles in three dimensions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of overdamped axisymmetric Brownian particles in three dimensions."""
         axes = check_random_state(self.random_state).normal(size=(self.n_particles, 3))
         axes /= np.linalg.norm(axes, axis=1, keepdims=True)
         particles = AnisotropicParticleElement(
@@ -472,7 +466,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             D_spin=self.D_spin,
             D_c=self.D_c,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particles],
             interactions=[diffusion],
@@ -590,14 +584,8 @@ class RigidDimersSystem(BaseSystem):
         self.D_t = D_t
         self.D_r = D_r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of pairs of Brownian or active spheres joined by rigid rods.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of pairs of Brownian or active spheres joined by rigid rods."""
         rng = check_random_state(self.random_state)
         angles = rng.uniform(0.0, 2 * np.pi, (3, self.n_dimers))
         dimers = DimerElement(
@@ -609,7 +597,7 @@ class RigidDimersSystem(BaseSystem):
             n_members=self.n_dimers,
         )
         rod = RigidRodInteraction('rod', target='dimers', L=self.L, v0=self.v0, D_t=self.D_t, D_r=self.D_r)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[dimers],
             interactions=[rod],

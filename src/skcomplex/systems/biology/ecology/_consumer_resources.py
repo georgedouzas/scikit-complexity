@@ -566,16 +566,11 @@ class ConsumerResourceSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of consumer species that compete only through resources.
+    def _build_system(self) -> System:
+        """Return the system of consumer species that compete only through resources.
 
         They compete only through the resources they take up.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         uptake = np.atleast_2d(np.asarray(self.c, dtype=float))
         n_consumers, n_resources = uptake.shape
         sizes = np.full(n_consumers, 0.1) if self.consumers is None else np.asarray(self.consumers, dtype=float)
@@ -612,4 +607,4 @@ class ConsumerResourceSystem(BaseSystem):
             kappa=self.kappa,
             omega=self.omega,
         )
-        self.system_ = System(self.label, elements=[consumer_group, resource_group], interactions=[growth, turnover])
+        return System(self.label, elements=[consumer_group, resource_group], interactions=[growth, turnover])

@@ -260,17 +260,11 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         self.regulations = regulations
         self.levels = levels
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a generalised logical network of Thomas.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a generalised logical network of Thomas."""
         network = NEGATIVE_CIRCUIT if self.regulations is None else self.regulations
         start = self.levels or {}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[LogicalVariableElement(name, level=float(start.get(name, 0))) for name in network],
             interactions=[
@@ -387,18 +381,12 @@ class PetriNetSystem(BaseSystem):
         self.transitions = transitions
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Petri net.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Petri net."""
         marking = GENE_EXPRESSION_PLACES if self.places is None else self.places
         arcs = GENE_EXPRESSION_TRANSITIONS if self.transitions is None else self.transitions
         mode = self.mode
-        self.system_ = System(
+        return System(
             self.label,
             elements=[NonnegativeElement(name, x=float(tokens)) for name, tokens in marking.items()],
             interactions=[

@@ -330,14 +330,8 @@ class CellCycleInvasionSystem(BaseSystem):
         self.density = density
         self.scratch = scratch
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the sites of the lattice with the initial monolayer and its scratch.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the sites of the lattice with the initial monolayer and its scratch."""
         height, width = self.shape
         rows, columns = np.divmod(np.arange(width * height), width)
         steps = ((0, 1), (0, -1), (1, 0), (-1, 0), (-1, 1), (1, -1))
@@ -368,4 +362,4 @@ class CellCycleInvasionSystem(BaseSystem):
             My=self.My,
             Mg=self.Mg,
         )
-        self.system_ = System(self.label, elements=[cells], interactions=[cycle])
+        return System(self.label, elements=[cells], interactions=[cycle])

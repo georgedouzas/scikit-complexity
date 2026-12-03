@@ -173,14 +173,8 @@ class DrugToxicitySystem(BaseSystem):
         self.width = width
         self.doses = doses
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the toxicity a weekly drug accumulates in the body.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the toxicity a weekly drug accumulates in the body."""
         patient = DrugToxicityElement('patient')
         interactions = [
             DosingInteraction(
@@ -206,4 +200,4 @@ class DrugToxicitySystem(BaseSystem):
                 k=self.eta,
             ),
         ]
-        self.system_ = System(self.label, elements=[patient], interactions=interactions)
+        return System(self.label, elements=[patient], interactions=interactions)

@@ -241,14 +241,8 @@ class KellerSegelSystem(BaseSystem):
         self.k = k
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Keller-Segel system of diffusing cells that climb a chemical gradient.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Keller-Segel system of diffusing cells that climb a chemical gradient."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         colony = ChemotaxisElement(
@@ -258,4 +252,4 @@ class KellerSegelSystem(BaseSystem):
             space=LatticeSpace(shape, spacing=self.length / shape[0]),
         )
         chemotaxis = ChemotaxisInteraction('chemotaxis', target='colony', D=self.D, chi=self.chi, Dc=self.Dc, k=self.k)
-        self.system_ = System(self.label, elements=[colony], interactions=[chemotaxis])
+        return System(self.label, elements=[colony], interactions=[chemotaxis])

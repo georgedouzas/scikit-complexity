@@ -489,9 +489,8 @@ class GibratProcessSystem(BaseSystem):
         self.factors = factors
         self.weights = weights
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         growth = GibratGrowthInteraction(
             'growth',
@@ -501,7 +500,7 @@ class GibratProcessSystem(BaseSystem):
             factors=None if self.factors is None else tuple(float(factor) for factor in self.factors),
             weights=None if self.weights is None else tuple(float(weight) for weight in self.weights),
         )
-        self.system_ = System(self.label, elements=[firms], interactions=[growth])
+        return System(self.label, elements=[firms], interactions=[growth])
 
 
 class MultiplicativeProcessSystem(BaseSystem):
@@ -609,11 +608,10 @@ class MultiplicativeProcessSystem(BaseSystem):
         self.sigma = sigma
         self.c = c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[firms],
             interactions=[
@@ -733,9 +731,8 @@ class KestenProcessSystem(BaseSystem):
         self.b_low = b_low
         self.b_high = b_high
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         firms = KestenFirmElement('firms', x=self.x, n_members=self.n_firms)
         growth = KestenGrowthInteraction(
             'growth',
@@ -746,4 +743,4 @@ class KestenProcessSystem(BaseSystem):
             b_high=self.b_high,
         )
 
-        self.system_ = System(self.label, elements=[firms], interactions=[growth])
+        return System(self.label, elements=[firms], interactions=[growth])

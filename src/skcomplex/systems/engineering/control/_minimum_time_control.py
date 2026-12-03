@@ -285,9 +285,8 @@ class MinimumTimeControlSystem(BaseSystem):
         self.plant = plant
         self.interval = interval
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.plant not in PLANTS:
             error_msg = f'Unknown plant {self.plant!r}. Use one of {", ".join(PLANTS)}.'
             raise ParameterError(error_msg)
@@ -296,7 +295,7 @@ class MinimumTimeControlSystem(BaseSystem):
             raise ParameterError(error_msg)
         start = float(BangBangPlantInteraction._get_control(self.plant, self.x, self.v))
         sample = {'u': lambda s: BangBangPlantInteraction._get_control(self.plant, s.target.x, s.target.x.diff(s.t))}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BangBangPlantElement('plant', x=self.x, u=start, values={"x'": self.v})],
             interactions=[

@@ -156,16 +156,10 @@ class ContinuumPercolationSystem(BaseSystem):
         self.side = side
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the disks at uniform positions in the square.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the disks at uniform positions in the square."""
         size = round(self.filling * self.side**2 / (np.pi * self.radius**2))
         positions = check_random_state(self.random_state).uniform(0.0, self.side, (size, 2))
         square = ContinuousSpace(extent=[self.side, self.side])
         disks = DiskElement('disks', x=positions, radius=self.radius, n_members=size, space=square)
-        self.system_ = System(self.label, elements=[disks], space=square)
+        return System(self.label, elements=[disks], space=square)

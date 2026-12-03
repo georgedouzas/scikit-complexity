@@ -755,14 +755,8 @@ class BoidsSystem(BaseSystem):
             space=space,
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Reynolds' boids.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Reynolds' boids."""
         rng = check_random_state(self.random_state)
         space = ContinuousSpace(extent=(float(self.size),) * self.n_dim, boundary='periodic')
         size = float(self.size)
@@ -794,7 +788,7 @@ class BoidsSystem(BaseSystem):
                 ),
                 SpatialFlightInteraction('flight', target='flock'),
             ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=interactions,
@@ -918,14 +912,8 @@ class BirdSwarmSystem(BaseSystem):
         self.C_r = C_r
         self.l_r = l_r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the birds at random places and velocities held together by a pair potential.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the birds at random places and velocities held together by a pair potential."""
         rng = check_random_state(self.random_state)
         positions, velocities = rng.uniform(-3.0, 3.0, (self.n_birds, 2)), rng.normal(0.0, 1.0, (self.n_birds, 2))
         plane = ContinuousSpace(n_dim=2)
@@ -940,4 +928,4 @@ class BirdSwarmSystem(BaseSystem):
             l_r=self.l_r,
         )
         flight = SelfPropulsionInteraction('flight', target='birds', alpha=self.alpha, beta=self.beta)
-        self.system_ = System(self.label, elements=[birds], interactions=[potential, flight], space=plane)
+        return System(self.label, elements=[birds], interactions=[potential, flight], space=plane)

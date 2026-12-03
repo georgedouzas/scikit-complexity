@@ -350,13 +350,12 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         """Return the propensity `c3 B` of `B -> X`."""
         return s.k * s.B
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the reactor and the four channels of Schlögl's reaction.
+    def _build_system(self) -> System:
+        """Return the reactor and the four channels of Schlögl's reaction.
 
         The channels are chemical Langevin equations.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[SchloglElement('reactor', x=self.x)],
             interactions=[

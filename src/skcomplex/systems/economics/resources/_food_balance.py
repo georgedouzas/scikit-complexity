@@ -264,9 +264,8 @@ class RiceFoodBalanceSystem(BaseSystem):
             RateLaw({population: -1}, population / s.life_expectancy, label='death_rate'),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         region = RiceBalanceElement('region', area_cultivated=self.area_cultivated, population=self.population)
         land = Interaction(
             'land',
@@ -290,4 +289,4 @@ class RiceFoodBalanceSystem(BaseSystem):
             laws=self._get_people_flows,
         )
 
-        self.system_ = System(self.label, elements=[region], interactions=[land, people])
+        return System(self.label, elements=[region], interactions=[land, people])

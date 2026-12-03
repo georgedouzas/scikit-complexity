@@ -311,9 +311,8 @@ class NextGenerationReservoirSystem(BaseSystem):
             dt=step,
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         series = self._get_lorenz_series(self.samples, self.step) if self.series is None else self.series
         values = np.asarray(series, dtype=float).reshape(len(series), -1)
         fitted = self._fit_reservoir(
@@ -354,4 +353,4 @@ class NextGenerationReservoirSystem(BaseSystem):
             )
             for name in names
         ]
-        self.system_ = System(self.label, elements=[element], interactions=maps)
+        return System(self.label, elements=[element], interactions=maps)

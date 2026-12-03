@@ -385,14 +385,8 @@ class ActiveWalkersSystem(BaseSystem):
             return
         system.deposit('ground.G', cell, self._get_footprint(walker, cell, system))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set active walkers who wear a system of trails into a green.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return active walkers who wear a system of trails into a green."""
         rng = check_random_state(self.random_state)
         corners = self._get_corners(self.shape, self.shape)
         starts = rng.integers(len(corners), size=self.n_walkers)
@@ -407,7 +401,7 @@ class ActiveWalkersSystem(BaseSystem):
             space=grid,
         )
         ground = GroundElement('ground', space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('people', elements=[walkers], space=grid),

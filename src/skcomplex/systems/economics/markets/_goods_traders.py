@@ -240,9 +240,8 @@ class GoodsTradersSystem(BaseSystem):
             error_msg = f'The n_goods of the system {self.label!r} must be 2 or 3 goods, not {self.n_goods!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         locations = [cells[index] for index in rng.integers(len(cells), size=self.n_traders)]
@@ -258,7 +257,7 @@ class GoodsTradersSystem(BaseSystem):
             n_members=self.n_traders,
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[

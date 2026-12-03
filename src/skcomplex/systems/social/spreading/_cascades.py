@@ -261,9 +261,8 @@ class WattsCascadesSystem(BaseSystem):
         self.seeds = seeds
         self.update = update
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         graph = self.graph
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(200, 4 / 199, seed=int(rng.integers(2**31))) if graph is None else graph
@@ -277,7 +276,7 @@ class WattsCascadesSystem(BaseSystem):
             update=self.update,
             threshold=self.threshold,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes],
             interactions=[activation],

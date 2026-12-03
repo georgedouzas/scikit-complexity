@@ -232,14 +232,8 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         self.rate = rate
         self.threshold = threshold
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of an ecosystem.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of an ecosystem."""
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n_species))
@@ -260,7 +254,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
             space=space,
             on='edges',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species, influences],
             interactions=[

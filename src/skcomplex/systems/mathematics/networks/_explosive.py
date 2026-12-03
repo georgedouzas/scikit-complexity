@@ -169,9 +169,8 @@ class ExplosivePercolationSystem(BaseSystem):
         """
         return node.cluster_size * node.source.cluster_size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to explosive percolation, whose product rule delays and sharpens the giant component."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return explosive percolation, whose product rule delays and sharpens the giant component."""
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
         nodes = ClusterNodeElement('nodes', space=space)
         links = Element('links', space=space, on='edges')
@@ -193,4 +192,4 @@ class ExplosivePercolationSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions, space=space)
+        return System(self.label, elements=[nodes, links], interactions=interactions, space=space)

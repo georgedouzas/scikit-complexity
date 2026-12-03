@@ -230,14 +230,13 @@ class PagerankSystem(BaseSystem):
         self.graph = graph
         self.damping = damping
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the pages with uniform ranks and their iteration."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the pages with uniform ranks and their iteration."""
         graph = nx.karate_club_graph() if self.graph is None else self.graph
         size = graph.number_of_nodes()
         degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
         pages = NodeRankElement('pages', rank=np.full(size, 1 / size), degree=degrees, space=NetworkSpace(graph))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[pages],
             interactions=[PagerankInteraction('links', target='pages', damping=self.damping, n_nodes=size)],

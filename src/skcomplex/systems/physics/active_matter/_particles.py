@@ -638,14 +638,8 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         self.D_r = D_r
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of active Brownian particles in the plane.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Brownian particles in the plane."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = ActiveParticleElement(
             'swimmers',
@@ -654,7 +648,7 @@ class ActiveBrownianParticlesSystem(BaseSystem):
             n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[
@@ -774,14 +768,8 @@ class ChiralActiveParticlesSystem(BaseSystem):
         self.D_r = D_r
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of chiral active particles.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of chiral active particles."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = ActiveParticleElement(
             'swimmers',
@@ -797,7 +785,7 @@ class ChiralActiveParticlesSystem(BaseSystem):
             D_r=self.D_r,
             omega=self.omega,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[diffusion, SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed)],
@@ -909,14 +897,8 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         self.D_t = D_t
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of active Ornstein-Uhlenbeck particles in the plane.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Ornstein-Uhlenbeck particles in the plane."""
         rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
         propulsion = rng.normal(0.0, math.sqrt(self.D / self.tau), (self.n_particles, 2))
@@ -927,7 +909,7 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
             n_members=self.n_particles,
             space=ContinuousSpace(n_dim=2),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[
@@ -1042,14 +1024,8 @@ class RunAndTumbleSystem(BaseSystem):
         self.tumble_rate = tumble_rate
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of run-and-tumble agents in a periodic square.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of run-and-tumble agents in a periodic square."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_agents, self.size, self.random_state)
         bacteria = TumblerElement(
             'bacteria',
@@ -1066,7 +1042,7 @@ class RunAndTumbleSystem(BaseSystem):
             tumble_rate=self.tumble_rate,
             width=self.size,
         )
-        self.system_ = System(self.label, elements=[bacteria], interactions=[run])
+        return System(self.label, elements=[bacteria], interactions=[run])
 
 
 class DepotBrownianParticlesSystem(BaseSystem):
@@ -1178,14 +1154,8 @@ class DepotBrownianParticlesSystem(BaseSystem):
         self.d = d
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Brownian particles with energy depots.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Brownian particles with energy depots."""
         velocities = check_random_state(self.random_state).normal(0.0, 0.01, (self.n_particles, 2))
         walkers = DepotParticleElement(
             'walkers',
@@ -1203,7 +1173,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
             d=self.d,
             D=self.D,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[pumping],
@@ -1332,14 +1302,8 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         self.D_r = D_r
         self.size = size
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of active Brownian particles with inertia.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Brownian particles with inertia."""
         positions, angles = ActiveBrownianParticlesSystem._get_swimmers(self.n_particles, self.size, self.random_state)
         swimmers = InertialActiveParticleElement(
             'swimmers',
@@ -1357,7 +1321,7 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
             D_t=self.D_t,
             D_r=self.D_r,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[propulsion],

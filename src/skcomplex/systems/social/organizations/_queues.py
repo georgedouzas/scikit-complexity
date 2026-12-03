@@ -235,12 +235,11 @@ class PriorityQueuesSystem(BaseSystem):
         self.n_tasks = n_tasks
         self.greed = greed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         priorities = check_random_state(self.random_state).random(self.n_tasks)
         tasks = TaskElement('tasks', priority=priorities, n_members=self.n_tasks)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[tasks],
             interactions=[ExecutionInteraction('execution', target='tasks', greed=self.greed)],

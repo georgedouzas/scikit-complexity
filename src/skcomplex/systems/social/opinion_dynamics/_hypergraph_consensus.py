@@ -279,9 +279,8 @@ class HypergraphConsensusSystem(BaseSystem):
         self.reinforcement = reinforcement
         self.period = period
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         triads = [
             triad for triad in itertools.combinations(range(self.n_nodes), TRIANGLE) if rng.random() < self.triangles
@@ -300,4 +299,4 @@ class HypergraphConsensusSystem(BaseSystem):
             reinforcement=self.reinforcement,
             period=self.period,
         )
-        self.system_ = System(self.label, elements=[nodes, schedules], interactions=[consensus])
+        return System(self.label, elements=[nodes, schedules], interactions=[consensus])

@@ -348,9 +348,8 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         )[0]
         return np.asarray(field, dtype=float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         space = CellComplexSpace(LatticeSpace(tuple(self.shape))).prepare()
         density = 1.0 + self.bump * check_random_state(self.random_state).random(int(np.prod(self.shape)))
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
@@ -369,9 +368,9 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             ),
             TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
         ]
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[sites, links],
             interactions=interactions,
         )
-        self.observables_ = tuple(GaugeArbitrageMarketSystem._get_market_observables(self.system_))
+        return system.set_params(observables=tuple(GaugeArbitrageMarketSystem._get_market_observables(system)))

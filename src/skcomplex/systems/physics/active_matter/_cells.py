@@ -326,14 +326,8 @@ class SzaboCellsSystem(BaseSystem):
         self.F_rep = F_rep
         self.F_adh = F_adh
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells of Szabó et al. (2006) in a periodic box.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells of Szabó et al. (2006) in a periodic box."""
         size = math.sqrt(self.n_cells / self.density)
         rng = check_random_state(self.random_state)
         cells = MotileCellElement(
@@ -355,7 +349,7 @@ class SzaboCellsSystem(BaseSystem):
             F_rep=self.F_rep,
             F_adh=self.F_adh,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[motility],

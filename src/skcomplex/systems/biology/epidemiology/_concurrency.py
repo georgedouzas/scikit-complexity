@@ -286,14 +286,8 @@ class WattsMayConcurrencySystem(BaseSystem):
         self.T = T
         self.nu = nu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the SEIR epidemic of Watts and May.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SEIR epidemic of Watts and May."""
         population = PartnershipEpidemicElement(
             'population',
             S=1 - self.infected,
@@ -309,7 +303,7 @@ class WattsMayConcurrencySystem(BaseSystem):
             T=self.T,
             nu=self.nu,
         )
-        self.system_ = System(self.label, elements=[population], interactions=[infection])
+        return System(self.label, elements=[population], interactions=[infection])
 
 
 class PairFormationSISSystem(BaseSystem):
@@ -435,14 +429,8 @@ class PairFormationSISSystem(BaseSystem):
         self.turnover = turnover
         self.infected = infected
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the SIS epidemic on partnerships that are replaced at once.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIS epidemic on partnerships that are replaced at once."""
         beta = self.beta
         sigma = self.sigma
         beta = self.pressure / self.k if beta is None else beta
@@ -451,7 +439,7 @@ class PairFormationSISSystem(BaseSystem):
         initial = (check_random_state(self.random_state).random(self.n_people) < self.infected).astype(float)
         people = PersonElement('people', i=initial, space=space)
         partnerships = PartnershipEdgeElement('partnerships', space=space, on='edges')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people, partnerships],
             interactions=[

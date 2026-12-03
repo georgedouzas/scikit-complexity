@@ -189,17 +189,11 @@ class DelayedSIRSSystem(BaseSystem):
         infected = s.a * (home.x + s.e * away.x) * (1 - self._get_infected_or_immune(s))
         return [UpdateLaw(home.x, infected)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two cities.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two cities."""
         past = {f'x[-{step}]': 0.0 for step in range(1, MAX_RECOVERY + 1)}
         params = {'a': self.a, 'recovery': self.recovery, 'e': self.e}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 EpidemicCenterElement('first', x=self.first, values=past),

@@ -375,9 +375,8 @@ class LeniaSystem(BaseSystem):
             raise ParameterError(error_msg)
         return values
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the world and the updates of its channels."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the world and the updates of its channels."""
         shape = tuple(self.shape)
         if len(shape) < MIN_AXES or not 1 <= self.channels <= len(CHANNELS):
             error_msg = (
@@ -409,4 +408,4 @@ class LeniaSystem(BaseSystem):
             for index in range(self.channels)
             if any(kernel[1] == index for kernel in rings)
         ]
-        self.system_ = System(self.label, elements=[world], interactions=updates)
+        return System(self.label, elements=[world], interactions=updates)

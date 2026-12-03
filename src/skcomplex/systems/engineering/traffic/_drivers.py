@@ -514,9 +514,8 @@ class CharbonneauTrafficSystem(BaseSystem):
         self.safe_distance = safe_distance
         self.speed_limit = speed_limit
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         positions = np.cumsum(rng.uniform(3.0, 17.0, self.n_cars))
         cars = MotoristElement(
@@ -532,7 +531,7 @@ class CharbonneauTrafficSystem(BaseSystem):
             safe_distance=self.safe_distance,
             speed_limit=self.speed_limit,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cars],
             interactions=[
@@ -642,9 +641,8 @@ class RingRoadDriversSystem(BaseSystem):
         self.eps = eps
         self.speed_limit = speed_limit
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         positions = np.linspace(0.0, self.length, self.n_cars, endpoint=False)
         road = ContinuousSpace(extent=(self.length, ROAD_WIDTH), boundary='periodic')
         drivers = DriverElement(
@@ -655,7 +653,7 @@ class RingRoadDriversSystem(BaseSystem):
             space=road,
         )
         drive = RingRoadDrivingInteraction('drive', target='drivers', speed_limit=self.speed_limit, eps=self.eps)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[drivers],
             interactions=[drive],

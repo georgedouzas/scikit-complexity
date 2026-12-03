@@ -265,15 +265,9 @@ class AllenCahnSystem(BaseSystem):
         self.mean = mean
         self.kappa = kappa
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a phase field that relaxes without conserving its mean.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = AllenCahnSystem._get_ordering(
+    def _build_system(self) -> System:
+        """Return the system of a phase field that relaxes without conserving its mean."""
+        return AllenCahnSystem._get_ordering(
             self.label,
             shape=self.shape,
             length=self.length,
@@ -401,15 +395,9 @@ class CahnHilliardSystem(BaseSystem):
         self.kappa = kappa
         self.temperature = temperature
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a phase field that relaxes and conserves its mean.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = AllenCahnSystem._get_ordering(
+    def _build_system(self) -> System:
+        """Return the system of a phase field that relaxes and conserves its mean."""
+        return AllenCahnSystem._get_ordering(
             self.label,
             shape=self.shape,
             length=self.length,

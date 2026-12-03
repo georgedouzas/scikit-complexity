@@ -342,17 +342,11 @@ class AssemblyGrowthSystem(BaseSystem):
         self.k = k
         self.alpha = alpha
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the numbers of objects at successive assembly indices.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the numbers of objects at successive assembly indices."""
         group = AssemblyLevelElement('levels', n_members=self.levels)
         discovery = AssemblyDiscoveryInteraction('discovery', target='levels', k=self.k, alpha=self.alpha)
-        self.system_ = System(self.label, elements=[group], interactions=[discovery])
+        return System(self.label, elements=[group], interactions=[discovery])
 
 
 class PolymerAssemblyPoolSystem(BaseSystem):
@@ -441,16 +435,10 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         )
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set an assembly pool of linear polymers grown from one monomer.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return an assembly pool of linear polymers grown from one monomer."""
         pool = PolymerElement('pool', n_members=1)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[pool],
             interactions=[PolymerJoiningInteraction('joining', polymers='pool', mode=self.mode)],

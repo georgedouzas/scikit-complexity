@@ -379,9 +379,8 @@ class ElFarolCoalitionsSystem(BaseSystem):
         self.smoothing = smoothing
         self.coalitions = coalitions
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         strategies = rng.uniform(-1.0, 1.0, (self.n_agents, self.n_strategies, self.memory + 1))
         patrons = CoalitionPatronElement(
@@ -397,4 +396,4 @@ class ElFarolCoalitionsSystem(BaseSystem):
             smoothing=self.smoothing,
             coalitions=self.coalitions,
         )
-        self.system_ = System(self.label, elements=[patrons], interactions=[bar])
+        return System(self.label, elements=[patrons], interactions=[bar])

@@ -213,16 +213,10 @@ class NeutralBiodiversitySystem(BaseSystem):
         self.nu = nu
         self.species = species
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a neutral community of constant size.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a neutral community of constant size."""
         labels = check_random_state(self.random_state).integers(self.species, size=self.individuals).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 OrganismElement('community', species=labels, n_members=self.individuals),

@@ -451,9 +451,8 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.m = m
         self.l = l
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         values = {'x': 0.0, 'theta': self.theta, 'force': 0.0}
         controller = PIDInteraction(
             'pid',
@@ -466,7 +465,7 @@ class PidInvertedPendulumSystem(BaseSystem):
             kd=self.kd,
             limits=(-FORCE_LIMIT, FORCE_LIMIT),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
             interactions=[controller, CartPendulumInteraction('motion', target='cart', M=self.M, m=self.m, l=self.l)],
@@ -585,9 +584,8 @@ class LqrOscillatorSystem(BaseSystem):
         self.q = q
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         oscillator = Element('oscillator', values={'x': self.x, 'force': 0.0})
         motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
 
@@ -610,7 +608,7 @@ class LqrOscillatorSystem(BaseSystem):
             gain=tuple(float(value) for value in gain[0]),
             limits=(-FORCE_LIMIT, FORCE_LIMIT),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillator],
             interactions=[regulator, motion],

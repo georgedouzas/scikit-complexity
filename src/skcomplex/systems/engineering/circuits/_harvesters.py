@@ -226,9 +226,8 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         self.d = d
         self.C = C
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         suspension = SpringDamperInteraction(
             'suspension',
             target='harvester',
@@ -240,7 +239,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
             params={'n': self.n, 'd': self.d, 'C': self.C},
         )
         road = RoadInteraction('road', target='harvester', mass=self.m1, k1=self.k1, A=self.A, omega=self.omega)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('harvester', values={'y1': 0.0, 'y2': 0.0})],
             interactions=[road, suspension],

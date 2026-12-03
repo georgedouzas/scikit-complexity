@@ -296,14 +296,8 @@ class ShakenSpringBlockSystem(BaseSystem):
         self.relax_time = relax_time
         self.v_stick = v_stick
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a chain of blocks joined by springs on a frictional substrate.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a chain of blocks joined by springs on a frictional substrate."""
         space = LatticeSpace(self.n_blocks, boundary='reflecting')
         friction = ShakenFrictionInteraction(
             'friction',
@@ -317,7 +311,7 @@ class ShakenSpringBlockSystem(BaseSystem):
             relax_time=self.relax_time,
             v_stick=self.v_stick,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FrictionalBlockElement('chain', x=np.zeros(self.n_blocks), space=space)],
             interactions=[friction],

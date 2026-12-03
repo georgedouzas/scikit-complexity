@@ -227,9 +227,8 @@ class SupplyChainDiffusionSystem(BaseSystem):
                 graph.add_edge(factory, client, weight=float(rng.integers(1, 11)))
         return graph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         network = self._supply_network(self.n_buyers, self.n_factories, rng) if self.graph is None else self.graph
         if not isinstance(network, nx.DiGraph):
@@ -245,4 +244,4 @@ class SupplyChainDiffusionSystem(BaseSystem):
             n_members=len(nodes),
         )
         adoption = Interaction('adoption', roles={'target': 'firms'}, laws=lambda s: [UpdateLaw(s, self._spread)])
-        self.system_ = System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))
+        return System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))

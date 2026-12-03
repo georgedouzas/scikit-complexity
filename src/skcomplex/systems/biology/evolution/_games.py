@@ -202,14 +202,8 @@ class ReplicatorDynamicsSystem(BaseSystem):
         self.V = V
         self.C = C
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of replicator dynamics of a game.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of replicator dynamics of a game."""
         matrix = (
             (((self.V - self.C) / 2, self.V), (0.0, self.V / 2))
             if self.payoff is None
@@ -224,7 +218,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
             target='population',
             fitness=lambda s: reduction(s.target.x, weights=weights),
         )
-        self.system_ = System(self.label, elements=[population], interactions=[replication])
+        return System(self.label, elements=[population], interactions=[replication])
 
 
 class CyclicInvasionInteraction(Interaction):
@@ -367,16 +361,10 @@ class RockPaperScissorsSystem(BaseSystem):
         )
         self.shape = shape
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of rock, paper, and scissors on a lattice.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of rock, paper, and scissors on a lattice."""
         strategies = check_random_state(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 CyclicSpeciesElement('lattice', strategy=strategies, space=LatticeSpace(tuple(self.shape))),

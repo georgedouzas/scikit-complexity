@@ -406,10 +406,9 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         """Return the sales of the firms of a period, the consumption of the households."""
         return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s, s.households, s.target))]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        return System(
             self.label,
             elements=[
                 HouseholdsElement('households', deposits=self.household_deposits),

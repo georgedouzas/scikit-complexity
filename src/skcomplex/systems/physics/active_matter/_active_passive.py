@@ -504,14 +504,8 @@ class ActivePassiveFlockingSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the active and passive agents at random places and velocities in a periodic box.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the active and passive agents at random places and velocities in a periodic box."""
         rng = check_random_state(self.random_state)
         box = ContinuousSpace(extent=(self.size, self.size), boundary='periodic')
         agents = FlockingAgentElement(
@@ -539,7 +533,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
             ),
             VelocityFlockingInteraction('flocking', target='agents', alpha=self.alpha, reach=self.flocking_radius),
         ]
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[agents],
             interactions=interactions,
@@ -547,4 +541,4 @@ class ActivePassiveFlockingSystem(BaseSystem):
             solver=SDESolver(dt=self.time_step),
             backend=NumbaBackend(),
         )
-        self.observables_ = tuple(self._get_observables(self.system_))
+        return system.set_params(observables=tuple(self._get_observables(system)))

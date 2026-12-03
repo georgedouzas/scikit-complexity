@@ -193,9 +193,8 @@ class SmallWorldLifeSystem(BaseSystem):
                     graph.add_edge(row * columns + column, (row + down) % rows * columns + (column + right) % columns)
         return graph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells on a rewired Moore torus and the rules of life."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a rewired Moore torus and the rules of life."""
         if not 0 <= self.p <= 1:
             error_msg = f'The rewiring probability is {self.p!r}. Give a number in [0, 1].'
             raise ParameterError(error_msg)
@@ -205,7 +204,7 @@ class SmallWorldLifeSystem(BaseSystem):
         if swaps:
             nx.double_edge_swap(graph, nswap=swaps, max_tries=100 * swaps, seed=int(rng.integers(2**31)))
         alive = (rng.random(graph.number_of_nodes()) < self.density).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=alive, space=NetworkSpace(graph))],
             interactions=[NetworkLifeInteraction('life', target='cells')],

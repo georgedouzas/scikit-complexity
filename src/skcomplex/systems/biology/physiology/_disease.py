@@ -425,14 +425,8 @@ class TwoLayerSepsisSystem(BaseSystem):
         self.epsilon_s = epsilon_s
         self.connectivity = connectivity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the two-layer model of tumour disease and sepsis.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the two-layer model of tumour disease and sepsis."""
         rng = check_random_state(self.random_state)
         n = self.n_cells
         parenchyma = nx.complete_graph(range(n), create_using=nx.DiGraph)
@@ -457,7 +451,7 @@ class TwoLayerSepsisSystem(BaseSystem):
             on='edges',
         )
         immune_links = CytokineLinkElement('immune_links', kappa=rng.uniform(-1, 1, edges), space=space, on='immune')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells, parenchymal_links, immune_links],
             interactions=[

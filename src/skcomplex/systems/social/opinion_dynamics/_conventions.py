@@ -204,11 +204,10 @@ class NamingGameSystem(BaseSystem):
         )
         self.n_agents = n_agents
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), n_members=self.n_agents)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[namers],
             interactions=[NamingGamesInteraction('games', target='namers')],

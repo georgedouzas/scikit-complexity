@@ -280,12 +280,11 @@ class HodgepodgeSystem(BaseSystem):
             error_msg = f'The level of illness n of the system {self.label!r} must be positive, not {self.n!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the lattice of cells with random levels and the rule of the infection."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the lattice of cells with random levels and the rule of the infection."""
         shape = tuple(self.shape)
         levels = check_random_state(self.random_state).integers(0, int(self.n) + 1, size=shape).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 HodgepodgeCellElement('cells', level=levels, space=LatticeSpace(shape)),

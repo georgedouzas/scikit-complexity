@@ -249,14 +249,8 @@ class BiasedTrapWalkSystem(BaseSystem):
         self.alpha = alpha
         self.tau0 = tau0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the lines of traps with the walkers on their first sites.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the lines of traps with the walkers on their first sites."""
         shape = (self.n_walkers, self.n_sites)
         tau = np.ceil(self.tau0 * (1 - check_random_state(self.random_state).random(shape)) ** (-1 / self.alpha))
         start = np.zeros(shape)
@@ -269,4 +263,4 @@ class BiasedTrapWalkSystem(BaseSystem):
             tau=tau,
             space=LatticeSpace(shape, boundary='fixed', fill=-1.0),
         )
-        self.system_ = System(self.label, elements=[traps], interactions=[BiasedHopInteraction('hops', target='traps')])
+        return System(self.label, elements=[traps], interactions=[BiasedHopInteraction('hops', target='traps')])

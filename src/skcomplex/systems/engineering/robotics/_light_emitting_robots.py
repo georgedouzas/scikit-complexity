@@ -350,9 +350,8 @@ class LightEmittingRobotsSystem(BaseSystem):
         self.tau = tau
         self.step = step
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.side, (self.n_robots, 2))
         arena = ContinuousSpace(extent=(self.side, self.side), boundary='periodic')
@@ -376,7 +375,7 @@ class LightEmittingRobotsSystem(BaseSystem):
             step=self.step,
             side=self.side,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[robots],
             interactions=[motion],

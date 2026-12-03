@@ -243,14 +243,8 @@ class RandomEnergySystem(BaseSystem):
         self.n_spins = n_spins
         self.temperature = temperature
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the quenched levels and the Boltzmann sums over them.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the quenched levels and the Boltzmann sums over them."""
         size = 2**self.n_spins
         energies = check_random_state(self.random_state).normal(0.0, np.sqrt(self.n_spins / 2), size)
         levels = EnergyLevelElement('levels', energy=energies, n_members=size)
@@ -261,4 +255,4 @@ class RandomEnergySystem(BaseSystem):
             temperature=self.temperature,
             n_spins=float(self.n_spins),
         )
-        self.system_ = System(self.label, elements=[levels, BoltzmannAverageElement('ensemble')], interactions=[sums])
+        return System(self.label, elements=[levels, BoltzmannAverageElement('ensemble')], interactions=[sums])

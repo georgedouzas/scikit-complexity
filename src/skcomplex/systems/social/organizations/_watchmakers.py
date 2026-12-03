@@ -257,9 +257,8 @@ class WatchmakersSystem(BaseSystem):
         self.subassembly = subassembly
         self.interruption = interruption
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the elements and interactions of the system."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the elements and interactions of the system."""
         hora_tasks = (self.parts - 1) // (self.subassembly - 1)
         assembly = AssemblyInteraction(
             'assembly',
@@ -268,7 +267,7 @@ class WatchmakersSystem(BaseSystem):
             task_size=[float(self.subassembly), float(self.parts)],
             tasks=[float(hora_tasks), 1.0],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[WatchmakerElement('watchmakers', n_members=2)],
             interactions=[assembly],

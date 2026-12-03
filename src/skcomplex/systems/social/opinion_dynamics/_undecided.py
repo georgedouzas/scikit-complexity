@@ -235,9 +235,8 @@ class ThreeStateOpinionSystem(BaseSystem):
             if voter.alive and isinstance(voter, UndecidedView):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_agents, seed=int(rng.integers(2**31)))
         voters = UndecidedElement(
@@ -251,7 +250,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             params={'sensitivity': self.sensitivity},
             laws=lambda s: [UpdateLaw(s, self._vote)],
         )
-        self.system_ = System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
+        return System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
 
 
 def _get_critical_size(s: SimpleNamespace) -> Expression:
@@ -422,9 +421,8 @@ class UndecidedFlowsSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         population = UndecidedFlowsElement(
             'population',
             undecided=self.n_agents,
@@ -435,4 +433,4 @@ class UndecidedFlowsSystem(BaseSystem):
             params={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
             laws=self._get_flows,
         )
-        self.system_ = System(self.label, elements=[population], interactions=[flows])
+        return System(self.label, elements=[population], interactions=[flows])

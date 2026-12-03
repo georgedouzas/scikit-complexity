@@ -407,20 +407,14 @@ class AdaptiveSISSystem(BaseSystem):
         """Return an Erdős-Rényi network of `n` nodes with mean degree `k`."""
         return NetworkSpace(nx.gnp_random_graph(n, k / (n - 1), seed=seed))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the SIS epidemic on a network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the SIS epidemic on a network."""
         space = self._get_random_network(self.n_nodes, self.k, self.random_state)
         initial = (check_random_state(self.random_state).random(self.n_nodes) < self.infected).astype(float)
         hosts = AdaptiveHostElement('hosts', i=initial, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[hosts, contacts],
             interactions=[spreading, self._get_rewiring('source'), self._get_rewiring('target')],
@@ -571,21 +565,15 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         moves = draw('transition_recovery', 'uniform') < s.mu
         return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of SIS spreading on an activity-driven temporal network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of SIS spreading on an activity-driven temporal network."""
         rng = check_random_state(self.random_state)
         activities = np.minimum(self.least * (1 - rng.random(self.n_nodes)) ** (-1 / (self.exponent - 1)), 1.0)
         initial = (rng.random(self.n_nodes) < self.infected).astype(float)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
         hosts = ActiveHostElement('hosts', i=initial, a=activities, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[hosts, contacts],
             interactions=[
@@ -738,18 +726,13 @@ class ContactNetworkEpidemicSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the epidemic on the network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of the epidemic on the network.
 
         Raises:
             ValidationError:
                 The compartments are unknown.
         """
-        super()._prepare(context)
         space = (
             AdaptiveSISSystem._get_random_network(DEFAULT_HOSTS, DEFAULT_DEGREE, self.random_state)
             if self.graph is None
@@ -765,7 +748,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
             gamma=self.gamma,
             removed=REMOVED if self.compartments == 'sir' else None,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ContactHostElement('hosts', state=initial, space=space)],
             interactions=[spreading],

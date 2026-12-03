@@ -630,9 +630,8 @@ class ShopsSystem(BaseSystem):
         for shop in shops:
             shop.money = float(shop.money - shop.sales * unit_cost - fixed_cost)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         places = rng.choice(len(cells), size=min(self.n_shops, len(cells)), replace=False)
@@ -696,7 +695,7 @@ class ShopsSystem(BaseSystem):
             phase='market',
             on_match=StoreElement.record_sale,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[shoppers, stores],
             interactions=[*plan, shopping, *settlement],

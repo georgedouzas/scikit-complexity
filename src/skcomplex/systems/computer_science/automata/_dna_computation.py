@@ -293,9 +293,8 @@ class DNAComputationSystem(BaseSystem):
         self.start = start
         self.end = end
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tube of random edge oligos and their ligation."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tube of random edge oligos and their ligation."""
         nodes = {node for edge in self.edges for node in edge}
         if not self.edges or self.start not in nodes or self.end not in nodes:
             error_msg = f'The start {self.start!r} and the end {self.end!r} need to be nodes of a graph with links.'
@@ -304,7 +303,7 @@ class DNAComputationSystem(BaseSystem):
         paths = np.full((self.n_strands, len(nodes)), EMPTY)
         paths[:, :2] = np.asarray(self.edges)[rng.integers(len(self.edges), size=self.n_strands)]
         strands = StrandElement('strands', path=paths, n_members=self.n_strands)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[strands],
             interactions=[LigationInteraction('ligation', target='strands', edges=self.edges)],

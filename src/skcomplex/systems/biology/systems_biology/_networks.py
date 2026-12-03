@@ -565,14 +565,8 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         self.B_T = B_T
         self.C_T = C_T
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of three proteins.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of three proteins."""
         loop = PhosphorylationLoopElement(
             'loop',
             A=self.A,
@@ -635,7 +629,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 km=self.K,
             ),
         ]
-        self.system_ = System(self.label, elements=[loop], interactions=reactions)
+        return System(self.label, elements=[loop], interactions=reactions)
 
 
 class BiochemicalSystemsTheorySystem(BaseSystem):
@@ -788,14 +782,8 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a biochemical system of power-law rates.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a biochemical system of power-law rates."""
         species = [SpeciesElement(f'X{index}', x=float(value)) for index, value in enumerate(self.x, start=1)]
         paths = [item.label for item in species]
         if self.form == 's-system':
@@ -815,7 +803,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 gamma=tuple(self.gamma),
                 orders=tuple(tuple(row) for row in self.orders),
             )
-        self.system_ = System(self.label, elements=species, interactions=[rates])
+        return System(self.label, elements=species, interactions=[rates])
 
 
 class GoodwinOscillatorSystem(BaseSystem):
@@ -959,14 +947,8 @@ class GoodwinOscillatorSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Goodwin oscillator.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Goodwin oscillator."""
         initial = [0.1 * index for index in range(1, self.n_stages + 1)] if self.x is None else list(self.x)
         labels = [f'x{index}' for index in range(1, self.n_stages + 1)]
         stages = [SpeciesElement(label, x=float(value)) for label, value in zip(labels, initial, strict=True)]
@@ -990,7 +972,7 @@ class GoodwinOscillatorSystem(BaseSystem):
         degradations = [
             ReactionInteraction(f'degradation_{label}', reactants={(label, 'x'): 1}, k=self.b) for label in labels
         ]
-        self.system_ = System(self.label, elements=stages, interactions=[repression, *syntheses, *degradations])
+        return System(self.label, elements=stages, interactions=[repression, *syntheses, *degradations])
 
 
 class GlycolysisOscillationsSystem(BaseSystem):
@@ -1086,18 +1068,12 @@ class GlycolysisOscillationsSystem(BaseSystem):
         self.flow = flow
         self.V4 = V4
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the glycolysis of a yeast extract in a flow reactor.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the glycolysis of a yeast extract in a flow reactor."""
         extract = Element('extract', values=CONCENTRATIONS)
         glycolysis = GlycolysisInteraction(
             'glycolysis',
             target='extract',
             params={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
         )
-        self.system_ = System(self.label, elements=[extract], interactions=[glycolysis])
+        return System(self.label, elements=[extract], interactions=[glycolysis])

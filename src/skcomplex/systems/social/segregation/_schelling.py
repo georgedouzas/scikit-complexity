@@ -524,12 +524,10 @@ class SchellingSystem(BaseSystem):
         """Return the settings of the rule, with the defaults of those not given."""
         return {**RULE_DEFAULTS, **(self.rule_params or {})}
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         if self.rule == 'blocks':
-            self.system_ = self._get_blocks()
-            return
+            return self._get_blocks()
         rng = check_random_state(self.random_state)
         width, height = (int(length) for length in self.shape)
         size = int(width * height * self.density)
@@ -546,7 +544,7 @@ class SchellingSystem(BaseSystem):
                 choices=int(settings['choices']),
             )
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[residents],
             interactions=[relocation],

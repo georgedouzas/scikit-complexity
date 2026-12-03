@@ -243,9 +243,8 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             error_msg = f'The temperature of {name} is {self.temperature!r}. Give a temperature between 0 and 1.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         seed_nodes = self.edges + 1
         fading = 1 / (self.exponent - 1)
         arrivals = seed_nodes + 1
@@ -304,7 +303,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             params={'meeting': self.meeting},
             laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=s.meeting))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[residents, links],
             interactions=[growth, bridging, ageing, degree, meetings],

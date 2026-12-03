@@ -255,14 +255,8 @@ class LQCellSurvivalSystem(BaseSystem):
         self.repair_rate = repair_rate
         self.delivery_time = delivery_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the linear-quadratic survival of cells after a total dose.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the linear-quadratic survival of cells after a total dose."""
         cells = LinearQuadraticSurvivalElement('cells')
         survival = LinearQuadraticSurvivalInteraction(
             'survival',
@@ -274,7 +268,7 @@ class LQCellSurvivalSystem(BaseSystem):
             repair_rate=self.repair_rate,
             delivery_time=self.delivery_time,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[survival],

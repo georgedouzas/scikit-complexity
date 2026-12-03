@@ -604,14 +604,8 @@ class TumourAngiogenesisSystem(BaseSystem):
         """Return the cells of the members of a group as their values `x` and `y`."""
         return {'x': np.array([cell[0] for cell in cells]), 'y': np.array([cell[1] for cell in cells])}
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a tumour."""
         rng = check_random_state(self.random_state)
         center = (3 * self.shape[0] // 4, self.shape[1] // 2)
         tumour = [
@@ -638,7 +632,7 @@ class TumourAngiogenesisSystem(BaseSystem):
             ),
         ]
         tissue = TissueElement('tissue', space=LatticeSpace(self.shape, boundary='reflecting'))
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('cells', elements=groups, space=grid),

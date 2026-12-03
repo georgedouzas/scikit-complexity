@@ -405,14 +405,8 @@ class ShepherdingSystem(BaseSystem):
         self.size = size
         self.goal = goal
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a shepherd that drives a scattered flock to a goal.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a shepherd that drives a scattered flock to a goal."""
         rng = check_random_state(self.random_state)
         positions = rng.uniform(0.4 * self.size, 0.7 * self.size, (self.n_sheep, 2))
         space = ContinuousSpace(extent=(self.size, self.size))
@@ -435,7 +429,7 @@ class ShepherdingSystem(BaseSystem):
             goal=self.goal,
             n=max(1, round(0.9 * self.n_sheep)),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[sheep, dogs],
             interactions=[herding],

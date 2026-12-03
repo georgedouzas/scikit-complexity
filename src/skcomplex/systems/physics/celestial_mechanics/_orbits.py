@@ -411,16 +411,10 @@ class TwoBodyOrbitSystem(BaseSystem):
         """Return the Hamiltonian of the Kepler problem of the target."""
         return _get_kepler_energy(s.target, s)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method."""
         speed = float(np.sqrt(self.G * self.mass * (1 + self.eccentricity) / self.radius))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed)],
             interactions=[
@@ -560,14 +554,8 @@ class NBodySystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of bodies in the plane that attract pairwise by Newtonian gravity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of bodies in the plane that attract pairwise by Newtonian gravity."""
         preset_G, preset_masses, preset_positions, preset_velocities = PRESETS[self.preset]
         masses = preset_masses if self.masses is None else self.masses
         positions = preset_positions if self.positions is None else self.positions
@@ -586,7 +574,7 @@ class NBodySystem(BaseSystem):
             )
             for first, second in itertools.combinations(range(len(bodies)), 2)
         ]
-        self.system_ = System(self.label, elements=bodies, interactions=attractions, space=ContinuousSpace(n_dim=2))
+        return System(self.label, elements=bodies, interactions=attractions, space=ContinuousSpace(n_dim=2))
 
 
 def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -> Expression:
@@ -770,14 +758,8 @@ class RestrictedThreeBodySystem(BaseSystem):
         self.vy = vy
         self.mu = mu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a light body in the frame that rotates with two primaries.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a light body in the frame that rotates with two primaries."""
         body = RotatingFrameBodyElement(
             'body',
             x=self.x,
@@ -786,7 +768,7 @@ class RestrictedThreeBodySystem(BaseSystem):
             py=self.vy + self.x,
         )
         motion = RotatingFrameMotionInteraction('motion', target='body', mu=self.mu)
-        self.system_ = System(self.label, elements=[body], interactions=[motion])
+        return System(self.label, elements=[body], interactions=[motion])
 
 
 class SitnikovSystem(BaseSystem):
@@ -887,15 +869,9 @@ class SitnikovSystem(BaseSystem):
         self.vz = vz
         self.e = e
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a light body on the axis of two equal primaries.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a light body on the axis of two equal primaries."""
+        return System(
             self.label,
             elements=[SitnikovBodyElement('body', z=self.z, values={"z'": self.vz})],
             interactions=[SitnikovGravityInteraction('gravity', target='body', e=self.e)],

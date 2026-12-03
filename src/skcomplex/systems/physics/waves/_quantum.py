@@ -469,14 +469,8 @@ class SchrodingerSystem(BaseSystem):
             error_msg = f'The gamma of {owner} is {self.gamma!r}. Give gamma > 0 only with the operator formulation.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Gaussian wave packet that follows the Schrödinger equation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Gaussian wave packet that follows the Schrödinger equation."""
         spacing = self.length / self.n_sites
         positions = spacing * np.arange(self.n_sites) - self.length / 2
         envelope = np.exp(-(positions**2) / (4 * self.width**2)) / (2 * np.pi * self.width**2) ** 0.25
@@ -492,7 +486,7 @@ class SchrodingerSystem(BaseSystem):
                 interactions.append(
                     PositionDephasingInteraction('dephasing', target='packet', gamma=self.gamma, n_sites=self.n_sites),
                 )
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[
                     SiteElement(
@@ -503,10 +497,9 @@ class SchrodingerSystem(BaseSystem):
                 ],
                 interactions=interactions,
             )
-            return
         packet = WaveFunctionElement('packet', u=psi.real, w=psi.imag, space=space)
         evolution = SchrodingerInteraction('evolution', target='packet', D=self.D, V=potential)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[packet],
             interactions=[evolution],

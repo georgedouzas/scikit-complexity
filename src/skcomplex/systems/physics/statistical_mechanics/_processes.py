@@ -670,14 +670,8 @@ class Q2rSystem(BaseSystem):
         """Return 1 on the sites of even coordinate sum and 0 on the others."""
         return (np.indices(shape).sum(axis=0) % 2 == 0).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the spins and phases of the lattice and their flips.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the spins and phases of the lattice and their flips."""
         shape = tuple(self.shape)
         spins = np.where(check_random_state(self.random_state).random(shape) < self.up, 1.0, -1.0)
         sites = Q2RSpinElement(
@@ -686,7 +680,7 @@ class Q2rSystem(BaseSystem):
             phase=self._get_checkerboard(shape).ravel(),
             space=LatticeSpace(shape),
         )
-        self.system_ = System(self.label, elements=[sites], interactions=[Q2RFlipInteraction('flip', target='spins')])
+        return System(self.label, elements=[sites], interactions=[Q2RFlipInteraction('flip', target='spins')])
 
 
 class SitePercolationSystem(BaseSystem):
@@ -781,20 +775,14 @@ class SitePercolationSystem(BaseSystem):
         self.shape = shape
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the occupied sites with the fire lit along the top row.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the occupied sites with the fire lit along the top row."""
         shape = tuple(self.shape)
         cover = (check_random_state(self.random_state).random(shape) < self.p).astype(float)
         cover[0] *= BURNING
         sites = PercolationSiteElement('lattice', cover=cover.ravel(), space=LatticeSpace(shape, boundary='fixed'))
         fire = FireSpreadInteraction('fire', target='lattice')
-        self.system_ = System(self.label, elements=[sites], interactions=[fire])
+        return System(self.label, elements=[sites], interactions=[fire])
 
 
 class ContactProcessSystem(BaseSystem):
@@ -902,14 +890,8 @@ class ContactProcessSystem(BaseSystem):
         self.tau = tau
         self.infected = infected
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the contact process on a lattice, with random infected sites at the start.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the contact process on a lattice, with random infected sites at the start."""
         shape = tuple(self.shape)
         states = (check_random_state(self.random_state).random(shape) < self.infected).astype(float)
         lattice = ContactSiteElement(
@@ -918,7 +900,7 @@ class ContactProcessSystem(BaseSystem):
             space=LatticeSpace(shape),
         )
         infection = ContactInfectionInteraction('infection', target='lattice', rate=self.rate, tau=self.tau)
-        self.system_ = System(self.label, elements=[lattice], interactions=[infection])
+        return System(self.label, elements=[lattice], interactions=[infection])
 
 
 class TASEPSystem(BaseSystem):
@@ -1036,14 +1018,8 @@ class TASEPSystem(BaseSystem):
         self.ring = ring
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the lane with random occupied sites, its hops, and on an open line its entry and exit.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the lane with random occupied sites, its hops, and on an open line its entry and exit."""
         rng = check_random_state(self.random_state)
         occupied = np.zeros(self.n_sites)
         occupied[rng.choice(self.n_sites, round(self.density * self.n_sites), replace=False)] = 1.0
@@ -1055,7 +1031,7 @@ class TASEPSystem(BaseSystem):
                 LaneEntryInteraction('entry', target='lane[0]', alpha=self.alpha),
                 LaneExitInteraction('exit', target=f'lane[{self.n_sites - 1}]', beta=self.beta),
             ]
-        self.system_ = System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, elements=[lane], interactions=interactions)
 
 
 class DiffusionLimitedAggregationSystem(BaseSystem):
@@ -1148,14 +1124,8 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.shape = shape
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the walkers at random cells around a seed at the center.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the walkers at random cells around a seed at the center."""
         rng = check_random_state(self.random_state)
         middle = self.shape // 2
         cells = rng.integers(0, self.shape, (self.n_walkers, 2))
@@ -1170,7 +1140,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
             n_members=self.n_walkers,
             space=LatticeSpace((self.shape, self.shape), boundary='periodic', metric='manhattan'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[StickingWalkInteraction('walk', target='walkers')],

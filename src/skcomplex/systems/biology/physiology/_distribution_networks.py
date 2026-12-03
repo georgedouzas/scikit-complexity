@@ -257,14 +257,8 @@ class WestBrownEnquistSystem(BaseSystem):
         self.r_c = r_c
         self.l_c = l_c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the distribution network of West.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the distribution network of West."""
         graph = nx.balanced_tree(self.n, self.depth)
         space = NetworkSpace(graph).prepare()
         _, children = space.edges_[None]
@@ -283,4 +277,4 @@ class WestBrownEnquistSystem(BaseSystem):
             r_c=self.r_c,
             l_c=self.l_c,
         )
-        self.system_ = System(self.label, elements=[vessels], interactions=[sizing], space=space)
+        return System(self.label, elements=[vessels], interactions=[sizing], space=space)

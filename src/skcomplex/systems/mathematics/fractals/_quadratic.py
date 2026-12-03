@@ -333,11 +333,10 @@ class MandelbrotSystem(BaseSystem):
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the points of the window and their escape."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points of the window and their escape."""
         points = MandelbrotSystem._get_plane(self.shape, self.window)
-        self.system_ = MandelbrotSystem._get_escape_system(
+        return MandelbrotSystem._get_escape_system(
             self.label,
             self.shape,
             np.zeros_like(points),
@@ -447,11 +446,10 @@ class JuliaSystem(BaseSystem):
         self.window = window
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the starting points of the window and their escape."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the starting points of the window and their escape."""
         points = MandelbrotSystem._get_plane(self.shape, self.window)
-        self.system_ = MandelbrotSystem._get_escape_system(self.label, self.shape, points, complex(self.c), self.radius)
+        return MandelbrotSystem._get_escape_system(self.label, self.shape, points, complex(self.c), self.radius)
 
 
 class InverseJuliaSystem(BaseSystem):
@@ -552,13 +550,12 @@ class InverseJuliaSystem(BaseSystem):
         self.p = p
         self.n_points = n_points
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the points and their random inverse map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points and their random inverse map."""
         rng = check_random_state(self.random_state)
         start = rng.uniform(-1.0, 1.0, self.n_points) + 1j * rng.uniform(-1.0, 1.0, self.n_points)
         inverse = InverseJuliaInteraction('inverse', target='points', omega=complex(self.omega), p=self.p)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[InverseJuliaPointElement('points', z=start, n_members=self.n_points)],
             interactions=[inverse],

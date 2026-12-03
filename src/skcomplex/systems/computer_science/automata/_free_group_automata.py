@@ -288,12 +288,11 @@ class MullerAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of pairs on a ball of the free group of rank 2 and Muller's rule."""
         space = CayleySpace(free_group(2), ball=self.radius)
         pairs = self._get_pairs(space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
             interactions=[MullerRuleInteraction('rule', target='cells', modulus=self.modulus)],
@@ -416,12 +415,11 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
         return check_random_state(self.random_state).integers(0, self.modulus, (size, 2)).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of pairs on a ball of the free group of rank 2 and the linear rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of pairs on a ball of the free group of rank 2 and the linear rule."""
         space = CayleySpace(free_group(2), ball=self.radius)
         pairs = self._get_pairs(space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
             interactions=[SurjectiveLinearRuleInteraction('rule', target='cells', modulus=self.modulus)],
@@ -523,9 +521,8 @@ class LifeInATreeSystem(BaseSystem):
         self.density = density
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells on a ball of the free group of rank 4 and the rules of life."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a ball of the free group of rank 4 and the rules of life."""
         space = CayleySpace(free_group(TREE_RANK), ball=self.radius)
         size = space.prepare().size_
         if self.initial is None:
@@ -539,7 +536,7 @@ class LifeInATreeSystem(BaseSystem):
             survive=(2, 3),
             neighborhood=GeneratorNeighborhood(space.generators_, center=False),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[life],

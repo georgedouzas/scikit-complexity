@@ -372,14 +372,8 @@ class EnergyBalanceSystem(BaseSystem):
         self.T_ice = T_ice
         self.width = width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the global temperature and its energy balance.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the global temperature and its energy balance."""
         balance = IceAlbedoBalanceInteraction(
             'balance',
             target='earth',
@@ -391,7 +385,7 @@ class EnergyBalanceSystem(BaseSystem):
             T_ice=self.T_ice,
             width=self.width,
         )
-        self.system_ = System(self.label, elements=[Element('earth', values={'T': self.T})], interactions=[balance])
+        return System(self.label, elements=[Element('earth', values={'T': self.T})], interactions=[balance])
 
 
 class BudykoSellersSystem(BaseSystem):
@@ -515,14 +509,8 @@ class BudykoSellersSystem(BaseSystem):
         self.D = D
         self.C = C
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the latitude bands of one hemisphere and their energy balance.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the latitude bands of one hemisphere and their energy balance."""
         bands = LatitudeBandElement(
             'bands',
             T=np.full(self.n_bands, float(self.T)),
@@ -538,7 +526,7 @@ class BudykoSellersSystem(BaseSystem):
             D=self.D,
             C=self.C,
         )
-        self.system_ = System(self.label, elements=[bands], interactions=[balance])
+        return System(self.label, elements=[bands], interactions=[balance])
 
 
 def _get_daisyworld_temperature(s: SimpleNamespace) -> Expression:

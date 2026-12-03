@@ -260,10 +260,9 @@ class BernoulliProcessSystem(BaseSystem):
         self.n_sequences = n_sequences
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the sequences and their trials."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the sequences and their trials."""
+        return System(
             self.label,
             elements=[BernoulliTrialElement('trials', n_members=self.n_sequences)],
             interactions=[BernoulliTrialInteraction('trial', target='trials', p=self.p)],
@@ -358,10 +357,9 @@ class PoissonProcessSystem(BaseSystem):
         self.n_processes = n_processes
         self.rate = rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the counters and their events."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the counters and their events."""
+        return System(
             self.label,
             elements=[PoissonCounterElement('counters', n_members=self.n_processes)],
             interactions=[PoissonEventsInteraction('events', target='counters', rate=self.rate)],

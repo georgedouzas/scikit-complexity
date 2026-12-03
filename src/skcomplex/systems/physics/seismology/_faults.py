@@ -159,17 +159,11 @@ class EarthquakesSystem(BaseSystem):
         following[np.unravel_index(np.argmax(force), force.shape)] = THRESHOLD
         return following
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Olami-Feder-Christensen earthquakes with open edges, from random forces.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Olami-Feder-Christensen earthquakes with open edges, from random forces."""
         forces = check_random_state(self.random_state).random(tuple(self.shape))
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FaultElement('fault', force=forces.ravel(), space=space)],
             interactions=[

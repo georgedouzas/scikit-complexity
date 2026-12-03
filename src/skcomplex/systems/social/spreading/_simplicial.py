@@ -318,9 +318,8 @@ class SimplicialContagionSystem(BaseSystem):
         graph.add_edges_from(edge for edge in members if len(edge) == PAIR)
         return graph, [*graph.edges, *(edge for edge in members if len(edge) == TRIANGLE)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         pairs = math.comb(self.n_nodes - 1, PAIR - 1)
         triples = math.comb(self.n_nodes - 1, TRIANGLE - 1)
         triangles = min(self.mean_triangles / triples, 1.0)
@@ -342,7 +341,7 @@ class SimplicialContagionSystem(BaseSystem):
             beta=self.infectivity * self.recovery / degree,
             beta_triangle=self.triangle_infectivity * self.recovery / shared,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes],
             interactions=[RecoveryInteraction('recovery', target='nodes', recovery=self.recovery), infection],

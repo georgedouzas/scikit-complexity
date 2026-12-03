@@ -232,9 +232,8 @@ class KochCurveSystem(BaseSystem):
         )
         self.angle = angle
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
         word = WordElement(
             'koch',
@@ -245,7 +244,7 @@ class KochCurveSystem(BaseSystem):
             contraction=1 / 3,
             bounds=(-0.03, -0.05, 1.03, 0.35),
         )
-        self.system_ = System(self.label, elements=[word], interactions=[bend])
+        return System(self.label, elements=[word], interactions=[bend])
 
 
 class CantorSetSystem(BaseSystem):
@@ -338,25 +337,20 @@ class CantorSetSystem(BaseSystem):
         )
         self.ratio = ratio
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters.
 
         Raises:
             ValidationError:
                 The ratio is not between 0 and 1/2.
         """
-        super()._prepare(context)
         if not 0 < self.ratio < LARGEST_RATIO:
             error_msg = f'ratio = {self.ratio!r} must lie between 0 and 1/2.'
             raise ValidationError(error_msg)
         interval = [(0.0, 0.0), (1.0, 0.0)]
         cantor = PatchElement('cantor', prototiles={'interval': interval}, bounds=(-0.03, -0.1, 1.03, 0.1))
         removal = CantorInteraction('removal', target='cantor', ratio=self.ratio)
-        self.system_ = System(self.label, elements=[cantor], interactions=[removal])
+        return System(self.label, elements=[cantor], interactions=[removal])
 
 
 class SierpinskiSubstitutionSystem(BaseSystem):
@@ -458,10 +452,9 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         self.shape = shape
         self.filled = filled
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         prototile, vertices, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)
         sierpinski = PatchElement('sierpinski', prototiles={prototile: vertices}, filled=self.filled)
         copies = SierpinskiInteraction('copies', target='sierpinski', shape=self.shape)
-        self.system_ = System(self.label, elements=[sierpinski], interactions=[copies])
+        return System(self.label, elements=[sierpinski], interactions=[copies])

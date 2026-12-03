@@ -291,9 +291,8 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         circuit = MemristiveCircuitElement('circuit', x=self.x, y=self.y, z=self.z, w=self.w)
         dynamics = MemristiveDynamicsInteraction(
             'dynamics',
@@ -306,4 +305,4 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
             a=self.a,
             b=self.b,
         )
-        self.system_ = System(self.label, elements=[circuit], interactions=[dynamics])
+        return System(self.label, elements=[circuit], interactions=[dynamics])

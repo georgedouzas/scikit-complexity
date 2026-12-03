@@ -201,9 +201,8 @@ class DilutedHopfieldSystem(BaseSystem):
         """
         return option * reduction(s.target.spin, weights=couplings)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         n_patterns = max(1, round(self.load * self.connectivity))
         patterns = rng.choice([-1.0, 1.0], size=(n_patterns, self.n_neurons))
@@ -225,4 +224,4 @@ class DilutedHopfieldSystem(BaseSystem):
             ),
             intensity=self.temperature_scale / self.connectivity,
         )
-        self.system_ = System(self.label, elements=[neurons], interactions=[glauber])
+        return System(self.label, elements=[neurons], interactions=[glauber])

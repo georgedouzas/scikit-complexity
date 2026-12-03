@@ -288,13 +288,12 @@ class ElementaryAutomatonSystem(BaseSystem):
         self.n_cells = n_cells
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of cells and its elementary rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells and its elementary rule."""
         values = np.zeros(self.n_cells) if self.initial is None else np.asarray(self.initial, dtype=float)
         if self.initial is None:
             values[self.n_cells // 2] = 1.0
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
             interactions=[ElementaryRuleInteraction('rule', target='cells', rule=self.rule)],
@@ -412,12 +411,11 @@ class GameOfLifeSystem(BaseSystem):
         random = check_random_state(self.random_state).random(tuple(self.shape))
         return (random < self.density).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells of a torus and their life-like rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells of a torus and their life-like rule."""
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
         rule = LifeRuleInteraction('rule', target='cells', born=self.born, survive=self.survive)
-        self.system_ = System(self.label, elements=[cells], interactions=[rule])
+        return System(self.label, elements=[cells], interactions=[rule])
 
 
 class LangtonsAntSystem(BaseSystem):
@@ -602,12 +600,11 @@ class LangtonsAntSystem(BaseSystem):
             raise ValidationError(error_msg)
         return int(row), int(column)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the ant on the coloured cells of a torus or of the plane."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the ant on the coloured cells of a torus or of the plane."""
         row, column = self._get_start()
         ant = AntElement('ant', row=row, column=column, heading=int(self.heading), colors=self._get_colors())
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ant],
             interactions=[LangtonsAntInteraction('move', target='ant')],

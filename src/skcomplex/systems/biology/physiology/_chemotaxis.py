@@ -292,14 +292,8 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         self.n0 = n0
         self.width = width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of cells and a chemical moving with finite speed.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of cells and a chemical moving with finite speed."""
         spacing = 0.8 / self.sites
         axis = -0.4 + spacing * (np.arange(self.sites) + 0.5)
         x, y = np.meshgrid(axis, axis, indexing='ij')
@@ -308,7 +302,7 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         bumps += np.exp(-((x + offset) ** 2 + (y + offset) ** 2) / (2 * self.width**2))
         turning = self.s**2 / (2 * self.D_n)
         space = LatticeSpace((self.sites, self.sites), boundary='periodic', spacing=spacing)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 ChemotacticTissueElement(

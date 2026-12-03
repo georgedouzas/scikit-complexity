@@ -527,16 +527,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             return s.d2 * s.up * (1 + on * s.delta * self._get_normal_renewal(s)), s.up * (1 + 3 * on)
         return s.d2, SR(1)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the eight-compartment system of stem-cell lineages.
+    def _build_system(self) -> System:
+        """Return the system of the eight-compartment system of stem-cell lineages.
 
         The lineages are normal and malignant.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         m1 = self.m0 * (1 + check_random_state(self.random_state).uniform())
         tissue = StemCellDifferentiationElement('tissue')
         interactions = [
@@ -743,7 +738,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 k=self.d8,
             ),
         ]
-        self.system_ = System(self.label, elements=[tissue], interactions=interactions)
+        return System(self.label, elements=[tissue], interactions=interactions)
 
 
 class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
@@ -958,14 +953,8 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         self.r5 = r5
         self.b4 = b4
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the bone marrow and blood system of leukaemia.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the bone marrow and blood system of leukaemia."""
         patient = BoneMarrowBloodElement('patient')
         interactions = [
             Interaction(
@@ -1090,7 +1079,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 laws=lambda s: [RateLaw(s.target.AS, -s.m5 * exp(-s.r4 * s.target.APB) * s.target.AS)],
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[patient],
             interactions=interactions,
@@ -1271,14 +1260,8 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         self.beta2 = beta2
         self.beta3 = beta3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of normal and leukaemic stem cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of normal and leukaemic stem cells."""
         niche = LeukaemiaStemCellsElement(
             'niche',
             NS=self.NS,
@@ -1400,4 +1383,4 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 k=self.d5,
             ),
         ]
-        self.system_ = System(self.label, elements=[niche], interactions=interactions)
+        return System(self.label, elements=[niche], interactions=interactions)

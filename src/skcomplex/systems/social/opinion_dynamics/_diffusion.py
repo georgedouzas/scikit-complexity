@@ -374,9 +374,8 @@ class InfluentialsSystem(BaseSystem):
         del system
         agent.caring = float(np.argmax(agent.belief))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         belief = rng.integers(0, 5, (size, N_LEVELS)).astype(float)
@@ -407,7 +406,7 @@ class InfluentialsSystem(BaseSystem):
             roles={'target': 'people'},
             laws=lambda s: [UpdateLaw(s.target, self._update_care)],
         )
-        self.system_ = System(self.label, elements=[people], interactions=[learning, caring], space=space)
+        return System(self.label, elements=[people], interactions=[learning, caring], space=space)
 
 
 class ThresholdAdoptionSystem(BaseSystem):
@@ -542,9 +541,8 @@ class ThresholdAdoptionSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         drawn = (
             rng.uniform(1, 100, self.n_agents)
@@ -564,7 +562,7 @@ class ThresholdAdoptionSystem(BaseSystem):
             n_members=self.n_agents,
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people],
             interactions=[

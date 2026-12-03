@@ -241,14 +241,8 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
         self.D = D
         self.kappa = kappa
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the mixture with small random fields around the mixed state.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the mixture with small random fields around the mixed state."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         phi = 0.01 * rng.uniform(-1.0, 1.0, shape)
@@ -263,4 +257,4 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
             kappa=self.kappa,
         )
         mixture = NonreciprocalMixtureElement('mixture', phi=phi.ravel(), psi=psi.ravel(), space=space)
-        self.system_ = System(self.label, elements=[mixture], interactions=[coupling])
+        return System(self.label, elements=[mixture], interactions=[coupling])

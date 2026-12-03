@@ -239,17 +239,12 @@ class ExponentialGrowthSystem(BaseSystem):
         self.n = n
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a population that grows at a constant per-capita rate.
+    def _build_system(self) -> System:
+        """Return the system of a population that grows at a constant per-capita rate.
 
         The population grows or declines.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[ExponentialGrowthInteraction('growth', target='population', r=self.r)],
@@ -347,17 +342,12 @@ class LogisticGrowthSystem(BaseSystem):
         self.r = r
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a population that grows logistically.
+    def _build_system(self) -> System:
+        """Return the system of a population that grows logistically.
 
         It grows towards its carrying capacity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K)],
@@ -469,15 +459,9 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         self.amplitude = amplitude
         self.period = period
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of logistic growth under a seasonal carrying capacity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of logistic growth under a seasonal carrying capacity."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[
@@ -592,15 +576,9 @@ class HutchinsonSystem(BaseSystem):
         self.K = K
         self.tau = tau
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Hutchinson's delayed logistic equation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Hutchinson's delayed logistic equation."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K, tau=self.tau)],
@@ -719,22 +697,17 @@ class LotkaVolterraSystem(BaseSystem):
         self.d = d
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of prey and predators whose populations oscillate.
+    def _build_system(self) -> System:
+        """Return the system of prey and predators whose populations oscillate.
 
         Their populations oscillate through predation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         growth: BaseInteraction = (
             ExponentialGrowthInteraction('growth', target='prey', r=self.r)
             if self.K is None
             else LogisticGrowthInteraction('growth', target='prey', r=self.r, K=self.K)
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[
@@ -945,15 +918,9 @@ class RickerSystem(BaseSystem):
         self.n = n
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Ricker's map of a population in discrete generations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Ricker's map of a population in discrete generations."""
+        return System(
             self.label,
             elements=[PopulationElement('population', x=self.n)],
             interactions=[RickerGrowthInteraction('growth', target='population', r=self.r)],

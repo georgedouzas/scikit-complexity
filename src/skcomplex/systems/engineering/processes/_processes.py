@@ -398,9 +398,8 @@ class CascadeClassifierSystem(BaseSystem):
         self.feed_stage = feed_stage
         self.feed = feed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         entry = (self.n_stages + 1) // 2 if self.feed_stage is None else self.feed_stage
         stages = [StageElement(f'stage_{index}') for index in range(1, self.n_stages + 1)]
         labels = ['fine', *(stage.label for stage in stages), 'coarse']
@@ -417,7 +416,7 @@ class CascadeClassifierSystem(BaseSystem):
                 for index in range(1, self.n_stages + 1)
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[StageElement('fine'), *stages, StageElement('coarse')],
             interactions=interactions,

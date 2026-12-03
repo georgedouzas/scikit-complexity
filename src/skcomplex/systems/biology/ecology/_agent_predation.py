@@ -323,19 +323,13 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of prey and predators that walk on a grid.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of prey and predators that walk on a grid."""
         rng = check_random_state(self.random_state)
         cells = rng.integers(0, list(self.shape), size=(self.prey + self.predators, 2))
         space = LatticeSpace(self.shape, boundary='periodic')
         prey, predators = cells[: self.prey], cells[self.prey :]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 PreyElement(

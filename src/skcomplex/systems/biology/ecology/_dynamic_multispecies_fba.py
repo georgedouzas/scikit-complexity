@@ -145,14 +145,8 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         self.glucose = glucose
         self.km = km
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two E. coli core strains that differ in glucose uptake.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two E. coli core strains that differ in glucose uptake."""
         cells = []
         networks = []
         interactions = []
@@ -183,7 +177,7 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                     reaction=GROWTH,
                 ),
             ]
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('fba', elements=cells, interactions=networks),

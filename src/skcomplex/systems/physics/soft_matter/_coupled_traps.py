@@ -302,14 +302,8 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         self.off_time = off_time
         self.step = step
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to two spheres in blinking traps that share one fluid.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return two spheres in blinking traps that share one fluid."""
         centers = [[-self.separation / 2, 0.0], [self.separation / 2, 0.0]]
         plane = ContinuousSpace(n_dim=2)
         spheres = TrappedSphereElement('spheres', x=centers, center=centers, n_members=2, space=plane)
@@ -326,4 +320,4 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
             temperature=self.kT,
             dt=self.step,
         )
-        self.system_ = System(self.label, elements=[spheres], interactions=[traps], space=plane)
+        return System(self.label, elements=[spheres], interactions=[traps], space=plane)

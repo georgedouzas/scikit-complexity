@@ -214,14 +214,8 @@ class RegulatoryFBASystem(BaseSystem):
         self.acetate_vmax = acetate_vmax
         self.km = km
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a batch culture with Boolean catabolite repression.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a batch culture with Boolean catabolite repression."""
         network = load_network('textbook', 'cell', needed_by='regulatory_fba').set_params(
             parsimonious=True,
             infeasible='zero',
@@ -241,7 +235,7 @@ class RegulatoryFBASystem(BaseSystem):
             )
             for position in range(1, self.lag + 1)
         ]
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('control', elements=[cell, *nodes], interactions=[network]),

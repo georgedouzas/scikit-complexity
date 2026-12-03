@@ -362,11 +362,10 @@ class MajorityRuleSystem(BaseSystem):
         """Return cells that are 1 with a probability and 0 otherwise."""
         return (check_random_state(random_state).random(tuple(shape)) < density).astype(float)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         values = self._get_random_cells(self.shape, self.density, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 MajorityVoterElement('voters', opinion=values, space=LatticeSpace(tuple(self.shape))),
@@ -814,9 +813,8 @@ class VoterSystem(BaseSystem):
         ]
         return System(label, elements=[agents, ties], interactions=interactions, space=space)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         graph = self.graph
         if graph is None:
@@ -832,7 +830,7 @@ class VoterSystem(BaseSystem):
                 params={'activity': activity, 'rewiring': rewiring},
                 laws=lambda s: [UpdateLaw(s.target.opinion, self._copy_discordant(s))],
             )
-            self.system_ = self._get_coevolving(
+            return self._get_coevolving(
                 self.label,
                 CoevolvingVoterElement,
                 NetworkSpace(graph),
@@ -841,7 +839,6 @@ class VoterSystem(BaseSystem):
                 activity=activity,
                 rewiring=rewiring,
             )
-            return
         voters = VoterElement(
             'voters',
             opinion=opinions,
@@ -849,7 +846,7 @@ class VoterSystem(BaseSystem):
             n_members=size,
         )
         voting = VotingInteraction('voting', target='voters', threshold=self.threshold, update=self.update)
-        self.system_ = System(self.label, elements=[voters], interactions=[voting], space=NetworkSpace(graph))
+        return System(self.label, elements=[voters], interactions=[voting], space=NetworkSpace(graph))
 
 
 class JoinAClubSystem(BaseSystem):
@@ -971,9 +968,8 @@ class JoinAClubSystem(BaseSystem):
         choice = where(draw('u', 'uniform') < joining, 1, 0)
         return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         space = NetworkSpace(nx.gnp_random_graph(self.n_agents, self.mean_degree / (self.n_agents - 1), seed=rng))
         opinions = (rng.random(self.n_agents) < FIRST_OPINION_SHARE).astype(float)
@@ -983,7 +979,7 @@ class JoinAClubSystem(BaseSystem):
             params={'beta': self.beta, 'appeal': self.appeal},
             laws=lambda s: [UpdateLaw(s.target.opinion, self._choose_club(s))],
         )
-        self.system_ = VoterSystem._get_coevolving(
+        return VoterSystem._get_coevolving(
             self.label,
             ClubMemberElement,
             space,

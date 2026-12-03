@@ -628,9 +628,8 @@ class Mark0System(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         firms = Mark0FirmElement(
             'firms',
@@ -657,4 +656,4 @@ class Mark0System(BaseSystem):
             kappa=self.kappa,
             credit=self.credit,
         )
-        self.system_ = System(self.label, elements=[firms], interactions=[economy])
+        return System(self.label, elements=[firms], interactions=[economy])

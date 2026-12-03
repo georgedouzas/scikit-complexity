@@ -272,14 +272,8 @@ class DeformableActiveParticlesSystem(BaseSystem):
         self.kappa = kappa
         self.noise = noise
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of deformable self-propelled particles of Ohta and Ohkuma.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of deformable self-propelled particles of Ohta and Ohkuma."""
         rng = check_random_state(self.random_state)
         cells = DeformableParticleElement(
             'cells',
@@ -298,7 +292,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
             kappa=self.kappa,
             noise=self.noise,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[coupling],

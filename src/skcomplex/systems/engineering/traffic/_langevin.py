@@ -334,9 +334,8 @@ class LangevinTrafficSystem(BaseSystem):
         self.rho_max = rho_max
         self.D1 = D1
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         density = self.n_cars / self.length
         positions = np.arange(self.n_cars) * self.length / self.n_cars
         cars = CarElement(
@@ -355,7 +354,7 @@ class LangevinTrafficSystem(BaseSystem):
             D1=self.D1,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[driving])
+        return System(self.label, elements=[cars], interactions=[driving])
 
 
 class TrafficDensityEquationSystem(BaseSystem):
@@ -483,9 +482,8 @@ class TrafficDensityEquationSystem(BaseSystem):
         self.D1 = D1
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n_cells))
         space = LatticeSpace(self.n_cells, spacing=self.length / self.n_cells)
@@ -498,4 +496,4 @@ class TrafficDensityEquationSystem(BaseSystem):
             rho_max=self.rho_max,
             D1=self.D1,
         )
-        self.system_ = System(self.label, elements=[road], interactions=[moments])
+        return System(self.label, elements=[road], interactions=[moments])

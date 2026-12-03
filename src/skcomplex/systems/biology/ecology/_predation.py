@@ -397,16 +397,11 @@ class RosenzweigMacarthurSystem(BaseSystem):
         self.phi_end = phi_end
         self.rate = rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of fast prey and slow predators.
+    def _build_system(self) -> System:
+        """Return the system of fast prey and slow predators.
 
         Their carrying capacity shrinks at a rate.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         prey = self.prey
         predators = self.predators
         phi = self.phi
@@ -415,7 +410,7 @@ class RosenzweigMacarthurSystem(BaseSystem):
         phi_end = 1 - self.eta if phi_end is None else phi_end
         prey = 1 / (1 - self.eta) if prey is None else prey
         predators = (1 - phi * prey) * (1 + self.eta * prey) if predators is None else predators
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=prey), PopulationElement('predators', x=predators)],
             interactions=[
@@ -538,15 +533,9 @@ class NicholsonBaileySystem(BaseSystem):
         self.a = a
         self.c = c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of hosts and parasitoids in discrete generations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of hosts and parasitoids in discrete generations."""
+        return System(
             self.label,
             elements=[PopulationElement('hosts', x=self.hosts), PopulationElement('parasitoids', x=self.parasitoids)],
             interactions=[
@@ -684,17 +673,12 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         self.prey_harvest = prey_harvest
         self.predator_harvest = predator_harvest
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Lotka-Volterra predation with harvesting.
+    def _build_system(self) -> System:
+        """Return the system of Lotka-Volterra predation with harvesting.
 
         Both species are harvested with a constant effort.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[
@@ -834,15 +818,9 @@ class StochasticPredatorPreySystem(BaseSystem):
         self.m = m
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of prey and predators born and killed one at a time.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of prey and predators born and killed one at a time."""
+        return System(
             self.label,
             elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
             interactions=[

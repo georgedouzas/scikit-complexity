@@ -379,15 +379,9 @@ class DePillisRadunskayaSystem(BaseSystem):
         self.r1 = r1
         self.a2 = a2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the de Pillis-Radunskaya system of immune.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the de Pillis-Radunskaya system of immune."""
+        return System(
             self.label,
             elements=[
                 TumourImmuneChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, u=self.u),
@@ -574,16 +568,11 @@ class MultidrugResistanceSystem(BaseSystem):
         self.eta2 = eta2
         self.eta3 = eta3
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour of eight populations resistant to three drugs.
+    def _build_system(self) -> System:
+        """Return the system of a tumour of eight populations resistant to three drugs.
 
         The populations are resistant to subsets of the drugs.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         tumour = MultidrugResistanceElement('tumour', S=self.S)
         mutation_rate = {1: self.m1, 2: self.m2, 3: self.m3}
         kill_rate = {1: self.a1, 2: self.a2, 3: self.a3}
@@ -672,7 +661,7 @@ class MultidrugResistanceSystem(BaseSystem):
         ]
         kills = [kill(name, drug) for _, name, drug in sensitivities]
         drugs = [interaction for drug in DRUGS for interaction in pharmacokinetics(drug)]
-        self.system_ = System(self.label, elements=[tumour], interactions=[*growths, *mutations, *kills, *drugs])
+        return System(self.label, elements=[tumour], interactions=[*growths, *mutations, *kills, *drugs])
 
 
 class DrugResistanceSwitchingSystem(DynamicalSystem):
@@ -1045,16 +1034,11 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         self.g = g
         self.k = k
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the tumour-immune system of resting and hunting cells.
+    def _build_system(self) -> System:
+        """Return the system of the tumour-immune system of resting and hunting cells.
 
         The conversion of the cells is delayed.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         patient = RestingHuntingChemotherapyElement(
             'patient',
             E=self.E,
@@ -1138,7 +1122,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             ),
             *drug_effects,
         ]
-        self.system_ = System(self.label, elements=[patient], interactions=interactions)
+        return System(self.label, elements=[patient], interactions=interactions)
 
 
 class DelayedMetastasisSystem(BaseSystem):
@@ -1381,14 +1365,8 @@ class DelayedMetastasisSystem(BaseSystem):
         self.g3 = g3
         self.g4 = g4
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of normal and tumour cells at a primary and a secondary site.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of normal and tumour cells at a primary and a secondary site."""
         patient = MetastasisChemotherapyElement(
             'patient',
             Np=self.Np,
@@ -1483,4 +1461,4 @@ class DelayedMetastasisSystem(BaseSystem):
                 ],
             ),
         ]
-        self.system_ = System(self.label, elements=[patient], interactions=interactions)
+        return System(self.label, elements=[patient], interactions=interactions)

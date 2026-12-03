@@ -222,14 +222,8 @@ class TrapSystem(BaseSystem):
         self.temperature = temperature
         self.tau0 = tau0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the walkers in traps of random depths and places.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the walkers in traps of random depths and places."""
         rng = check_random_state(self.random_state)
         square = ContinuousSpace(n_dim=2)
         walkers = TrapWalkerElement(
@@ -240,4 +234,4 @@ class TrapSystem(BaseSystem):
             space=square,
         )
         escapes = TrapEscapeInteraction('escapes', target='walkers', temperature=self.temperature, tau0=self.tau0)
-        self.system_ = System(self.label, elements=[walkers], interactions=[escapes], space=square)
+        return System(self.label, elements=[walkers], interactions=[escapes], space=square)

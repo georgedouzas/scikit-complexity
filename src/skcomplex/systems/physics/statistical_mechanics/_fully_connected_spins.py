@@ -260,16 +260,10 @@ class CurieWeissSystem(BaseSystem):
             error_msg = f'The initial of {self._get_owner()} is {self.initial!r}. Use one of {", ".join(INITIALS)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the spins and their Glauber flips.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the spins and their Glauber flips."""
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, self.initial, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
             interactions=[
@@ -383,14 +377,8 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         self.J = J
         self.h = h
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the spins and their Glauber flips on quenched Gaussian couplings.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the spins and their Glauber flips on quenched Gaussian couplings."""
         rng = check_random_state(self.random_state)
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(self.n_spins), (self.n_spins, self.n_spins)), 1)
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, 'random', rng)
@@ -402,7 +390,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
             temperature=self.temperature,
             couplings=upper + upper.T,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
             interactions=[flips],

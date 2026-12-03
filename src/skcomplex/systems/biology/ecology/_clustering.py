@@ -238,14 +238,8 @@ class NeutralClusteringSystem(BaseSystem):
                 pairs.extend(zip(indices.ravel().tolist(), neighbours.ravel().tolist(), strict=True))
         return pairs
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of organisms that divide.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of organisms that divide."""
         lattice = (self.shape,) if isinstance(self.shape, int) else tuple(self.shape)
         patches = HabitatPatchElement('patches', x=np.full(lattice, float(self.n)), space=LatticeSpace(lattice))
         members = [f'patches[{index}]' for index in range(int(np.prod(lattice)))]
@@ -262,7 +256,7 @@ class NeutralClusteringSystem(BaseSystem):
                     beta=self.beta,
                 ),
             )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[patches],
             interactions=interactions,

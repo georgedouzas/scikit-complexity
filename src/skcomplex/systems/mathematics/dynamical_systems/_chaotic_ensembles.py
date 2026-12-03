@@ -285,12 +285,11 @@ class CubicChaoticMapSystem(BaseSystem):
         self.n_walkers = n_walkers
         self.lam = lam
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the walkers on a line and the map that drives them."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the walkers on a line and the map that drives them."""
         start = (np.arange(self.n_walkers) + 1 / 4) / self.n_walkers
         walkers = CubicWalkElement('walkers', u=start, n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[CubicWalkInteraction('walk', target='walkers', lam=self.lam)],
@@ -409,11 +408,10 @@ class SkewTentMapSystem(BaseSystem):
         self.x = x
         self.spread = spread
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the points and their map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points and their map."""
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[SkewTentMapInteraction('tent', target='points', a=self.a)],
@@ -525,16 +523,15 @@ class DoublingMapSystem(BaseSystem):
         self.spread = spread
         self.q = q
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the points and their map."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the points and their map."""
         start = (
             np.floor(
                 self.q * SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state) + 1 / 2,
             )
             / self.q
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('points', values={'x': start}, n_members=self.n_points)],
             interactions=[DoublingMapInteraction('doubling', target='points', q=self.q)],

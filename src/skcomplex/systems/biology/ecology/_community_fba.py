@@ -136,14 +136,8 @@ class CommunityFBASystem(BaseSystem):
         self.exchanges = exchanges
         self.common_rate = common_rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two members of the E. coli core system that share a medium.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two members of the E. coli core system that share a medium."""
         shared = dict(self.exchanges) if self.exchanges is not None else dict.fromkeys(CROSS_FED, 0.0)
         members, networks = [], []
         for position, knockout in enumerate(self.knockouts):
@@ -171,7 +165,7 @@ class CommunityFBASystem(BaseSystem):
             growth=GROWTH,
             common_rate=self.common_rate,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[*members, Element('medium', values=joint.get_values())],
             interactions=[*networks, joint],

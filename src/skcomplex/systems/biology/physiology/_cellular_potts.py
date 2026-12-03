@@ -892,14 +892,8 @@ class CellularPottsSystem(BaseSystem):
             data['weight'] = data.pop('length') / mean
         return graph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cellular Potts model of a confluent tissue.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cellular Potts model of a confluent tissue."""
         rows, columns = (int(size) for size in self.shape)
         height, width = (int(size) for size in self.cell_shape)
         rng = check_random_state(self.random_state)
@@ -927,5 +921,5 @@ class CellularPottsSystem(BaseSystem):
             target_perimeter=self.target_perimeter,
             hits=self.hits,
         )
-        self.system_ = System(self.label, elements=[tissue], interactions=[sampling])
-        self.observables_ = tuple(CellularPottsSystem._get_cellular_potts_observables(self.system_))
+        system = System(self.label, elements=[tissue], interactions=[sampling])
+        return system.set_params(observables=tuple(CellularPottsSystem._get_cellular_potts_observables(system)))

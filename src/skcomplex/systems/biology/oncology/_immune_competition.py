@@ -268,21 +268,15 @@ class ImmuneCompetitionSystem(BaseSystem):
         self.kill = kill
         self.inhibition = inhibition
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the competition between tumour cells and immune cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the competition between tumour cells and immune cells."""
         activities = activity_grid(self.classes)
         activation_rates = np.tile(activities, (self.classes, 1))
         tumour_density = np.zeros(self.classes)
         tumour_density[0] = self.tumour
         immune_density = np.zeros(self.classes)
         immune_density[int(np.argmin(np.abs(activities - self.activation)))] = self.immune
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 PopulationDensityElement(
@@ -329,4 +323,4 @@ class ImmuneCompetitionSystem(BaseSystem):
             ],
             space=LatticeSpace(self.classes, boundary='fixed'),
         )
-        self.observables_ = tuple(immune_observables(ImmuneCompetitionSystem._get_classes_of(self.system_)))
+        return system.set_params(observables=tuple(immune_observables(ImmuneCompetitionSystem._get_classes_of(system))))

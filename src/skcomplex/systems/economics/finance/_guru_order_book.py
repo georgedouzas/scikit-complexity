@@ -474,9 +474,8 @@ class GuruOrderBookSystem(BaseSystem):
         self.stocks = stocks
         self.opening = opening
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         links = rng.integers(self.n_traders - 1, size=self.n_traders)
         links += links >= np.arange(self.n_traders)
@@ -496,4 +495,4 @@ class GuruOrderBookSystem(BaseSystem):
             beta_step=self.beta_step,
             opening=self.opening,
         )
-        self.system_ = System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, elements=[traders], interactions=[market])

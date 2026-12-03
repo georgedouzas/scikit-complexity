@@ -231,14 +231,8 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         self.d0 = d0
         self.D_t = D_t
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of active Brownian particles in a periodic box whose headings align.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of active Brownian particles in a periodic box whose headings align."""
         rng = check_random_state(self.random_state)
         swimmers = SwimmerElement(
             'swimmers',
@@ -247,7 +241,7 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
             n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[swimmers],
             interactions=[

@@ -254,18 +254,12 @@ class RepressilatorSystem(BaseSystem):
         self.delta = delta
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the repressilator of Elowitz and Leibler.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the repressilator of Elowitz and Leibler."""
         mode = self.mode
         expression = {'b': self.b, 'beta': self.beta, 'delta': self.delta}
         repression = {'alpha': self.alpha, 'alpha0': self.alpha0, 'K': self.K, 'n': self.n}
-        self.system_ = RepressilatorSystem._get_circuit(
+        return RepressilatorSystem._get_circuit(
             self.proteins,
             [(2, 0), (0, 1), (1, 2)],
             expression,
@@ -402,18 +396,12 @@ class ToggleSwitchSystem(BaseSystem):
         self.delta = delta
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the genetic toggle switch of Gardner.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the genetic toggle switch of Gardner."""
         mode = self.mode
         expression = {'b': self.b, 'beta': self.beta, 'delta': self.delta}
         repression = {'alpha': self.alpha, 'alpha0': self.alpha0, 'K': self.K, 'n': self.n}
-        self.system_ = RepressilatorSystem._get_circuit(
+        return RepressilatorSystem._get_circuit(
             self.proteins,
             [(1, 0), (0, 1)],
             expression,
@@ -544,16 +532,11 @@ class NegativeAutoregulationSystem(BaseSystem):
         self.delta = delta
         self.mode = mode
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a gene that represses its own transcription.
+    def _build_system(self) -> System:
+        """Return the system of a gene that represses its own transcription.
 
         The gene makes its protein in bursts.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         mode = self.mode
         feedback = RepressilatorSystem._get_repress(
             'autoregulation',
@@ -563,7 +546,7 @@ class NegativeAutoregulationSystem(BaseSystem):
             mode,
         )
         expression = RepressilatorSystem._get_express('gene', self.b, self.beta, self.delta, mode)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GeneElement('gene', p=self.p)],
             interactions=[feedback, *expression],

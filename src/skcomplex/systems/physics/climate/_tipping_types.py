@@ -538,14 +538,8 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the planet at its warm equilibrium and its energy balance.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the planet at its warm equilibrium and its energy balance."""
         values = TIPPING_TYPES[self.tipping]
         earth = Element(
             'earth',
@@ -561,7 +555,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             a_ini=values['a_ini'],
             nu=values['nu'] if self.nu is None else self.nu,
         )
-        self.system_ = System(self.label, elements=[earth], interactions=[balance])
+        return System(self.label, elements=[earth], interactions=[balance])
 
 
 class RampedStochasticFoldSystem(BaseSystem):
@@ -687,14 +681,8 @@ class RampedStochasticFoldSystem(BaseSystem):
         self.phi0 = phi0
         self.phi1 = phi1
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a stochastic fold ramped through the tipping point of its lower branch.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a stochastic fold ramped through the tipping point of its lower branch."""
         fold = RampedFoldElement('system', x=RampedStochasticFoldSystem._lower_branch(self.a, self.b, self.phi0))
         ramped = RampedFoldInteraction(
             'fold',
@@ -706,7 +694,7 @@ class RampedStochasticFoldSystem(BaseSystem):
             phi1=self.phi1,
             rate=self.rate,
         )
-        self.system_ = System(self.label, elements=[fold], interactions=[ramped])
+        return System(self.label, elements=[fold], interactions=[ramped])
 
 
 class LeadingFollowingCascadeSystem(BaseSystem):
@@ -857,14 +845,8 @@ class LeadingFollowingCascadeSystem(BaseSystem):
             error_msg = f'The follower of {self._get_owner()} is {self.follower!r}. Use one of {", ".join(FOLLOWERS)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the ramped leader and its forced follower.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the ramped leader and its forced follower."""
         start = RampedStochasticFoldSystem._lower_branch(-1.0, 1.0, self.phi0)
         leader = RampedFoldElement('leader', x=start)
         ramped = RampedFoldInteraction(
@@ -901,7 +883,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
                 coupling=self.coupling,
                 sigma=self.sigma,
             )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[leader, follows],
             interactions=[ramped, forcing],

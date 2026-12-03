@@ -510,14 +510,8 @@ class KuramotoSystem(BaseSystem):
         ]
         return System(self.label, elements=elements, interactions=interactions)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Kuramoto oscillators, all to all or on a network, at once or delayed.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Kuramoto oscillators, all to all or on a network, at once or delayed."""
         structure, states = check_random_state(self.random_state).spawn(2)
         graph = (
             None
@@ -527,13 +521,11 @@ class KuramotoSystem(BaseSystem):
         phases = states.uniform(0, 2 * math.pi, self.n_oscillators)
         omegas = states.normal(self.omega, self.sigma, self.n_oscillators)
         if self.tau > 0:
-            self.system_ = self._get_delayed(phases, omegas, graph)
-            if not self.observables:
-                labels = [element.label for element in self.system_.elements]
-                self.observables_ = (Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels)),)
-            return
-        if not self.observables:
-            self.observables_ = tuple(order_parameter('order', 'oscillators'))
+            system = self._get_delayed(phases, omegas, graph)
+            labels = [element.label for element in system.elements]
+            order = Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels))
+            return system.set_params(observables=() if self.observables else (order,))
+        observables = () if self.observables else tuple(order_parameter('order', 'oscillators'))
         rotation = PhaseRotationInteraction('rotation', target='oscillators')
         if graph is None:
             oscillators = PhaseOscillatorElement(
@@ -549,14 +541,23 @@ class KuramotoSystem(BaseSystem):
                 reduce='mean',
                 include_self=True,
             )
-            self.system_ = System(self.label, elements=[oscillators], interactions=[rotation, coupling])
-            return
+            return System(
+                self.label,
+                elements=[oscillators],
+                interactions=[rotation, coupling],
+                observables=observables,
+            )
         space = NetworkSpace(graph)
         mean_degree = 2 * graph.number_of_edges() / self.n_oscillators
         oscillators = NodeOscillatorElement('oscillators', theta=phases, omega=omegas, space=space)
         links = LinkElement('links', space=space, on='edges')
         edges = EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree)
-        self.system_ = System(self.label, elements=[oscillators, links], interactions=[rotation, edges])
+        return System(
+            self.label,
+            elements=[oscillators, links],
+            interactions=[rotation, edges],
+            observables=observables,
+        )
 
 
 class PopulationCouplingInteraction(Interaction):
@@ -721,14 +722,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         self.beta = beta
         self.spread = spread
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two populations of identical phase oscillators with phase lag.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two populations of identical phase oscillators with phase lag."""
         rng = check_random_state(self.random_state)
         alpha, mu, nu = math.pi / 2 - self.beta, (1 + self.A) / 2, (1 - self.A) / 2
         first = rng.normal(0.0, self.spread, self.n_oscillators)
@@ -748,7 +743,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
             for target in ('first', 'second')
             for source in ('first', 'second')
         ]
-        self.system_ = System(self.label, elements=populations, interactions=interactions)
+        return System(self.label, elements=populations, interactions=interactions)
 
 
 class RingSitedOscillatorElement(SitedOscillatorElement):
@@ -860,14 +855,8 @@ class NonlocalRingChimeraSystem(BaseSystem):
         self.alpha = alpha
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of identical phase oscillators on a ring, each coupled to its `R` nearest neighbours."""
         ring = RingSitedOscillatorElement(
             'ring',
             theta=check_random_state(self.random_state).uniform(0, 2 * math.pi, self.n_oscillators),
@@ -887,7 +876,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
                 neighborhood=Neighborhood('radius', {'radius': self.R + 0.5}),
             ),
         ]
-        self.system_ = System(self.label, elements=[ring], interactions=interactions)
+        return System(self.label, elements=[ring], interactions=interactions)
 
 
 class OttAntonsenSystem(BaseSystem):
@@ -993,14 +982,8 @@ class OttAntonsenSystem(BaseSystem):
         self.Delta = Delta
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the order parameter, a Stuart-Landau oscillator.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the order parameter, a Stuart-Landau oscillator."""
         values = {'x': self.r, 'y': 0.0, 'omega': self.omega, 'tau': 1.0}
         flow = StuartLandauInteraction('flow', target='field', mu=self.K / 2 - self.Delta, kappa=self.K / 2)
-        self.system_ = System(self.label, elements=[Element('field', values=values)], interactions=[flow])
+        return System(self.label, elements=[Element('field', values=values)], interactions=[flow])

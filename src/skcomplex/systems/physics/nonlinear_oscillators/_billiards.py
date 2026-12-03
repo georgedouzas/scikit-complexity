@@ -513,14 +513,8 @@ class BilliardsSystem(BaseSystem):
             error_msg = f'The table of {self._get_owner()} is {self.table!r}. Use one of {", ".join(TABLES)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle moving freely on a billiard table.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a particle moving freely on a billiard table."""
         start = {'x': self.x, 'y': self.y, 'vx': self.vx, 'vy': self.vy}
         particle: Element
         if self.table == 'sinai':
@@ -540,4 +534,4 @@ class BilliardsSystem(BaseSystem):
             spacing=self.spacing,
         )
         flight = FreeFlightInteraction('flight', target='particle')
-        self.system_ = System(self.label, elements=[particle], interactions=[flight, walls])
+        return System(self.label, elements=[particle], interactions=[flight, walls])

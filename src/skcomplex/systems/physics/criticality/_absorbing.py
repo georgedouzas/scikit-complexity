@@ -284,14 +284,8 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         self.energy = energy
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the activity and the energy on a periodic lattice.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the activity and the energy on a periodic lattice."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         neurons = ActiveFieldElement(
@@ -311,7 +305,7 @@ class DirectedPercolationLangevinSystem(BaseSystem):
             f=self.f,
             g=self.g,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[neurons],
             interactions=[percolation],

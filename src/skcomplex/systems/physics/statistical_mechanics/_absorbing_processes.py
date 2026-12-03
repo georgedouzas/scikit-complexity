@@ -230,14 +230,8 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         self.density = density
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the particles and their reactions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the particles and their reactions."""
         reactions = BranchingAnnihilationInteraction(
             'reactions',
             target='particles',
@@ -248,4 +242,4 @@ class AbsorbingBirthDeathSystem(BaseSystem):
             epsilon=self.epsilon,
         )
         particles = ReactingParticlesElement('particles', n=float(round(self.density * self.volume)))
-        self.system_ = System(self.label, elements=[particles], interactions=[reactions])
+        return System(self.label, elements=[particles], interactions=[reactions])

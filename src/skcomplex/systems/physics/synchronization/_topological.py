@@ -346,14 +346,8 @@ class TopologicalKuramotoSystem(BaseSystem):
             error_msg = f'The model of {self._get_owner()} is {self.model!r}. Use one of {", ".join(MODELS)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the phases on the nodes and links of a clique complex of a random graph.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the phases on the nodes and links of a clique complex of a random graph."""
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.random_state)
         space = CellComplexSpace(NetworkSpace(graph), faces='cliques').prepare()
@@ -388,6 +382,5 @@ class TopologicalKuramotoSystem(BaseSystem):
                 K=self.coupling,
             ),
         ]
-        if not self.observables:
-            self.observables_ = tuple(self._get_topological_observables(space))
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        observables = () if self.observables else tuple(self._get_topological_observables(space))
+        return System(self.label, elements=elements, interactions=interactions, observables=observables)

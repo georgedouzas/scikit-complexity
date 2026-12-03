@@ -432,9 +432,8 @@ class TraffickingSystem(BaseSystem):
         for place in places:
             place.bills = 0.0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
         cells = rng.permutation(self.shape[0] * self.shape[1])[:n_places]
@@ -485,7 +484,7 @@ class TraffickingSystem(BaseSystem):
             BILLING: {'activation': 'sequential'},
             QUARTERLY: {'activation': 'sequential', 'period': QUARTER},
         }
-        self.system_ = System(
+        return System(
             self.label,
             elements=[premises, women],
             interactions=[day, *bills],

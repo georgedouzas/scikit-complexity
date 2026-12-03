@@ -192,15 +192,9 @@ class CoolingCoffeeSystem(BaseSystem):
         self.room = room
         self.k = k
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a cup of coffee whose temperature relaxes to that of the room.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a cup of coffee whose temperature relaxes to that of the room."""
+        return System(
             self.label,
             elements=[CoffeeCupElement('coffee', T=self.T)],
             interactions=[NewtonCoolingInteraction('cooling', target='coffee', room=self.room, k=self.k)],

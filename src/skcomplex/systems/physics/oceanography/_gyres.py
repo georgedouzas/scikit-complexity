@@ -266,14 +266,8 @@ class DoubleGyreSystem(BaseSystem):
         drift: Expression = -s.beta * partial(_get_inversion(s.target.zeta, s.Rd), 0)
         return drift
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the wind-driven circulation of a closed ocean basin.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the wind-driven circulation of a closed ocean basin."""
         spacing = self.length / self.n_sites
         latitudes = (np.arange(self.n_sites) + 0.5) * spacing
         curl = -self.tau0 * (2 * np.pi / self.length) * np.sin(2 * np.pi * latitudes / self.length)
@@ -296,7 +290,7 @@ class DoubleGyreSystem(BaseSystem):
             curl=np.broadcast_to(curl, (self.n_sites, self.n_sites)).ravel(),
         )
         viscosity = DiffusivityInteraction('viscosity', target='basin', state='zeta', coefficient=self.nu)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[basin],
             interactions=[transport, wind, viscosity],

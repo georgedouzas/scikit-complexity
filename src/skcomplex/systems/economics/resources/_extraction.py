@@ -399,9 +399,8 @@ class FisheryCapitalSystem(BaseSystem):
             prices,
         ) * OilEconomySystem._harvest(holder, yields)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         fishery = FisheryElement('fishery', resource=self.resource, capital=self.capital)
         yields, regenerations, prices = tuple(float(value) for value in self.yield_table), REGENERATION, PRICE_BY_YIELD
 
@@ -435,7 +434,7 @@ class FisheryCapitalSystem(BaseSystem):
             params={'lifetime': self.lifetime},
             laws=lambda s: [RateLaw({s.target.capital: -1}, s.target.capital / s.lifetime, label='depreciation')],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[fishery],
             interactions=[fish, investment, depreciation],

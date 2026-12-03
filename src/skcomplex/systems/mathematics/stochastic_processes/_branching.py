@@ -375,9 +375,8 @@ class GaltonWatsonSystem(BaseSystem):
         self.offspring = offspring
         self.individuals = individuals
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the first generation and its reproduction, by individual or by count."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the first generation and its reproduction, by individual or by count."""
         if self.individuals:
             element: Element = IndividualElement('population', n_members=self.n_individuals)
             reproduction: Interaction = BranchingInteraction(
@@ -394,4 +393,4 @@ class GaltonWatsonSystem(BaseSystem):
                 m=self.m,
                 offspring=self.offspring,
             )
-        self.system_ = System(self.label, elements=[element], interactions=[reproduction])
+        return System(self.label, elements=[element], interactions=[reproduction])

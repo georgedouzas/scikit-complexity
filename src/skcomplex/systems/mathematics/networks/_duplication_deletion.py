@@ -180,9 +180,8 @@ class DuplicationDeletionSystem(BaseSystem):
         self.new = new
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the steady-state duplication-deletion network of Jensen."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the steady-state duplication-deletion network of Jensen."""
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=check_random_state(self.random_state))
         death = Interaction(
             'death',
@@ -217,7 +216,7 @@ class DuplicationDeletionSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, edges],
             interactions=[death, birth, degree],

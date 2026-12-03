@@ -358,9 +358,8 @@ class OptimalVelocitySystem(BaseSystem):
         self.hc = hc
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         headway = self.length / self.n_cars
         speed = self.V0 * (np.tanh(headway - self.hc) + np.tanh(self.hc))
         cars = CarElement(
@@ -378,7 +377,7 @@ class OptimalVelocitySystem(BaseSystem):
             hc=self.hc,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, elements=[cars], interactions=[following])
 
 
 class IntelligentDriverSystem(BaseSystem):
@@ -511,9 +510,8 @@ class IntelligentDriverSystem(BaseSystem):
         self.car_length = car_length
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         cars = CarElement(
             'cars',
             OptimalVelocitySystem._get_ring_positions(self.n_cars, self.length, self.perturbation),
@@ -532,7 +530,7 @@ class IntelligentDriverSystem(BaseSystem):
             length=self.car_length,
             road_length=self.length,
         )
-        self.system_ = System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, elements=[cars], interactions=[following])
 
 
 class DelayedCarFollowingSystem(BaseSystem):
@@ -656,9 +654,8 @@ class DelayedCarFollowingSystem(BaseSystem):
         self.T = T
         self.power = power
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         cars = [
             CarElement(f'car_{index}', -index * self.spacing, values={"x'": self.u}) for index in range(self.n_cars)
         ]
@@ -674,4 +671,4 @@ class DelayedCarFollowingSystem(BaseSystem):
             )
             for index in range(1, self.n_cars)
         ]
-        self.system_ = System(self.label, elements=cars, interactions=[lead, *followers])
+        return System(self.label, elements=cars, interactions=[lead, *followers])

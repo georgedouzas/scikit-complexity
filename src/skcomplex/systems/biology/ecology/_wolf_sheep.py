@@ -455,14 +455,8 @@ class WolfSheepSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the wolf and sheep predation system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the wolf and sheep predation system."""
         rng = check_random_state(self.random_state)
         cells = [(column, row) for column in range(self.shape[0]) for row in range(self.shape[1])]
         grown = (rng.random(len(cells)) < GROWN_SHARE).astype(float)
@@ -476,7 +470,7 @@ class WolfSheepSystem(BaseSystem):
             n_members=len(cells),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 grass,

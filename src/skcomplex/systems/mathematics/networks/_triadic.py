@@ -316,9 +316,8 @@ class TriadicPercolationSystem(BaseSystem):
         signs = np.where(rng.uniform(size=len(hyperedges)) < negative, -1, 1)
         return hyperedges, signs
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to triadic percolation, whose regulating nodes switch links from the giant component."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return triadic percolation, whose regulating nodes switch links from the giant component."""
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(self.n_nodes, self.mean_degree / (self.n_nodes - 1), seed=rng)
         hyperedges, signs = self._get_regulated_links(graph, self.negative, rng)
@@ -329,4 +328,4 @@ class TriadicPercolationSystem(BaseSystem):
             TriadicRegulationInteraction('regulation', among='nodes', p=self.p, phase='regulation'),
             GiantComponentInteraction('percolation', nodes='nodes', links='links', phase='percolation'),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, elements=[nodes, links], interactions=interactions)

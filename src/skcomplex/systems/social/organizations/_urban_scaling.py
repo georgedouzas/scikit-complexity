@@ -221,9 +221,8 @@ class GravityUrbanScalingSystem(BaseSystem):
         self.alpha = alpha
         self.gamma = gamma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         radius = np.sqrt(self.population**self.alpha / np.pi)
         rng = check_random_state(self.random_state)
         distances = radius * np.sqrt(rng.uniform(size=self.population))
@@ -238,4 +237,4 @@ class GravityUrbanScalingSystem(BaseSystem):
             space=space,
         )
         contact = GravityContactInteraction('contact', target='residents', reach=2.0 * radius, gamma=self.gamma)
-        self.system_ = System(self.label, elements=[residents], interactions=[contact], space=space)
+        return System(self.label, elements=[residents], interactions=[contact], space=space)

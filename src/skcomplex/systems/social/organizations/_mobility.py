@@ -443,9 +443,8 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         self.beta = beta
         self.least_jump = least_jump
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ExplorationInteraction(
             'displacement',
@@ -455,7 +454,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
             beta=self.beta,
             least_jump=self.least_jump,
         )
-        self.system_ = System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, elements=[individuals], interactions=[displacement])
 
 
 class ContainerMobilitySystem(BaseSystem):
@@ -568,9 +567,8 @@ class ContainerMobilitySystem(BaseSystem):
         self.travel = travel
         self.exponent = exponent
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ContainerMobilityInteraction(
             'displacement',
@@ -580,4 +578,4 @@ class ContainerMobilitySystem(BaseSystem):
             travel=self.travel,
             exponent=self.exponent,
         )
-        self.system_ = System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, elements=[individuals], interactions=[displacement])

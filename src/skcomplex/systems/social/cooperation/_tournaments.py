@@ -303,12 +303,11 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         self.death = death
         self.mutation = mutation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         genomes = check_random_state(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
         agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[agents],
             interactions=[

@@ -450,14 +450,8 @@ class CouzinLeadershipSystem(BaseSystem):
         """
         return float(system.random_state.normal(0.0, system.get_parameter('noise')))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Couzin shoal.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Couzin shoal."""
         rng = check_random_state(self.random_state)
         radius = 5.0 * np.sqrt(rng.uniform(0.0, 1.0, self.n_fish))
         place = rng.uniform(0.0, 2 * math.pi, self.n_fish)
@@ -474,7 +468,7 @@ class CouzinLeadershipSystem(BaseSystem):
             n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[shoal],
             interactions=[

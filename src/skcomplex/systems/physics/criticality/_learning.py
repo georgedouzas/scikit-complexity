@@ -235,16 +235,11 @@ class SKGameSystem(BaseSystem):
         self.alpha = alpha
         self.temperature = temperature
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the agents and their learning, and the observable of the mean reward per agent.
+    def _build_system(self) -> System:
+        """Return the agents and their learning, and the observable of the mean reward per agent.
 
         The reward reads the couplings, so the observable is built with them unless observables are given.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         rng = check_random_state(self.random_state)
         upper = np.triu(rng.normal(0.0, 1.0 / np.sqrt(self.n_agents), (self.n_agents, self.n_agents)), 1)
         couplings = upper + upper.T
@@ -261,7 +256,6 @@ class SKGameSystem(BaseSystem):
             alpha=self.alpha,
             temperature=self.temperature,
         )
-        self.system_ = System(self.label, elements=[agents], interactions=[learning])
-        if not self.observables_:
-            reward = partial(SKGameSystem._get_reward, couplings=couplings)
-            self.observables_ = (Observable('reward', group='agents', variable='sigma', kind=reward),)
+        reward = partial(SKGameSystem._get_reward, couplings=couplings)
+        observables = () if self.observables else (Observable('reward', group='agents', variable='sigma', kind=reward),)
+        return System(self.label, elements=[agents], interactions=[learning], observables=observables)

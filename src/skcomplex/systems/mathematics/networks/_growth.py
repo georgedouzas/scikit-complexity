@@ -373,25 +373,18 @@ class BarabasiAlbertSystem(BaseSystem):
             ],
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`."""
         self._check_attachment()
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
             growth = self._get_growth((('age', 0.0),))
-            self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
-            return
+            return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
         seed_fitness = check_random_state(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
         nodes = FitnessVertexElement('nodes', age=1.0, fitness=seed_fitness, space=space)
         growth = self._get_growth((('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))))
-        self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
+        return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
 class HolmeKimSystem(BaseSystem):
@@ -494,9 +487,8 @@ class HolmeKimSystem(BaseSystem):
         self.triad = triad
         self.seed_nodes = seed_nodes
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         nodes = VertexElement('nodes', age=1.0, space=space)
         attachment = {
@@ -506,7 +498,7 @@ class HolmeKimSystem(BaseSystem):
             'closing': self.triad,
         }
         growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
-        self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
+        return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
 class VertexCopyingSystem(BaseSystem):
@@ -607,9 +599,8 @@ class VertexCopyingSystem(BaseSystem):
         self.randomness = randomness
         self.seed_nodes = seed_nodes
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
         growth = Interaction(
             'growth',
@@ -632,7 +623,7 @@ class VertexCopyingSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.inverse, 1 / (neighbors(1) + SMALLEST_DEGREE))],
         )
-        self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, [inverse], label=self.label)
+        return BarabasiAlbertSystem._get_grown(nodes, growth, [inverse], label=self.label)
 
 
 class PopularitySimilarityNetworkSystem(BaseSystem):
@@ -763,18 +754,13 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to popularity-similarity growth, scale-free and clustered, by hyperbolic distance.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return popularity-similarity growth, scale-free and clustered, by hyperbolic distance.
 
         Raises:
             ValidationError:
                 The exponent is not above 2, or the temperature is not between 0 and 1.
         """
-        super()._prepare(context)
         if self.exponent <= MIN_EXPONENT:
             error_msg = (
                 f'The degree exponent of the growth is {self.exponent!r}. Give an exponent above {MIN_EXPONENT}.'
@@ -814,7 +800,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
+        return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
 class GraphletArrivalSystem(BaseSystem):
@@ -909,9 +895,8 @@ class GraphletArrivalSystem(BaseSystem):
         )
         self.alpha = alpha
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
         attachment = {'values': (('age', 0.0),), 'toward': BarabasiAlbertSystem._get_degree}
         growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
@@ -935,4 +920,4 @@ class GraphletArrivalSystem(BaseSystem):
                 ),
             ],
         )
-        self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)
+        return BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)

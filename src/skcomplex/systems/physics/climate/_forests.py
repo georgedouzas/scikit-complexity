@@ -425,14 +425,8 @@ class ForestDiebackSystem(BaseSystem):
         self.a = a
         self.gamma = gamma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the forest and the growth of its cover.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the forest and the growth of its cover."""
         growth = ForestGrowthInteraction(
             'growth',
             target='forest',
@@ -443,7 +437,7 @@ class ForestDiebackSystem(BaseSystem):
             Topt=self.Topt,
             gamma=self.gamma,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ForestCoverElement('forest', v=self.v)],
             interactions=[growth],
@@ -587,14 +581,8 @@ class SocialForestDiebackSystem(BaseSystem):
         self.tp = tp
         self.tf = tf
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the forest, the population, and their coupling.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the forest, the population, and their coupling."""
         mitigation = MitigationInteraction(
             'mitigation',
             target='people',
@@ -607,7 +595,7 @@ class SocialForestDiebackSystem(BaseSystem):
             tp=self.tp,
             tf=self.tf,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ForestCoverElement('forest', v=self.v), MitigatorsElement('people', x=self.x)],
             interactions=[

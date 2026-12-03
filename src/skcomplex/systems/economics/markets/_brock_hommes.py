@@ -355,9 +355,8 @@ class BrockHommesSystem(BaseSystem):
         self.noise = noise
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         traders = HeuristicTraderElement('traders', n_members=self.n_traders)
         learning = PayoffLearningInteraction(
             'learning',
@@ -389,7 +388,7 @@ class BrockHommesSystem(BaseSystem):
             noise=self.noise,
             initial=self.initial,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[learning, choice, pricing],

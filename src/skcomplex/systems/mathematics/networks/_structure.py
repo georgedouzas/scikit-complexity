@@ -236,12 +236,11 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         values = nx.get_node_attributes(graph, attribute)
         return [values[node] for node in graph.nodes()] if len(values) == graph.number_of_nodes() else None
 
-    def _prepare(self, context: None = None) -> None:
+    def _build_system(self) -> System:
         """Return a recorded network with centralities, mixing, communities, and motifs.
 
         The mixing is degree mixing, and the motifs are measured by the triangle z-score.
         """
-        super()._prepare(context)
         network = self._get_planted_partition(self.random_state) if self.graph is None else self.graph
         found = network_measures(
             network,
@@ -283,4 +282,4 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             agreement=0.0 if found.agreement is None else float(found.agreement[0]),
             triangle_zscore=zscore,
         )
-        self.system_ = System(self.label, elements=[nodes, measures])
+        return System(self.label, elements=[nodes, measures])

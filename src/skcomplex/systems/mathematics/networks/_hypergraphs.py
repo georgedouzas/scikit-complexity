@@ -293,9 +293,8 @@ class HypergraphRandomWalkSystem(BaseSystem):
         self.hypergraph = hypergraph
         self.source = source
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the size-biased random walk `p_j' = sum_i p_i T_ij - p_j` from one node."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the size-biased random walk `p_j' = sum_i p_i T_ij - p_j` from one node."""
         hypergraph = self.hypergraph
         if hypergraph is None:
             hypergraph = xgi.fast_random_hypergraph(30, [0.1, 0.01, 0.001, 0.0005], seed=self.random_state)
@@ -307,7 +306,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         probabilities = np.zeros(prepared.size_)
         probabilities[self.source] = 1.0
         nodes = WalkerDensityElement('nodes', p=probabilities, D=np.maximum(weights, 1.0), space=space)
-        self.system_ = System(self.label, elements=[nodes], interactions=[SizeBiasedMoveInteraction('moves')])
+        return System(self.label, elements=[nodes], interactions=[SizeBiasedMoveInteraction('moves')])
 
 
 class GrowingSimplicialComplexSystem(BaseSystem):
@@ -413,9 +412,8 @@ class GrowingSimplicialComplexSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to a simplicial complex that grows by gluing one triangle per step along an edge."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return a simplicial complex that grows by gluing one triangle per step along an edge."""
         space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
         nodes = VertexElement('nodes', age=1.0, space=space)
         links = Element('links', space=space, on='edges')
@@ -423,7 +421,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         request = {'hyperedge': 3, 'values': (('age', 0.0),)}
         growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
         ageing = SimplexAgeingInteraction('triangle_ageing')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, links, triangles],
             interactions=[growth, ageing, *self._get_bookkeeping()],

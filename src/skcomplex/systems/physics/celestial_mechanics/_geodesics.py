@@ -359,14 +359,8 @@ class SchwarzschildPrecessionSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a massive particle on a bound orbit around a static mass.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a massive particle on a bound orbit around a static mass."""
         periapsis, apoapsis = self.semi_major_axis * (1 - self.eccentricity), self.semi_major_axis * (
             1 + self.eccentricity
         )
@@ -383,7 +377,7 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         )
         space = SchwarzschildSpace(mass=self.mass)
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particle],
             interactions=[geodesic],
@@ -518,14 +512,8 @@ class LightBendingSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a light ray that passes a static mass and is deflected towards it.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a light ray that passes a static mass and is deflected towards it."""
         radius = math.hypot(self.distance, self.impact_parameter)
         lapse = 1 - 2 * self.mass / radius
         radial = -math.sqrt(1 - lapse * self.impact_parameter**2 / radius**2)
@@ -536,7 +524,7 @@ class LightBendingSystem(BaseSystem):
         )
         space = SchwarzschildSpace(mass=self.mass)
         geodesic = GeodesicInteraction('geodesic', target='photon', space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[photon],
             interactions=[geodesic],
@@ -663,14 +651,8 @@ class KerrFrameDraggingSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a particle without angular momentum that falls into a spinning mass.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a particle without angular momentum that falls into a spinning mass."""
         space = KerrSpace(mass=self.mass, spin=self.spin)
         g_tt = -(1 - 2 * self.mass / self.radius)
         g_tphi = -2 * self.mass * self.spin / self.radius
@@ -683,7 +665,7 @@ class KerrFrameDraggingSystem(BaseSystem):
             values={"x'": [rate, 0.0, 0.0, omega * rate]},
         )
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[particle],
             interactions=[geodesic],

@@ -189,12 +189,11 @@ class NanoparticleCoronaSystem(BaseSystem):
         """
         return 4 * (radius + protein_radius) ** 2 / protein_radius**2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the nanoparticles, the proteins, and the binding and release reactions.
+    def _build_system(self) -> System:
+        """Return the nanoparticles, the proteins, and the binding and release reactions.
 
         The proteins are free and bound, and every protein binds and is released.
         """
-        super()._prepare(context)
         elements = [SpeciesElement('nanoparticle', x=self.nanoparticle)]
         interactions: list[ReactionInteraction] = []
         rows = zip(
@@ -224,7 +223,7 @@ class NanoparticleCoronaSystem(BaseSystem):
                     k=delta,
                 ),
             ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=elements,
             interactions=interactions,

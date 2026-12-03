@@ -147,14 +147,8 @@ class HeatDiffusionSystem(BaseSystem):
         self.spacing = spacing
         self.boundary = boundary
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of heat diffusing on a plate from a hot square in its middle.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of heat diffusing on a plate from a hot square in its middle."""
         shape = tuple(self.shape)
         u = np.zeros(shape)
         middle = tuple(slice(size // 2 - max(size // 8, 1), size // 2 + max(size // 8, 1)) for size in shape)
@@ -163,7 +157,7 @@ class HeatDiffusionSystem(BaseSystem):
         space = LatticeSpace(shape, spacing=self.spacing, boundary={'u': condition})
         plate = HeatElement('plate', u=u.ravel(), space=space)
         conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)
-        self.system_ = System(self.label, elements=[plate], interactions=[conduction])
+        return System(self.label, elements=[plate], interactions=[conduction])
 
 
 def harmonic(x: Array, y: Array) -> Array:
@@ -285,16 +279,10 @@ class HeatLShapeSystem(BaseSystem):
         self.D = D
         self.temperature = temperature
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of heat on the L-shaped mesh with fixed boundary temperatures.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of heat on the L-shaped mesh with fixed boundary temperatures."""
         grid = skfem.MeshTri.init_lshaped().refined(self.refine)
         mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', self.temperature)})
         plate = HeatElement('plate', space=mesh)
         conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)
-        self.system_ = System(self.label, elements=[plate], interactions=[conduction])
+        return System(self.label, elements=[plate], interactions=[conduction])

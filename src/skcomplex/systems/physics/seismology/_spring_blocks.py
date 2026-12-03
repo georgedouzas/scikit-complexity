@@ -256,14 +256,8 @@ class BurridgeKnopoffSystem(BaseSystem):
         self.F0 = F0
         self.v_c = v_c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a chain of blocks pulled by a moving plate.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a chain of blocks pulled by a moving plate."""
         offsets = check_random_state(self.random_state).uniform(-0.5, 0.5, self.n_blocks)
         fault = SpringBlockElement('fault', x=offsets, space=LatticeSpace(self.n_blocks, boundary='reflecting'))
         friction = StickSlipInteraction(
@@ -275,4 +269,4 @@ class BurridgeKnopoffSystem(BaseSystem):
             F0=self.F0,
             v_c=self.v_c,
         )
-        self.system_ = System(self.label, elements=[fault], interactions=[friction])
+        return System(self.label, elements=[fault], interactions=[friction])

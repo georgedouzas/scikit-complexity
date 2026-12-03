@@ -329,11 +329,10 @@ class KineticOpinionSystem(BaseSystem):
         self.repulsion = repulsion
         self.eta = eta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         initial = 1.0 + 0.1 * opinion_grid(self.levels)
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement(
@@ -356,5 +355,6 @@ class KineticOpinionSystem(BaseSystem):
             ],
             space=LatticeSpace(self.levels, boundary='fixed'),
         )
-        if not self.observables_:
-            self.observables_ = tuple(opinion_observables(KineticOpinionSystem._get_levels_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(opinion_observables(KineticOpinionSystem._get_levels_of(system))))

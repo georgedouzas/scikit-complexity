@@ -326,21 +326,15 @@ class OriginFixationWalkSystem(BaseSystem):
         self.coupling = coupling
         self.F0 = F0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a monomorphic population.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a monomorphic population."""
         rng = check_random_state(self.random_state)
         fields = rng.normal(0.0, self.field_scale, self.loci)
         upper = np.triu(rng.normal(0.0, self.coupling / np.sqrt(self.loci), (self.loci, self.loci)), 1)
         matrix = upper + upper.T
         couplings = matrix if self.coupling else None
         genome = LocusElement('genome', s=-np.ones(self.loci), space=LatticeSpace(self.loci))
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[genome],
             interactions=[
@@ -355,4 +349,4 @@ class OriginFixationWalkSystem(BaseSystem):
                 ),
             ],
         )
-        self.observables_ = tuple(OriginFixationWalkSystem._walk_observables(self.loci, couplings))
+        return system.set_params(observables=tuple(OriginFixationWalkSystem._walk_observables(self.loci, couplings)))

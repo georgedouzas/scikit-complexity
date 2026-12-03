@@ -344,14 +344,8 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         self.d0 = d0
         self.substeps = substeps
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of self-propelled particles that flock through aligning binary collisions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of self-propelled particles that flock through aligning binary collisions."""
         rng = check_random_state(self.random_state)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_particles)
         positions = rng.uniform(0.0, self.size, (self.n_particles, 2))
@@ -372,4 +366,4 @@ class BinaryCollisionFlockingSystem(BaseSystem):
             d0=self.d0,
             substeps=float(self.substeps),
         )
-        self.system_ = System(self.label, elements=[birds], interactions=[collisions])
+        return System(self.label, elements=[birds], interactions=[collisions])

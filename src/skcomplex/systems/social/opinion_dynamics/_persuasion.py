@@ -502,9 +502,8 @@ class SznajdSystem(BaseSystem):
         self.graph = graph
         self.share = share
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         graph = self.graph
         graph = nx.cycle_graph(50) if graph is None else graph
         size = nx.number_of_nodes(graph)
@@ -513,7 +512,7 @@ class SznajdSystem(BaseSystem):
             opinion=SznajdSystem._get_shares(size, self.share, self.random_state),
             n_members=size,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people],
             interactions=[PersuasionInteraction('persuasion', target='people')],
@@ -634,15 +633,14 @@ class GalamMajoritySystem(BaseSystem):
             error_msg = f'{type(self).__name__} has no groups {self.groups!r}. Use one of {", ".join(GROUPS)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         citizens = CitizenElement(
             'citizens',
             opinion=SznajdSystem._get_shares(self.n_agents, self.share, self.random_state),
             n_members=self.n_agents,
         )
-        self.system_ = System(self.label, elements=[citizens], interactions=[self._get_discussions()])
+        return System(self.label, elements=[citizens], interactions=[self._get_discussions()])
 
     def _get_discussions(self) -> Interaction:
         """Return the discussions of the groups the system forms.
@@ -753,9 +751,8 @@ class SocialImpactSystem(BaseSystem):
         self.exponent = exponent
         self.noise = noise
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         people = InfluenceeElement(
@@ -768,7 +765,7 @@ class SocialImpactSystem(BaseSystem):
             n_members=size,
             space=LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', capacity=1),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people],
             interactions=[SocialImpactInteraction('impact', target='people', exponent=self.exponent, noise=self.noise)],

@@ -297,9 +297,8 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         self.step = step
         self.restocking = restocking
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         fisheries = MeasuredFisheryElement('fisheries', x=self.x, n_members=self.n_fisheries)
         harvest = QuotaHarvestInteraction(
             'harvest',
@@ -312,4 +311,4 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
             restocking=float(self.restocking),
         )
 
-        self.system_ = System(self.label, elements=[fisheries], interactions=[harvest])
+        return System(self.label, elements=[fisheries], interactions=[harvest])

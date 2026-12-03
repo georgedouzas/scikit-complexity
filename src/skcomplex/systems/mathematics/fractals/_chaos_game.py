@@ -273,18 +273,13 @@ class ChaosGameSystem(BaseSystem):
         self.weights = weights
         self.n_points = n_points
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the points and the maps that move them.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of the points and the maps that move them.
 
         Raises:
             ValidationError:
                 The preset is unknown.
         """
-        super()._prepare(context)
         if self.maps is None and self.preset not in PRESETS:
             error_msg = f'Unknown chaos game preset {self.preset!r}. Use one of {", ".join(PRESETS)}, or give the maps.'
             raise ValidationError(error_msg)
@@ -299,7 +294,7 @@ class ChaosGameSystem(BaseSystem):
             maps=tuple(map(tuple, chosen_maps)),
             weights=tuple(weights),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ChaosPointElement('points', p=starts, n_members=self.n_points)],
             interactions=[game],

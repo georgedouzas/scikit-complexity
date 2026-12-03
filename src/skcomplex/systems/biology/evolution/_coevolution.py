@@ -272,18 +272,13 @@ class BakSneppenSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Bak-Sneppen system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the Bak-Sneppen system.
 
         Raises:
             ValidationError:
                 The neighbours are neither `'fixed'` nor `'random'`.
         """
-        super()._prepare(context)
         space = (LatticeSpace(self.n_species) if self.graph is None else NetworkSpace(self.graph)).prepare()
         count = int(space.size_ or 0)
         fitness = check_random_state(self.random_state).random(count)
@@ -295,4 +290,4 @@ class BakSneppenSystem(BaseSystem):
             k=self.k,
         )
         backend = NumbaBackend() if self.neighbors == 'fixed' else 'auto'
-        self.system_ = System(self.label, elements=[species], interactions=[extinction], backend=backend)
+        return System(self.label, elements=[species], interactions=[extinction], backend=backend)

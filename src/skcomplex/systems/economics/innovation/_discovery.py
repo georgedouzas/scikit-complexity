@@ -387,9 +387,8 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         self.nu = nu
         self.m0 = m0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         graph = self.graph
         graph = nx.karate_club_graph() if graph is None else graph
         nodes = list(graph.nodes)
@@ -397,7 +396,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         places = [node for node in nodes for _ in range(initial)]
         colors = list(range(len(places)))
         space = NetworkSpace(graph)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 UrnElement(

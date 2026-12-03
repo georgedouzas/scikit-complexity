@@ -465,16 +465,15 @@ class SelfIndexedShiftSystem(BaseSystem):
         self.radius = radius
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells on a ball of the group and the self-indexed shift."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells on a ball of the group and the self-indexed shift."""
         space = CayleySpace(free_group(2) if self.group is None else self.group, ball=self.radius, fill=NO_ELEMENT)
         size = space.prepare().size_
         if self.initial is None:
             values = check_random_state(self.random_state).integers(0, size, size).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GroupCellElement('cells', value=values, space=space)],
             interactions=[SelfIndexedShiftInteraction('translation', target='cells')],
@@ -583,9 +582,8 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         self.ring = ring
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells of truncated series and their difference."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells of truncated series and their difference."""
         ring = PowerSeries(self.order, self.ring)
         if self.initial is None:
             values = np.zeros((self.n_cells, self.order))
@@ -593,7 +591,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         else:
             values = np.asarray(self.initial, dtype=float)
         cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.n_cells))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[PowerSeriesDifferenceInteraction('difference', target='cells', ring=ring)],
@@ -699,9 +697,8 @@ class SubtractionAutomatonSystem(BaseSystem):
         self.height = height
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the staircase on a segment and the truncated difference."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the staircase on a segment and the truncated difference."""
         if self.height < 0:
             error_msg = f'The height of the staircase is a natural number, but it is {self.height}.'
             raise ParameterError(error_msg)
@@ -711,7 +708,7 @@ class SubtractionAutomatonSystem(BaseSystem):
             values = np.where(steps < 0, self.height, np.maximum(0, self.height - steps)).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.n_cells, boundary='fixed'))],
             interactions=[SubtractionRuleInteraction('subtraction', target='cells')],
@@ -814,14 +811,13 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         self.amplitude = amplitude
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of real cells and the quadratic rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of real cells and the quadratic rule."""
         if self.initial is None:
             values = check_random_state(self.random_state).uniform(-self.amplitude, self.amplitude, self.n_cells)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[QuadraticRuleInteraction('quadratic', target='cells')],
@@ -925,15 +921,14 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         self.group = group
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of group elements and their difference."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of group elements and their difference."""
         order = int((SymmetricGroup(3) if self.group is None else self.group).order())
         if self.initial is None:
             values = check_random_state(self.random_state).integers(0, order, self.n_cells).astype(float)
         else:
             values = np.asarray(self.initial, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
             interactions=[GroupDifferenceInteraction('difference', target='cells', group=self.group)],

@@ -352,14 +352,8 @@ class BoltzmannEquationSystem(BaseSystem):
         self.knudsen = knudsen
         self.half_width = half_width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a density wave of Maxwell molecules over one position and two velocity axes.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a density wave of Maxwell molecules over one position and two velocity axes."""
         gas, frequency = BoltzmannEquationSystem._get_uniform_gas(
             self.positions,
             self.velocities,
@@ -378,7 +372,7 @@ class BoltzmannEquationSystem(BaseSystem):
             cross_section=BoltzmannEquationSystem._get_maxwell_molecules,
             factor=lambda _: frequency,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, collide],
@@ -491,14 +485,8 @@ class EnskogSystem(BaseSystem):
         self.diameter = diameter
         self.half_width = half_width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a density wave of dense disks over one position and two velocity axes.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a density wave of dense disks over one position and two velocity axes."""
         gas, frequency = BoltzmannEquationSystem._get_uniform_gas(
             self.positions,
             self.velocities,
@@ -523,7 +511,7 @@ class EnskogSystem(BaseSystem):
             cross_section=BoltzmannEquationSystem._get_maxwell_molecules,
             factor=contact,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, collide],
@@ -649,14 +637,8 @@ class BGKEquationSystem(BaseSystem):
         """Return the drift of free streaming over one position and one velocity axis."""
         return [coordinate('v'), 0]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Sod shock tube over one position and one velocity axis.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Sod shock tube over one position and one velocity axis."""
         position = LatticeSpace(
             (self.positions,),
             spacing=1.0 / self.positions,
@@ -671,7 +653,7 @@ class BGKEquationSystem(BaseSystem):
         gas = GasDensityElement('gas', x=values.ravel(), space=space)
         stream = AdvectionInteraction('stream', target='gas', state='x', drift=self._get_streaming)
         relax = BhatnagarGrossKrookInteraction('relax', target='gas', axes=('v',), time=self.knudsen)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[stream, relax],
@@ -809,14 +791,8 @@ class VlasovEquationSystem(BaseSystem):
             error_msg = f'The setup of {self._get_owner()} is {self.setup!r}. Use one of {", ".join(SETUPS)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of electrons over a neutralizing background from the set-up.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of electrons over a neutralizing background from the set-up."""
         length = 4 * math.pi
         space = PhaseSpace(
             LatticeSpace((self.positions,), spacing=length / self.positions, discretization='finite-volume'),
@@ -829,7 +805,7 @@ class VlasovEquationSystem(BaseSystem):
         if self.setup == 'two-stream':
             profile = (np.exp(-2 * (v - 1.5) ** 2) + np.exp(-2 * (v + 1.5) ** 2)) * np.sqrt(2 / np.pi) / 2
         gas = GasDensityElement('gas', x=np.outer(1.0 + self.amplitude * np.cos(0.5 * x), profile).ravel(), space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[AdvectionInteraction('vlasov', target='gas', state='x', drift=self._get_poisson_drift)],

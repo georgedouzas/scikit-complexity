@@ -201,10 +201,9 @@ class OUDrivenRosslerSystem(BaseSystem):
         self.rho = rho
         self.eta = eta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its drive."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its drive."""
+        return System(
             self.label,
             elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'eta': self.eta})],
             interactions=[

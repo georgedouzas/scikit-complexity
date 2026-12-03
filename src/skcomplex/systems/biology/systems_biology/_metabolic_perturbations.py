@@ -110,15 +110,9 @@ class MetabolicPerturbationsSystem(BaseSystem):
         )
         self.genes = genes
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the E. coli core system with some genes knocked out.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the E. coli core system with some genes knocked out."""
         network = load_network('textbook', 'cell', needed_by='metabolic_perturbations')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
         cell = MetabolicCellElement('cell', values=network.get_values() | knocked)
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

@@ -200,9 +200,8 @@ class EchoStateNetworkSystem(BaseSystem):
         drive = reduction(unit.r, weights=weights) + unit.w_in * s.amplitude * sin(s.frequency * s.t)
         return (1 - s.leak) * unit.r + s.leak * tanh(drive)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         weights = self._get_recurrent_weights(self.n_units, self.connectivity, self.spectral_radius, rng)
         units = ReservoirUnitElement(
@@ -217,4 +216,4 @@ class EchoStateNetworkSystem(BaseSystem):
             params={'leak': self.leak, 'amplitude': self.amplitude, 'frequency': self.frequency},
             laws=lambda s: [UpdateLaw(s.target.r, self._get_leaky_tanh(s, weights=weights))],
         )
-        self.system_ = System(self.label, elements=[units], interactions=[reservoir])
+        return System(self.label, elements=[units], interactions=[reservoir])

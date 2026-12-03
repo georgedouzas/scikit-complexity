@@ -420,19 +420,13 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         """Return the sum of the local energies of the cells of the residues of a chain."""
         return float(energies[amino.astype(int), row.astype(int)].sum())
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the residues of a protein sampling the cells of an ellipse path by heat bath.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the residues of a protein sampling the cells of an ellipse path by heat bath."""
         import_extra('Bio.PDB', 'early_stage_folding_intermediate', 'structures')
         names = [residue for _, _, residue in read_structure(self.entry).residues]
         amino = np.array([AMINO_ACIDS.index(name) for name in names], dtype=float)
         energies = -np.log(read_cell_probabilities(self.cells))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 PathCellElement(

@@ -578,14 +578,8 @@ class BrownianMotionSystem(BaseSystem):
         self.kT = kT
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to free Brownian particles with or without inertia.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return free Brownian particles with or without inertia."""
         space = ContinuousSpace(n_dim=self.n_dim)
         start = np.zeros((self.n_particles, self.n_dim))
         if not self.inertial:
@@ -597,8 +591,7 @@ class BrownianMotionSystem(BaseSystem):
                 space=space,
             )
             bath = ThermalNoiseInteraction('bath', target='beads', temperature=self.kT)
-            self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space)
-            return
+            return System(self.label, elements=[beads], interactions=[bath], space=space)
         velocities = check_random_state(self.random_state).normal(
             0.0,
             math.sqrt(self.kT / self.m),
@@ -613,7 +606,7 @@ class BrownianMotionSystem(BaseSystem):
             space=space,
         )
         bath = LangevinThermostatInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
-        self.system_ = System(self.label, elements=[beads], interactions=[bath], space=space)
+        return System(self.label, elements=[beads], interactions=[bath], space=space)
 
 
 class OpticalTrapSystem(BaseSystem):
@@ -737,14 +730,8 @@ class OpticalTrapSystem(BaseSystem):
         self.blink_period = blink_period
         self.duty = duty
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of overdamped particles in a harmonic optical trap.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of overdamped particles in a harmonic optical trap."""
         n_dim = len(self.k)
         beads = Element(
             'beads',
@@ -761,7 +748,7 @@ class OpticalTrapSystem(BaseSystem):
             duty=self.duty,
         )
         bath = FrictionNoiseInteraction('bath', target='beads', temperature=self.kT)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[beads],
             interactions=[trap, bath],
@@ -860,16 +847,10 @@ class KramersEscapeSystem(BaseSystem):
         self.n_particles = n_particles
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of particles in a double well that start in the left well.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of particles in a double well that start in the left well."""
         positions = -1.0 + check_random_state(self.random_state).normal(0.0, 0.1, self.n_particles)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[DoubleWellElement('particles', x=positions, n_members=self.n_particles)],
             interactions=[DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D)],
@@ -981,14 +962,8 @@ class MultiplicativeNoiseSystem(BaseSystem):
         self.L = L
         self.convention = convention
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of free particles in a box with position-dependent noise.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of free particles in a box with position-dependent noise."""
         noise = ModulatedNoiseInteraction(
             'noise',
             target='particles',
@@ -997,7 +972,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
             L=self.L,
             convention=self.convention,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ModulatedParticleElement('particles', x=self.L / 2, n_members=self.n_particles)],
             interactions=[noise],
@@ -1106,15 +1081,9 @@ class ScaledBrownianMotionSystem(BaseSystem):
         self.K = K
         self.t0 = t0
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers whose diffusion coefficient changes in time.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of walkers whose diffusion coefficient changes in time."""
+        return System(
             self.label,
             elements=[ScaledWalkerElement('walkers', n_members=self.n_particles)],
             interactions=[ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0)],
@@ -1236,14 +1205,8 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         self.length = length
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Brownian particles in a random speckle field.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Brownian particles in a random speckle field."""
         rng = check_random_state(self.random_state)
         centers = rng.uniform(0.0, self.size, (self.n_hotspots, 2))
         intensities = (1 - rng.random(self.n_hotspots)) ** -0.5
@@ -1258,7 +1221,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         )
         positions = rng.uniform(self.size / 4, 3 * self.size / 4, (self.n_particles, 2))
         beads = Element('beads', values={'x': positions, 'gamma': 1.0}, n_members=self.n_particles)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[beads],
             interactions=[speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],

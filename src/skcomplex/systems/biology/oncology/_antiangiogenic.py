@@ -219,14 +219,8 @@ class HahnfeldtSystem(BaseSystem):
         self.width = width
         self.start = start
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Hahnfeldt system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Hahnfeldt system."""
         tumour = AngiogenicTumourElement(
             'tumour',
             A=self.A,
@@ -265,7 +259,7 @@ class HahnfeldtSystem(BaseSystem):
             ),
             ReactionInteraction('clearance', target='tumour', reactants={'U': 1}, k=self.du),
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
 
 
 class VascularCorePeripherySystem(DynamicalSystem):

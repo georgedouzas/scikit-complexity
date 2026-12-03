@@ -196,18 +196,13 @@ class NetworkSuperpositionSystem(BaseSystem):
         power = 1 - exponent
         return (low**power + uniform * (high**power - low**power)) ** (1 / power)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the nodes of the union of the subgraphs.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of the nodes of the union of the subgraphs.
 
         Raises:
             ValidationError:
                 The bounds of the linking probabilities are not `0 < low <= high <= 1`.
         """
-        super()._prepare(context)
         if not 0 < self.low <= self.high <= 1:
             error_msg = (
                 f'The linking probabilities lie in [{self.low}, {self.high}]. Give bounds with 0 < low <= high <= 1.'
@@ -227,4 +222,4 @@ class NetworkSuperpositionSystem(BaseSystem):
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
             space=NetworkSpace(graph),
         )
-        self.system_ = System(self.label, elements=[nodes])
+        return System(self.label, elements=[nodes])

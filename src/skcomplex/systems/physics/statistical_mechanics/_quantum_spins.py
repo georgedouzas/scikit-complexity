@@ -446,14 +446,8 @@ class QuantumHeisenbergSystem(BaseSystem):
             error_msg = f'The initial of {owner} is {self.initial!r}. Use one of {", ".join(INITIAL_STATES)}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the chain of spins with the exchange, the field, and the dephasing.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the chain of spins with the exchange, the field, and the dephasing."""
         space = LatticeSpace(self.n_sites, boundary=BOUNDARIES[self.boundary])
         labels = self._get_initial_labels(self.n_sites, self.initial)
         chain = SpinElement('chain', psi=labels, space=space)
@@ -463,6 +457,15 @@ class QuantumHeisenbergSystem(BaseSystem):
         ]
         if self.gamma > 0:
             interactions.append(DephasingInteraction('dephasing', target='chain', gamma=self.gamma))
-        self.system_ = System(self.label, elements=[chain], interactions=interactions)
+        return System(self.label, elements=[chain], interactions=interactions)
+
+    def _prepare(self, context: None = None) -> None:
+        """Prepare the chain and start it from its ground state when `initial` is `'ground'`.
+
+        Args:
+            context:
+                Nothing: a system prepares on its own components.
+        """
+        super()._prepare(context)
         if self.initial == 'ground':
             self.initial_state_ = {f'{self.label}.state': 'ground'}

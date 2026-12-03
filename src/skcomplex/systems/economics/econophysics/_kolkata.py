@@ -376,9 +376,8 @@ class KolkataRestaurantSystem(BaseSystem):
             error_msg = f'The strategy of the system {self.label!r} must be one of {STRATEGIES}, not {self.strategy!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         n_restaurants = self.n_restaurants
         n_restaurants = self.n_agents if n_restaurants is None else n_restaurants
         options = [float(restaurant) for restaurant in range(n_restaurants)]
@@ -398,4 +397,4 @@ class KolkataRestaurantSystem(BaseSystem):
             )
         )
         restaurants = RestaurantsInteraction('restaurants', target='diners', n_restaurants=n_restaurants)
-        self.system_ = System(self.label, elements=[diners], interactions=[choice, restaurants])
+        return System(self.label, elements=[diners], interactions=[choice, restaurants])

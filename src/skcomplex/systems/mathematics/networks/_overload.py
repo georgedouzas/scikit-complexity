@@ -217,18 +217,13 @@ class MotterLaiOverloadSystem(BaseSystem):
         self.tolerance = tolerance
         self.attack = attack
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the loaded nodes of the network after the attack.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of the loaded nodes of the network after the attack.
 
         Raises:
             ValidationError:
                 The attack is unknown.
         """
-        super()._prepare(context)
         if self.attack not in ATTACKS:
             error_msg = f'Unknown attack {self.attack!r}. Use one of {", ".join(ATTACKS)}.'
             raise ValidationError(error_msg)
@@ -252,4 +247,4 @@ class MotterLaiOverloadSystem(BaseSystem):
             giant=float(len(loads)),
             space=NetworkSpace(graph),
         )
-        self.system_ = System(self.label, elements=[nodes], interactions=[OverloadInteraction('overload')])
+        return System(self.label, elements=[nodes], interactions=[OverloadInteraction('overload')])

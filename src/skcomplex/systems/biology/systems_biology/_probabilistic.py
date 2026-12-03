@@ -290,14 +290,8 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         self.inputs = inputs
         self.active = active
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a probabilistic Boolean network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a probabilistic Boolean network."""
         chosen = SHMULEVICH_NETWORK if self.network is None else self.network
         nodes = [ProbabilisticNodeElement(name, x=int(name in self.active)) for name in chosen]
         functions = [
@@ -310,4 +304,4 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
             )
             for name, candidates in chosen.items()
         ]
-        self.system_ = System(self.label, elements=nodes, interactions=functions)
+        return System(self.label, elements=nodes, interactions=functions)

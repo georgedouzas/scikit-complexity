@@ -166,11 +166,10 @@ class LogisticMapSystem(BaseSystem):
         self.x = x
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its law."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the map and its law."""
         size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x}, n_members=size)],
             interactions=[LogisticMapInteraction('logistic', target='map', r=self.r)],
@@ -329,10 +328,9 @@ class HenonMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[HenonMapInteraction('henon', target='map', a=self.a, b=self.b)],
@@ -481,10 +479,9 @@ class StandardMapSystem(BaseSystem):
         self.p = p
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its kick."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its kick."""
+        return System(
             self.label,
             elements=[Element('map', values={'theta': self.theta, 'p': self.p})],
             interactions=[StandardMapInteraction('kick', target='map', K=self.K)],
@@ -901,10 +898,9 @@ class BakerMapSystem(BaseSystem):
         self.lambda_a = lambda_a
         self.lambda_b = lambda_b
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[
@@ -1078,10 +1074,9 @@ class TowelMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[TowelMapInteraction('towel', target='map', a=self.a, b=self.b)],
@@ -1225,10 +1220,9 @@ class IntermittencyMapSystem(BaseSystem):
         self.x = x
         self.z = z
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x})],
             interactions=[IntermittencyMapInteraction('intermittency', target='map', z=self.z)],
@@ -1366,10 +1360,9 @@ class NewtonRaphsonMapSystem(BaseSystem):
         self.x = x
         self.y = y
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[NewtonRaphsonMapInteraction('newton_raphson', target='map')],
@@ -1507,10 +1500,9 @@ class CatMapSystem(BaseSystem):
         self.x = x
         self.y = y
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[CatMapInteraction('cat', target='map')],
@@ -1670,10 +1662,9 @@ class LoziMapSystem(BaseSystem):
         self.a = a
         self.b = b
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[LoziMapInteraction('lozi', target='map', a=self.a, b=self.b)],
@@ -1826,10 +1817,9 @@ class ConservativeHenonMapSystem(BaseSystem):
         self.y = y
         self.nu = nu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'x': self.x, 'y': self.y})],
             interactions=[ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu)],
@@ -1988,10 +1978,9 @@ class FermiUlamMapSystem(BaseSystem):
         self.theta = theta
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the map and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
             self.label,
             elements=[Element('map', values={'u': self.u, 'theta': self.theta})],
             interactions=[FermiUlamMapInteraction('fermi_ulam', target='map', epsilon=self.epsilon)],

@@ -408,9 +408,8 @@ class GameTransitionsSystem(BaseSystem):
         self.update = update
         self.share = share
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_players, seed=int(rng.integers(2**31)))
         players = DonorElement(
@@ -430,4 +429,4 @@ class GameTransitionsSystem(BaseSystem):
             transitions=self.transitions,
             update=self.update,
         )
-        self.system_ = System(self.label, elements=[players], interactions=[evolution], space=NetworkSpace(graph))
+        return System(self.label, elements=[players], interactions=[evolution], space=NetworkSpace(graph))

@@ -544,19 +544,12 @@ class VanDerPolSystem(BaseSystem):
             error_msg = f'VanDerPolSystem {self.label!r}: the order must be in (0, 1], not {self.order!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Van der Pol oscillator, of integer or fractional order.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Van der Pol oscillator, of integer or fractional order."""
         if self.order == 1:
             oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
             drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
-            self.system_ = System(self.label, elements=[oscillator], interactions=[drive])
-            return
+            return System(self.label, elements=[oscillator], interactions=[drive])
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.v})
         drive = FractionalVanDerPolInteraction(
             'drive',
@@ -566,7 +559,7 @@ class VanDerPolSystem(BaseSystem):
             A=self.A,
             omega=self.omega,
         )
-        self.system_ = System(self.label, elements=[oscillator], interactions=[drive])
+        return System(self.label, elements=[oscillator], interactions=[drive])
 
 
 def _get_henon_heiles_energy(star: SimpleNamespace) -> Expression:
@@ -683,15 +676,9 @@ class HenonHeilesSystem(BaseSystem):
         """Return the Hénon-Heiles Hamiltonian of the target."""
         return _get_henon_heiles_energy(s.target)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a star in a galactic potential, integrated by the symplectic Yoshida method.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a star in a galactic potential, integrated by the symplectic Yoshida method."""
+        return System(
             self.label,
             elements=[HenonHeilesElement('star', x=self.x, y=self.y, px=self.px, py=self.py)],
             interactions=[
@@ -873,17 +860,11 @@ class StuartLandauSystem(BaseSystem):
         self.omega = omega
         self.beta = beta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the normal form of a Hopf bifurcation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the normal form of a Hopf bifurcation."""
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.y})
         hopf = StuartLandauInteraction('hopf', target='oscillator', mu=self.mu, omega=self.omega, beta=self.beta)
-        self.system_ = System(self.label, elements=[oscillator], interactions=[hopf])
+        return System(self.label, elements=[oscillator], interactions=[hopf])
 
 
 class ForcedVanDerPolInteraction(Interaction):
@@ -1141,17 +1122,11 @@ class AdlerEquationSystem(BaseSystem):
         self.detuning = detuning
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the phase difference of an oscillator and its drive.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the phase difference of an oscillator and its drive."""
         difference = Element('difference', values={'phi': self.phi})
         locking = AdlerInteraction('locking', target='difference', detuning=self.detuning, epsilon=self.epsilon)
-        self.system_ = System(self.label, elements=[difference], interactions=[locking])
+        return System(self.label, elements=[difference], interactions=[locking])
 
 
 def _get_quadrupole_energy(nucleus: SimpleNamespace, B: object) -> Expression:
@@ -1328,17 +1303,11 @@ class NuclearQuadrupoleSystem(BaseSystem):
         self.p2 = p2
         self.B = B
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the quadrupole vibrations of a nuclear surface.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the quadrupole vibrations of a nuclear surface."""
         nucleus = QuadrupoleElement('nucleus', q1=self.q1, q2=self.q2, p1=self.p1, p2=self.p2)
         motion = QuadrupoleMotionInteraction('motion', target='nucleus', B=self.B)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nucleus],
             interactions=[motion],
@@ -1509,17 +1478,11 @@ class ForcedTodaSystem(BaseSystem):
         self.a = a
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the forced Toda oscillator.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the forced Toda oscillator."""
         toda = Element('toda', values={'x': self.x, "x'": self.v})
         spring = TodaInteraction('spring', target='toda', d=self.d, a=self.a, omega=self.omega)
-        self.system_ = System(self.label, elements=[toda], interactions=[spring])
+        return System(self.label, elements=[toda], interactions=[spring])
 
 
 class ImpulsiveSpringInteraction(Interaction):
@@ -1736,14 +1699,8 @@ class ImpulsiveOscillatorSystem(BaseSystem):
             )
             raise ParameterError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of an oscillator kicked by a periodic train of impulses of alternating sign.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of an oscillator kicked by a periodic train of impulses of alternating sign."""
         kick = 2 / (1 - self.gamma**2) * self.H
         oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, values={"x'": self.v})
         restoring = ImpulsiveSpringInteraction('spring', target='oscillator', spring=self.spring, omega0=self.omega0)
@@ -1761,7 +1718,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
             period=4 * self.a,
             start=(3 + self.gamma) * self.a,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[oscillator],
             interactions=[restoring, pull, push],

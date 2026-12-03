@@ -390,9 +390,8 @@ class BrusselatorSystem(BaseSystem):
             error_msg = f'The supply a of the system {self.label!r} must be positive, not {self.a!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the reactor or the field near its steady state, its reactions, and its diffusions."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the reactor or the field near its steady state, its reactions, and its diffusions."""
         shape = () if self.shape is None else tuple(self.shape)
         space = None if self.shape is None else LatticeSpace(shape)
         target = 'reactor' if self.shape is None else 'cells'
@@ -400,7 +399,7 @@ class BrusselatorSystem(BaseSystem):
         v = self.b / self.a + np.zeros(shape) if self.v is None else self.v
         cells = BrusselatorElement(target, u=u, v=v, space=space)
         diffusions = [] if self.shape is None else self._get_diffusions()
-        self.system_ = System(self.label, elements=[cells], interactions=[*self._get_reactions(target), *diffusions])
+        return System(self.label, elements=[cells], interactions=[*self._get_reactions(target), *diffusions])
 
 
 class SchnakenbergSystem(ReactionDiffusionSystem):

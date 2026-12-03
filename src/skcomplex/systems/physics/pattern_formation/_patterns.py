@@ -301,14 +301,8 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         self.b = b
         self.c = c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the complex Ginzburg-Landau equation from a small random amplitude.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the complex Ginzburg-Landau equation from a small random amplitude."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         u = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, rng)
@@ -316,7 +310,7 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         medium = GinzburgLandauElement('medium', u=u.ravel(), v=v.ravel(), space=space)
         dynamics = GinzburgLandauInteraction('dynamics', target='medium', b=self.b, c=self.c)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[medium],
             interactions=[dynamics],
@@ -418,18 +412,12 @@ class SwiftHohenbergSystem(BaseSystem):
         self.length = length
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Swift-Hohenberg equation from small noise.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Swift-Hohenberg equation from small noise."""
         shape = tuple(self.shape)
         u = ComplexGinzburgLandauSystem._get_noise(shape, 0.01, self.random_state)
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PatternFieldElement('cells', u=u.ravel(), space=space)],
             interactions=[SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r)],

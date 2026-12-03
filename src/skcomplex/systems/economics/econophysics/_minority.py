@@ -390,9 +390,8 @@ class MinorityGameSystem(BaseSystem):
             error_msg = f'The n_agents of the system {self.label!r} must be odd, not {self.n_agents!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         codes = check_random_state(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
         players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(
@@ -429,7 +428,7 @@ class MinorityGameSystem(BaseSystem):
             reset={'first_score': 0.0, 'second_score': 0.0, 'wealth': 0.0},
             phase='score',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[players],
             interactions=[choice, game, scoring, *([evolution] if self.evolutionary else [])],

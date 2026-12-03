@@ -262,17 +262,11 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         )
         self.n_residents = n_residents
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of yearly strains that infect less resistant residents.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of yearly strains that infect less resistant residents."""
         resistance = check_random_state(self.random_state).random(self.n_residents)
         residents = ResidentElement('residents', R=resistance, n_members=self.n_residents)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[residents, PathogenElement('pathogen')],
             interactions=[

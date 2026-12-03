@@ -338,14 +338,8 @@ class KuramotoSivashinskySystem(BaseSystem):
         self.n_modes = n_modes
         self.length = length
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Kuramoto-Sivashinsky equation from the start of Kassam and Trefethen."""
         spacing = self.length / self.n_modes
         positions = np.arange(1, self.n_modes + 1) * spacing
         u = np.cos(positions / 16) * (1 + np.sin(positions / 16))
@@ -362,7 +356,7 @@ class KuramotoSivashinskySystem(BaseSystem):
                 RateLaw(s.target.u.diff(s.t), -laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[KuramotoSivashinskyElement('line', u=u, space=space)],
             interactions=[transport, linear],
@@ -612,17 +606,11 @@ class DecayingTurbulenceSystem(BaseSystem):
         values = np.fft.irfftn(spectrum, s=shape, axes=range(len(shape)))
         return values / np.abs(values).max()
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a random vorticity field that decays.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a random vorticity field that decays."""
         shape = tuple(self.shape)
         vorticity = 5 * self._smooth_noise(shape, self.modes, self.random_state)
-        self.system_ = incompressible_flow(
+        return incompressible_flow(
             shape,
             nu=self.nu,
             vorticity=vorticity,
@@ -733,19 +721,13 @@ class RayleighBenardSystem(BaseSystem):
         self.shape = shape
         self.amplitude = amplitude
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of convection between free-slip walls from a small perturbation of the critical mode.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of convection between free-slip walls from a small perturbation of the critical mode."""
         width, height = 2 * math.sqrt(2), 2.0
         x = (np.arange(self.shape[0]) * width / self.shape[0])[:, None]
         z = (np.arange(self.shape[1]) * height / self.shape[1])[None, :]
         temperature = self.amplitude * np.cos(math.pi / math.sqrt(2) * x) * np.sin(math.pi * z)
-        self.system_ = incompressible_flow(
+        return incompressible_flow(
             self.shape,
             (width, height),
             buoyancy={'Ra': self.Ra, 'Pr': self.Pr},
@@ -851,18 +833,12 @@ class BurgersSystem(BaseSystem):
         self.mean = mean
         self.amplitude = amplitude
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a sine that steepens into a shock.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a sine that steepens into a shock."""
         spacing = 2 * math.pi / self.n_cells
         centers = (np.arange(self.n_cells) + 0.5) * spacing
         space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BurgersElement('line', u=self.mean + self.amplitude * np.sin(centers), space=space)],
             interactions=[
@@ -980,14 +956,8 @@ class ShallowWaterSystem(BaseSystem):
         self.downstream = downstream
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of still water at two depths released at the middle.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of still water at two depths released at the middle."""
         depth = np.where(np.arange(self.n_cells) < self.n_cells // 2, self.upstream, self.downstream).astype(float)
         space = LatticeSpace(
             self.n_cells,
@@ -1009,7 +979,7 @@ class ShallowWaterSystem(BaseSystem):
                 RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[channel],
             interactions=[mass, momentum],

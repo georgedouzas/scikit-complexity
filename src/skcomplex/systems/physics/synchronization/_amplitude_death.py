@@ -255,18 +255,12 @@ class OscillatorDeathSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of globally coupled Stuart-Landau oscillators.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of globally coupled Stuart-Landau oscillators."""
         omegas = self._get_frequency_quantiles(self.n_oscillators, self.width, self.distribution)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_oscillators, self.random_state)
         values = {'x': x, 'y': y, 'omega': omegas, 'tau': 1.0}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[
@@ -406,14 +400,8 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         self.gamma = gamma
         self.heterogeneity = heterogeneity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of globally coupled oscillators with heterogeneous time scales.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of globally coupled oscillators with heterogeneous time scales."""
         taus = 1 + self.heterogeneity * (2 * (np.arange(self.n_systems) + 1 / 2) / self.n_systems - 1)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_systems, self.random_state)
         radius = math.sqrt(abs(self.beta))
@@ -423,7 +411,7 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
             'omega': self.gamma,
             'tau': taus,
         }
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('systems', values=values, n_members=self.n_systems)],
             interactions=[

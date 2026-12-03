@@ -166,10 +166,9 @@ class FractionalRelaxationSystem(BaseSystem):
         self.order = order
         self.lam = lam
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the relaxation."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the relaxation."""
+        return System(
             self.label,
             elements=[Element('relaxation', values={'x': self.x})],
             interactions=[
@@ -348,10 +347,9 @@ class FractionalOscillatorSystem(BaseSystem):
         self.omega = omega
         self.gamma = gamma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the oscillator."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the oscillator."""
+        return System(
             self.label,
             elements=[Element('oscillator', values={'x': self.x, 'v': self.v})],
             interactions=[
@@ -548,10 +546,9 @@ class FractionalLorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow."""
+        return System(
             self.label,
             elements=[Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[

@@ -319,9 +319,8 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         self.exponent = exponent
         self.least_activity = least_activity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         low, power = self.least_activity ** (1 - self.exponent), 1 - self.exponent
         activities = (low + rng.random(self.n_agents) * (1 - low)) ** (1 / power)
@@ -340,4 +339,4 @@ class EchoChamberRadicalizationSystem(BaseSystem):
             contacts=self.contacts,
             reciprocity=self.reciprocity,
         )
-        self.system_ = System(self.label, elements=[agents], interactions=[influence])
+        return System(self.label, elements=[agents], interactions=[influence])

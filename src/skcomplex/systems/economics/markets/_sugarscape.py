@@ -383,9 +383,8 @@ class SugarscapeSystem(BaseSystem):
             ),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         capacity = self._get_landscape(*self.shape).ravel()
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
@@ -409,7 +408,7 @@ class SugarscapeSystem(BaseSystem):
             n_members=len(occupied),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[patches, foragers],
             interactions=[

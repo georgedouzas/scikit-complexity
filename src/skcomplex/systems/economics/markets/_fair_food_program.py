@@ -303,13 +303,12 @@ class FairFoodProgramSystem(BaseSystem):
         weights = rng.random(count)
         return weights, weights / weights.sum() * acres
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)
         shops = ProgramMemberElement('shops', acres=np.floor(needs), n_members=self.n_shops)
         farms = ProgramMemberElement('farms', acres=np.ceil(grown), n_members=self.n_farms)
         market = FairFoodMarketInteraction('market', shops='shops', farms='farms', pressure=self.pressure)
-        self.system_ = System(self.label, elements=[shops, farms], interactions=[market])
+        return System(self.label, elements=[shops, farms], interactions=[market])

@@ -312,9 +312,8 @@ class CoupledColpittsSystem(BaseSystem):
         self.d = d
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         starts = ((0.1, 0.0, 0.0), (0.0, 0.1, 0.2))
         oscillators = [
             ColpittsOscillatorElement(f'oscillator_{index}', x=start[0], y=start[1], z=start[2])
@@ -337,4 +336,4 @@ class CoupledColpittsSystem(BaseSystem):
             ColpittsCouplingInteraction(f'coupling_{target}', source=source, target=target, k=self.k)
             for source, target in (('oscillator_1', 'oscillator_0'), ('oscillator_0', 'oscillator_1'))
         ]
-        self.system_ = System(self.label, elements=oscillators, interactions=[*dynamics, *couplings])
+        return System(self.label, elements=oscillators, interactions=[*dynamics, *couplings])

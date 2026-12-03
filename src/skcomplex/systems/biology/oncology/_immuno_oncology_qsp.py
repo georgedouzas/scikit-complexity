@@ -241,14 +241,8 @@ class ImmunoOncologyQspSystem(BaseSystem):
         self.k12 = k12
         self.k21 = k21
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of cells and the antibody of the patient, and their reactions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of cells and the antibody of the patient, and their reactions."""
         elements = [
             CompartmentElement('cancer', x=self.cancer),
             CompartmentElement('effector', x=self.effector),
@@ -298,4 +292,4 @@ class ImmunoOncologyQspSystem(BaseSystem):
             ReactionInteraction('redistribution', reactants={PERIPHERAL: 1}, products={CENTRAL: 1}, k=self.k21),
             ReactionInteraction('elimination', reactants={CENTRAL: 1}, k=self.clearance),
         ]
-        self.system_ = System(self.label, elements=elements, interactions=interactions, solver=QSP_SOLVER)
+        return System(self.label, elements=elements, interactions=interactions, solver=QSP_SOLVER)

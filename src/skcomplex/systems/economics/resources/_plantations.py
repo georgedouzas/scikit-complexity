@@ -334,11 +334,10 @@ class CocoaSystem(BaseSystem):
             RateLaw({land.abandoned: -1}, conversion * land.abandoned / land.conversion_time, label='conversion'),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         plantation = PlantationElement('cocoa', area=self.area)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[plantation],
             interactions=[

@@ -209,10 +209,9 @@ class CobwebSystem(BaseSystem):
         self.c = c
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the market and its cobweb."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the market and its cobweb."""
+        return System(
             self.label,
             elements=[MarketElement('market', price=self.price)],
             interactions=[CobwebInteraction('cobweb', target='market', a=self.a, b=self.b, c=self.c, d=self.d)],

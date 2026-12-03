@@ -415,14 +415,8 @@ class AntColonyOptimizationSystem(BaseSystem):
         self.Q = Q
         self.cut = cut
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of ants that find the shortest path on a Delaunay road network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of ants that find the shortest path on a Delaunay road network."""
         points = check_random_state(self.random_state).random((self.n_points, 2))
         triangles = Delaunay(points).simplices
         pairs = {
@@ -448,4 +442,4 @@ class AntColonyOptimizationSystem(BaseSystem):
             Q=self.Q,
             cut=self.cut,
         )
-        self.system_ = System(self.label, elements=[roads], interactions=[search])
+        return System(self.label, elements=[roads], interactions=[search])

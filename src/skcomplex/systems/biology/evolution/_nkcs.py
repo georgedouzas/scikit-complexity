@@ -316,14 +316,8 @@ class NKCSSystem(BaseSystem):
         self.s = s
         self.landscape_seed = landscape_seed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the NKCS model of Kauffman and Johnsen.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the NKCS model of Kauffman and Johnsen."""
         genomes = check_random_state(self.random_state).integers(0, 2**self.n_genes, size=self.n_species).astype(float)
         species = CoevolvingSpeciesElement('species', genome=genomes, n_members=self.n_species)
         climbing = CoevolutionaryClimbingInteraction(
@@ -335,4 +329,4 @@ class NKCSSystem(BaseSystem):
             s=self.s,
             seed=self.landscape_seed,
         )
-        self.system_ = System(self.label, elements=[species], interactions=[climbing])
+        return System(self.label, elements=[species], interactions=[climbing])

@@ -271,14 +271,8 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         self.gamma = gamma
         self.inflow = inflow
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a square grid of vessels.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a square grid of vessels."""
         graph = nx.convert_node_labels_to_integers(nx.grid_2d_graph(self.side, self.side))
         space = NetworkSpace(graph).prepare()
         sources, targets = space.edges_[None]
@@ -297,4 +291,4 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
             alpha2=self.alpha2,
             gamma=self.gamma,
         )
-        self.system_ = System(self.label, elements=[vessels], interactions=[adaptation])
+        return System(self.label, elements=[vessels], interactions=[adaptation])

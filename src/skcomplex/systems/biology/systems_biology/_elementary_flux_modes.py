@@ -105,15 +105,9 @@ class ElementaryFluxModesSystem(BaseSystem):
         )
         self.knockouts = knockouts
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the toy network of Raman.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the toy network of Raman."""
         closed = {f'{bound}_{name}': 0.0 for name in self.knockouts for bound in ('lower', 'upper')}
         network = ToyFluxBalanceInteraction('fba')
         cell = MetabolicCellElement('cell', values=network.get_values() | closed)
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

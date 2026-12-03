@@ -350,9 +350,8 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         holdings = np.zeros((self.n_banks, self.n_assets))
         for bank in range(self.n_banks):
@@ -374,4 +373,4 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
             leverage=self.leverage,
             selling=self.selling,
         )
-        self.system_ = System(self.label, elements=[banks, assets], interactions=[sales])
+        return System(self.label, elements=[banks, assets], interactions=[sales])

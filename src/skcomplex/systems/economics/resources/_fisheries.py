@@ -426,9 +426,8 @@ class HilsaFisherySystem(BaseSystem):
             inflow *= 1 - losses.get(name, fraction)
         return {**stages, 'spawners': spawners}
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         hilsa = HilsaElement('hilsa')
         hilsa.set_params(
             **self._get_filled_stages(
@@ -439,4 +438,4 @@ class HilsaFisherySystem(BaseSystem):
                 self.migration_loss,
             ),
         )
-        self.system_ = System(self.label, elements=[hilsa], interactions=self._get_birth_death())
+        return System(self.label, elements=[hilsa], interactions=self._get_birth_death())

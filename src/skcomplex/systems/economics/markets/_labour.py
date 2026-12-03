@@ -471,9 +471,8 @@ class LabourMarketSystem(BaseSystem):
         self.high_wage = high_wage
         self.unemployment = unemployment
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         employed = rng.random(self.n_workers) >= self.unemployment
         employers = np.where(employed, rng.integers(self.n_firms, size=self.n_workers), -1)
@@ -508,7 +507,7 @@ class LabourMarketSystem(BaseSystem):
             phase='matching',
             on_match=hire,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[firms, workers],
             interactions=[offers, market],

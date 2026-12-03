@@ -395,12 +395,11 @@ class LorenzSystem(BaseSystem):
         self.rho = rho
         self.beta = beta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z)
         flow = LorenzInteraction('flow', sigma=self.sigma, rho=self.rho, beta=self.beta)
-        self.system_ = System(self.label, elements=[lorenz], interactions=[flow])
+        return System(self.label, elements=[lorenz], interactions=[flow])
 
 
 class DiffusiveCouplingInteraction(Interaction):
@@ -609,22 +608,15 @@ class RosslerSystem(BaseSystem):
             error_msg = f'RosslerSystem {self.label!r}: n_oscillators must be at least 1, not {self.n_oscillators!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of one flow, or of its copies coupled on a ring.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of one flow, or of its copies coupled on a ring."""
         if self.n_oscillators == 1:
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
                 interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
             )
-            return
-        self.system_ = self._get_ring()
+        return self._get_ring()
 
     def _get_ring(self) -> System:
         """Return the copies of the flow on a ring, coupled through their second coordinate."""
@@ -801,10 +793,9 @@ class SprottJerkSystem(BaseSystem):
         self.acceleration = acceleration
         self.A = A
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the jerk equation."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the jerk equation."""
+        return System(
             self.label,
             elements=[Element('jerk', values={'x': self.x, "x'": self.velocity, "x''": self.acceleration})],
             interactions=[SprottJerkInteraction('jerk_law', target='jerk', A=self.A)],
@@ -956,10 +947,9 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         self.a = a
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('growth', values={'x': self.x})],
             interactions=[FiniteTimeBlowUpInteraction('finite_time_blow_up', target='growth', a=self.a, p=self.p)],
@@ -1152,10 +1142,9 @@ class HyperchaoticRosslerSystem(BaseSystem):
         self.c = c
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w})],
             interactions=[
@@ -1268,10 +1257,9 @@ class NoseHooverSystem(BaseSystem):
         self.y = y
         self.z = z
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the oscillator and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the oscillator and its laws."""
+        return System(
             self.label,
             elements=[Element('oscillator', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[NoseHooverInteraction('thermostat', target='oscillator')],
@@ -1377,10 +1365,9 @@ class SprottMixedFlowSystem(BaseSystem):
         self.y = y
         self.z = z
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('flow', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[MixedFlowInteraction('mixed_flow', target='flow')],
@@ -1515,10 +1502,9 @@ class LangfordSystem(BaseSystem):
         self.e = e
         self.f = f
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[
@@ -1686,10 +1672,9 @@ class ThomasSystem(BaseSystem):
         self.z = z
         self.a = a
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('thomas', values={'x': self.x, 'y': self.y, 'z': self.z})],
             interactions=[ThomasInteraction('flow', target='thomas', a=self.a)],
@@ -1841,10 +1826,9 @@ class IkedaSystem(BaseSystem):
         self.a = a
         self.tau = tau
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the delayed feedback."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the delayed feedback."""
+        return System(
             self.label,
             elements=[Element('ikeda', values={'x': self.x})],
             interactions=[IkedaInteraction('feedback', target='ikeda', a=self.a, tau=self.tau)],

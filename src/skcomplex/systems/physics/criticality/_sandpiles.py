@@ -236,20 +236,14 @@ class FixedEnergySandpileSystem(BaseSystem):
         self.shape = shape
         self.density = density
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the pile, built from its model parameters.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the pile, built from its model parameters."""
         size = int(np.prod(self.shape))
         rng = check_random_state(self.random_state)
         grains = rng.integers(size, size=round(self.density * size))
         heights = np.bincount(grains, minlength=size).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='periodic')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[GrainSiteElement('pile', height=heights, space=space)],
             interactions=[ToppleInteraction('topple', target='pile', threshold=THRESHOLD)],
@@ -361,14 +355,8 @@ class ZhangSandpileSystem(BaseSystem):
         following[tuple(rng.integers(size) for size in energies.shape)] += rng.uniform(0.0, packet)
         return following
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Zhang sandpile, a continuous sandpile whose unstable sites give away all their energy."""
         energies = check_random_state(self.random_state).uniform(0.0, self.threshold, size=tuple(self.shape))
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         avalanche = TopplingInteraction(
@@ -380,7 +368,7 @@ class ZhangSandpileSystem(BaseSystem):
             relaxation='reset',
             drive=partial(self._load, self.threshold),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[EnergySiteElement('pile', energy=energies.ravel(), space=space)],
             interactions=[avalanche],
@@ -554,15 +542,9 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         self.p = p
         self.generations = generations
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the tree of the self-organized branching process.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the tree of the self-organized branching process."""
+        return System(
             self.label,
             elements=[Element('tree', values={'p': self.p, 'z': 1, 'g': 0, 'sigma': 0})],
             interactions=[BranchingInteraction('branching', target='tree', generations=self.generations)],

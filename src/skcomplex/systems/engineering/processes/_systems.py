@@ -819,9 +819,8 @@ class RiceMillingSystem(BaseSystem):
         self.capacity = capacity
         self.expansion_time = expansion_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         mill = RiceMillElement(
             'mill',
             paddy=self.harvest,
@@ -839,7 +838,7 @@ class RiceMillingSystem(BaseSystem):
             outturn=self.outturn,
             expansion_time=self.expansion_time,
         )
-        self.system_ = System(self.label, elements=[mill], interactions=[flows])
+        return System(self.label, elements=[mill], interactions=[flows])
 
 
 class SolidWasteSystem(BaseSystem):
@@ -965,9 +964,8 @@ class SolidWasteSystem(BaseSystem):
         self.composting_share = composting_share
         self.landfill_capacity = landfill_capacity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         city = WasteSystemElement(
             'city',
             population=self.population,
@@ -982,7 +980,7 @@ class SolidWasteSystem(BaseSystem):
             composting_share=self.composting_share,
             landfill_capacity=self.landfill_capacity,
         )
-        self.system_ = System(self.label, elements=[city], interactions=[flows])
+        return System(self.label, elements=[city], interactions=[flows])
 
 
 class FoodReliefSystem(BaseSystem):
@@ -1104,9 +1102,8 @@ class FoodReliefSystem(BaseSystem):
         self.cover = cover
         self.stock_time = stock_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         flows = ReliefPipelineInteraction(
             'flows',
             target='relief',
@@ -1117,7 +1114,7 @@ class FoodReliefSystem(BaseSystem):
             cover=self.cover,
             stock_time=self.stock_time,
         )
-        self.system_ = System(self.label, elements=[ReliefPipelineElement('relief')], interactions=[flows])
+        return System(self.label, elements=[ReliefPipelineElement('relief')], interactions=[flows])
 
 
 class IrrigationSystem(BaseSystem):
@@ -1246,9 +1243,8 @@ class IrrigationSystem(BaseSystem):
         self.canal_loss = canal_loss
         self.pump_capacity = pump_capacity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         flows = IrrigationSchemeInteraction(
             'flows',
             target='scheme',
@@ -1259,4 +1255,4 @@ class IrrigationSystem(BaseSystem):
             canal_loss=self.canal_loss,
             pump_capacity=self.pump_capacity,
         )
-        self.system_ = System(self.label, elements=[IrrigationSchemeElement('scheme')], interactions=[flows])
+        return System(self.label, elements=[IrrigationSchemeElement('scheme')], interactions=[flows])

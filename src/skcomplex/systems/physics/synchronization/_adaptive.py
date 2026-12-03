@@ -254,14 +254,8 @@ class AdaptiveKuramotoSystem(BaseSystem):
         self.epsilon = epsilon
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of globally coupled phase oscillators whose weights adapt to the phase differences.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of globally coupled phase oscillators whose weights adapt to the phase differences."""
         rng = check_random_state(self.random_state)
         graph = nx.complete_graph(self.n_oscillators, create_using=nx.DiGraph)
         space = NetworkSpace(graph)
@@ -288,4 +282,4 @@ class AdaptiveKuramotoSystem(BaseSystem):
                 epsilon=self.epsilon,
             ),
         ]
-        self.system_ = System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, elements=[nodes, links], interactions=interactions)

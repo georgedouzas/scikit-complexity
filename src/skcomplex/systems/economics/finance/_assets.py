@@ -106,10 +106,9 @@ class GeometricBrownianMotionSystem(BaseSystem):
         self.mu = mu
         self.sigma = sigma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        return System(
             self.label,
             elements=[AssetElement('asset', price=self.price)],
             interactions=[GeometricBrownianMotionInteraction('gbm', target='asset', mu=self.mu, sigma=self.sigma)],

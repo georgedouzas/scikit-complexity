@@ -245,14 +245,8 @@ class ActiveSystemBSystem(BaseSystem):
         self.zeta = zeta
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Active System B+, the conserved field theory of the density of active particles.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of Active System B+, the conserved field theory of the density of active particles."""
         shape = tuple(self.shape)
         rng = check_random_state(self.random_state)
         phi = self.mean + 0.05 * rng.uniform(-1.0, 1.0, shape)
@@ -264,7 +258,7 @@ class ActiveSystemBSystem(BaseSystem):
             zeta=self.zeta,
             D=self.D,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape))],
             interactions=[currents],

@@ -289,13 +289,12 @@ class CatalystPelletSystem(BaseSystem):
         """
         return 1 / s.h
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the pellet, the mass transfer, and the reaction at the surface.
+    def _build_system(self) -> System:
+        """Return the pellet, the mass transfer, and the reaction at the surface.
 
         The mass transfer is from the bulk.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[CatalystPelletElement('pellet', c=self.c)],
             interactions=[
@@ -446,9 +445,8 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         self.period = period
         self.width = width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the electrode and the kinetics that charge the double layer and balance the reactant."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the electrode and the kinetics that charge the double layer and balance the reactant."""
         kinetics = ElectrodeKineticsInteraction(
             'kinetics',
             target='electrode',
@@ -461,4 +459,4 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
             width=self.width,
         )
         electrode = PulsedElectrodeElement('electrode', eta=self.eta, c=self.c)
-        self.system_ = System(self.label, elements=[electrode], interactions=[kinetics])
+        return System(self.label, elements=[electrode], interactions=[kinetics])

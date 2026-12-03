@@ -533,9 +533,8 @@ class FractionalReserveBankingSystem(BaseSystem):
         self.spending = spending
         self.repayment = repayment
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         owners = rng.integers(self.n_banks, size=self.n_customers)
         deposit = self.base_money / self.n_customers
@@ -560,7 +559,7 @@ class FractionalReserveBankingSystem(BaseSystem):
             new_ratio=self.ratio if self.new_ratio is None else self.new_ratio,
             change_at=self.change_at,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[depositors, lenders],
             interactions=[

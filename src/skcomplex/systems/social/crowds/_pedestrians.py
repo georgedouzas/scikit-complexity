@@ -302,9 +302,8 @@ class SocialForceSystem(BaseSystem):
         self.length = length
         self.speed = speed
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         cutoff = 2.0
         corridor = ContinuousSpace(extent=(self.length, self.length), boundary='periodic')
@@ -328,7 +327,7 @@ class SocialForceSystem(BaseSystem):
             SocialRepulsionInteraction(f'{first}_{second}', first=first, second=second, cutoff=cutoff)
             for first, second in pairs
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=walkers,
             interactions=interactions,

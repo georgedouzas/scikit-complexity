@@ -260,9 +260,8 @@ class VonThunenSystem(BaseSystem):
         self.costs = costs
         self.rates = rates
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         shape = tuple(self.shape)
         rows, columns = np.indices(shape)
         distance = np.hypot(rows - (shape[0] - 1) / 2, columns - (shape[1] - 1) / 2)
@@ -275,4 +274,4 @@ class VonThunenSystem(BaseSystem):
             costs=self.costs,
             rates=self.rates,
         )
-        self.system_ = System(self.label, elements=[plain], interactions=[bid])
+        return System(self.label, elements=[plain], interactions=[bid])

@@ -409,18 +409,13 @@ class RandomBooleanNetworkSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Kauffman random Boolean network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
+    def _build_system(self) -> System:
+        """Return the system of a Kauffman random Boolean network.
 
         Raises:
             ValidationError:
                 `k` is not between 1 and the number of nodes.
         """
-        super()._prepare(context)
         rng = check_random_state(self.random_state)
         x = rng.integers(2, size=self.n_nodes)
         if self.annealed:
@@ -437,7 +432,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
             annealed=self.annealed,
             bias=self.bias,
         )
-        self.system_ = System(self.label, elements=[nodes], interactions=[functions], backend=NumpyBackend())
+        return System(self.label, elements=[nodes], interactions=[functions], backend=NumpyBackend())
 
 
 class YeastCellCycleSystem(BaseSystem):
@@ -528,14 +523,8 @@ class YeastCellCycleSystem(BaseSystem):
         )
         self.active = active
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Boolean network of the yeast cell cycle of Li et al.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Boolean network of the yeast cell cycle of Li et al."""
         nodes = [BooleanNodeElement(name, x=int(name in self.active)) for name in YEAST_NODES]
         functions = [
             ThresholdFunctionInteraction(
@@ -547,4 +536,4 @@ class YeastCellCycleSystem(BaseSystem):
             )
             for name in YEAST_NODES
         ]
-        self.system_ = System(self.label, elements=nodes, interactions=functions)
+        return System(self.label, elements=nodes, interactions=functions)

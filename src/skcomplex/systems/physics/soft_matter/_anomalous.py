@@ -571,21 +571,15 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         self.sigma = sigma
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers that wait power-law times and jump by Gaussian steps.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers that wait power-law times and jump by Gaussian steps."""
         walkers = ContinuousTimeWalkerElement(
             'walkers',
             x=np.zeros((self.n_walkers, self.n_dim)),
             n_members=self.n_walkers,
         )
         jumps = WaitingJumpInteraction('jumps', target='walkers', alpha=self.alpha, tau0=self.tau0, sigma=self.sigma)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[jumps],
@@ -700,14 +694,8 @@ class LevyWalkSystem(BaseSystem):
         self.speed = speed
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers that fly at constant speed for power-law flight times.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers that fly at constant speed for power-law flight times."""
         directions = check_random_state(self.random_state).standard_normal((self.n_walkers, self.n_dim))
         velocities = self.speed * directions / np.linalg.norm(directions, axis=1, keepdims=True)
         walkers = LevyWalkerElement(
@@ -723,7 +711,7 @@ class LevyWalkSystem(BaseSystem):
             tau0=self.tau0,
             speed=self.speed,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[turns],
@@ -833,14 +821,8 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         self.gamma = gamma
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers whose diffusion coefficient changes at random times.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers whose diffusion coefficient changes at random times."""
         coefficients = check_random_state(self.random_state).beta(self.sigma, 1.0, self.n_walkers)
         walkers = TransientWalkerElement(
             'walkers',
@@ -849,7 +831,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
             n_members=self.n_walkers,
         )
         changes = TransientDiffusionInteraction('changes', target='walkers', sigma=self.sigma, gamma=self.gamma)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[changes],
@@ -958,16 +940,10 @@ class FractionalBrownianMotionSystem(BaseSystem):
         self.D = D
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers driven by fractional Brownian motion.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers driven by fractional Brownian motion."""
         walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[FractionalNoiseInteraction('noise', target='walkers', D=self.D, H=self.H)],
@@ -1078,16 +1054,10 @@ class LevyFlightSystem(BaseSystem):
         self.l0 = l0
         self.n_dim = n_dim
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers that jump with power-law lengths in random directions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers that jump with power-law lengths in random directions."""
         walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[walkers],
             interactions=[LevyJumpInteraction('flights', target='walkers', mu=self.mu, l0=self.l0)],

@@ -459,14 +459,13 @@ class GapSubshiftSystem(BaseSystem):
             cells += [1.0] + [0.0] * int(generator.choice(probabilities.size, p=probabilities))
         return np.asarray(cells[-size:])
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a window drawn from the maximal entropy measure and its shift."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a window drawn from the maximal entropy measure and its shift."""
         _, probabilities, hazards = self._get_gap_law(self._get_gap_lengths(self.n_cells, self.gaps))
         cells = self._get_renewal_cells(self.n_cells, probabilities, self.random_state)
         space = LatticeSpace(self.n_cells, boundary='fixed', fill=OUTSIDE)
         shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), n_cells=self.n_cells)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=cells, space=space)],
             interactions=[shift],
@@ -569,9 +568,8 @@ class ContextFreeSubshiftSystem(BaseSystem):
         self.n_cells = n_cells
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of balanced blocks and its random moves."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of balanced blocks and its random moves."""
         if self.initial is None:
             generator = check_random_state(self.random_state)
             blocks: list[float] = []
@@ -586,7 +584,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
         if not ContextFreeMoveInteraction._is_context_free(symbols):
             error_msg = f'The initial ring {symbols.tolist()} holds a block 0 1^h 2^k 0 with h != k.'
             raise ParameterError(error_msg)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
             interactions=[ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells)],
@@ -679,10 +677,9 @@ class MorseSubshiftSystem(BaseSystem):
         )
         self.axiom = axiom
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the word and its substitution."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the word and its substitution."""
+        return System(
             self.label,
             elements=[WordElement('morse', axiom=self.axiom, alphabet='01')],
             interactions=[
@@ -797,15 +794,14 @@ class AddingMachineSystem(BaseSystem):
         self.base = base
         self.initial = initial
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the digits and the addition of 1."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the digits and the addition of 1."""
         if self.base < MIN_BASE:
             error_msg = f'The base of the adding machine is at least 2, but it is {self.base}.'
             raise ParameterError(error_msg)
         values = np.zeros(self.n_digits) if self.initial is None else np.asarray(self.initial, dtype=float)
         space = LatticeSpace(self.n_digits, boundary='fixed', fill=self.base - 1)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[DigitCellElement('cells', digit=values, space=space)],
             interactions=[CarryInteraction('carry', target='cells', base=self.base, n_digits=self.n_digits)],

@@ -207,19 +207,13 @@ class WaveBreakingSystem(BaseSystem):
         self.amplitude = amplitude
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a modulated wave train on a periodic interval of length 2 pi.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a modulated wave train on a periodic interval of length 2 pi."""
         spacing = 2 * math.pi / self.n_cells
         centers = (np.arange(self.n_cells) + 0.5) * spacing
         space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
         train = WaveNumberElement('train', k=self.k0 * (1 + self.amplitude * np.sin(centers)), space=space)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[train],
             interactions=[
@@ -343,14 +337,8 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         """
         return s.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a gas on a periodic line that starts from a pulse of right movers.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a gas on a periodic line that starts from a pulse of right movers."""
         spacing = self.length / self.n_cells
         centers = (np.arange(self.n_cells) + 0.5) * spacing
         pulse = np.exp(-((centers - self.length / 2) ** 2))
@@ -362,7 +350,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
             space=space,
         )
         movers = {'c': self.c, 'kappa': self.kappa}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[gas],
             interactions=[

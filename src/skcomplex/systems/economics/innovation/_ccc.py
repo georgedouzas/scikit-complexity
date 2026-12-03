@@ -281,9 +281,8 @@ class CccModelSystem(BaseSystem):
         triples = rng.integers(size, size=(count, 3))
         return tuple((int(i), int(j), int(k)) for i, j, k in triples)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the entities, with random productive and destructive sets, and their update."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the entities, with random productive and destructive sets, and their update."""
         rng = check_random_state(self.random_state)
         entities = CombinatorialEntityElement(
             'entities',
@@ -297,4 +296,4 @@ class CccModelSystem(BaseSystem):
             destruction=self._get_random_sets(self.n_entities, self.r_minus, rng),
             p=self.p,
         )
-        self.system_ = System(self.label, elements=[entities], interactions=[update])
+        return System(self.label, elements=[entities], interactions=[update])

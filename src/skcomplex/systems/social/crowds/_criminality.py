@@ -563,12 +563,11 @@ class CriminalitySystem(BaseSystem):
         self.recruitment = recruitment
         self.retirement = retirement
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         citizens = np.zeros(self.classes)
         citizens[0], citizens[-1] = 1.0 - self.criminals, self.criminals
-        self.system_ = System(
+        system = System(
             self.label,
             elements=[
                 ActivityDensityElement('citizens', x=citizens, space=LatticeSpace(self.classes, boundary='fixed')),
@@ -607,5 +606,6 @@ class CriminalitySystem(BaseSystem):
             ],
             space=LatticeSpace(self.classes, boundary='fixed'),
         )
-        if not self.observables_:
-            self.observables_ = tuple(criminality_observables(*CriminalitySystem._get_sizes_of(self.system_)))
+        if self.observables:
+            return system
+        return system.set_params(observables=tuple(criminality_observables(*CriminalitySystem._get_sizes_of(system))))

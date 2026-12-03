@@ -346,9 +346,8 @@ class DeffuantSystem(BaseSystem):
         self.convergence = convergence
         self.steepness = steepness
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         opinions = check_random_state(self.random_state).random(self.n_agents)
         people = DiscussantElement('people', opinion=opinions, n_members=self.n_agents)
         encounters = EncountersInteraction(
@@ -358,7 +357,7 @@ class DeffuantSystem(BaseSystem):
             confidence=self.confidence,
             convergence=self.convergence,
         )
-        self.system_ = System(self.label, elements=[people], interactions=[encounters])
+        return System(self.label, elements=[people], interactions=[encounters])
 
 
 class HegselmannKrauseSystem(BaseSystem):
@@ -460,12 +459,11 @@ class HegselmannKrauseSystem(BaseSystem):
         self.confidence = confidence
         self.graph = graph
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()
         opinions = check_random_state(self.random_state).random(space.size_)
         people = ConfidentElement('people', opinion=opinions, space=space)
         coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=self.confidence)
 
-        self.system_ = System(self.label, elements=[people], interactions=[coupling])
+        return System(self.label, elements=[people], interactions=[coupling])

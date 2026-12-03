@@ -317,14 +317,8 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         self.c = c
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the exchange of signalling molecules between logistic cells.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the exchange of signalling molecules between logistic cells."""
         rng = check_random_state(self.random_state)
         cells = ContourCellElement(
             'cells',
@@ -338,7 +332,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
             p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
         )
-        self.system_ = System(self.label, elements=[cells], interactions=[uptake])
+        return System(self.label, elements=[cells], interactions=[uptake])
 
 
 class NanotubeGapJunctionExchangeSystem(BaseSystem):
@@ -477,14 +471,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         self.xi = xi
         self.x = x
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the intercellular exchange of a substance on a network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the intercellular exchange of a substance on a network."""
         graph = self.graph
         rng = check_random_state(self.random_state)
         if graph is None:
@@ -508,7 +496,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             params={'g': self.g, 'xi': self.xi},
         )
         metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cells],
             interactions=[metabolism, exchange],

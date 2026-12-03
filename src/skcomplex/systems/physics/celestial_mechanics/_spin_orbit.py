@@ -379,14 +379,8 @@ class KeplerianDumbbellSystem(BaseSystem):
         self.epsilon = epsilon
         self.mu = mu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two masses on a rigid arm that orbit a primary.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two masses on a rigid arm that orbit a primary."""
         dumbbell = DumbbellElement(
             'dumbbell',
             u=self.u,
@@ -403,7 +397,7 @@ class KeplerianDumbbellSystem(BaseSystem):
             epsilon=self.epsilon,
             mu=self.mu,
         )
-        self.system_ = System(self.label, elements=[dumbbell], interactions=[motion])
+        return System(self.label, elements=[dumbbell], interactions=[motion])
 
 
 class EinsteinOrbitInteraction(Interaction):
@@ -562,14 +556,8 @@ class RelativisticOrbitSystem(BaseSystem):
         self.alpha = alpha
         self.epsilon = epsilon
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the inverse radius of a planet along its polar angle.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the inverse radius of a planet along its polar angle."""
         planet = Element('planet', values={'u': self.u, "u'": self.du})
         orbit = EinsteinOrbitInteraction('orbit', target='planet', alpha=self.alpha, epsilon=self.epsilon)
-        self.system_ = System(self.label, elements=[planet], interactions=[orbit])
+        return System(self.label, elements=[planet], interactions=[orbit])

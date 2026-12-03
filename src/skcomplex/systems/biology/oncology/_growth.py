@@ -483,15 +483,9 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         self.r0 = r0
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a tumour."""
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[ExponentialLinearGrowthInteraction('growth', target='tumour', r0=self.r0, r=self.r)],
@@ -593,17 +587,12 @@ class PowerLawGrowthSystem(BaseSystem):
         self.r = r
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour whose proliferating part scales as a power of its size.
+    def _build_system(self) -> System:
+        """Return the system of a tumour whose proliferating part scales as a power of its size.
 
         The growth is `dn/dt = r n^p`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[PowerLawGrowthInteraction('growth', target='tumour', r=self.r, p=self.p)],
@@ -711,17 +700,12 @@ class VonBertalanffySystem(BaseSystem):
         self.p = p
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour that grows by the balance of anabolism and catabolism.
+    def _build_system(self) -> System:
+        """Return the system of a tumour that grows by the balance of anabolism and catabolism.
 
         The growth is `dn/dt = r n^p - d n`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[
@@ -832,15 +816,9 @@ class GeneralizedLogisticSystem(BaseSystem):
         self.K = K
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour that saturates at a carrying capacity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of a tumour that saturates at a carrying capacity."""
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[GrowthInteraction('growth', target='tumour', r=self.r, K=self.K, p=self.p, form='logistic')],
@@ -943,17 +921,12 @@ class GompertzSystem(BaseSystem):
         self.r = r
         self.K = K
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a tumour whose growth slows as the room left shrinks.
+    def _build_system(self) -> System:
+        """Return the system of a tumour whose growth slows as the room left shrinks.
 
         The growth slows as the logarithm of the room left.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[GompertzGrowthInteraction('growth', target='tumour', r=self.r, K=self.K)],
@@ -1062,15 +1035,9 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         self.r = r
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of Gompertz growth under a carrying capacity.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of Gompertz growth under a carrying capacity."""
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n), VasculatureElement('vessels', K=self.K)],
             interactions=[
@@ -1190,15 +1157,9 @@ class SkipperLogKillSystem(BaseSystem):
         self.period = period
         self.width = width
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the log-kill system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the log-kill system."""
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[
@@ -1336,15 +1297,9 @@ class NortonSimonSystem(BaseSystem):
         self.width = width
         self.start = start
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Norton-Simon system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the Norton-Simon system."""
+        return System(
             self.label,
             elements=[PopulationElement('tumour', x=self.n)],
             interactions=[

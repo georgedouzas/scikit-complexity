@@ -262,12 +262,11 @@ class CyclicCellularAutomatonSystem(BaseSystem):
             error_msg = f'The threshold of the system {self.label!r} must be positive, not {self.threshold!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the lattice of cells with random levels and the rule that advances them."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the lattice of cells with random levels and the rule that advances them."""
         shape = tuple(self.shape)
         levels = check_random_state(self.random_state).integers(0, self.n_levels, size=shape).astype(float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 CyclicCellElement('cells', level=levels, space=LatticeSpace(shape)),

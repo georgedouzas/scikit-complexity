@@ -251,14 +251,8 @@ class ActivePolymerSystem(BaseSystem):
         self.D_t = D_t
         self.D_r = D_r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of an active polymer, a Rouse chain of active Brownian beads.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of an active polymer, a Rouse chain of active Brownian beads."""
         angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, self.n_beads)
         chain = ActiveBeadElement(
             'chain',
@@ -268,7 +262,7 @@ class ActivePolymerSystem(BaseSystem):
             space=LatticeSpace(self.n_beads, boundary='reflecting'),
         )
         rouse = ActiveRouseInteraction('rouse', target='chain', v0=self.v0, k=self.k, D_t=self.D_t, D_r=self.D_r)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[chain],
             interactions=[rouse],

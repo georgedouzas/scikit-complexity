@@ -196,15 +196,9 @@ class HasselmannSystem(BaseSystem):
         self.lam = lam
         self.sigma = sigma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the anomaly damped by its feedback under weather noise.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the anomaly damped by its feedback under weather noise."""
+        return System(
             self.label,
             elements=[ClimateAnomalyElement('ocean', T=self.T)],
             interactions=[ClimateFeedbackInteraction('feedback', target='ocean', lam=self.lam, sigma=self.sigma)],
@@ -354,15 +348,9 @@ class ENSOSystem(BaseSystem):
         self.alpha = alpha
         self.delta = delta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the anomaly of the eastern Pacific and its delayed feedback.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the anomaly of the eastern Pacific and its delayed feedback."""
+        return System(
             self.label,
             elements=[Element('pacific', values={'T': self.T})],
             interactions=[

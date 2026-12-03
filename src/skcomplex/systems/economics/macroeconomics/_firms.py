@@ -287,9 +287,8 @@ class ToyFirmInvestmentSystem(BaseSystem):
         self.r = r
         self.pbar = pbar
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         profits = self.pbar + 2.0 * check_random_state(self.random_state).random(self.n_firms)
         firms = InvestingFirmElement(
             'firms',
@@ -304,7 +303,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
             r=self.r,
             pbar=self.pbar,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[firms],
             interactions=[investment],

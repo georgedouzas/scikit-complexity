@@ -210,9 +210,8 @@ class SubcriticalHopfFormSystem(BaseSystem):
         self.gamma = gamma
         self.s = s
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the normal form and its laws."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the normal form and its laws."""
         form = SubcriticalHopfFormInteraction(
             'subcritical_hopf_form',
             target='form',
@@ -222,7 +221,7 @@ class SubcriticalHopfFormSystem(BaseSystem):
             gamma=self.gamma,
             s=self.s,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x, 'y': self.y})],
             interactions=[form],

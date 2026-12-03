@@ -452,14 +452,8 @@ class SpringChainSystem(BaseSystem):
         peak = at * length
         return np.where(positions <= peak, height * positions / peak, height * (length - positions) / (length - peak))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to masses joined in a row by springs of zero rest length between two anchors.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return masses joined in a row by springs of zero rest length between two anchors."""
         spacing = self.length / (self.n_masses + 1)
         positions = spacing * np.arange(1, self.n_masses + 1)
         heights = (
@@ -493,7 +487,7 @@ class SpringChainSystem(BaseSystem):
                 center=[self.length, 0.0],
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=masses,
             interactions=[*anchors, *springs],
@@ -608,19 +602,13 @@ class StandingWavesSystem(BaseSystem):
         self.harmonic = harmonic
         self.amplitude = amplitude
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a string with fixed ends that vibrates as a standing wave.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a string with fixed ends that vibrates as a standing wave."""
         spacing = self.length / (self.n_sites + 1)
         positions = spacing * np.arange(1, self.n_sites + 1)
         shape = self.amplitude * np.sin(self.harmonic * math.pi * positions / self.length)
         space = LatticeSpace(self.n_sites, spacing=spacing, boundary='fixed', fill=0.0)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[WaveStringElement('string', u=shape, space=space)],
             interactions=[WaveTensionInteraction('tension', target='string', c=self.c)],

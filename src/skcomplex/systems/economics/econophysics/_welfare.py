@@ -470,9 +470,8 @@ class KineticWealthWelfareSystem(BaseSystem):
         self.eta = eta
         self.tax = tax
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         initial = np.exp(-((wealth_classes(self.n_classes) - 0.5) ** 2) / 0.05)
         components = [
             WealthDensityElement(
@@ -503,10 +502,11 @@ class KineticWealthWelfareSystem(BaseSystem):
                     tax=self.tax,
                 ),
             )
-        self.system_ = System(
+        system = System(
             self.label,
             elements=components,
             interactions=interactions,
             space=LatticeSpace(self.n_classes, boundary='fixed'),
         )
-        self.observables_ = tuple(wealth_observables(KineticWealthWelfareSystem._get_classes_of(self.system_)))
+        classes = KineticWealthWelfareSystem._get_classes_of(system)
+        return system.set_params(observables=tuple(wealth_observables(classes)))

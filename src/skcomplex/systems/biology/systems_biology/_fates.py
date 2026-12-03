@@ -345,17 +345,11 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         self.v2 = v2
         self.spread = spread
 
-    def _prepare(self, context: None = None) -> None:
-        """Set cells that choose among three fates on a compactified elliptic umbilic.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return cells that choose among three fates on a compactified elliptic umbilic."""
         rng = check_random_state(self.random_state)
         start = rng.uniform(-self.spread, self.spread, (2, self.cells))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 FateLandscapeElement(
@@ -487,14 +481,8 @@ class BristleLateralInhibitionSystem(BaseSystem):
         self.width = width
         self.noise = noise
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of cells that inhibit the neural fate of neighbours.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of cells that inhibit the neural fate of neighbours."""
         index = np.arange(self.cells)
         distance = np.abs(index[:, None] - index[None, :])
         distance = np.minimum(distance, self.cells - distance)
@@ -508,4 +496,4 @@ class BristleLateralInhibitionSystem(BaseSystem):
             kernel=tuple(map(tuple, kernel.tolist())),
             width=self.width,
         )
-        self.system_ = System(self.label, elements=[group], interactions=[inhibition])
+        return System(self.label, elements=[group], interactions=[inhibition])

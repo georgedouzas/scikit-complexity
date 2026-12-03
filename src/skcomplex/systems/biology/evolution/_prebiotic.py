@@ -305,14 +305,8 @@ class EigenQuasispeciesSystem(BaseSystem):
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
         return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master, sigma))]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of shares of a population around a master sequence.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of shares of a population around a master sequence."""
         labels = ['master', *(f'k{k}' for k in range(1, self.classes + 1))]
         landscape = {'u': self.u, 'sigma': self.sigma}
         elements = [
@@ -335,7 +329,7 @@ class EigenQuasispeciesSystem(BaseSystem):
             for source, target in itertools.pairwise(labels)
         ]
         interactions = [selection, *mutations]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, elements=elements, interactions=interactions)
 
 
 class HypercyclesSystem(BaseSystem):
@@ -445,14 +439,8 @@ class HypercyclesSystem(BaseSystem):
         self.omega = omega
         self.topology = topology
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a hypercycle of self-replicating molecules.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a hypercycle of self-replicating molecules."""
         if self.topology == 'cycle':
             links = np.roll(np.eye(self.molecules), 1, axis=0)
         elif self.topology == 'complete':
@@ -472,4 +460,4 @@ class HypercyclesSystem(BaseSystem):
             topology=tuple(tuple(float(value) for value in row) for row in links),
             growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
         )
-        self.system_ = System(self.label, elements=[soup], interactions=[catalysis])
+        return System(self.label, elements=[soup], interactions=[catalysis])

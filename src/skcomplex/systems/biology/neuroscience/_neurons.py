@@ -299,14 +299,8 @@ class IntegrateAndFireSystem(BaseSystem):
         self.tau = tau
         self.I = I
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the leaky integrate-and-fire neuron.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the leaky integrate-and-fire neuron."""
         neuron = LeakyIntegrateAndFireElement('neuron', v=self.v)
         membrane = LeakyIntegrateAndFireInteraction(
             'membrane',
@@ -317,7 +311,7 @@ class IntegrateAndFireSystem(BaseSystem):
             I=self.I,
         )
         spike = SpikeResetInteraction('spike', target='neuron', threshold=self.threshold, after=self.reset)
-        self.system_ = System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, elements=[neuron], interactions=[membrane, spike])
 
 
 class IzhikevichSystem(BaseSystem):
@@ -435,15 +429,9 @@ class IzhikevichSystem(BaseSystem):
         self.d = d
         self.I = I
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Izhikevich neuron.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Izhikevich neuron."""
         neuron = IzhikevichElement('neuron', v=self.v, u=self.b * self.v if self.u is None else self.u)
         membrane = IzhikevichInteraction('membrane', target='neuron', a=self.a, b=self.b, I=self.I)
         spike = SpikeResetInteraction('spike', target='neuron', threshold=PEAK, after=self.c, kicked='u', kick=self.d)
-        self.system_ = System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, elements=[neuron], interactions=[membrane, spike])

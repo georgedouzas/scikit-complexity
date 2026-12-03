@@ -342,20 +342,14 @@ class RNANeutralNetworksSystem(BaseSystem):
         fold = fold_sequence(read_sequence(row))[0]
         return float(fold != target) if regime == 'neutral' else float(read_base_pair_distance(fold, target))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of walkers of RNA sequences.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of walkers of RNA sequences."""
         import_extra('RNA', 'rna_neutral_networks', 'rna')
         if self.start is None:
             bases = check_random_state(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
         else:
             bases = np.tile([BASES.index(letter) for letter in self.start], (self.walkers, 1))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 NucleotideElement(

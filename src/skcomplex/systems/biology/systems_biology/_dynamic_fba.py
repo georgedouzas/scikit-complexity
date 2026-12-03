@@ -165,14 +165,8 @@ class DynamicFBASystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a batch culture of the E. coli core system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a batch culture of the E. coli core system."""
         network = load_network('textbook', 'cell', needed_by='dynamic_fba').set_params(
             parsimonious=True,
             infeasible='zero',
@@ -196,7 +190,7 @@ class DynamicFBASystem(BaseSystem):
             GrowthInteraction('growth', cell=cell_path, biomass=biomass_path, reaction=GROWTH),
         ]
         if static:
-            self.system_ = System(
+            return System(
                 self.label,
                 systems=[
                     System('fba', elements=[cell], interactions=[network]),
@@ -205,8 +199,7 @@ class DynamicFBASystem(BaseSystem):
                 interactions=interactions,
                 solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
             )
-            return
-        self.system_ = System(
+        return System(
             self.label,
             elements=[cell, *amounts],
             interactions=[network, *interactions],

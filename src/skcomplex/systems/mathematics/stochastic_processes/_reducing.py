@@ -348,11 +348,10 @@ class SampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.lam = lam
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the balls at the top state and their jumps."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the balls at the top state and their jumps."""
         jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls)],
             interactions=[jump],
@@ -448,10 +447,9 @@ class FragmentationSystem(BaseSystem):
         self.size = size
         self.rate = rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the initial object and its breaking."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the initial object and its breaking."""
+        return System(
             self.label,
             elements=[FragmentElement('fragments', length=float(self.size), n_members=1)],
             interactions=[BreakingInteraction('breaking', target='fragments', rate=self.rate)],
@@ -558,10 +556,9 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         self.n_states = n_states
         self.mu = mu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of one ball at the top state per cascade and their jumps."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of one ball at the top state per cascade and their jumps."""
+        return System(
             self.label,
             elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_cascades)],
             interactions=[CascadeInteraction('cascade', target='balls', mu=self.mu)],

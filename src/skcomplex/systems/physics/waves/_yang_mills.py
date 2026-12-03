@@ -545,14 +545,8 @@ class LatticeYangMillsSystem(BaseSystem):
         shape = (self.shape,) * (self.dimension - 1) + (self.shape if self.extent is None else self.extent,)
         return CellComplexSpace(LatticeSpace(shape)).prepare()
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return SU(2) or SU(3) matrices on the links of a periodic lattice, sampled by the Wilson action."""
         element, group = LINKS[self.colors]
         space = self._get_space()
         count = space.incidences_[0].shape[0]
@@ -570,5 +564,5 @@ class LatticeYangMillsSystem(BaseSystem):
             group=group,
             hits=self.hits,
         )
-        self.system_ = System(self.label, elements=[group_links], interactions=[sampling])
-        self.observables_ = tuple(self._get_yang_mills_observables(space, group))
+        observables = tuple(self._get_yang_mills_observables(space, group))
+        return System(self.label, elements=[group_links], interactions=[sampling], observables=observables)

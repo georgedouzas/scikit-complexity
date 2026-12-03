@@ -235,9 +235,8 @@ class ArbitrageTradersSystem(BaseSystem):
         self.E = E
         self.A_t = A_t
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a Gaussian density of the good on a periodic line and its transport."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a Gaussian density of the good on a periodic line and its transport."""
         spacing = self.length / self.n_sites
         positions = (np.arange(self.n_sites) + 0.5) * spacing - self.length / 2
         rho = np.exp(-(positions**2)) / np.sqrt(np.pi)
@@ -252,4 +251,4 @@ class ArbitrageTradersSystem(BaseSystem):
             A_t=self.A_t,
         )
 
-        self.system_ = System(self.label, elements=[market], interactions=[transport])
+        return System(self.label, elements=[market], interactions=[transport])

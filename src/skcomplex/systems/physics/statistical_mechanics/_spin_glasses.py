@@ -364,14 +364,8 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         self.h = h
         self.disorder = disorder
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the Edwards-Anderson spin glass on a periodic square lattice, with quenched random bonds."""
         shape = EdwardsAndersonSystem._get_square(self.shape)
         rng = check_random_state(self.random_state)
         if self.disorder == 'bimodal':
@@ -386,7 +380,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
             space=LatticeSpace(shape),
             **bonds,
         )
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[group],
             interactions=[BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature)],
@@ -506,14 +500,8 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         self.J = J
         self.h = h
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Mattis spin glass, whose bonds follow a quenched pattern.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the Mattis spin glass, whose bonds follow a quenched pattern."""
         shape = EdwardsAndersonSystem._get_square(self.shape)
         rng = check_random_state(self.random_state)
         pattern = rng.choice([-1.0, 1.0], size=shape)
@@ -528,7 +516,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
             space=LatticeSpace(shape),
             **bonds,
         )
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[group],
             interactions=[BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature)],

@@ -469,14 +469,8 @@ class IsingSystem(systems.BaseSystem):
         IsingSystem._check_choice(owner, 'initial', self.initial, INITIALS)
         IsingSystem._check_choice(owner, 'sampler', self.sampler, SAMPLERS)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Ising spins of a torus or a graph, all up or random at the start.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the Ising spins of a torus or a graph, all up or random at the start."""
         if self.graph is None:
             space: BaseSpace = LatticeSpace(IsingSystem._get_square(self.shape))
             pairs = IsingSystem._get_pairs(space)
@@ -495,10 +489,7 @@ class IsingSystem(systems.BaseSystem):
         spins = (
             np.ones(size) if self.initial == 'up' else check_random_state(self.random_state).choice([-1.0, 1.0], size)
         )
-        if not self.observables:
-            self.observables_ = (
-                Observable('energy', function=partial(IsingSystem._get_energy, pairs, self.J, self.h)),
-            )
+        energy = Observable('energy', function=partial(IsingSystem._get_energy, pairs, self.J, self.h))
         sampling = IsingSamplingInteraction(
             'sampling',
             target='spins',
@@ -506,11 +497,12 @@ class IsingSystem(systems.BaseSystem):
             h=self.h,
             temperature=self.temperature,
         )
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[IsingSpinElement('spins', spin=spins, space=space)],
             interactions=[sampling],
             solver=solver,
+            observables=() if self.observables else (energy,),
         )
 
 
@@ -646,20 +638,12 @@ class PottsSystem(systems.BaseSystem):
             raise ValidationError(error_msg)
         IsingSystem._check_choice(owner, 'sampler', self.sampler, SAMPLERS)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the q-state Potts system on a torus, which orders below the temperature `1 / ln(1 + sqrt q)`.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the q-state Potts system on a torus, which orders below the temperature `1 / ln(1 + sqrt q)`."""
         shape = IsingSystem._get_square(self.shape)
         colors = check_random_state(self.random_state).integers(0, self.q, size=shape).astype(float)
         space = LatticeSpace(shape)
-        if not self.observables:
-            pairs = IsingSystem._get_pairs(space)
-            self.observables_ = (Observable('energy', function=partial(PottsSystem._get_energy, pairs, self.J)),)
+        energy = Observable('energy', function=partial(PottsSystem._get_energy, IsingSystem._get_pairs(space), self.J))
         sampling = PottsSamplingInteraction(
             'sampling',
             target='spins',
@@ -667,7 +651,7 @@ class PottsSystem(systems.BaseSystem):
             J=self.J,
             temperature=self.temperature,
         )
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[PottsSpinElement('spins', color=colors.ravel(), space=space)],
             interactions=[sampling],
@@ -676,6 +660,7 @@ class PottsSystem(systems.BaseSystem):
                 rule=self.sampler,
                 values={'spins.color': tuple(float(value) for value in range(self.q))},
             ),
+            observables=() if self.observables else (energy,),
         )
 
 
@@ -801,23 +786,16 @@ class XYSystem(systems.BaseSystem):
         super()._check()
         IsingSystem._check_shape(self._get_owner(), self.shape)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the planar spins of a torus at random angles.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the planar spins of a torus at random angles."""
         shape = IsingSystem._get_square(self.shape)
         angles = check_random_state(self.random_state).uniform(0, 2 * np.pi, size=shape)
         space = LatticeSpace(shape)
-        if not self.observables:
-            pairs = IsingSystem._get_pairs(space)
-            self.observables_ = (Observable('energy', function=partial(XYSystem._get_energy, pairs, self.J)),)
-        self.system_ = systems.System(
+        energy = Observable('energy', function=partial(XYSystem._get_energy, IsingSystem._get_pairs(space), self.J))
+        return systems.System(
             self.label,
             elements=[XYSpinElement('spins', theta=angles.ravel(), space=space)],
             interactions=[XYSamplingInteraction('sampling', target='spins', J=self.J, temperature=self.temperature)],
             solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=self.width),
+            observables=() if self.observables else (energy,),
         )

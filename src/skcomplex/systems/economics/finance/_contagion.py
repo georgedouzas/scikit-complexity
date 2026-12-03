@@ -289,9 +289,8 @@ class DebtrankSystem(BaseSystem):
         lent = np.asarray(liabilities, dtype=float).sum(axis=0)
         return lent / lent.sum()
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         if self.liabilities is None or self.capital is None:
             matrix, capitals = self._get_random_exposures(
                 self.n_banks,
@@ -306,7 +305,7 @@ class DebtrankSystem(BaseSystem):
         h[list(self.distressed)] = self.psi
         status = np.where(h > 0, DISTRESSED, UNDISTRESSED).astype(float)
         banks = InterbankElement('banks', h=h, status=status, value=self._get_economic_values(matrix), n_members=size)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[banks],
             interactions=[

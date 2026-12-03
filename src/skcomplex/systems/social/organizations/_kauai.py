@@ -612,9 +612,8 @@ class KauaiPopulationSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         regions, counts = self._get_regions()
         rng = check_random_state(self.random_state)
         census = np.repeat(np.arange(len(counts)), counts)
@@ -653,4 +652,4 @@ class KauaiPopulationSystem(BaseSystem):
                 partners=float(self.partners),
             ),
         ]
-        self.system_ = System(self.label, elements=[residents], interactions=interactions, space=space)
+        return System(self.label, elements=[residents], interactions=interactions, space=space)

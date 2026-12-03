@@ -277,14 +277,8 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         self.K = K
         self.n = n
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of blood glucose stabilised by antagonistic hormone loops.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of blood glucose stabilised by antagonistic hormone loops."""
         k_n = 1.0 if self.glucagon else 0.0
         insulin, glucagon_level = 2.0 * 0.5, 1.0 * 0.5
         organism = GlucoseControlElement(
@@ -362,7 +356,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 k=self.d_n,
             ),
         ]
-        self.system_ = System(self.label, elements=[organism], interactions=interactions)
+        return System(self.label, elements=[organism], interactions=interactions)
 
 
 class CoagulationPositiveFeedbackSystem(BaseSystem):
@@ -514,14 +508,8 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         self.s_p = s_p
         self.d_p = d_p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the coagulation cascade.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the coagulation cascade."""
         blood = CoagulationElement('blood')
         interactions = [
             Interaction(
@@ -593,7 +581,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 k=self.d_p,
             ),
         ]
-        self.system_ = System(self.label, elements=[blood], interactions=interactions)
+        return System(self.label, elements=[blood], interactions=interactions)
 
 
 class SteerableFeedbackLoopSystem(DynamicalSystem):

@@ -116,12 +116,11 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         self.sigma = sigma
         self.rho = rho
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         labels = ('first', 'second')
         market = ('market', 2, [[1.0, self.rho], [self.rho, 1.0]])
-        self.system_ = System(
+        return System(
             self.label,
             elements=[AssetElement(label, price=price) for label, price in zip(labels, self.prices, strict=True)],
             interactions=[

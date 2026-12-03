@@ -268,9 +268,8 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         """
         return s.target.b / s.lifetime
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         allocation = Interaction(
             'allocation',
             roles={'target': 'contest'},
@@ -282,7 +281,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
                 RateLaw({s.target.b: -1}, self._get_depreciation_b(s), label='depreciation_b'),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[ContestElement('contest', a=self.a, b=self.b)],
             interactions=[allocation],
@@ -455,9 +454,8 @@ class ShiftingTheBurdenSystem(BaseSystem):
         """Return the erosion of capability by the intervention."""
         return s.erosion * s.target.intervention * s.target.capability
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         burden = BurdenElement('burden', capability=self.capability, intervention=self.intervention)
         flows = Interaction(
             'flows',
@@ -475,7 +473,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
                 RateLaw({s.target.capability: -1}, self._get_erosion(s), label='erosion'),
             ],
         )
-        self.system_ = System(self.label, elements=[burden], interactions=[flows])
+        return System(self.label, elements=[burden], interactions=[flows])
 
 
 def _get_desired_a(race: SimpleNamespace, rates: SimpleNamespace) -> Expression:
@@ -647,9 +645,8 @@ class EscalationSystem(BaseSystem):
         desired = _get_desired_b(race, s)
         return where(desired > race.b, desired - race.b, 0) / s.adjustment_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         race = ArmsRaceElement('race', a=self.a, b=self.b)
         build = Interaction(
             'build',
@@ -664,7 +661,7 @@ class EscalationSystem(BaseSystem):
                 RateLaw({s.target.b: +1}, self._build_b(s), label='build_b'),
             ],
         )
-        self.system_ = System(self.label, elements=[race], interactions=[build])
+        return System(self.label, elements=[race], interactions=[build])
 
 
 def _get_compromise(s: SimpleNamespace) -> Expression:
@@ -850,9 +847,8 @@ class PolicyResistanceSystem(BaseSystem):
         """
         return PolicyResistanceSystem._pull(s.target.stock, s.goal_c, s.strength_c) / s.intensification_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         standoff = StandoffElement('standoff', stock=self.stock)
         actions = Interaction(
             'actions',
@@ -873,7 +869,7 @@ class PolicyResistanceSystem(BaseSystem):
                 RateLaw({s.target.effort_c: +1}, self._intensify_c(s), label='intensify_c'),
             ],
         )
-        self.system_ = System(self.label, elements=[standoff], interactions=[actions])
+        return System(self.label, elements=[standoff], interactions=[actions])
 
 
 def _get_discrepancy(s: SimpleNamespace) -> Expression:
@@ -1047,9 +1043,8 @@ class DriftToLowPerformanceSystem(BaseSystem):
         performance = s.target
         return s.erosion * (performance.perceived - performance.desired) / s.goal_time
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         element = PerformanceElement(
             'performance',
             performance=self.performance,
@@ -1072,4 +1067,4 @@ class DriftToLowPerformanceSystem(BaseSystem):
                 RateLaw({s.target.desired: +1}, self._get_goal_erosion(s), label='goal_erosion'),
             ],
         )
-        self.system_ = System(self.label, elements=[element], interactions=[flows])
+        return System(self.label, elements=[element], interactions=[flows])

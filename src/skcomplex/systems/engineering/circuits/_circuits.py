@@ -463,11 +463,10 @@ class RlcCircuitSystem(BaseSystem):
         self.V = V
         self.omega = omega
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the loop and its voltage law."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the loop and its voltage law."""
         values = {'q': self.q, "q'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('circuit', values=values)],
             interactions=[KirchhoffVoltageInteraction('kvl', target='circuit', V=self.V, omega=self.omega)],
@@ -595,9 +594,8 @@ class ChuaSystem(BaseSystem):
         self.alpha = alpha
         self.beta = beta
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if self.nonlinearity not in CHUA_NONLINEARITIES:
             error_msg = f"Unknown nonlinearity {self.nonlinearity!r}. Use 'piecewise-linear' or 'sine'."
             raise ParameterError(error_msg)
@@ -611,7 +609,7 @@ class ChuaSystem(BaseSystem):
             name: value for name, value in {'alpha': self.alpha, 'beta': self.beta}.items() if value is not None
         }
         chua = kind('chua', target='circuit').set_params(**settings)
-        self.system_ = System(self.label, elements=[circuit], interactions=[chua])
+        return System(self.label, elements=[circuit], interactions=[chua])
 
 
 class MixedModeChuaSystem(BaseSystem):
@@ -744,9 +742,8 @@ class MixedModeChuaSystem(BaseSystem):
         self.beta = beta
         self.c = c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         circuit = ChuaCircuitElement('circuit', x=self.x, y=self.y, z=self.z)
         chua = MixedModeChuaInteraction(
             'chua',
@@ -759,7 +756,7 @@ class MixedModeChuaSystem(BaseSystem):
             beta=self.beta,
             c=self.c,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[circuit],
             interactions=[chua],
@@ -1157,12 +1154,11 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         self.A = A
         self.T = T
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the circuit, the impulses, and the voltage law of the free circuit."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the circuit, the impulses, and the voltage law of the free circuit."""
         values = {'x': self.x, "x'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
         kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.target.L * s.target.C)}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('circuit', values=values)],
             interactions=[

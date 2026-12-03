@@ -256,12 +256,11 @@ class OregonatorSystem(BaseSystem):
         """Return the propensity `x^2` of the disproportionation of bromous acid."""
         return s.target.x**2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the reactor and the five reactions of the Oregonator."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the reactor and the five reactions of the Oregonator."""
         reactor = OregonatorElement('reactor', x=self.x, y=self.y, z=self.z)
         scales = {'epsilon': self.epsilon, 'delta': self.delta}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[reactor],
             interactions=[
@@ -412,13 +411,12 @@ class CubicAutocatalysisSystem(BaseSystem):
         """Return the residence time `1 / F` of the continuously fed reactor."""
         return 1 / s.F
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the reactor, the autocatalysis, the decay, and the flows.
+    def _build_system(self) -> System:
+        """Return the reactor, the autocatalysis, the decay, and the flows.
 
         The flows run through the reactor.
         """
-        super()._prepare(context)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[CubicAutocatalysisElement('reactor', a=self.a, b=self.b)],
             interactions=[

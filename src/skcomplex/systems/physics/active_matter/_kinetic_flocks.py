@@ -303,14 +303,8 @@ class BertinDrozGregoireSystem(BaseSystem):
         self.noise = noise
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a homogeneous flock with a small polar perturbation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a homogeneous flock with a small polar perturbation."""
         axis = ('theta', self.angles, 0.0, 2 * math.pi, True)
         position = LatticeSpace((self.positions, self.positions), discretization='finite-volume')
         space = PhaseSpace(position, [axis]).prepare()
@@ -321,7 +315,7 @@ class BertinDrozGregoireSystem(BaseSystem):
         def drift(_: SimpleNamespace) -> list[Expression]:
             return [self.speed * cos(coordinate('theta')), self.speed * sin(coordinate('theta')), 0]
 
-        self.system_ = System(
+        return System(
             self.label,
             elements=[flock],
             interactions=[

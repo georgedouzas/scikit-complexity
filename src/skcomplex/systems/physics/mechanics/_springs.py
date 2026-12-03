@@ -245,16 +245,10 @@ class TwoMassSpringDamperSystem(BaseSystem):
         self.omega1 = omega1
         self.omega2 = omega2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two masses between two walls, with springs, dampers, and forces.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of two masses between two walls, with springs, dampers, and forces."""
         rest1, rest2 = self.l1, self.l1 + self.l2
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 Element('first', values={'x': self.x1, 'm': self.m1}),

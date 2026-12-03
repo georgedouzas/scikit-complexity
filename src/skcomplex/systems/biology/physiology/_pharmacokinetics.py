@@ -157,14 +157,8 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
         self.k12 = k12
         self.k21 = k21
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the two-compartment pharmacokinetics of a bolus dose.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the two-compartment pharmacokinetics of a bolus dose."""
         reactions = [
             ReactionInteraction(
                 'distribution',
@@ -180,7 +174,7 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
             ),
             ReactionInteraction('elimination', reactants={('patient', 'Uc'): 1}, k=self.k10),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[TwoCompartmentElement('patient', Uc=self.c0)],
             interactions=reactions,

@@ -358,17 +358,11 @@ class SandpileSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Bak-Tang-Wiesenfeld sandpile, which starts from random stable heights.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Bak-Tang-Wiesenfeld sandpile, which starts from random stable heights."""
         heights = check_random_state(self.random_state).integers(0, 4, size=tuple(self.shape)).astype(float)
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
             interactions=[
@@ -468,19 +462,13 @@ class MannaSandpileSystem(BaseSystem):
         )
         self.shape = shape
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Manna sandpile, a stochastic sandpile of another universality class than Bak-Tang-Wiesenfeld.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Manna sandpile, a stochastic sandpile of another universality class than Bak-Tang-Wiesenfeld."""
         heights = (
             check_random_state(self.random_state).integers(0, MANNA_THRESHOLD, size=tuple(self.shape)).astype(float)
         )
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
             interactions=[
@@ -621,14 +609,8 @@ class ForestFireSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the Drossel-Schwabl forest fire, where slow growth and rare lightning give fires of every size.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Drossel-Schwabl forest fire, where slow growth and rare lightning give fires of every size."""
         cover = (check_random_state(self.random_state).random(tuple(self.shape)) < self.density).astype(float)
         forest = ForestElement(
             'forest',
@@ -636,7 +618,7 @@ class ForestFireSystem(BaseSystem):
             space=LatticeSpace(tuple(self.shape), boundary=self.boundary),
         )
         fire = FireInteraction('fire', target='forest', growth=self.growth, lightning=self.lightning)
-        self.system_ = System(self.label, elements=[forest], interactions=[fire])
+        return System(self.label, elements=[forest], interactions=[fire])
 
 
 class HexagonalForestFireSystem(BaseSystem):
@@ -757,14 +739,8 @@ class HexagonalForestFireSystem(BaseSystem):
         self.density = density
         self.cover = cover
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the forest fire on the cells of a triangular lattice or on the nodes of a graph.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the forest fire on the cells of a triangular lattice or on the nodes of a graph."""
         space = (
             LatticeSpace(tuple(self.shape), geometry='triangular') if self.graph is None else NetworkSpace(self.graph)
         ).prepare()
@@ -782,4 +758,4 @@ class HexagonalForestFireSystem(BaseSystem):
             lightning=self.lightning,
             neighborhood=SITE_NEIGHBORHOODS['triangular' if self.graph is None else 'graph'],
         )
-        self.system_ = System(self.label, elements=[forest], interactions=[fire])
+        return System(self.label, elements=[forest], interactions=[fire])

@@ -339,14 +339,8 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         self.gamma_minus = gamma_minus
         self.start = start
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the dense homogeneous associative network of Gros.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the dense homogeneous associative network of Gros."""
         size = 1 + max(max(clique) for clique in self.cliques)
         links = np.zeros((size, size))
         for clique in self.cliques:
@@ -373,4 +367,4 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             gamma_plus=self.gamma_plus,
             gamma_minus=self.gamma_minus,
         )
-        self.system_ = System(self.label, elements=[sites], interactions=[reservoirs, competition])
+        return System(self.label, elements=[sites], interactions=[reservoirs, competition])

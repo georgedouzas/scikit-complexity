@@ -153,10 +153,9 @@ class SaddleNodeFormSystem(BaseSystem):
         self.x = x
         self.mu = mu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x})],
             interactions=[SaddleNodeFormInteraction('saddle_node_form', target='form', mu=self.mu)],
@@ -326,10 +325,9 @@ class HopfFormSystem(BaseSystem):
         self.omega = omega
         self.a = a
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x, 'y': self.y})],
             interactions=[HopfFormInteraction('hopf_form', target='form', mu=self.mu, omega=self.omega, a=self.a)],
@@ -498,10 +496,9 @@ class TakensBogdanovFormSystem(BaseSystem):
         self.beta2 = beta2
         self.sign = sign
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x, 'y': self.y})],
             interactions=[
@@ -662,10 +659,9 @@ class CuspFormSystem(BaseSystem):
         self.beta1 = beta1
         self.beta2 = beta2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the flow and its laws."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
             self.label,
             elements=[Element('form', values={'x': self.x})],
             interactions=[CuspFormInteraction('cusp_form', target='form', beta1=self.beta1, beta2=self.beta2)],

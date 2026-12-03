@@ -994,14 +994,8 @@ class DoublePendulumSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a pendulum hanging from the bob of another.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a pendulum hanging from the bob of another."""
         pendulum = DoublePendulumElement(
             'pendulum',
             theta1=self.theta1,
@@ -1017,7 +1011,7 @@ class DoublePendulumSystem(systems.BaseSystem):
             l1=self.l1,
             l2=self.l2,
         )
-        self.system_ = systems.System(self.label, elements=[pendulum], interactions=[motion])
+        return systems.System(self.label, elements=[pendulum], interactions=[motion])
 
 
 class CoupledPendulumsSystem(systems.BaseSystem):
@@ -1142,15 +1136,9 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         self.l2 = l2
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two pendulums whose bobs are joined by a spring.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = systems.System(
+    def _build_system(self) -> systems.System:
+        """Return the system of two pendulums whose bobs are joined by a spring."""
+        return systems.System(
             self.label,
             elements=[
                 Element('left', values={'theta': self.theta1, 'm': self.m1, 'l': self.l1}),
@@ -1280,17 +1268,11 @@ class CartPendulumSystem(systems.BaseSystem):
         self.g = g
         self.F = F
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a pendulum hanging from a cart that slides along a horizontal track.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a pendulum hanging from a cart that slides along a horizontal track."""
         cart = CartPendulumElement('cart', y=self.y, theta=self.theta)
         motion = CartPendulumInteraction('motion', target='cart', F=self.F, g=self.g, m1=self.m1, m2=self.m2, l=self.l)
-        self.system_ = systems.System(self.label, elements=[cart], interactions=[motion])
+        return systems.System(self.label, elements=[cart], interactions=[motion])
 
 
 class ParametricPendulumSystem(systems.BaseSystem):
@@ -1417,14 +1399,8 @@ class ParametricPendulumSystem(systems.BaseSystem):
         self.c = c
         self.direction = direction
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a pendulum whose suspension point oscillates.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a pendulum whose suspension point oscillates."""
         motion = ParametricPendulumInteraction(
             'motion',
             target='swing',
@@ -1436,7 +1412,7 @@ class ParametricPendulumSystem(systems.BaseSystem):
             l=self.l,
         )
         swing = ParametricPendulumElement('swing', theta=self.theta, values={"theta'": self.omega})
-        self.system_ = systems.System(self.label, elements=[swing], interactions=[motion])
+        return systems.System(self.label, elements=[swing], interactions=[motion])
 
 
 class MagneticPendulumSystem(systems.BaseSystem):
@@ -1553,14 +1529,8 @@ class MagneticPendulumSystem(systems.BaseSystem):
         self.gamma = gamma
         self.d = d
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a magnetic bob on a string swinging above magnets on a circle.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a magnetic bob on a string swinging above magnets on a circle."""
         angles = 2 * np.pi * np.arange(self.n_magnets) / self.n_magnets
         magnets = [
             MagnetInteraction(
@@ -1574,7 +1544,7 @@ class MagneticPendulumSystem(systems.BaseSystem):
             for index, angle in enumerate(angles)
         ]
         plane = ('x', 'y')
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[Element('bob', values={'x': self.x, 'y': self.y, 'm': 1.0})],
             interactions=[
@@ -1823,16 +1793,10 @@ class BallisticPendulumSystem(systems.BaseSystem):
         self.l = l
         self.g = g
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a bullet that sticks in the block of a pendulum at rest.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of a bullet that sticks in the block of a pendulum at rest."""
         pendulum = BallisticPendulumElement('pendulum', x=-self.distance, values={"x'": self.speed})
-        self.system_ = systems.System(
+        return systems.System(
             self.label,
             elements=[pendulum],
             interactions=[
@@ -1979,14 +1943,8 @@ class HuygensClocksSystem(systems.BaseSystem):
         self.lam = lam
         self.theta_c = theta_c
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of pendulum clocks on supports joined by springs.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> systems.System:
+        """Return the system of pendulum clocks on supports joined by springs."""
         clocks = [
             ClockPendulumElement(f'clock_{index}', theta=self.theta if index == 0 else 0.0)
             for index in range(self.n_clocks)
@@ -2017,4 +1975,4 @@ class HuygensClocksSystem(systems.BaseSystem):
             )
             for index in range(self.n_clocks)
         ]
-        self.system_ = systems.System(self.label, elements=clocks, interactions=[*springs, *motions])
+        return systems.System(self.label, elements=clocks, interactions=[*springs, *motions])

@@ -266,11 +266,10 @@ class CournotDuopolySystem(BaseSystem):
         self.b = b
         self.error = error
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         firms = DuopolistElement('firms', output=list(self.outputs), n_members=N_FIRMS)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[firms],
             interactions=[

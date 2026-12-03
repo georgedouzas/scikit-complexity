@@ -278,19 +278,13 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the generalized Lotka-Volterra microbial community.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the generalized Lotka-Volterra microbial community."""
         size = len(self.b)
         abundances = [0.1] * size if self.x is None else [float(value) for value in self.x]
         species = MicrobeElement('species', x=abundances, n_members=size)
         matrix = np.asarray(self.a, dtype=float)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[species],
             interactions=[

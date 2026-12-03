@@ -569,9 +569,8 @@ class ObesitySystem(BaseSystem):
         """Return the meals of a phase as the rule of the system."""
         return [UpdateLaw(s, ObesitySystem._eat, phase=phase)]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         homes, works = rng.uniform(0, self.size, (2, self.n_places, 2))
         home, work = (
@@ -621,7 +620,7 @@ class ObesitySystem(BaseSystem):
                 ),
             ]
         phases = {'home': {}, 'work': {}, 'evening': {}, 'week': {'period': DAYS_PER_WEEK}}
-        self.system_ = System(
+        return System(
             self.label,
             elements=[people, restaurants],
             interactions=interactions,

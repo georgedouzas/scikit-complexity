@@ -246,14 +246,8 @@ class StormerProblemSystem(BaseSystem):
         self.vz = vz
         self.alpha = alpha
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a charged particle moving in the magnetic dipole field of a planet.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a charged particle moving in the magnetic dipole field of a planet."""
         charge = DipoleChargeElement(
             'charge',
             x=self.x,
@@ -261,7 +255,7 @@ class StormerProblemSystem(BaseSystem):
             z=self.z,
             values={"x'": self.vx, "y'": self.vy, "z'": self.vz},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[charge],
             interactions=[DipoleLorentzInteraction('lorentz', target='charge', alpha=self.alpha)],

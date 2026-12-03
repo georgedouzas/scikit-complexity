@@ -644,9 +644,8 @@ class WheelRailContactSystem(BaseSystem):
         self.Mr = Mr
         self.Ms = Ms
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the rail and its sleeper, the wheels, the pad, and the ballast."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the rail and its sleeper, the wheels, the pad, and the ballast."""
         rail = Element('rail', values={'z': 0.0, 'zs': 0.0})
         wheels = WheelLoadInteraction(
             'wheels',
@@ -667,4 +666,4 @@ class WheelRailContactSystem(BaseSystem):
             k=6000.0,
             b=300.0,
         )
-        self.system_ = System(self.label, elements=[rail], interactions=[wheels, ballast, pad])
+        return System(self.label, elements=[rail], interactions=[wheels, ballast, pad])

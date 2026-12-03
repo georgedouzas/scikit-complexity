@@ -441,9 +441,8 @@ class DoubleAuctionSystem(BaseSystem):
         buyer.profit += quantity * (buyer.value - value)
         seller.profit += quantity * (value - seller.value)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
@@ -466,7 +465,7 @@ class DoubleAuctionSystem(BaseSystem):
             phase='trade',
             on_match=self._record_profit,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[buyers, sellers],
             interactions=[

@@ -265,9 +265,8 @@ class CarDealerSystem(BaseSystem):
             RateLaw({s.target.inventory: -1}, _get_sales(dealer), label='sales'),
         ]
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         dealer = CarDealershipElement('dealer', inventory=self.inventory)
         cars = Interaction(
             'cars',
@@ -283,4 +282,4 @@ class CarDealerSystem(BaseSystem):
             },
             laws=self._get_flows,
         )
-        self.system_ = System(self.label, elements=[dealer], interactions=[cars])
+        return System(self.label, elements=[dealer], interactions=[cars])

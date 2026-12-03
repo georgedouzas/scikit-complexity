@@ -122,9 +122,8 @@ class FredkinReplicatorSystem(BaseSystem):
         self.initial = initial
         self.radius = radius
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the cells, a circumference by default, and their parity rule."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the cells, a circumference by default, and their parity rule."""
         if self.initial is None:
             rows, columns = np.indices(tuple(self.shape))
             distance = np.hypot(rows - self.shape[0] // 2, columns - self.shape[1] // 2)
@@ -138,7 +137,7 @@ class FredkinReplicatorSystem(BaseSystem):
             survive=(1, 3),
             neighborhood=Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'}),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[BinaryCellElement('cells', alive=values.ravel(), space=LatticeSpace(tuple(self.shape)))],
             interactions=[parity],

@@ -658,9 +658,8 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             interactions=[RunningBestInteraction('update', target='tracker/record', source='search/lowest')],
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         if (self.algorithm not in ALGORITHMS and self.algorithm != ANNEALING) or self.landscape not in LANDSCAPES:
             names = ', '.join((*ALGORITHMS, ANNEALING))
             error_msg = (
@@ -678,9 +677,8 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         start = check_random_state(self.random_state).uniform(-bound, bound, (self.n_candidates, N_DIM))
         if self.algorithm == ANNEALING:
             member = MEMBER_ENERGIES[self.landscape]
-            self.observables_ = (Observable('search/lowest', member, group='candidates', kind='min'),)
-            self.system_ = self._get_annealing(start, energy)
-            return
+            lowest = Observable('search/lowest', member, group='candidates', kind='min')
+            return self._get_annealing(start, energy).set_params(observables=(lowest,))
         candidates = SearchCandidateElement('candidates', x=start, n_members=self.n_candidates)
         search = OptimizationInteraction(
             'search',
@@ -691,4 +689,4 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             algorithm=self.algorithm,
             algorithm_params=self.algorithm_params,
         )
-        self.system_ = System(self.label, elements=[candidates], interactions=[search])
+        return System(self.label, elements=[candidates], interactions=[search])

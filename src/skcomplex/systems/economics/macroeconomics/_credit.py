@@ -580,9 +580,8 @@ class CreditNetworksSystem(BaseSystem):
         firm.rate = value
         bank.lent += quantity
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         lenders = LenderElement(
             'banks',
@@ -612,7 +611,7 @@ class CreditNetworksSystem(BaseSystem):
             phase='credit',
             on_match=self._lend,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[borrowers, lenders],
             interactions=[sheets, market],

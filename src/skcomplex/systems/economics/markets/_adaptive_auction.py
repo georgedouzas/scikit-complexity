@@ -294,9 +294,8 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         self.step = step
         self.unlimited = unlimited
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         values = self.value * (1 + self.spread * rng.uniform(-1, 1, self.n_buyers))
         costs = self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers))
@@ -321,4 +320,4 @@ class GoodingDoubleAuctionSystem(BaseSystem):
             step=self.step,
             unlimited=self.unlimited,
         )
-        self.system_ = System(self.label, elements=[buyers, sellers], interactions=[auction])
+        return System(self.label, elements=[buyers, sellers], interactions=[auction])

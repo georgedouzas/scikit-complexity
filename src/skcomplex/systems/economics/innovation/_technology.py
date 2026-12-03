@@ -440,13 +440,12 @@ class NkTechnologySystem(BaseSystem):
             matrix[others, column] = 1.0
         return matrix
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         dependencies = self._get_design_structure(self.n_components, self.d, rng)
         components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[components],
             interactions=[
@@ -550,9 +549,8 @@ class ArthurPolakSystem(BaseSystem):
         self.max_components = max_components
         self.max_inputs = max_inputs
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         primitives = (NAND, FALSE, TRUE)
         technologies = TechnologyElement(
             'technologies',
@@ -567,4 +565,4 @@ class ArthurPolakSystem(BaseSystem):
             max_components=float(self.max_components),
             max_inputs=float(self.max_inputs),
         )
-        self.system_ = System(self.label, elements=[technologies], interactions=[invention])
+        return System(self.label, elements=[technologies], interactions=[invention])

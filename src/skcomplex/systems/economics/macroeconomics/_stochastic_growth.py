@@ -245,11 +245,10 @@ class BrockMirmanGrowthSystem(BaseSystem):
         ]
         return draw('productivity', 'categorical', weights=weights)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         chain = ((self.persistence, 1 - self.persistence), (1 - self.persistence, self.persistence))
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 StochasticGrowthElement('economy', K=self.K, regime=self.regime),

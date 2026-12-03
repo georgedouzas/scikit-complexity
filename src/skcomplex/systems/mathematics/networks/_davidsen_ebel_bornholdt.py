@@ -163,9 +163,8 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         self.turnover = turnover
         self.links = links
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the Davidsen-Ebel-Bornholdt network, whose closure and turnover give high clustering."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the Davidsen-Ebel-Bornholdt network, whose closure and turnover give high clustering."""
         rng = check_random_state(self.random_state)
         graph = nx.gnm_random_graph(self.n_nodes, self.n_nodes if self.links is None else self.links, seed=rng)
         closure = Interaction(
@@ -187,7 +186,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, edges],
             interactions=[closure, replacement, degree],

@@ -255,14 +255,8 @@ class SwarmalatorsSystem(BaseSystem):
         self.A = A
         self.B = B
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of swarmalators in the plane.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of swarmalators in the plane."""
         rng = check_random_state(self.random_state)
         units = SwarmalatorElement(
             'units',
@@ -281,4 +275,4 @@ class SwarmalatorsSystem(BaseSystem):
             K=self.K,
             n_units=self.n_units,
         )
-        self.system_ = System(self.label, elements=[units], interactions=[coupling])
+        return System(self.label, elements=[units], interactions=[coupling])

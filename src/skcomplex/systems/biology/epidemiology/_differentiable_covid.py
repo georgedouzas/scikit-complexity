@@ -410,14 +410,8 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         sizes = same.sum(axis=1, keepdims=True)
         return scipy.sparse.csr_array(np.where(same, 1.0 / np.maximum(sizes, 1), 0.0))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the agents of the synthetic population with their places and the case counts.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the agents of the synthetic population with their places and the case counts."""
         rng = check_random_state(self.random_state)
         size = HOUSEHOLD_ADULTS + HOUSEHOLD_CHILDREN
         n_agents = self.n_households * size
@@ -446,4 +440,4 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             gamma=self.gamma,
         )
         count = CaseCountInteraction('count', target='cases', source='people', children=children.astype(float))
-        self.system_ = System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])
+        return System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])

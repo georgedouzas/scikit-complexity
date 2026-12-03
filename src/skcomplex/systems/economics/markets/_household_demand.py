@@ -354,9 +354,8 @@ class HouseholdDemandSystem(BaseSystem):
         quintiles = np.minimum((np.argsort(np.argsort(budgets)) * 5) // len(budgets), 4)
         return np.asarray(means, dtype=float)[quintiles] + deviation * rng.normal(size=len(budgets))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         budgets = self._get_budgets(self.n_households, self.minimum, rng)
         alphas = np.clip(self._draw_by_quintile(budgets, self.shares, self.share_deviation, rng), 0.0, 1.0)
@@ -378,4 +377,4 @@ class HouseholdDemandSystem(BaseSystem):
         )
         demand = HouseholdDemandInteraction('demand', target='households', kind=self.demand, change=self.change)
 
-        self.system_ = System(self.label, elements=[households], interactions=[demand])
+        return System(self.label, elements=[households], interactions=[demand])

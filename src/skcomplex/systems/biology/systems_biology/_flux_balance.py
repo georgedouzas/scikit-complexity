@@ -141,22 +141,15 @@ class FluxBalanceSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of flux balance analysis of a metabolic network.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of flux balance analysis of a metabolic network."""
         if self.network == 'toy':
             network = ToyFluxBalanceInteraction('fba', parsimonious=self.parsimonious)
             cell = MetabolicCellElement('cell', values=network.get_values())
-            self.system_ = System(self.label, elements=[cell], interactions=[network])
-            return
+            return System(self.label, elements=[cell], interactions=[network])
         network = load_network('textbook', 'cell', needed_by='flux_balance').set_params(
             parsimonious=self.parsimonious,
         )
         identifier = f'lower_{network._get_identifier(OXYGEN_EXCHANGE)}'
         cell = MetabolicCellElement('cell', values=network.get_values() | {identifier: -float(self.oxygen)})
-        self.system_ = System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, elements=[cell], interactions=[network])

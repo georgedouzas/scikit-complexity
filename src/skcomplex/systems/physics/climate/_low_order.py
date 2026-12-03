@@ -298,15 +298,9 @@ class Lorenz84System(BaseSystem):
         self.F = F
         self.G = G
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the jet and the eddies of the atmosphere.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the jet and the eddies of the atmosphere."""
+        return System(
             self.label,
             elements=[Lorenz84Element('atmosphere', x=self.x, y=self.y, z=self.z)],
             interactions=[
@@ -410,17 +404,11 @@ class Lorenz96System(BaseSystem):
         self.F = F
         self.perturbation = perturbation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a ring of sites, at the steady state but for the first one.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a ring of sites, at the steady state but for the first one."""
         values = np.full(self.n_sites, float(self.F))
         values[0] += self.perturbation
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Lorenz96Element('ring', x=values)],
             interactions=[Lorenz96Interaction('advection', target='ring', F=self.F)],
@@ -598,15 +586,9 @@ class GeodynamoSystem(BaseSystem):
         self.nu = nu
         self.Gamma = Gamma
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the fields and the flow of the dynamo.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the fields and the flow of the dynamo."""
+        return System(
             self.label,
             elements=[Element('dynamo', values={'Q': self.Q, 'D': self.D, 'V': self.V})],
             interactions=[GeodynamoInteraction('dynamics', target='dynamo', mu=self.mu, nu=self.nu, Gamma=self.Gamma)],

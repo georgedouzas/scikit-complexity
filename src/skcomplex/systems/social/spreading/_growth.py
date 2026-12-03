@@ -232,11 +232,10 @@ class SimonYuleSystem(BaseSystem):
         self.innovation = innovation
         self.words_per_step = words_per_step
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         words = GrowingWordElement('words', count=1.0, n_members=1)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[words],
             interactions=[

@@ -280,14 +280,8 @@ class ForestSizeStructureSystem(BaseSystem):
         self.fecundity = fecundity
         self.resources = resources
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the McKendrick-von Foerster density of trees.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the McKendrick-von Foerster density of trees."""
         step = (self.top - self.sapling) / self.heights
         position = LatticeSpace(
             (self.positions,),
@@ -327,7 +321,7 @@ class ForestSizeStructureSystem(BaseSystem):
             roles={'target': 'forest'},
             laws=lambda s: [RateLaw(s.target.x, demography(s))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[forest],
             interactions=[grow, demographics],

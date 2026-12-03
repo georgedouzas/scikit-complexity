@@ -361,14 +361,8 @@ class PheromoneForagingSystem(BaseSystem):
         if isinstance(ant, AntView):
             ant.arrived = self._get_arrived(ant, system)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of ants that find food and lay a pheromone trail home.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of ants that find food and lay a pheromone trail home."""
         nest = self._get_nest()
         grid = LatticeSpace(self.shape, boundary='fixed')
         ants = AntElement(
@@ -381,7 +375,7 @@ class PheromoneForagingSystem(BaseSystem):
             'pheromone',
             space=LatticeSpace(self.shape, boundary={'level': 'zero-flux'}),
         )
-        self.system_ = System(
+        return System(
             self.label,
             systems=[
                 System('colony', elements=[ants], space=grid),

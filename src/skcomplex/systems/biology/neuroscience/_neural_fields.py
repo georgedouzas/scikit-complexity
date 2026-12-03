@@ -189,14 +189,8 @@ class AmariNeuralFieldSystem(BaseSystem):
         rate: Expression = (-site.u + convolve(where(site.u > 0, 1, 0), kernel) + s.h) / s.tau
         return rate
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Amari neural field.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Amari neural field."""
         spacing = self.length / self.n_sites
         positions = (np.arange(self.n_sites) + 0.5) * spacing - self.length / 2
         field = NeuralFieldSiteElement(
@@ -210,4 +204,4 @@ class AmariNeuralFieldSystem(BaseSystem):
             laws=lambda s: [RateLaw(s.target.u, self._get_amari_rate(s))],
             params={'tau': self.tau, 'h': self.h, 'A': self.A, 'sigma': self.sigma},
         )
-        self.system_ = System(self.label, elements=[field], interactions=[rate])
+        return System(self.label, elements=[field], interactions=[rate])

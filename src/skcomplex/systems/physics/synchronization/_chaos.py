@@ -490,16 +490,11 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         self.kind = kind
         self.delay = delay
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of two chaotic maps coupled by aggregate averaging.
+    def _build_system(self) -> System:
+        """Return the system of two chaotic maps coupled by aggregate averaging.
 
         Before the start, the delayed values equal the initial values.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         lags = range(1, self.delay + 1) if isinstance(self.delay, int) else range(0)
         units = [
             LogisticUnitElement(label, x=value, values={f'x[-{lag}]': value for lag in lags} or None)
@@ -517,7 +512,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
             )
             for source, target in (('second', 'first'), ('first', 'second'))
         ]
-        self.system_ = System(self.label, elements=units, interactions=averaging)
+        return System(self.label, elements=units, interactions=averaging)
 
 
 class RosslerDrivenLorenzSystem(BaseSystem):
@@ -623,14 +618,8 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         self.auxiliary = auxiliary
         self.p = p
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a chaotic Rössler system that drives a Lorenz-63 system.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of a chaotic Rössler system that drives a Lorenz-63 system."""
         responses = [Element('response', values={'x': 1.0, 'y': 1.0, 'z': 1.0})]
         if self.auxiliary:
             responses.append(Element('auxiliary', values={'x': -5.0, 'y': 3.0, 'z': 20.0}))
@@ -640,7 +629,7 @@ class RosslerDrivenLorenzSystem(BaseSystem):
             interactions.append(
                 DriveInteraction(f'coupling_{response.label}', source='drive', target=response.label, k=self.k),
             )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[RosslerOscillatorElement('drive', x1=1.0, x2=0.0, x3=0.0), *responses],
             interactions=interactions,

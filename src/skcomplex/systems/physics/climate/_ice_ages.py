@@ -265,14 +265,8 @@ class SaltzmanGlaciationSystem(BaseSystem):
         self.u = u
         self.nu = nu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the climate and its feedbacks.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the climate and its feedbacks."""
         feedbacks = SaltzmanMaaschInteraction(
             'feedbacks',
             target='climate',
@@ -283,7 +277,7 @@ class SaltzmanGlaciationSystem(BaseSystem):
             u=self.u,
             nu=self.nu,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[SaltzmanMaaschElement('climate', x=self.x, y=self.y, z=self.z)],
             interactions=[feedbacks],
@@ -502,15 +496,9 @@ class CarbonCycleSystem(BaseSystem):
         self.c_x = c_x
         self.nu = nu
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the ocean and its carbon balance.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the ocean and its carbon balance."""
+        return System(
             self.label,
             elements=[Element('ocean', values={'c': self.c, 'w': self.w})],
             interactions=[CarbonCycleInteraction('carbon', target='ocean', c_x=self.c_x, nu=self.nu)],
@@ -697,14 +685,8 @@ class VanDerPolIceAgesSystem(BaseSystem):
         self.gamma = gamma
         self.tau = tau
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the climate and its relaxation oscillation.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the climate and its relaxation oscillation."""
         relaxation = VanDerPolIceAgesInteraction(
             'relaxation',
             target='climate',
@@ -713,7 +695,7 @@ class VanDerPolIceAgesSystem(BaseSystem):
             gamma=self.gamma,
             tau=self.tau,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('climate', values={'x': self.x, 'y': self.y})],
             interactions=[relaxation],

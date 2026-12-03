@@ -202,14 +202,8 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the adenylate cyclase cascade.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the adenylate cyclase cascade."""
         g_protein = GProteinElement('g_protein')
         stages = [SpeciesElement(label) for label in STAGES]
         upstreams = (('g_protein', 'g'), *((label, 'x') for label in STAGES[:-1]))
@@ -236,7 +230,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 k=self.k_gtp,
             ),
         ]
-        self.system_ = System(
+        return System(
             self.label,
             elements=[g_protein, *stages],
             interactions=[*switching, *activations, *inactivations],

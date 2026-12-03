@@ -244,9 +244,8 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         road = s.target
         return s.vmax * road.rho * (1 - road.rho / s.rho_max)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         density = np.where(np.arange(self.n_cells) < self.n_cells // 2, self.upstream, self.downstream).astype(float)
         space = LatticeSpace(
             self.n_cells,
@@ -263,7 +262,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             params={'vmax': self.vmax, 'rho_max': self.rho_max},
             laws=lambda s: [RateLaw(s.target.rho, -divergence([flux(s)]))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[road],
             interactions=[density],
@@ -396,9 +395,8 @@ class PayneSystem(BaseSystem):
         road = s.target
         return road.q**2 / road.rho + s.vmax * road.rho / (2 * s.tau * s.rho_max)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         density = self.density
         rho = PayneSystem._get_density_bump(self.n_cells, density, self.bump)
         road = PayneElement(
@@ -426,7 +424,7 @@ class PayneSystem(BaseSystem):
             time=self.tau,
             params={'vmax': self.vmax, 'rho_max': self.rho_max},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation],
@@ -572,9 +570,8 @@ class KernerKonhauserSystem(BaseSystem):
         """Return the equilibrium speed of the Kerner-Konhäuser system."""
         return V0 * (1 / (1 + np.exp((rho / rho_max - 0.25) / 0.06)) - KERNER_KONHAUSER_OFFSET)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         density = self.density
         rho = PayneSystem._get_density_bump(self.n_cells, density, self.bump)
         road = KernerKonhauserElement(
@@ -608,7 +605,7 @@ class KernerKonhauserSystem(BaseSystem):
             params={'mu': self.mu},
             laws=lambda s: [RateLaw(s.target.q, s.mu * laplacian(s.target.q / s.target.rho))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[road],
             interactions=[density, flow, relaxation, viscosity],
@@ -846,9 +843,8 @@ class GktTrafficSystem(BaseSystem):
         squared = prefactors[1] / prefactors[0] * ((1 / rho - 1 / self.rho_max) / self.T) ** 2
         return np.asarray(squared / (2 * self.V0) * (np.sqrt(1 + 4 * self.V0**2 / squared) - 1))
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         centers = (np.arange(self.n_cells) + 0.5) * self.length / self.n_cells
         start, width, wake = 0.3 * self.length, 0.20125, 0.805
         rho = self.density + self.amplitude * (
@@ -884,7 +880,7 @@ class GktTrafficSystem(BaseSystem):
                 RateLaw(s.target.Q, self._get_gkt_relaxation(s)),
             ],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[road],
             interactions=[vehicles, momentum],

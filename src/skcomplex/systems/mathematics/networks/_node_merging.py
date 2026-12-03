@@ -157,9 +157,8 @@ class NodeMergingSystem(BaseSystem):
         self.n_nodes = n_nodes
         self.edges = edges
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the node-merging network of Kim and coauthors, whose merging builds hubs."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the node-merging network of Kim and coauthors, whose merging builds hubs."""
         graph = nx.random_labeled_tree(self.n_nodes, seed=check_random_state(self.random_state))
         merging = Interaction(
             'merging',
@@ -178,7 +177,7 @@ class NodeMergingSystem(BaseSystem):
             roles={'target': 'nodes'},
             laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[nodes, edges],
             interactions=[merging, arrival, degree],

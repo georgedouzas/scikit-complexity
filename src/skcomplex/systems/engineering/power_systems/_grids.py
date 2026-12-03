@@ -235,9 +235,8 @@ class PowerGridSystem(BaseSystem):
         self.added_line = added_line
         self.doubled_line = doubled_line
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the nodes, their swing equations, and the lines of the ring."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the nodes, their swing equations, and the lines of the ring."""
         powers = [self.power if index < self.n_nodes // 2 else -self.power for index in range(self.n_nodes)]
         elements = [Element(f'node_{index}', values={'phi': 0.0, 'P': power}) for index, power in enumerate(powers)]
         swings = [
@@ -257,4 +256,4 @@ class PowerGridSystem(BaseSystem):
             )
             for index, (first, second) in enumerate(pairs)
         ]
-        self.system_ = System(self.label, elements=elements, interactions=swings + lines)
+        return System(self.label, elements=elements, interactions=swings + lines)

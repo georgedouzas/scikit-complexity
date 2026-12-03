@@ -576,9 +576,8 @@ class RidesharingSystem(BaseSystem):
         cab.rider = float(rider.id)
         cab.task = PICKING_UP
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components of the system built from its model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters."""
         rng = check_random_state(self.random_state)
         cells = rng.integers((self.shape[0], self.shape[1]), size=(self.n_cabs + 1, 2))
         grid = LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', metric='manhattan')
@@ -596,7 +595,7 @@ class RidesharingSystem(BaseSystem):
             n_members=self.n_cabs,
             space=grid,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[riders, cabs],
             interactions=[

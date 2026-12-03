@@ -473,14 +473,8 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
             error_msg = f'ManyBodyAlignmentSwarmSystem {self.label!r}: n_dim must be 2 or 3, not {self.n_dim!r}.'
             raise ValidationError(error_msg)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the agents and their interactions of every body order.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the agents and their interactions of every body order."""
         rng = check_random_state(self.random_state)
         spacing = (np.pi * self.R**2 / NEIGHBOURS) ** (1 / self.n_dim)
         sides = int(np.ceil(self.n_agents ** (1 / self.n_dim)))
@@ -512,7 +506,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
             kappa_4=self.kappa_4,
             l_3=self.l_3,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[agents],
             interactions=[propulsion, pairs, flanking, encirclement],

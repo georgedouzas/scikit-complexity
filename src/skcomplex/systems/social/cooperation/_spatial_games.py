@@ -617,9 +617,8 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         self.noise = noise
         self.share = share
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         players = PrisonerElement(
             'players',
             strategy=SpatialPrisonersDilemmaSystem._get_random_strategies(
@@ -636,7 +635,7 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
             temptation=self.temptation,
             noise=self.noise,
         )
-        self.system_ = System(self.label, elements=[players], interactions=[play])
+        return System(self.label, elements=[players], interactions=[play])
 
 
 class PublicGoodsGameSystem(BaseSystem):
@@ -739,9 +738,8 @@ class PublicGoodsGameSystem(BaseSystem):
         self.noise = noise
         self.share = share
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         strategies = SpatialPrisonersDilemmaSystem._get_random_strategies(self.shape, self.share, self.random_state)
         players = ContributorElement(
             'players',
@@ -757,7 +755,7 @@ class PublicGoodsGameSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[players],
             interactions=[
@@ -895,9 +893,8 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         self.mutation = mutation
         self.extremes = extremes
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         if self.extremes:
             strategies = self.rounds * rng.integers(2, size=tuple(self.shape)).astype(float)
@@ -919,4 +916,4 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
             mutation=self.mutation,
             extremes=float(self.extremes),
         )
-        self.system_ = System(self.label, elements=[players], interactions=[play])
+        return System(self.label, elements=[players], interactions=[play])

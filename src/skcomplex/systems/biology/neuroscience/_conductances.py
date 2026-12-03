@@ -369,16 +369,10 @@ class HodgkinHuxleySystem(BaseSystem):
             gate: float(opening / (opening + closing)) for gate, (opening, closing) in self._get_gate_rates(v).items()
         }
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the Hodgkin-Huxley neuron.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the Hodgkin-Huxley neuron."""
         gates = self._get_resting_gates(self.v)
-        self.system_ = System(
+        return System(
             self.label,
             elements=[
                 HodgkinHuxleyElement(
@@ -592,14 +586,8 @@ class FitzhughNagumoSystem(BaseSystem):
         """Return the diffusion `D laplacian(v)` of the potential of the medium, with `D` of the interaction."""
         return namespace.D * laplacian(namespace.target.v)
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the FitzHugh-Nagumo neuron or medium.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the FitzHugh-Nagumo neuron or medium."""
         target = 'neuron' if self.shape is None else 'medium'
         kinetics = FitzHughNagumoInteraction(
             'kinetics',
@@ -610,21 +598,23 @@ class FitzhughNagumoSystem(BaseSystem):
             I=self.I,
         )
         if self.shape is None:
-            self.system_ = System(
+            return System(
                 self.label,
                 elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
                 interactions=[kinetics],
             )
-            return
         rows, columns = self.shape
         space = LatticeSpace((rows, columns), boundary='reflecting')
         v, w = np.full((rows, columns), float(self.v)), np.full((rows, columns), float(self.w))
         v[: rows // 2, :] = 1.5
         w[:, : columns // 2] = 1.0
         diffusion = EquationInteraction(
-            'v_diffusion', target='medium', equations={'v': self._get_diffusion}, params={'D': self.D}
+            'v_diffusion',
+            target='medium',
+            equations={'v': self._get_diffusion},
+            params={'D': self.D},
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[Element('medium', values={'v': v, 'w': w}, space=space)],
             interactions=[kinetics, diffusion],

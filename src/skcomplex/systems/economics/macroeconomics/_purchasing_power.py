@@ -322,9 +322,8 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         self.C = C
         self.D = D
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         policies = {f'policy{i + 1}': float(size) for i, size in enumerate(self.policy)}
         times = {f'policy_time{i + 1}': float(time) for i, time in enumerate(self.policy_time)}
         dynamics = PurchasingPowerInteraction(
@@ -339,5 +338,5 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         )
         economy = Element('economy', values=dynamics._get_values())
 
-        self.system_ = System(self.label, elements=[economy], interactions=[dynamics])
-        self.observables_ = tuple(CategorizedPurchasingPowerSystem._get_observables(self.system_))
+        system = System(self.label, elements=[economy], interactions=[dynamics])
+        return system.set_params(observables=tuple(CategorizedPurchasingPowerSystem._get_observables(system)))

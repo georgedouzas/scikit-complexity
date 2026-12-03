@@ -387,14 +387,8 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         self.b1 = b1
         self.b2 = b2
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of normal and tumour cells in Lotka-Volterra competition.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of normal and tumour cells in Lotka-Volterra competition."""
         tissue = RadiationCompetitionElement(
             'tissue',
             N=self.N,
@@ -443,7 +437,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 propensity=lambda s: s.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
             ),
         ]
-        self.system_ = System(self.label, elements=[tissue], interactions=interactions)
+        return System(self.label, elements=[tissue], interactions=interactions)
 
 
 class LQRadiosensitizerSystem(BaseSystem):
@@ -605,16 +599,11 @@ class LQRadiosensitizerSystem(BaseSystem):
         self.start = start
         self.fractions = fractions
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of a xenograft tumour irradiated in fractions.
+    def _build_system(self) -> System:
+        """Return the system of a xenograft tumour irradiated in fractions.
 
         The linear-quadratic system scores the fractions.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
         tumour = IrradiatedTumourElement(
             'tumour',
             A1=self.A1,
@@ -690,4 +679,4 @@ class LQRadiosensitizerSystem(BaseSystem):
             ),
             irradiation,
         ]
-        self.system_ = System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, elements=[tumour], interactions=interactions)
