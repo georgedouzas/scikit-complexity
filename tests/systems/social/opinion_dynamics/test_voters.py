@@ -96,6 +96,15 @@ def test_voter_system_contrarians_prevent_consensus():
     assert len(set(_values(mixed, 'voters', 'opinion').tolist())) == 2
 
 
+def test_voter_system_holds_the_contrarians_on_the_voting():
+    """Test that contrarians set on the voting keep the voters of a complete graph from consensus."""
+    system = VoterSystem(graph=nx.complete_graph(30), threshold=0.5, random_state=0).prepare().system_
+    assert np.shape(system.get_params()['voting__contrarian']) == (30,)
+    contrarian = (np.arange(30) < 6).astype(float)
+    mixed = _run(system.set_params(voting__contrarian=contrarian), 50)
+    assert len(set(_values(mixed, 'voters', 'opinion').tolist())) == 2
+
+
 def _discordant(trajectory, frame):
     """Return the share of the edges of a frame whose ends hold different opinions."""
     snapshot = trajectory.get_network(frame)

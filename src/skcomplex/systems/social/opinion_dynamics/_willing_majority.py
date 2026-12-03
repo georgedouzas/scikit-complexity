@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
@@ -21,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 
 class WillingVoterView(AgentViewProtocol, Protocol):
@@ -31,13 +32,12 @@ class WillingVoterView(AgentViewProtocol, Protocol):
     """
 
     opinion: float
-    willingness: float
 
 
 class WillingVoterElement(Element):
-    """Voter with a binary opinion and a willingness to follow the majority.
+    """Voter with a binary opinion.
 
-    It is a zealot at willingness 0.
+    The majority rule holds its willingness to follow the majority, and it is a zealot at willingness 0.
 
     Args:
         label:
@@ -46,16 +46,13 @@ class WillingVoterElement(Element):
         opinion:
             The opinion, 0 for `B` or 1 for `A`.
 
-        willingness:
-            The probability that the voter adopts the majority opinion of the group it consults.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingVoterElement
-        >>> WillingVoterElement('voter').willingness
-        1.0
+        >>> WillingVoterElement('voter').opinion
+        0.0
     """
 
     _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
@@ -65,12 +62,10 @@ class WillingVoterElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        willingness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.willingness = willingness
 
 
 class WillingMajorityInteraction(Interaction):
@@ -90,6 +85,9 @@ class WillingMajorityInteraction(Interaction):
         group_size:
             The odd number of other agents an agent consults.
 
+        willingness:
+            The probability that every agent adopts the majority opinion of the group it consults.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import WillingMajorityInteraction
         >>> WillingMajorityInteraction('majority', target='voters').group_size
@@ -106,10 +104,12 @@ class WillingMajorityInteraction(Interaction):
         *,
         target: Role,
         group_size: Annotated[int, NN] = 3,
+        willingness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.group_size = group_size
+        self.willingness = willingness
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the majority rule.
@@ -124,7 +124,8 @@ class WillingMajorityInteraction(Interaction):
     def _follow(self, system: SystemView) -> None:
         """Update as many random agents as there are agents.
 
-        Each agent follows the majority of a random group.
+        Each agent follows the majority of a random group. The agents keep their places in the group, so the place of
+        an agent is the index of its willingness.
 
         Args:
             system:
@@ -136,7 +137,7 @@ class WillingMajorityInteraction(Interaction):
         if size <= group_size:
             return
         opinions = np.array([voter.opinion for voter in voters])
-        willingness = np.array([voter.willingness for voter in voters])
+        willingness = np.array([system.get_parameter(f'willingness[{index}]') for index in range(size)])
         rng = system.random_state
         for chosen in rng.integers(size, size=size).tolist():
             others = rng.choice(size - 1, group_size, replace=False)
@@ -263,8 +264,12 @@ class WillingMajoritySystem(BaseSystem):
         voters = WillingVoterElement(
             'voters',
             opinion=opinions,
-            willingness=np.where(stubborn, 0.0, self.willingness),
             n_members=self.n_agents,
         )
-        majority = WillingMajorityInteraction('majority', target='voters', group_size=self.group_size)
+        majority = WillingMajorityInteraction(
+            'majority',
+            target='voters',
+            group_size=self.group_size,
+            willingness=np.where(stubborn, 0.0, self.willingness),
+        )
         return System(self.label, elements=[voters], interactions=[majority])

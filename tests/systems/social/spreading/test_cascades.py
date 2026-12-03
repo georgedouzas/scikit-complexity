@@ -1,6 +1,7 @@
 """Test the `_cascades` module of `skcomplex.systems.social.spreading`."""
 
 import networkx as nx
+import numpy as np
 import pytest
 
 from skcomplex.core.errors import ValidationError
@@ -49,3 +50,13 @@ def test_watts_activation_holds_the_threshold():
     assert system.get_params()['activation__threshold'] == 0.5
     stuck = _run(system.set_params(activation__threshold=0.6), 30)
     assert _values(stuck, 'nodes', 'active').sum() == 1
+
+
+def test_watts_cascades_take_a_threshold_per_node():
+    """Test that a cascade on a ring stops at the first node whose own threshold is too high."""
+    start = _run(WattsCascadesSystem(graph=nx.cycle_graph(20), random_state=0), 1)
+    seed = int(np.argmax(_values(start, 'nodes', 'active', 0)))
+    thresholds = np.full(20, 0.5)
+    thresholds[[(seed - 3) % 20, (seed + 3) % 20]] = 0.6
+    trajectory = _run(WattsCascadesSystem(graph=nx.cycle_graph(20), threshold=thresholds, random_state=0), 30)
+    assert _values(trajectory, 'nodes', 'active').sum() == 5

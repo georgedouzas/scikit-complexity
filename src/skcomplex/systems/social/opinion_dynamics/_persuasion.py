@@ -12,6 +12,7 @@ from typing import Annotated, Protocol, cast, runtime_checkable
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, ZZ, oo
 from sage.sets.real_set import RealSet
 
@@ -25,7 +26,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ._random_pairs import NeighborhoodsInteraction
 
 GROUPS = ('partition', 'sample')
@@ -119,18 +120,16 @@ class CitizenElement(Element):
 
 @runtime_checkable
 class InfluenceeView(AgentViewProtocol, Protocol):
-    """View of an agent of the social impact system, with its `opinion`, `persuasiveness`, and `supportiveness`."""
+    """View of an agent of the social impact system, with its `opinion`."""
 
     opinion: float
-    persuasiveness: float
-    supportiveness: float
 
 
 class InfluenceeElement(Element):
     """Agent of the social impact system.
 
-    It holds an opinion of -1 or 1, a persuasiveness, and a supportiveness. The impact holds the decay of the distance
-    and the noise.
+    It holds an opinion of -1 or 1. The impact holds the persuasiveness and the supportiveness of every agent, the decay
+    of the distance, and the noise.
 
     Args:
         label:
@@ -138,12 +137,6 @@ class InfluenceeElement(Element):
 
         opinion:
             The initial opinion, -1 or 1.
-
-        persuasiveness:
-            The strength with which the agent persuades agents of the other opinion.
-
-        supportiveness:
-            The strength with which the agent supports agents of its opinion.
 
         x:
             The column of the cell of the agent on a lattice, one per agent or shared.
@@ -171,8 +164,6 @@ class InfluenceeElement(Element):
         label: str,
         *,
         opinion: Annotated[object, ZZ] = 1.0,
-        persuasiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        supportiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         x: object = 0,
         y: object = 0,
         n_members: int | None = None,
@@ -180,8 +171,6 @@ class InfluenceeElement(Element):
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.opinion = opinion
-        self.persuasiveness = persuasiveness
-        self.supportiveness = supportiveness
         self.x = x
         self.y = y
 
@@ -289,6 +278,12 @@ class SocialImpactInteraction(Interaction):
         noise:
             The half-width of the uniform random field `h_i` added to the impact on every agent and step.
 
+        persuasiveness:
+            The strength `t_i` with which every agent persuades agents of the other opinion.
+
+        supportiveness:
+            The strength `s_i` with which every agent supports agents of its opinion.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactInteraction
         >>> SocialImpactInteraction('impact', target='people', noise=0.5).noise
@@ -305,11 +300,15 @@ class SocialImpactInteraction(Interaction):
         target: Role,
         exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        persuasiveness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        supportiveness: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.exponent = exponent
         self.noise = noise
+        self.persuasiveness = persuasiveness
+        self.supportiveness = supportiveness
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of every opinion, from the opinions at the start of the step, as the rule of the system.
@@ -322,35 +321,58 @@ class SocialImpactInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of every agent from the opinions at the start of the step."""
+        """Set the opinion of every agent from the opinions at the start of the step.
+
+        The agents keep their places in the group, so the place of an agent is the index of its persuasiveness and
+        supportiveness.
+        """
         agents = cast(list[InfluenceeView], system.get_agents('target'))
-        opinions = [float(self._get_opinion(agent, system)) for agent in agents]
+        strengths = np.array(
+            [
+                [system.get_parameter(f'{name}[{index}]') for name in ('persuasiveness', 'supportiveness')]
+                for index in range(len(agents))
+            ],
+        )
+        opinions = [float(self._get_opinion(agent, agents, strengths, system)) for agent in agents]
         for agent, opinion in zip(agents, opinions, strict=True):
             agent.opinion = opinion
 
-    def _get_impact(self, agent: InfluenceeView, system: SystemViewProtocol) -> float:
+    def _get_impact(
+        self,
+        agent: InfluenceeView,
+        agents: list[InfluenceeView],
+        strengths: Array,
+        system: SystemViewProtocol,
+    ) -> float:
         """Return the net pressure to change on an agent from every agent of the group.
 
-        The agent itself counts from distance 1.
+        The agent itself counts from distance 1, and the strengths hold the persuasiveness and the supportiveness of
+        every agent in a row.
         """
-        agents = [item for item in system.get_agents('target') if isinstance(item, InfluenceeView)]
         locations = np.array([item.location for item in agents], dtype=float)
         distances = np.linalg.norm(locations - np.asarray(agent.location, dtype=float), axis=-1)
         distances[[item.id == agent.id for item in agents]] = 1.0
         weights = distances ** -system.get_parameter('exponent')
         agreement = agent.opinion * np.array([item.opinion for item in agents], dtype=float)
-        persuasion = np.array([item.persuasiveness for item in agents], dtype=float)
-        support = np.array([item.supportiveness for item in agents], dtype=float)
+        persuasion, support = strengths[:, 0], strengths[:, 1]
         return float((weights * persuasion * (1 - agreement)).sum() - (weights * support * (1 + agreement)).sum())
 
-    def _get_opinion(self, agent: InfluenceeView, system: SystemViewProtocol) -> float:
+    def _get_opinion(
+        self,
+        agent: InfluenceeView,
+        agents: list[InfluenceeView],
+        strengths: Array,
+        system: SystemViewProtocol,
+    ) -> float:
         """Return the opposite opinion of an agent under a positive net pressure to change.
 
         Otherwise it is its own.
         """
         noise = system.get_parameter('noise')
         field = system.random_state.uniform(-noise, noise)
-        return -agent.opinion if self._get_impact(agent, system) + field > 0 else float(agent.opinion)
+        return (
+            -agent.opinion if self._get_impact(agent, agents, strengths, system) + field > 0 else float(agent.opinion)
+        )
 
 
 class PersuasionInteraction(NeighborhoodsInteraction):
@@ -758,8 +780,6 @@ class SocialImpactSystem(BaseSystem):
         people = InfluenceeElement(
             'people',
             opinion=2 * SznajdSystem._get_shares(size, self.share, rng) - 1,
-            persuasiveness=rng.random(size),
-            supportiveness=rng.random(size),
             x=np.arange(size) // self.shape[1],
             y=np.arange(size) % self.shape[1],
             n_members=size,
@@ -768,5 +788,14 @@ class SocialImpactSystem(BaseSystem):
         return System(
             self.label,
             elements=[people],
-            interactions=[SocialImpactInteraction('impact', target='people', exponent=self.exponent, noise=self.noise)],
+            interactions=[
+                SocialImpactInteraction(
+                    'impact',
+                    target='people',
+                    exponent=self.exponent,
+                    noise=self.noise,
+                    persuasiveness=rng.random(size),
+                    supportiveness=rng.random(size),
+                ),
+            ],
         )

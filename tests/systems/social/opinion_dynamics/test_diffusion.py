@@ -47,3 +47,16 @@ def test_diffusion_interactions_hold_the_learning_and_the_reach():
     assert adoption.get_params()['adoption__reach'] == 15.0
     trajectory = _run(adoption.set_params(adoption__reach=1e-6, shift__probability=0.0), 5)
     assert _values(trajectory, 'people', 'adopted').mean() == _values(trajectory, 'people', 'adopted', 0).mean()
+
+
+def test_diffusion_interactions_hold_the_influence_and_the_thresholds():
+    """Test that the learning holds the influence and the adoption the thresholds of every agent."""
+    plain = InfluentialsSystem(n_influentials=0, random_state=0).prepare().system_
+    assert np.shape(plain.get_params()['learning__influence']) == (400,)
+    trajectory = _run(plain.set_params(learning__influence=np.full(400, 3.0)), 1)
+    total = [_values(trajectory, 'people', 'belief', frame).sum() for frame in (0, 1)]
+    assert total[1] - total[0] == 3 * 8 * 400
+    adoption = ThresholdAdoptionSystem(n_agents=100, rule='influence', random_state=0).prepare().system_
+    assert np.shape(adoption.get_params()['adoption__threshold']) == (100,)
+    trajectory = _run(adoption.set_params(adoption__threshold=100.0), 5)
+    assert _values(trajectory, 'people', 'adopted').mean() == _values(trajectory, 'people', 'adopted', 0).mean()

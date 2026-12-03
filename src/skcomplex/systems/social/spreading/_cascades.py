@@ -4,11 +4,13 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
@@ -22,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 UPDATES = ('random-sequential', 'synchronous')
 
@@ -36,7 +38,7 @@ class ThresholdNodeView(AgentViewProtocol, Protocol):
 class ThresholdActivationInteraction(Interaction):
     """Activation of the Watts cascade system.
 
-    A node becomes active for good once the share of active nodes among its neighbouring nodes reaches the threshold.
+    A node becomes active for good once the share of active nodes among its neighbouring nodes reaches its threshold.
     Under the update `'random-sequential'` the nodes update one after the other in a new random order every step, each
     reading the activations the nodes before it set, so a cascade can cross several nodes in one step. Under
     `'synchronous'` every node reads the activations at the start of the step, so a cascade moves one neighbour per
@@ -53,7 +55,7 @@ class ThresholdActivationInteraction(Interaction):
             `'random-sequential'` for one node after the other, or `'synchronous'` for every node at once.
 
         threshold:
-            The share of active neighbours at which a node becomes active.
+            The share of active neighbours at which every node becomes active.
 
     Raises:
         ValidationError:
@@ -74,7 +76,7 @@ class ThresholdActivationInteraction(Interaction):
         *,
         target: Role,
         update: str = 'random-sequential',
-        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
+        threshold: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.18,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -99,22 +101,28 @@ class ThresholdActivationInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._activate)]
 
     def _activate(self, system: SystemView) -> None:
-        """Activate the nodes all at once or one after the other in a new random order."""
-        self._update_agents(system, self.update, self._get_active, self._set_active)
+        """Activate the nodes all at once or one after the other in a new random order.
+
+        The nodes keep their places in the group, so the place of a node is the index of its threshold.
+        """
+        thresholds = {
+            node.id: system.get_parameter(f'threshold[{index}]')
+            for index, node in enumerate(system.get_agents('target'))
+        }
+        self._update_agents(system, self.update, partial(self._get_active, thresholds), self._set_active)
 
     @staticmethod
-    def _get_active(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return 1 for a node that is or becomes active.
+    def _get_active(thresholds: Mapping[int, float], agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
+        """Return 1 for a node that is or becomes active at its threshold.
 
         It returns 0 for one that stays inactive.
         """
+        del system
         node = cast(ThresholdNodeView, agent)
         neighbors = cast(list[ThresholdNodeView], [item for item in node.get_neighbors() if item.group == node.group])
         if node.active or not neighbors:
             return float(node.active)
-        return float(
-            sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= system.get_parameter('threshold'),
-        )
+        return float(sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= thresholds[node.id])
 
     @staticmethod
     def _set_active(agent: AgentViewProtocol, active: float) -> None:
@@ -173,7 +181,7 @@ class WattsCascadesSystem(BaseSystem):
             The NetworkX graph, or `None` for a random graph of 200 nodes with mean degree 4.
 
         threshold:
-            The share of active neighbours at which a node becomes active.
+            The share of active neighbours at which a node becomes active, one for every node or one per node.
 
         seeds:
             The number of nodes active at the start.
@@ -230,7 +238,7 @@ class WattsCascadesSystem(BaseSystem):
         self,
         *,
         graph: object = None,
-        threshold: float = 0.18,
+        threshold: npt.ArrayLike = 0.18,
         seeds: int = 1,
         update: str = 'random-sequential',
         label: str = 'system',

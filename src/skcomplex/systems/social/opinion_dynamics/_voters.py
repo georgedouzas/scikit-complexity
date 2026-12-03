@@ -24,7 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Observable, Role, check_random_state
+from ....core.types import Array, IntArray, Observable, PerMember, Role, check_random_state
 
 MAJORITY = 5
 UPDATES = ('random-sequential', 'single')
@@ -73,17 +73,16 @@ class MajorityVoterElement(Element):
 class VoterView(AgentViewProtocol, Protocol):
     """View of a voter of the voter system.
 
-    Its states and parameters are attributes.
+    Its states are attributes.
     """
 
     opinion: float
-    contrarian: float
 
 
 class VoterElement(Element):
     """Voter of the voter system on a network.
 
-    It holds a binary opinion and whether it is a contrarian, who adopts the opposite of what it would otherwise adopt.
+    It holds a binary opinion, and the voting holds whether it is a contrarian.
 
     Args:
         label:
@@ -91,9 +90,6 @@ class VoterElement(Element):
 
         opinion:
             The initial opinion, 0 or 1.
-
-        contrarian:
-            Whether the voter is a contrarian, 1, or not, 0.
 
         n_members:
             The number of members, or `None` for one.
@@ -112,12 +108,10 @@ class VoterElement(Element):
         label: str,
         *,
         opinion: Annotated[object, NN] = 0.0,
-        contrarian: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.contrarian = contrarian
 
 
 class VotingInteraction(Interaction):
@@ -144,6 +138,9 @@ class VotingInteraction(Interaction):
         update:
             `'random-sequential'` for a sweep of every voter per step, or `'single'` for one voter drawn per step.
 
+        contrarian:
+            Whether every voter is a contrarian, 1, or not, 0.
+
     Raises:
         ValidationError:
             The update is unknown or the threshold is negative.
@@ -157,11 +154,20 @@ class VotingInteraction(Interaction):
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, threshold: float = 0.0, update: str = 'random-sequential') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        threshold: float = 0.0,
+        update: str = 'random-sequential',
+        contrarian: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.threshold = threshold
         self.update = update
+        self.contrarian = contrarian
 
     def _check(self) -> None:
         """Raise an error for an unknown update or a negative threshold.
@@ -189,16 +195,19 @@ class VotingInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order."""
+        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order.
+
+        The voters keep their places in the group, so the place of a voter is the index of whether it is a contrarian.
+        """
         agents = cast(list[VoterView], system.get_agents('target'))
         if self.update == 'single':
-            agent = agents[int(system.random_state.integers(len(agents)))]
-            agent.opinion = float(self._get_opinion(agent, system))
+            index = int(system.random_state.integers(len(agents)))
+            agents[index].opinion = float(self._get_opinion(agents[index], index, system))
             return
         for index in system.random_state.permutation(len(agents)):
             agent = agents[int(index)]
             if agent.alive:
-                agent.opinion = float(self._get_opinion(agent, system))
+                agent.opinion = float(self._get_opinion(agent, int(index), system))
 
     def _get_choice(self, agent: VoterView, neighbors: list[VoterView], system: SystemViewProtocol) -> float:
         """Return the opinion a voter that conforms would take."""
@@ -207,8 +216,8 @@ class VotingInteraction(Interaction):
         disagreeing = sum(neighbor.opinion != agent.opinion for neighbor in neighbors) / len(neighbors)
         return float(1 - agent.opinion) if disagreeing > self.threshold else float(agent.opinion)
 
-    def _get_opinion(self, agent: VoterView, system: SystemViewProtocol) -> float:
-        """Return the opinion the voter adopts, inverted for a contrarian.
+    def _get_opinion(self, agent: VoterView, index: int, system: SystemViewProtocol) -> float:
+        """Return the opinion the voter of an index adopts, inverted for a contrarian.
 
         Without a neighbouring voter, it is the voter's own.
         """
@@ -216,7 +225,7 @@ class VotingInteraction(Interaction):
         if not neighbors:
             return float(agent.opinion)
         choice = self._get_choice(agent, neighbors, system)
-        return 1 - choice if agent.contrarian else choice
+        return 1 - choice if system.get_parameter(f'contrarian[{index}]') else choice
 
 
 class MajorityRuleInteraction(Interaction):
@@ -839,13 +848,14 @@ class VoterSystem(BaseSystem):
                 activity=activity,
                 rewiring=rewiring,
             )
-        voters = VoterElement(
-            'voters',
-            opinion=opinions,
+        voters = VoterElement('voters', opinion=opinions, n_members=size)
+        voting = VotingInteraction(
+            'voting',
+            target='voters',
+            threshold=self.threshold,
+            update=self.update,
             contrarian=(rng.random(size) < self.contrarians).astype(float),
-            n_members=size,
         )
-        voting = VotingInteraction('voting', target='voters', threshold=self.threshold, update=self.update)
         return System(self.label, elements=[voters], interactions=[voting], space=NetworkSpace(graph))
 
 

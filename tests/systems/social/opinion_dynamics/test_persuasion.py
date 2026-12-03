@@ -75,3 +75,14 @@ def test_social_impact_holds_the_noise():
     assert system.get_params()['impact__noise'] == 0.0
     trajectory = _run(system.set_params(impact__noise=1e6), 1)
     assert (_values(trajectory, 'people', 'opinion', 1) == 1).any()
+
+
+def test_social_impact_holds_the_strengths_of_the_agents():
+    """Test that a lone dissenter whom nobody persuades keeps its opinion after the strengths are set on the impact."""
+    system = SocialImpactSystem(shape=(5, 5), share=0.0, random_state=0).prepare().system_
+    assert np.shape(system.get_params()['impact__persuasiveness']) == (25,)
+    opinions = np.full(25, -1.0)
+    opinions[12] = 1.0
+    system.elements[0].set_params(opinion=opinions)
+    trajectory = _run(system.set_params(impact__persuasiveness=0.0, impact__supportiveness=1.0), 1)
+    assert _values(trajectory, 'people', 'opinion', 1)[12] == 1
