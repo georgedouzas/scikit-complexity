@@ -1970,6 +1970,104 @@ future cases.
   one-dimensional automata of the other-fields agent do, with the doctests of the automata analysis and the lattice
   solver, their tests, the gallery and the trajectory analysis spec.
 
+### Parameters on interactions everywhere: one place per parameter, probes, and the core (7.3.4.2, wave 4 phase 3)
+
+- **One parameter, one place.** A recipe built one interaction per state, flow, diffusion or coupling and gave each
+  of them every model parameter, so a Lorenz system compiled `x_rate.rho`, `y_rate.rho` and `z_rate.rho` for one
+  constant, and a calibration or an identification over `parameters_` saw three. The plainest fix is the one a
+  scikit-learn estimator shows: one object holds the parameters of its model and everything that reads them.
+  `EquationInteraction` gives the states of an element their equations, `equations` and `noises` by state, with
+  `params`, and `FlowInteraction` moves amounts between the stocks of an element, `flows` by name as `(leaves, enters,
+  amount)`, with `params`. `DynamicalSystem`, `ReactionDiffusionSystem` and `NetworkDynamicalSystem` build one
+  `EquationInteraction` labelled `equations`, and `StockFlowSystem` one `FlowInteraction` labelled `flows`, so a model
+  parameter is listed once, as `equations__rho` or `flows__k`, and compiled once, as `equations.rho` or `flows.k`.
+  Equations still read a parameter as `s.<name>` and a state as `s.target.<state>`.
+- **Diffusion and couplings are terms of the rate.** `_get_rates` of `DynamicalSystem` returns the equations, and
+  `ReactionDiffusionSystem` and `NetworkDynamicalSystem` add `D laplacian(u)` and the sum of the couplings over the
+  neighbours to the rate of their state. A split solver finds the Laplacian as the linear part of the rate, as it does
+  for any rate, so the diffusion needs no interaction of its own. A coupling reads the namespace of the rate with the
+  node as `s.member` and a neighbour as `s.other`, so it reads the parameters by name as before.
+- **Kinetics written as reactions.** `_get_equation_interactions` now returns the interactions a subclass writes in
+  place of equations, none by default, and the recipe always adds its interaction of the equations, which holds the
+  parameters and the diffusion or couplings. A subclass whose kinetics are reactions returns them, each with the rates
+  it reads, as the reactions of `SchnakenbergSystem` take `k=self.a`, and its `_get_parameters` returns only what the
+  recipe's own terms read, such as the diffusivities. `_get_interaction_params` is gone.
+- **Names that change.** A nested name of a recipe is `equations__<name>` or `flows__<name>`, in place of
+  `<state>_rate__<name>`. The labels `<state>_rate`, `<state>_map`, `<field>_diffusion` and `<state>_coupling` are
+  gone, and the trajectory names of flows stay `<element>.<flow>`, since every flow is a rate law labelled with its
+  name. `loops` reads the flows as before.
+- **What the analyses and experiments see.** Calibration, `identifiability`, `sensitivity`, sweeps and ensembles set
+  parameters through `set_params`, so a recipe subclass is calibrated by its own constructor names, such as `rho`, and
+  a built `System` by `equations__rho`. Both now move one compiled parameter. A test calibrates the rate of a decay on
+  `DynamicalSystem` and checks that its system compiles `equations.k` alone, and the Lorenz test checks the three
+  parameters and that `set_params(rho=...)` moves `equations__rho`.
+- **System dynamics files.** The translator writes one `FlowInteraction` labelled `flows` for every module, the
+  custom system and the subclass of `StockFlowSystem`. In the subclass of `StockFlowSystem` the interaction of the
+  flows holds the constants, so an amount reads the namespace of the flow with the stocks of `s.target` merged in, and
+  an auxiliary is an `Observable` of the system that reads the stocks under the label of the element and the constants
+  under `flows`. The trajectory then records an auxiliary under its name alone, such as `prevalence`, and a stock or a
+  flow under its element, such as `sir.infection`. The custom system of a module with rates beside flows still holds
+  its constants on its element, a step of its own.
+- **For the field agents.** The contract stays: recipe parameters are read as `s.<name>` and states as
+  `s.target.<state>`. Three things follow from this part.
+  - `EquationInteraction` takes `equations={'v': f}` in place of `state='v', equation=f`, and `noises` in place of
+    `noise`, so `_conductances.py` of neuroscience writes
+    `EquationInteraction('v_diffusion', target='medium', equations={'v': self._get_diffusion})`.
+  - Tests and doctests of systems on the recipes read `system_.get_params()['equations__<name>']`, or
+    `['flows__<name>']` on `StockFlowSystem`, and a check of the labels of the interactions finds `equations` or
+    `flows`.
+  - A subclass that overrides `_get_equation_interactions` with reactions gives each reaction the rates it reads, as
+    arguments or `params`, and its `_get_parameters` returns only what the diffusivities or couplings read, as
+    `MinProteinsSystem` must for its rates.
+- **Probes of optional attributes (S2).** The literal probes of our own components became declared attributes or
+  `isinstance` checks.
+  - `_BaseEstimator._prepared`, `BaseComponent._declared_fields` and `_reports`, `DeclaredElement._declared`,
+    `BaseSystem._prepared_from`, `BaseElement.values` and `BaseSpace.fill` are declared on their class with a default,
+    so `prepare`, the caches, the reports of agent rules and the fill of a space are read as attributes. A solver
+    reads its `method`, `method_params` and `dt` through `get_params`, the one route, since a declaration on the
+    base would make every solver's `dt` optional.
+  - `_Node` of the compilation gains `get_placement`, `get_layer`, `get_rank` and `get_own_space`, which read `on`,
+    `layer`, `rank` and `space` of an element or a group and give `None` for an interaction or a Wiener process, in
+    place of about thirty probes of `node.component` across the passes.
+  - The spaces are read by type: `graphs_` and `hyperedges_` of a `NetworkSpace`, `class_axes_` of a `PhaseSpace`,
+    and `n_dim_` of a `ContinuousSpace` where a cone needs it. A compiled element reads `element.element.space` and `on`
+    and the `states` and `parameters` of a compiled element directly.
+  - Problems are read by type: `BaseProblem` declares `states`, `parameters`, `symbols`, `agents` and `renewals`, and
+    the readable equations, delays, reductions, events and backend come from a `Problem`.
+  - `compilation_` is read from a `PassCompiler`, the deposits of a partition from a `MesaSolver`, the tags of a
+    solver or a backend from a `BaseConfig`, and `position` and `period` of an interaction through `_get_argument`.
+    The check of a group of rewritten elements reads `GroupElement` in place of the `size` that groups no longer
+    have.
+- **Probes that stay, and why.**
+  - Objects of other libraries: the `name` of Sage operators and `is_numeric` of Sage numbers, `__name__`,
+    `__metadata__`, `__value__` and `__dataclass_params__`, `base_ring` of a Sage domain, the `space_` of Mesa and
+    the `cell`, `position` and `pos` of Mesa agents, and `removed_`, a flag the solver sets on Mesa agents whose class
+    Mesa types.
+  - Namespaces, which are no components: `t` of a namespace, the members of a namespace of a pair or a hyperedge, and
+    `getattr(member, name)` of the agent and namespace views.
+  - Laws, which are frozen dataclasses with different fields: `value` and `target` of a law.
+  - Objects a public function takes as anything: the side of `check_compatible`, which may be a function, a class or
+    tags, the object of `get_tags`, the value whose `_get_compiler` names a compiler, the rule whose `get_table` gives
+    a table, and the module of an analysis whose `KINDS` it reads.
+  - Layering: the compiler sits below the solvers and the systems, so it reads the `phases`, `max_dimension` and the
+    settings of a Metropolis sampler of a solver, the `compilation_` of the inner compiler of a learning compiler, and
+    `_get_composite` of a system by name. Importing the solvers or the systems there would make a cycle. In the same
+    way `GeometryVisual` reads `filled`, `angle`, `dimension`, `bounds` and `prototiles` of the word and patch elements
+    that name it as their visual, so it cannot import them.
+  - `size_` of a space, which every space that counts its sites sets when prepared, the spaces of the fields such as
+    `CayleySpace` among them, and which the others lack. A `hasattr` that asks whether an object was prepared, such
+    as `hasattr(space, 'size_')`, is the scikit-learn idiom of `check_is_fitted`, and stays too.
+- **No convention check for probes.** A check would need to know the type of the receiver of `getattr(x, 'name',
+  default)`, which the syntax does not give. A list of names would flag `label`, `values` or `name` on objects of
+  other libraries, and a list of allowed sites would be a suppression. The check of computed names stays the one
+  route, and the probes are reviewed by hand.
+- **Learned attributes of `BaseSystem.prepare` (S2), recorded.** `prepare` prepares the built `System` and copies its
+  learned attributes after `_prepare`, since every subclass sets `system_` as the last step of its `_prepare`, after
+  `super()._prepare`. A hook that ran after the code of the subclass would need either a rename of `_prepare` in every
+  system class of every field, or machinery that wraps `_prepare` when a subclass is defined, which the rules forbid.
+  Properties that read the learned attributes of `system_` would hide them from `vars`, which scikit-learn reads to
+  tell a fitted object. So the copy stays in `prepare`, the one public method that `BaseSystem` writes over its base.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
