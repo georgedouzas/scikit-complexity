@@ -44,3 +44,12 @@ def test_barter_holds_the_weights_on_the_exchange():
     final = system.prepare().simulate(until=5).get_agents('barterers', 5).values
     expected = contract_curve(final['chocolate'][0], 0.2, 0.7, 10.0, 10.0)
     assert abs(final['cigarettes'][0] - expected) < 0.2
+
+
+def test_barter_utility_reads_the_weights_of_every_barterer():
+    """Test that the mean utility reads the weights per barterer of the exchange, also after `set_params`."""
+    system = BarterSystem(chocolate=(4.0, 1.0), cigarettes=(1.0, 4.0), weights=(1.0, 0.0), random_state=0)
+    assert system.prepare().simulate(until=0).get_values('utility')[0] == pytest.approx(np.log(4.0))
+    system.system_.set_params(exchange__first_weight=[0.0, 0.0], exchange__second_weight=[1.0, 1.0])
+    trajectory = system.system_.prepare().simulate(until=0)
+    assert trajectory.get_values('utility')[0] == pytest.approx(np.log(4.0) / 2)

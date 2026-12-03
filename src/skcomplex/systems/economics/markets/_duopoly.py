@@ -133,19 +133,19 @@ class CournotAdjustmentInteraction(Interaction):
                 The system view of the market.
         """
         firms = cast(list[DuopolistView], system.get_agents('target'))
-        responses = [self._get_response(firm, index, system) for index, firm in enumerate(firms)]
+        responses = [self._get_response(firm, system) for firm in firms]
         for firm, response in zip(firms, responses, strict=True):
             firm.output = response
 
-    def _get_response(self, agent: DuopolistView, index: int, system: SystemView) -> float:
-        """Return the best response of the firm of an index to its belief.
+    def _get_response(self, agent: DuopolistView, system: SystemView) -> float:
+        """Return the best response of a firm to its belief.
 
         The belief is about the last output of its rival.
         """
         a, b, error = (system.get_parameter(name) for name in ('a', 'b', 'error'))
         rival = next(firm for firm in cast(list[DuopolistView], system.get_agents('target')) if firm.id != agent.id)
         belief = rival.output * (1 + error * float(system.random_state.uniform(-1.0, 1.0)))
-        return max((a - system.get_parameter(f'cost[{index}]')) / (2 * b) - belief / 2, 0.0)
+        return max((a - system.get_parameter('cost', agent)) / (2 * b) - belief / 2, 0.0)
 
 
 def _get_price(s: SimpleNamespace) -> Expression:

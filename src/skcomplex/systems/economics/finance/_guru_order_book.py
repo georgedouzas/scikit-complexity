@@ -320,7 +320,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         cash = np.array([trader.cash for trader in traders])
         stocks = np.array([trader.stocks for trader in traders])
         follows = np.array([int(trader.follows) for trader in traders])
-        sigma = np.array([system.get_parameter(f'sigma[{index}]') for index in range(len(traders))])
+        sigma = np.array([system.get_parameter('sigma', trader) for trader in traders])
         guru = int(np.argmax(np.bincount(follows, minlength=len(traders))))
         beta = beta + system.get_parameter('beta_step') if guru == self._get_stored(system, 'guru', -1.0) else 1.0
         wealth = cash + price * stocks
