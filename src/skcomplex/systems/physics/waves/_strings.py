@@ -124,7 +124,8 @@ class PotentialEnergyInteraction(GradientInteraction):
             The name of the vector state that holds the position of every particle.
 
         masses:
-            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`, or
+            the labels of the interactions that hold the masses of the first and of the second body of a pair.
 
     Examples:
         >>> import numpy as np
@@ -147,14 +148,19 @@ class PotentialEnergyInteraction(GradientInteraction):
         target: Role,
         potential: Callable[[SimpleNamespace], object] | None = None,
         states: str | tuple[str, ...] = 'x',
-        masses: str = 'inertia',
+        masses: str | tuple[str, str] = 'inertia',
     ) -> None:
         super().__init__(label, target=target, states=states, potential=potential, inertia=True)
         self.masses = masses
 
     def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression:
-        """Return the mass of the member a role binds, from the interaction that holds the masses."""
-        return getattr(namespace, self.masses).mass
+        """Return the mass of the member a role binds, from the interaction that holds it.
+
+        A pair reads the mass of its role `second` from the second label and of every other role from the first.
+        """
+        if isinstance(self.masses, str):
+            return getattr(namespace, self.masses).mass
+        return getattr(namespace, self.masses[1] if role == 'second' else self.masses[0]).mass
 
 
 class HarmonicPotentialInteraction(PotentialEnergyInteraction):
@@ -267,16 +273,11 @@ class SpringInteraction(PotentialEnergyInteraction):
         states: str = 'x',
         masses: tuple[str, str] = ('inertia', 'inertia'),
     ) -> None:
-        super().__init__(label, target=first, states=states)
+        super().__init__(label, target=first, states=states, masses=masses)
         self.first = first
         self.second = second
         self.k = k
         self.length = length
-        self.masses = masses
-
-    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression:
-        """Return the mass of the first or the second particle, from the interaction that holds it."""
-        return getattr(namespace, self.masses[1] if role == 'second' else self.masses[0]).mass
 
     def _get_potential(self, s: SimpleNamespace) -> Expression:
         """Return `k * (|x_first - x_second| - length)**2 / 2`.

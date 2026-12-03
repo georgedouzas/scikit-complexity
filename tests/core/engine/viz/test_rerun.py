@@ -33,7 +33,7 @@ from skcomplex.systems.biology.evolution import MoranProcessSystem
 from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
 from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
 from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 from skcomplex.systems.social.segregation import SchellingSystem
@@ -129,7 +129,10 @@ def test_points_visual_logs_positions(n_dim, archetype):
     """Test that positions are logged as points of their dimension."""
     system = System(
         elements=[BodyElement('ball', x=np.zeros(n_dim))],
-        interactions=[ConstantForceInteraction('push', target='ball', F=1.0)],
+        interactions=[
+            InertiaInteraction('inertia', target='ball'),
+            ConstantForceInteraction('push', target='ball', F=1.0),
+        ],
         space=ContinuousSpace(n_dim=n_dim),
     )
     trajectory = system.prepare().simulate(until=0.0)
