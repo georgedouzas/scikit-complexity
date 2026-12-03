@@ -91,3 +91,20 @@ def test_kesten_process_reaches_a_positive_stationary_state():
     assert sizes.min() > 0
     assert np.median(sizes) < 25.0
     assert sizes.max() > 10 * np.median(sizes)
+
+
+def test_gibrat_growth_holds_the_factor_law():
+    """Test that the growth holds `mu` and `sigma`, and `set_params` of the built system moves the sizes."""
+    system = GibratProcessSystem(n_firms=200, sigma=0.0).prepare().system_
+    assert system.get_params()['growth__mu'] == 1.02
+    sizes = _run(system.set_params(growth__mu=1.5), 2).get_values('firms.x')[-1]
+    assert sizes == pytest.approx(100.0 * 1.5**2)
+
+
+def test_kesten_growth_holds_the_bounds():
+    """Test that the growth holds the bounds of the factor and the term, and rejects a lower bound above the upper."""
+    system = KestenProcessSystem(n_firms=50, lambda_low=1.0, lambda_high=1.0, b_low=2.0, b_high=2.0).prepare().system_
+    assert system.get_params()['growth__b_high'] == 2.0
+    assert _run(system, 1).get_values('firms.x')[-1] == pytest.approx(102.0)
+    with pytest.raises(ValidationError, match='low <= high'):
+        KestenProcessSystem(lambda_low=2.0, lambda_high=1.0).prepare()

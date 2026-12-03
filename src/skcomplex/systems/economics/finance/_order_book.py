@@ -42,8 +42,8 @@ INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 class StockTraderView(AgentViewProtocol, Protocol):
     """Stock trader as the rules see it.
 
-    It holds its strategy, holdings, order, wealth, gain, and the parameters of its forecast. The order is the limit
-    prices `bid` and `ask` and the quantities `demand` and `supply`.
+    It holds its strategy, holdings, order, wealth, and gain. The order is the limit prices `bid` and `ask` and the
+    quantities `demand` and `supply`.
     """
 
     strategy: float
@@ -55,20 +55,17 @@ class StockTraderView(AgentViewProtocol, Protocol):
     supply: float
     wealth: float
     gain: float
-    fundamental: float
-    reversion: float
-    extrapolation: float
-    noise: float
 
 
 class StockTraderElement(Element):
     """Trader who forecasts the price, quotes a limit order, and imitates.
 
-    It forecasts as a fundamentalist or a chartist. A fundamentalist expects the price `p` to revert to the fundamental
-    value `F`, `p + reversion (F - p)`, and a chartist expects the last change to go on, `p + extrapolation (p - p')`,
-    both with a relative noise. The trader bids its expectation for one share when it is above the price and it can pay,
-    and asks its expectation for one share when it is below and it holds one. After trading, an `ImitationInteraction`
-    of rule `'better'` lets a trader whose wealth grew less than that of a random neighbour copy the neighbour's
+    It forecasts as a fundamentalist or a chartist, with the parameters of the forecast that the limit orders hold. A
+    fundamentalist expects the price `p` to revert to the fundamental value `F`, `p + reversion (F - p)`, and a chartist
+    expects the last change to go on, `p + extrapolation (p - p')`, both with a relative noise. The trader bids its
+    expectation for one share when it is above the price and it can pay, and asks its expectation for one share when it
+    is below and it holds one. After trading, an `ImitationInteraction` of rule `'better'` lets a trader whose wealth
+    grew less than that of a random neighbour copy the neighbour's
     strategy.
 
     Args:
@@ -102,18 +99,6 @@ class StockTraderElement(Element):
         gain:
             The change of the wealth in the last step.
 
-        fundamental:
-            The fundamental value of the share.
-
-        reversion:
-            The share of the gap to the fundamental value a fundamentalist expects to close.
-
-        extrapolation:
-            The share of the last change of the price a chartist expects to repeat.
-
-        noise:
-            The standard deviation of the relative noise of a forecast.
-
         values:
             Further values by name, such as the cell `x` and `y` of every member.
 
@@ -144,10 +129,6 @@ class StockTraderElement(Element):
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         wealth: object = 0.0,
         gain: object = 0.0,
-        fundamental: Annotated[object, RealSet.open(0, oo)] = 100.0,
-        reversion: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        extrapolation: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.02,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -162,10 +143,6 @@ class StockTraderElement(Element):
         self.supply = supply
         self.wealth = wealth
         self.gain = gain
-        self.fundamental = fundamental
-        self.reversion = reversion
-        self.extrapolation = extrapolation
-        self.noise = noise
 
 
 class LimitOrderInteraction(Interaction):
@@ -182,21 +159,47 @@ class LimitOrderInteraction(Interaction):
         target:
             The path of the group of traders.
 
+        fundamental:
+            The fundamental value of the share.
+
+        reversion:
+            The share of the gap to the fundamental value a fundamentalist expects to close.
+
+        extrapolation:
+            The share of the last change of the price a chartist expects to repeat.
+
+        noise:
+            The standard deviation of the relative noise of a forecast.
+
         phase:
             The phase the traders quote in.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import LimitOrderInteraction
-        >>> LimitOrderInteraction('quotes', target='traders').phase
-        'quote'
+        >>> LimitOrderInteraction('quotes', target='traders', reversion=0.5).reversion
+        0.5
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = 'quote') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        fundamental: Annotated[float, RealSet.open(0, oo)] = 100.0,
+        reversion: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        extrapolation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
+        phase: str | None = 'quote',
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.fundamental = fundamental
+        self.reversion = reversion
+        self.extrapolation = extrapolation
+        self.noise = noise
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -210,13 +213,10 @@ class LimitOrderInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
 
     @staticmethod
-    def _get_prices(agent: StockTraderView, system: SystemView) -> tuple[float, float]:
+    def _get_prices(system: SystemView) -> tuple[float, float]:
         """Return the last two prices of the book, the fundamental value before the first.
 
         Args:
-            agent:
-                The trader.
-
             system:
                 The system view of the rule.
 
@@ -225,7 +225,7 @@ class LimitOrderInteraction(Interaction):
                 The last price and the one before it.
         """
         history = system.get_history('book.price', 2)
-        prices = [value for value in history if math.isfinite(value)] or [agent.fundamental]
+        prices = [value for value in history if math.isfinite(value)] or [system.get_parameter('fundamental')]
         return prices[-1], prices[0]
 
     def _quote(self, agent: StockTraderView, system: SystemView) -> None:
@@ -238,17 +238,17 @@ class LimitOrderInteraction(Interaction):
             system:
                 The system.
         """
-        price, previous = self._get_prices(agent, system)
+        price, previous = self._get_prices(system)
         if agent.strategy:
-            expected = heuristics.trend([previous, price], strength=agent.extrapolation)
+            expected = heuristics.trend([previous, price], strength=system.get_parameter('extrapolation'))
         else:
-            reversion = 1 - agent.reversion
             expected = heuristics.fundamental(
                 [price],
-                fundamental=agent.fundamental,
-                reversion=reversion,
+                fundamental=system.get_parameter('fundamental'),
+                reversion=1 - system.get_parameter('reversion'),
             )
-        expected = max(LOWEST_PRICE, expected * (1 + agent.noise * system.random_state.normal()))
+        noise = system.get_parameter('noise')
+        expected = max(LOWEST_PRICE, expected * (1 + noise * system.random_state.normal()))
         buying = expected > price
         new_bid, new_ask = (expected, 0.0) if buying else (0.0, expected)
         agent.bid = new_bid
@@ -269,6 +269,9 @@ class AccountingInteraction(Interaction):
         target:
             The path of the group of traders.
 
+        fundamental:
+            The fundamental value of the share, the price before the first trade.
+
         phase:
             The phase the accounts run in.
 
@@ -280,9 +283,17 @@ class AccountingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = 'account') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        fundamental: Annotated[float, RealSet.open(0, oo)] = 100.0,
+        phase: str | None = 'account',
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.fundamental = fundamental
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -342,7 +353,7 @@ class AccountingInteraction(Interaction):
             wealth:
                 The wealth of the trader.
         """
-        price, _ = LimitOrderInteraction._get_prices(agent, system)
+        price, _ = LimitOrderInteraction._get_prices(system)
         return agent.money + agent.shares * price
 
 
@@ -590,10 +601,6 @@ class OrderBookSystem(BaseSystem):
             money=10 * self.fundamental,
             shares=10.0,
             wealth=20 * self.fundamental,
-            fundamental=self.fundamental,
-            reversion=self.reversion,
-            extrapolation=self.extrapolation,
-            noise=self.noise,
             values={'x': x, 'y': y},
             n_members=len(cells),
             space=space,
@@ -602,7 +609,14 @@ class OrderBookSystem(BaseSystem):
             self.label,
             elements=[traders],
             interactions=[
-                LimitOrderInteraction('quotes', target='traders'),
+                LimitOrderInteraction(
+                    'quotes',
+                    target='traders',
+                    fundamental=self.fundamental,
+                    reversion=self.reversion,
+                    extrapolation=self.extrapolation,
+                    noise=self.noise,
+                ),
                 BookInteraction(
                     'book',
                     requesters='traders',
@@ -610,7 +624,7 @@ class OrderBookSystem(BaseSystem):
                     rule='continuous',
                     opening=self.fundamental,
                 ),
-                AccountingInteraction('accounts', target='traders'),
+                AccountingInteraction('accounts', target='traders', fundamental=self.fundamental),
                 ImitationInteraction(
                     'imitation',
                     target='traders',
