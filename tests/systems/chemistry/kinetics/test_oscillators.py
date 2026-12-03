@@ -37,11 +37,12 @@ def test_cubic_autocatalysis_is_bistable():
 def test_oscillators_hold_their_parameters_on_the_reactions():
     """Test that the scales and the rates are parameters of the reactions and flows, not of the reactor."""
     oregonator = OregonatorSystem(epsilon=0.05, f=0.8).prepare().system_.get_params()
-    assert (oregonator['autocatalysis__epsilon'], oregonator['catalyst_reduction__f']) == (0.05, 0.8)
-    assert 'reactor__epsilon' not in oregonator
+    assert (oregonator['scales__epsilon'], oregonator['catalyst_reduction__f']) == (0.05, 0.8)
     built = CubicAutocatalysisSystem(F=0.03, k=0.06).prepare().system_
     params = built.get_params()
-    assert (params['feed__F'], params['outflow__F'], params['decay__k']) == (0.03, 0.03, 0.06)
-    assert 'reactor__k' not in params
+    assert (params['feed__F'], params['decay__k']) == (0.03, 0.06)
+    reacting = CubicAutocatalysisSystem(a=0.5, b=0.5).prepare().system_
+    flushed = reacting.set_params(feed__F=0.5).prepare().simulate(until=200.0, dt=200.0)
+    assert flushed.get_values('reactor.b')[-1] < 1e-3
     washed = built.set_params(decay__k=1.0).prepare().simulate(until=200.0, dt=200.0)
     assert washed.get_values('reactor.b')[-1] < 1e-3

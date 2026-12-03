@@ -77,12 +77,13 @@ def test_brusselator_and_heat_stay_bounded():
     )
 
 
-def test_gray_scott_holds_its_rates_on_the_reactions():
-    """Test that the feed and kill rates are the rate constants of the reactions, set by name in the built system."""
+def test_gray_scott_holds_its_rates_on_the_flow_and_the_decay():
+    """Test that the feed rate is one parameter of the flow and the kill rate the rate constant of the decay."""
     built = GrayScottSystem(shape=(8, 8), F=0.04, k=0.06, random_state=0).prepare().system_
     params = built.get_params()
-    assert [params[f'{label}__k'] for label in ('feed', 'washout', 'outflow', 'decay')] == [0.04, 0.04, 0.04, 0.06]
-    assert 'cells__F' not in params
+    assert (params['flow__F'], params['decay__k']) == (0.04, 0.06)
+    washed = built.set_params(flow__F=1.0).prepare().simulate(until=20, dt=20).get_values('cells.u')
+    assert np.abs(washed[-1] - 1).max() < 1e-3
     activator = built.set_params(decay__k=1.0).prepare().simulate(until=20, dt=20).get_values('cells.v')
     assert np.abs(activator[-1]).max() < np.abs(activator[0]).max()
 

@@ -12,6 +12,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
+from ....core.components.interactions import Interaction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.systems import BaseSystem, System
@@ -28,8 +29,8 @@ class CubicAutocatalysisElement(Element):
 
     It holds the concentrations of the reactant `a` and the autocatalyst `b`.
 
-    The reactions and the flows of `CubicAutocatalysisSystem` change the concentrations and hold the feed rate `F` and
-    the decay rate `k`.
+    The reactions and the flows of `CubicAutocatalysisSystem` change the concentrations. The feed holds the feed rate
+    `F`, which the outflow reads, and the decay holds the decay rate `k`.
 
     Args:
         label:
@@ -65,8 +66,8 @@ class OregonatorElement(Element):
     It holds the scaled concentrations of bromous acid, bromide, and the oxidized catalyst.
 
     The scaled concentrations follow `epsilon dx/dt = q y - x y + x (1 - x)`, `delta dy/dt = -q y - x y + f z`, and
-    `dz/dt = x - z`. The reactions of `OregonatorSystem` change the concentrations and hold the parameters, with the
-    time scales `epsilon` and `delta` dividing the stoichiometric coefficients of `x` and `y`.
+    `dz/dt = x - z`. The reactions of `OregonatorSystem` change the concentrations, and the interaction `scales` holds
+    the time scales `epsilon` and `delta` that divide the stoichiometric coefficients of `x` and `y`.
 
     Args:
         label:
@@ -112,7 +113,8 @@ class OregonatorSystem(BaseSystem):
     autocatalysis `X -> 2X + Z` at `x`, the disproportionation `2X -> 0` at `x^2`, and the reduction of the catalyst
     `Z -> f Y` at `z`, change `x` and `y` by stoichiometric coefficients scaled by `1 / epsilon` and `1 / delta`. With
     the standard parameters the reaction settles on a relaxation limit cycle, and the small `epsilon` and `delta` make
-    it stiff. The concentrations are `reactor.x`, `reactor.y`, and `reactor.z`.
+    it stiff. The concentrations are `reactor.x`, `reactor.y`, and `reactor.z`. The interaction `scales` holds
+    `epsilon` and `delta`, which every reaction reads, bromate with bromide holds `q`, and the reduction holds `f`.
 
     Args:
         x:
@@ -226,12 +228,12 @@ class OregonatorSystem(BaseSystem):
     @staticmethod
     def _get_x_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / epsilon` of the scaled bromous acid."""
-        return 1 / s.epsilon
+        return 1 / s.scales.epsilon
 
     @staticmethod
     def _get_y_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / delta` of the scaled bromide."""
-        return 1 / s.delta
+        return 1 / s.scales.delta
 
     @staticmethod
     def _get_y_yield(s: SimpleNamespace) -> Expression:
@@ -239,7 +241,7 @@ class OregonatorSystem(BaseSystem):
 
         It is the bromide made from the oxidized catalyst.
         """
-        return s.f / s.delta
+        return s.f / s.scales.delta
 
     @staticmethod
     def _get_bromate_bromide(s: SimpleNamespace) -> Expression:
@@ -259,46 +261,47 @@ class OregonatorSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the reactor and the five reactions of the Oregonator."""
         reactor = OregonatorElement('reactor', x=self.x, y=self.y, z=self.z)
-        scales = {'epsilon': self.epsilon, 'delta': self.delta}
         return System(
             self.label,
             elements=[reactor],
             interactions=[
+                Interaction(
+                    'scales',
+                    roles={'target': 'reactor'},
+                    params={'epsilon': self.epsilon, 'delta': self.delta},
+                ),
                 ReactionInteraction(
                     'bromate_bromide',
                     target='reactor',
                     reactants={'y': self._get_y_scale},
                     products={'x': self._get_x_scale},
                     propensity=self._get_bromate_bromide,
-                    params={**scales, 'q': self.q},
+                    params={'q': self.q},
                 ),
                 ReactionInteraction(
                     'bromous_bromide',
                     target='reactor',
                     reactants={'x': self._get_x_scale, 'y': self._get_y_scale},
                     propensity=self._get_bromous_bromide,
-                    params=scales,
                 ),
                 ReactionInteraction(
                     'autocatalysis',
                     target='reactor',
                     products={'x': self._get_x_scale, 'z': 1},
                     modifiers={'x': 1},
-                    params={'epsilon': self.epsilon},
                 ),
                 ReactionInteraction(
                     'disproportionation',
                     target='reactor',
                     reactants={'x': self._get_x_scale},
                     propensity=self._get_disproportionation,
-                    params={'epsilon': self.epsilon},
                 ),
                 ReactionInteraction(
                     'catalyst_reduction',
                     target='reactor',
                     reactants={'z': 1},
                     products={'y': self._get_y_yield},
-                    params={'delta': self.delta, 'f': self.f},
+                    params={'f': self.f},
                 ),
             ],
         )
@@ -411,6 +414,11 @@ class CubicAutocatalysisSystem(BaseSystem):
         """Return the residence time `1 / F` of the continuously fed reactor."""
         return 1 / s.F
 
+    @staticmethod
+    def _get_outflow_residence(s: SimpleNamespace) -> Expression:
+        """Return the residence time `1 / F` of the reactor, at the feed rate of the feed."""
+        return 1 / s.feed.F
+
     def _build_system(self) -> System:
         """Return the reactor, the autocatalysis, the decay, and the flows.
 
@@ -435,8 +443,7 @@ class CubicAutocatalysisSystem(BaseSystem):
                     target='reactor',
                     state='b',
                     goal=0.0,
-                    time=self._get_residence,
-                    params={'F': self.F},
+                    time=self._get_outflow_residence,
                 ),
             ],
         )

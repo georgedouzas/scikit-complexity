@@ -76,7 +76,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     Every site of a periodic lattice runs the kinetics of `CubicAutocatalysisSystem`, the cubic autocatalysis of the
     activator on the substrate, the feed `F` of the substrate, and the removal `F + k` of the activator, and both
-    diffuse. The substrate is `cells.u` and the activator `cells.v`.
+    diffuse. The substrate is `cells.u` and the activator `cells.v`. The interaction `flow` holds the feed rate `F`,
+    since the feed and the washouts of both species run at it, and the decay holds the kill rate `k`.
 
     Args:
         shape:
@@ -132,7 +133,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-        >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.get_params()['feed__k']
+        >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.get_params()['flow__F']
         0.04
     """
 
@@ -147,6 +148,11 @@ class GrayScottSystem(ReactionDiffusionSystem):
     def _get_v_diffusion(s: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `Dv` of the diffusion."""
         return s.Dv
+
+    @staticmethod
+    def _get_flow(s: SimpleNamespace) -> list[RateLaw]:
+        """Return the feed of the substrate and the washouts of both species at the feed rate `F`."""
+        return [RateLaw(s.target.u, s.F * (1 - s.target.u)), RateLaw(s.target.v, -s.F * s.target.v)]
 
     @staticmethod
     def _get_noise(shape: tuple[int, ...], scale: float, random_state: int | np.random.Generator | None) -> Array:
@@ -191,13 +197,14 @@ class GrayScottSystem(ReactionDiffusionSystem):
         self.F = F
         self.k = k
 
-    def _get_reactions(self) -> list[ReactionInteraction]:
-        """Return the reactions of the Gray-Scott system at every site of `cells`, at the rates `F` and `k`."""
+    def _get_reactions(self) -> list[Interaction]:
+        """Return the reactions and the flow of the Gray-Scott system at every site of `cells`.
+
+        The flow runs at the feed rate `F` and the decay at the kill rate `k`.
+        """
         return [
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='u', autocatalyst='v'),
-            ReactionInteraction('feed', target='cells', products={'u': 1}, k=self.F),
-            ReactionInteraction('washout', target='cells', reactants={'u': 1}, k=self.F),
-            ReactionInteraction('outflow', target='cells', reactants={'v': 1}, k=self.F),
+            Interaction('flow', roles={'target': 'cells'}, params={'F': self.F}, laws=GrayScottSystem._get_flow),
             ReactionInteraction('decay', target='cells', reactants={'v': 1}, k=self.k),
         ]
 
@@ -222,8 +229,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
         """Return the diffusivities `Du` and `Dv` of the sites."""
         return {'u': GrayScottSystem._get_u_diffusion, 'v': GrayScottSystem._get_v_diffusion}
 
-    def _get_equation_interactions(self) -> list[ReactionInteraction]:
-        """Return the reactions at every site."""
+    def _get_equation_interactions(self) -> list[Interaction]:
+        """Return the reactions and the flow at every site."""
         return self._get_reactions()
 
 
