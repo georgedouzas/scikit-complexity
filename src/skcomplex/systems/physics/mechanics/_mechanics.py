@@ -69,7 +69,8 @@ def _get_disc_wall(radius: float, **_: float) -> list[np.ndarray]:
 class DiscBilliardElement(Element):
     """Particle moving freely in the plane inside a disc.
 
-    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the disc the radius `radius`.
+    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the radius of the disc is a parameter of
+    `DiscWallInteraction`.
 
     Args:
         label:
@@ -87,12 +88,9 @@ class DiscBilliardElement(Element):
         vy:
             The initial vertical velocity.
 
-        radius:
-            The radius of the disc.
-
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DiscBilliardElement
-        >>> DiscBilliardElement('particle', radius=2.0).radius
+        >>> DiscBilliardElement('particle', vx=2.0).vx
         2.0
     """
 
@@ -106,14 +104,12 @@ class DiscBilliardElement(Element):
         y: float = 0.0,
         vx: float = 0.4,
         vy: float = 1.0,
-        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.vx = vx
         self.vy = vy
-        self.radius = radius
 
 
 class HangingBallElement(Element):
@@ -360,19 +356,23 @@ class DiscWallInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the particle, whose values are `x`, `y`, `vx`, `vy`, and `radius`.
+            The path of the particle, whose values are `x`, `y`, `vx`, and `vy`.
+
+        radius:
+            The radius of the disc.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DiscWallInteraction
-        >>> DiscWallInteraction('bounce', target='particle').target
-        'particle'
+        >>> DiscWallInteraction('bounce', target='particle', radius=2.0).radius
+        2.0
     """
 
     _law_classes = (EventLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, radius: Annotated[float, RealSet.open(0, oo)] = 1.0) -> None:
         super().__init__(label)
         self.target = target
+        self.radius = radius
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that reflects the velocity about the normal of the wall.
@@ -383,7 +383,7 @@ class DiscWallInteraction(Interaction):
         """
         super()._prepare(context)
         p = context.target
-        guard = p.x**2 + p.y**2 - p.radius**2
+        guard = p.x**2 + p.y**2 - context.radius**2
         normal = [2 * p.x, 2 * p.y]
         velocities = [p.vx, p.vy]
         speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))
@@ -1203,7 +1203,7 @@ class CircularBilliardSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CircularBilliardSystem
-        >>> CircularBilliardSystem(radius=2.0).prepare().system_.elements[0].radius
+        >>> CircularBilliardSystem(radius=2.0).prepare().system_.interactions[1].radius
         2.0
     """
 
@@ -1254,12 +1254,12 @@ class CircularBilliardSystem(systems.BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy, radius=self.radius)
+        particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy)
         self.system_ = systems.System(
             self.label,
             elements=[particle],
             interactions=[
                 FreeFlightInteraction('flight', target='particle'),
-                DiscWallInteraction('bounce', target='particle'),
+                DiscWallInteraction('bounce', target='particle', radius=self.radius),
             ],
         )

@@ -79,8 +79,8 @@ class CartPendulumElement(Element):
 
     A pendulum of angle `theta` hangs from the cart.
 
-    The position `y` and the angle `theta` are the coordinates of `CartPendulumInteraction`, and their velocities are
-    `y'` and `theta'`.
+    The position `y` and the angle `theta` are the coordinates of `CartPendulumInteraction`, their velocities are `y'`
+    and `theta'`, and the masses and the length are parameters of the interaction.
 
     Args:
         label:
@@ -92,18 +92,9 @@ class CartPendulumElement(Element):
         theta:
             The initial angle of the pendulum.
 
-        m1:
-            The mass of the cart.
-
-        m2:
-            The mass of the bob.
-
-        l:
-            The length of the rod.
-
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CartPendulumElement
-        >>> CartPendulumElement('cart', m1=5.0).m1
+        >>> CartPendulumElement('cart', y=5.0).y
         5.0
     """
 
@@ -115,16 +106,10 @@ class CartPendulumElement(Element):
         *,
         y: float = 0.0,
         theta: Annotated[float, Period(2 * math.pi)] = 0.5,
-        m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.y = y
         self.theta = theta
-        self.m1 = m1
-        self.m2 = m2
-        self.l = l
 
 
 class ClockPendulumElement(Element):
@@ -180,7 +165,8 @@ class DoublePendulumElement(Element):
     A bob of mass `m2` on a rod of length `l2` hangs from a bob of mass `m1` on a rod `l1`.
 
     The angles `theta1` and `theta2` of the rods from the vertical wrap around the circle, and their angular velocities
-    are `theta1'` and `theta2'`. The motion comes from `DoublePendulumInteraction`.
+    are `theta1'` and `theta2'`. The motion comes from `DoublePendulumInteraction`, which holds the masses and the
+    lengths.
 
     Args:
         label:
@@ -192,25 +178,13 @@ class DoublePendulumElement(Element):
         theta2:
             The initial angle of the lower rod.
 
-        m1:
-            The mass of the upper bob.
-
-        m2:
-            The mass of the lower bob.
-
-        l1:
-            The length of the upper rod.
-
-        l2:
-            The length of the lower rod.
-
         values:
             Further values by name, such as the initial angular velocities `theta1'` and `theta2'`, or `None`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DoublePendulumElement
-        >>> DoublePendulumElement('pendulum', m2=2.0).m2
-        2.0
+        >>> DoublePendulumElement('pendulum', theta2=1.0).theta2
+        1.0
     """
 
     _visual = (
@@ -224,19 +198,11 @@ class DoublePendulumElement(Element):
         *,
         theta1: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
         theta2: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
-        m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        l1: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        l2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, values=values)
         self.theta1 = theta1
         self.theta2 = theta2
-        self.m1 = m1
-        self.m2 = m2
-        self.l1 = l1
-        self.l2 = l2
 
 
 class ParametricPendulumElement(Element):
@@ -292,6 +258,15 @@ class CartPendulumInteraction(LagrangianInteraction):
         F:
             A constant horizontal force on the cart.
 
+        m1:
+            The mass of the cart.
+
+        m2:
+            The mass of the bob.
+
+        l:
+            The length of the rod.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CartPendulumInteraction
         >>> CartPendulumInteraction('motion', target='cart', F=1.0).F
@@ -305,11 +280,17 @@ class CartPendulumInteraction(LagrangianInteraction):
         target: Role,
         g: Annotated[float, RealSet.open(0, oo)] = 9.81,
         F: float = 0.0,
+        m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
         self.F = F
+        self.m1 = m1
+        self.m2 = m2
+        self.l = l
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the position of the cart and the angle of the pendulum."""
@@ -346,7 +327,7 @@ class CartPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context.target
+        p = context
         theta = positions[1]
         v, w = velocities
         kinetic = (p.m1 + p.m2) * v**2 / 2 + p.m2 * p.l * v * w * cos(theta) + p.m2 * p.l**2 * w**2 / 2
@@ -470,7 +451,7 @@ class DoublePendulumInteraction(LagrangianInteraction):
     The motion is the Euler-Lagrange equations of its kinetic energy and gravity.
 
     The Lagrangian is `(m1 + m2) l1² θ1'² / 2 + m2 l2² θ2'² / 2 + m2 l1 l2 θ1' θ2' cos(θ1 - θ2) + (m1 + m2) g l1 cos θ1
-    + m2 g l2 cos θ2`, with the masses, lengths, and gravity of the target.
+    + m2 g l2 cos θ2`.
 
     Args:
         label:
@@ -482,16 +463,42 @@ class DoublePendulumInteraction(LagrangianInteraction):
         g:
             The gravitational acceleration.
 
+        m1:
+            The mass of the upper bob.
+
+        m2:
+            The mass of the lower bob.
+
+        l1:
+            The length of the upper rod.
+
+        l2:
+            The length of the lower rod.
+
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DoublePendulumInteraction
-        >>> DoublePendulumInteraction('motion', target='pendulum').target
-        'pendulum'
+        >>> DoublePendulumInteraction('motion', target='pendulum', m2=2.0).m2
+        2.0
     """
 
-    def __init__(self, label: str, *, target: Role, g: Annotated[float, RealSet.open(0, oo)] = 9.81) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        g: Annotated[float, RealSet.open(0, oo)] = 9.81,
+        m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l1: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        l2: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.m1 = m1
+        self.m2 = m2
+        self.l1 = l1
+        self.l2 = l2
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angles of the two rods."""
@@ -519,7 +526,7 @@ class DoublePendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context.target
+        p = context
         theta1, theta2 = positions
         w1, w2 = velocities
         kinetic = (p.m1 + p.m2) * p.l1**2 * w1**2 / 2 + p.m2 * p.l2**2 * w2**2 / 2
@@ -936,7 +943,7 @@ class DoublePendulumSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DoublePendulumSystem
-        >>> DoublePendulumSystem(m2=2.0).prepare().system_.elements[0].m2
+        >>> DoublePendulumSystem(m2=2.0).prepare().system_.interactions[0].m2
         2.0
     """
 
@@ -999,13 +1006,17 @@ class DoublePendulumSystem(systems.BaseSystem):
             'pendulum',
             theta1=self.theta1,
             theta2=self.theta2,
+            values={"theta1'": self.omega1, "theta2'": self.omega2},
+        )
+        motion = DoublePendulumInteraction(
+            'motion',
+            target='pendulum',
+            g=self.g,
             m1=self.m1,
             m2=self.m2,
             l1=self.l1,
             l2=self.l2,
-            values={"theta1'": self.omega1, "theta2'": self.omega2},
         )
-        motion = DoublePendulumInteraction('motion', target='pendulum', g=self.g)
         self.system_ = systems.System(self.label, elements=[pendulum], interactions=[motion])
 
 
@@ -1222,7 +1233,7 @@ class CartPendulumSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import CartPendulumSystem
-        >>> CartPendulumSystem(m1=5.0).prepare().system_.elements[0].m1
+        >>> CartPendulumSystem(m1=5.0).prepare().system_.interactions[0].m1
         5.0
     """
 
@@ -1277,8 +1288,8 @@ class CartPendulumSystem(systems.BaseSystem):
                 Nothing: a system prepares on its own components.
         """
         super()._prepare(context)
-        cart = CartPendulumElement('cart', y=self.y, theta=self.theta, m1=self.m1, m2=self.m2, l=self.l)
-        motion = CartPendulumInteraction('motion', target='cart', F=self.F, g=self.g)
+        cart = CartPendulumElement('cart', y=self.y, theta=self.theta)
+        motion = CartPendulumInteraction('motion', target='cart', F=self.F, g=self.g, m1=self.m1, m2=self.m2, l=self.l)
         self.system_ = systems.System(self.label, elements=[cart], interactions=[motion])
 
 

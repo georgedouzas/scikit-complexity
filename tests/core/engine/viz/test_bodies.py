@@ -69,10 +69,7 @@ def test_bodies_visual_draws_double_pendulum():
     visual.prepare(problem)
     for frame in frames:
         visual.apply(frame)
-    element = problem.elements[0]
-    last = bobs(
-        **{name: frames[-1].get_value(dotted) for name, dotted in {**element.parameters, **element.states}.items()},
-    )
+    last = bobs(**{name: frames[-1].get_value(dotted) for name, dotted in visual.value_names_.items()})
     bodies = _points(logs.of('pendulum/bodies')[-1], 'positions')
     np.testing.assert_allclose(bodies, last * [1, -1])
     rods = _points(logs.of('pendulum/rods')[-1], 'strips')
