@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
@@ -25,15 +24,6 @@ from ....core.types import Array, Observable, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 
-class CowView(AgentViewProtocol, Protocol):
-    """View of a cow, with its parameters as attributes.
-
-    The rules of `CowElement` read them with checked types.
-    """
-
-    bite: float
-
-
 class CowElement(Element):
     """Cow of the meadow.
 
@@ -42,9 +32,6 @@ class CowElement(Element):
     Args:
         label:
             The label of the agent or group.
-
-        bite:
-            The grass a cow eats in a week.
 
         values:
             Further values by name, such as the cells `x` and `y` of the cows, or `None`.
@@ -67,27 +54,24 @@ class CowElement(Element):
         self,
         label: str,
         *,
-        bite: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.75,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
-        self.bite = bite
 
 
 class PastureView(AgentViewProtocol, Protocol):
-    """View of a patch of pasture, with its states and parameters as attributes.
+    """View of a patch of pasture, with its state as an attribute.
 
     The rules of `PastureElement` read them with checked types.
     """
 
     grass: float
-    growth: float
 
 
 class PastureElement(Element):
-    """Patch of grass that regrows logistically every week, `G' = G + g G (1 - G)`.
+    """Patch of grass that `PastureRegrowthInteraction` regrows logistically every week.
 
     Args:
         label:
@@ -95,9 +79,6 @@ class PastureElement(Element):
 
         grass:
             The amount of grass, between 0 and 1.
-
-        growth:
-            The weekly growth rate `g` of the grass.
 
         values:
             Further values by name, such as the cells `x` and `y` of the patches, or `None`.
@@ -110,7 +91,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PastureElement
-        >>> PastureElement('pasture', growth=0.1, n_members=4).n_members
+        >>> PastureElement('pasture', grass=0.5, n_members=4).n_members
         4
     """
 
@@ -121,14 +102,12 @@ class PastureElement(Element):
         label: str,
         *,
         grass: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        growth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
-        self.growth = growth
 
 
 class PastureRegrowthInteraction(Interaction):
@@ -141,6 +120,9 @@ class PastureRegrowthInteraction(Interaction):
         pasture:
             The path of the group of patches.
 
+        growth:
+            The weekly growth rate `g` of the grass.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import PastureRegrowthInteraction
         >>> PastureRegrowthInteraction('regrowth', pasture='pasture').pasture
@@ -149,9 +131,16 @@ class PastureRegrowthInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, pasture: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        pasture: Role,
+        growth: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+    ) -> None:
         super().__init__(label)
         self.pasture = pasture
+        self.growth = growth
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the regrowth rule of every patch.
@@ -174,8 +163,7 @@ class PastureRegrowthInteraction(Interaction):
             system:
                 The system.
         """
-        del system
-        agent.grass += agent.growth * agent.grass * (1 - agent.grass)
+        agent.grass += system.get_parameter('growth') * agent.grass * (1 - agent.grass)
 
 
 class GrazingInteraction(Interaction):
@@ -194,6 +182,9 @@ class GrazingInteraction(Interaction):
         pasture:
             The path of the group of patches.
 
+        bite:
+            The grass a cow eats in a week.
+
     Examples:
         >>> from skcomplex.systems.biology.ecology import GrazingInteraction
         >>> GrazingInteraction('grazing', cows='cows', pasture='pasture').pasture
@@ -202,10 +193,18 @@ class GrazingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, cows: Role, pasture: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        cows: Role,
+        pasture: Role,
+        bite: Annotated[float, RealSet.closed_open(0, oo)] = 0.75,
+    ) -> None:
         super().__init__(label)
         self.cows = cows
         self.pasture = pasture
+        self.bite = bite
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the meal, a rule of the whole system.
@@ -226,11 +225,12 @@ class GrazingInteraction(Interaction):
         """
         patches, cows = system.get_agents('pasture'), system.get_agents('cows')
         found = list(pairs(patches, cows, system.random_state, 'partners', candidates='cell', choice='all'))
+        bite = system.get_parameter('bite')
         for index in system.random_state.permutation(len(found)):
             patch, cow = found[int(index)]
             if patch.alive and cow.alive:
                 pasture = cast(PastureView, patch)
-                pasture.grass -= min(pasture.grass, cast(CowView, cow).bite)
+                pasture.grass -= min(pasture.grass, bite)
 
 
 class HerdingInteraction(MovementInteraction):
@@ -386,9 +386,9 @@ class MeadowCapacitySystem(BaseSystem):
         *,
         shape: tuple[int, int] = (40, 40),
         cows: int = 80,
-        growth: float = 0.2,
-        bite: float = 0.75,
-        threshold: float = 0.9,
+        growth: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        bite: Annotated[float, RealSet.closed_open(0, oo)] = 0.75,
+        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 25,
@@ -435,22 +435,20 @@ class MeadowCapacitySystem(BaseSystem):
             elements=[
                 PastureElement(
                     'pasture',
-                    growth=self.growth,
                     values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
                     n_members=len(cells),
                     space=space,
                 ),
                 CowElement(
                     'cows',
-                    bite=self.bite,
                     values={'x': [cells[int(pick)][0] for pick in picks], 'y': [cells[int(pick)][1] for pick in picks]},
                     n_members=self.cows,
                     space=space,
                 ),
             ],
             interactions=[
-                PastureRegrowthInteraction('regrowth', pasture='pasture'),
-                GrazingInteraction('grazing', cows='cows', pasture='pasture'),
+                PastureRegrowthInteraction('regrowth', pasture='pasture', growth=self.growth),
+                GrazingInteraction('grazing', cows='cows', pasture='pasture', bite=self.bite),
                 HerdingInteraction('herding', cows='cows', pasture='pasture', threshold=self.threshold),
             ],
             space=space,
