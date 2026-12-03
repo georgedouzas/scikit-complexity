@@ -1054,6 +1054,7 @@ class CensusPass(BasePass):
             names = [name for name, value in vars(holder).items() if not isinstance(value, SimpleNamespace | tuple)]
             carried = ', '.join(sorted(names)) or 'nothing'
             if vars(holder).keys() == vars(scope.namespace).keys():
+                carried = ', '.join(sorted(name for name in names if name != 't')) or 'none'
                 labels = [name for name, value in vars(holder).items() if isinstance(value, SimpleNamespace)]
                 error_msg = (
                     f'The laws of {scope.owner} read s.{error.name}, which is neither a parameter, a role, nor the '
