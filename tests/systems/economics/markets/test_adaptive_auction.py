@@ -24,3 +24,12 @@ def test_gooding_double_auction_keeps_trading_between_cost_and_value_without_lim
     assert np.nanmin(prices) > 18
     assert np.nanmax(prices) < 132
     assert np.nanmax(prices) - np.nanmin(prices) > 2
+
+
+def test_gooding_double_auction_holds_the_value_and_cost_of_every_trader():
+    """Test that the auction holds the values and costs per trader, which bound the quotes after `set_params`."""
+    system = GoodingDoubleAuctionSystem(n_buyers=3, n_sellers=3, random_state=0).prepare().system_
+    system.set_params(auction__value=[50.0, 50.0, 50.0], auction__cost=[40.0, 40.0, 40.0])
+    trajectory = system.prepare().simulate(until=30)
+    assert trajectory.get_agents('buyers', 30).values['quote'].max() <= 50.0
+    assert trajectory.get_agents('sellers', 30).values['quote'].min() >= 40.0

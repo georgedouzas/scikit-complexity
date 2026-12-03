@@ -44,7 +44,7 @@ from ._queues import (
     WashingInteraction,
 )
 from ._shops import PriceAdjustmentInteraction, ResidentElement, ShopsSystem, StoreElement
-from ._sugarscape import ForagerElement, SugarPatchElement, SugarscapeSystem
+from ._sugarscape import ForagerElement, ForagingInteraction, SugarPatchElement, SugarscapeSystem
 from ._supply_chains import (
     BeerGameSystem,
     BreweryInteraction,
@@ -91,6 +91,7 @@ __all__: list[str] = [
     'FairFoodProgramSystem',
     'FairFoodSystem',
     'ForagerElement',
+    'ForagingInteraction',
     'GoodingDoubleAuctionSystem',
     'GoodsTraderElement',
     'GoodsTradersSystem',

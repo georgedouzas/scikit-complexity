@@ -40,3 +40,19 @@ def test_metaphoria_rejects_unknown_economy():
     """An unknown economy raises an error."""
     with pytest.raises(ValueError, match='economy'):
         MetaphoriaSystem(economy='barter', random_state=0).prepare()
+
+
+def test_metaphoria_holds_the_need_on_the_living_and_the_land_on_the_regrowth_and_production():
+    """Test that the need lives on the living alone, which the production and the shops read, and the land values on
+    the regrowth and the production, so a change of the need moves the wages of the workers."""
+    system = MetaphoriaSystem(n_people=100, economy='monetary', random_state=0).prepare().system_
+    params = system.get_params()
+    assert (params['production__need'], params['shops__need'], params['jobs__maturity']) == (
+        'living.need',
+        'living.need',
+        'living.maturity',
+    )
+    assert params['regrowth__capacity'].shape == params['production__resistance'].shape == (400,)
+    harvested = system.set_params(living__need=3.0).prepare().simulate(until=5).get_agents('people', 5)
+    employed = harvested.values['employer'] >= 0
+    assert set(harvested.values['harvested'][employed].tolist()) <= {0.0, 3.0}
