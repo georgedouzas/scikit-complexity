@@ -25,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 
 FORMULATIONS = ('fields', 'operators')
@@ -86,9 +86,10 @@ class SiteElement(SubsystemElement):
 
 
 class WaveFunctionElement(Element):
-    """Sites of the wave function `psi = u + i w` of a particle with the potential `V`.
+    """Sites of the wave function `psi = u + i w` of a particle.
 
-    Every site holds the real and imaginary parts of the wave function and the potential there.
+    Every site holds the real and imaginary parts of the wave function there, and `SchrodingerInteraction` holds the
+    potential.
 
     Args:
         label:
@@ -100,48 +101,39 @@ class WaveFunctionElement(Element):
         w:
             The initial imaginary part, one value per site or one for all.
 
-        V:
-            The potential, one value per site or one for all.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.waves import WaveFunctionElement
-        >>> WaveFunctionElement('site', V=1.0).V
+        >>> WaveFunctionElement('site', u=1.0).u
         1.0
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        u: object = 0.0,
-        w: object = 0.0,
-        V: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, u: object = 0.0, w: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.u = u
         self.w = w
-        self.V = V
 
 
 class SchrodingerInteraction(Interaction):
     """The Schrödinger equation `i psi' = -D laplacian(psi) + V psi` of a wave function `psi = u + i w`.
 
     The real and imaginary parts of the target follow `u' = -D laplacian(w) + V w` and `w' = D laplacian(u) - V u`,
-    where `V` is the potential of the target.
+    where `V` is the potential at every site.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The path of the wave function, with the real part `u`, the imaginary part `w`, and the potential `V`.
+            The path of the wave function, with the real part `u` and the imaginary part `w`.
 
         D:
             The coefficient of the kinetic energy, `hbar / (2 m)`.
+
+        V:
+            The potential, one value per site of the target or one for all.
 
     Examples:
         >>> from skcomplex.systems.physics.waves import SchrodingerInteraction
@@ -151,10 +143,18 @@ class SchrodingerInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, D: Annotated[float, RealSet.open(0, oo)] = 0.5) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        D: Annotated[float, RealSet.open(0, oo)] = 0.5,
+        V: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.D = D
+        self.V = V
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the real and imaginary parts of the wave function of the target.
@@ -165,7 +165,7 @@ class SchrodingerInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        u, w, V = s.target.u, s.target.w, s.target.V
+        u, w, V = s.target.u, s.target.w, s.V
         self.laws_ = [
             RateLaw(u.diff(t), -s.D * laplacian(w) + V * w),
             RateLaw(w.diff(t), s.D * laplacian(u) - V * u),
@@ -504,8 +504,8 @@ class SchrodingerSystem(BaseSystem):
                 interactions=interactions,
             )
             return
-        packet = WaveFunctionElement('packet', u=psi.real, w=psi.imag, V=potential, space=space)
-        evolution = SchrodingerInteraction('evolution', target='packet', D=self.D)
+        packet = WaveFunctionElement('packet', u=psi.real, w=psi.imag, space=space)
+        evolution = SchrodingerInteraction('evolution', target='packet', D=self.D, V=potential)
         self.system_ = System(
             self.label,
             elements=[packet],
