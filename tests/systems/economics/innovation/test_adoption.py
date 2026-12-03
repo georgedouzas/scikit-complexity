@@ -27,3 +27,13 @@ def test_phone_adoption_spreads_among_households_that_can_afford_it():
         observables=PhoneAdoptionSystem(random_state=0).prepare().observables_,
     ).get_values('share')
     assert set(stuck.tolist()) == {0.0}
+
+
+def test_adoption_holds_the_growth_of_the_incomes():
+    """Test that the adoption holds the growth and the threshold, and incomes stay put without growth."""
+    system = PhoneAdoptionSystem(shape=(10, 10), random_state=0).prepare().system_
+    assert (system.get_params()['adoption__growth'], system.get_params()['adoption__threshold']) == (0.02, 1.2)
+    trajectory = _run(system.set_params(adoption__growth=0.0), 5)
+    assert np.array_equal(
+        _agents(trajectory, 'households', 5)['income'], _agents(trajectory, 'households', 0)['income'],
+    )
