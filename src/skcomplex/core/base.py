@@ -4,6 +4,7 @@
 # License: MIT
 
 import copy
+import functools
 from abc import ABC, abstractmethod
 from dataclasses import is_dataclass
 from typing import Self, cast
@@ -29,6 +30,21 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     """
 
     _prepared: bool = False
+
+    @classmethod
+    def _get_param_names(cls) -> list[str]:
+        """Return the sorted names of the arguments of the constructor.
+
+        They are those scikit-learn reads, read once per class, since `get_params` runs at every read of a parameter
+        during a run.
+        """
+        return list(cls._get_constructor_names())
+
+    @classmethod
+    @functools.cache
+    def _get_constructor_names(cls) -> tuple[str, ...]:
+        """Return the sorted names of the constructor arguments, read once per class."""
+        return tuple(super()._get_param_names())
 
     def _check(self) -> None:
         """Raise an error for a setting the object cannot take.
