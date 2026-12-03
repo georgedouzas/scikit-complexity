@@ -394,17 +394,16 @@ class StockFlowConsistentEconomySystem(BaseSystem):
     def _get_next_loans(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the loans of the firms after a period.
 
-        The new loans are added and the repayments taken.
+        The new loans are added and the repayments taken, at the credit and the repayment of the circuit.
         """
-        firms = s.target
-        return [
-            UpdateLaw(firms.loans, firms.loans + CircuitInteraction._get_lending(s, firms) - s.repayment * firms.loans),
-        ]
+        firms, circuit = s.target, s.circuit
+        lending = CircuitInteraction._get_lending(circuit, firms)
+        return [UpdateLaw(firms.loans, firms.loans + lending - circuit.repayment * firms.loans)]
 
     @staticmethod
     def _get_next_sales(s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the sales of the firms of a period, the consumption of the households."""
-        return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s, s.households, s.target))]
+        """Return the sales of the firms of a period, the consumption of the households at the shares of the circuit."""
+        return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s.circuit, s.households, s.target))]
 
     def _build_system(self) -> System:
         """Return the system of the components built from the model parameters."""
@@ -430,20 +429,10 @@ class StockFlowConsistentEconomySystem(BaseSystem):
                     credit=self.credit,
                     repayment=self.repayment,
                 ),
-                Interaction(
-                    'loans',
-                    roles={'target': 'firms'},
-                    params={'credit': self.credit, 'repayment': self.repayment},
-                    laws=self._get_next_loans,
-                ),
+                Interaction('loans', roles={'target': 'firms'}, laws=self._get_next_loans),
                 Interaction(
                     'sales',
                     roles={'target': 'firms', 'households': 'households'},
-                    params={
-                        'alpha_income': self.alpha_income,
-                        'alpha_wealth': self.alpha_wealth,
-                        'wage_share': self.wage_share,
-                    },
                     laws=self._get_next_sales,
                 ),
             ],

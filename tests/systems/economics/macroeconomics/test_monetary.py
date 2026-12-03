@@ -14,11 +14,10 @@ def test_stock_flow_consistent_economy_conserves_money():
 
 
 def test_stock_flow_consistent_economy_holds_its_shares_on_the_interactions():
-    """Test that the shares and rates are parameters of the circuit and the updates, not of the sectors."""
+    """Test that the shares and rates are parameters of the circuit, which the updates of the loans and sales read."""
     built = StockFlowConsistentEconomySystem(credit=0.2, alpha_income=0.7).prepare().system_
     params = built.get_params()
-    assert (params['circuit__credit'], params['loans__credit'], params['sales__alpha_income']) == (0.2, 0.2, 0.7)
-    assert 'bank__credit' not in params
-    trajectory = built.set_params(circuit__credit=0.0, loans__credit=0.0).prepare().simulate(until=5.0)
+    assert (params['circuit__credit'], params['circuit__alpha_income']) == (0.2, 0.7)
+    trajectory = built.set_params(circuit__credit=0.0).prepare().simulate(until=5.0)
     loans = trajectory.get_values('firms.loans')
     assert np.all(np.diff(loans) < 0)

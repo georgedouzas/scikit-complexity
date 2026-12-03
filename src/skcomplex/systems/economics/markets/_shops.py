@@ -614,6 +614,12 @@ class ShopsSystem(BaseSystem):
             shop.sales = 0.0
 
     @staticmethod
+    def _get_unit_cost(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
+        """Return the unit cost of the settlement, the lowest price of a shop."""
+        del agent
+        return system.get_parameter('settlement.unit_cost')
+
+    @staticmethod
     def _settle(system: SystemView) -> None:
         """Settle the accounts of every shop.
 
@@ -672,7 +678,7 @@ class ShopsSystem(BaseSystem):
                 state='price',
                 signal=lambda agent, system: agent.direction,
                 step=self.adjustment,
-                lower=self.unit_cost,
+                lower=ShopsSystem._get_unit_cost,
                 schedule='synchronous',
                 phase='accounts',
             ),
