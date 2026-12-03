@@ -227,7 +227,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         self.c_sat = c_sat
 
     @staticmethod
-    def _get_laws(s: SimpleNamespace) -> list[RateLaw]:
+    def _get_stress_laws(s: SimpleNamespace) -> list[RateLaw]:
         """Return the rate of the displacement, the velocity, and the transport of the cells in it."""
         velocity = _get_velocity(s.target, s)
         return [
@@ -254,7 +254,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             'stress',
             roles={'target': 'gel'},
             params={'gamma': self.gamma, 'eta': self.eta, 'E': self.E, 'T0': self.T0, 'c_sat': self.c_sat},
-            laws=self._get_laws,
+            laws=self._get_stress_laws,
         )
         diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self.D)
         self.system_ = System(self.label, elements=[gel], interactions=[stress, diffusion])
