@@ -208,7 +208,7 @@ class BathtubSystem(StockFlowSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import BathtubSystem
-        >>> BathtubSystem(inflow=4.0).prepare().system_.get_params()['faucet__inflow']
+        >>> BathtubSystem(inflow=4.0).prepare().system_.get_params()['flows__inflow']
         4.0
     """
 

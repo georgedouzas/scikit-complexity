@@ -90,7 +90,7 @@ class GrainStorageSystem(StockFlowSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import GrainStorageSystem
-        >>> GrainStorageSystem(receiving_delay=5.0).prepare().system_.get_params()['receiving__receiving_delay']
+        >>> GrainStorageSystem(receiving_delay=5.0).prepare().system_.get_params()['flows__receiving_delay']
         5.0
     """
 
