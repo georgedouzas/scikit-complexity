@@ -170,9 +170,6 @@ class TracedThetaNeuronElement(ThetaNeuronElement):
         b:
             The initial postsynaptic trace.
 
-        eta:
-            The excitability.
-
         space:
             The network whose nodes hold one neuron each, or `None` for one neuron.
 
@@ -189,10 +186,9 @@ class TracedThetaNeuronElement(ThetaNeuronElement):
         theta: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
         a: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         b: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        eta: float | Array = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, theta=theta, eta=eta, space=space)
+        super().__init__(label, theta=theta, space=space)
         self.a = a
         self.b = b
 
@@ -581,9 +577,9 @@ class STDPNetworkSystem(BaseSystem):
         neurons = TracedThetaNeuronElement(
             'neurons',
             theta=rng.uniform(0, 2 * np.pi, self.n_neurons),
-            eta=self.eta + rng.uniform(-self.spread, self.spread, self.n_neurons),
             space=space,
         )
+        excitabilities = self.eta + rng.uniform(-self.spread, self.spread, self.n_neurons)
         synapses = SynapseElement('synapses', kappa=self.kappa, space=space, on='edges')
         plasticity = SpikeTimingPlasticityInteraction(
             'stdp',
@@ -593,7 +589,7 @@ class STDPNetworkSystem(BaseSystem):
             A_plus=self.A_plus,
             A_minus=self.A_minus,
         )
-        phases = ThetaNeuronInteraction('phases', target='neurons')
+        phases = ThetaNeuronInteraction('phases', target='neurons', eta=excitabilities)
         traces = SpikeTraceInteraction('traces', target='neurons', tau_plus=self.tau, tau_minus=self.tau)
         self.system_ = System(
             self.label,

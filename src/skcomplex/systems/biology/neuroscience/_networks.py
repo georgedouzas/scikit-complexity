@@ -9,6 +9,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, oo, tanh
 from sage.sets.real_set import RealSet
 from scipy.ndimage import convolve
@@ -21,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.excitable import SpikeResetInteraction
 from ._leaky_integration import LeakyIntegrationInteraction
 
@@ -137,9 +138,10 @@ class SpikingNeuronElement(Element):
 class TermanWangElement(Element):
     """Relaxation oscillators of Terman and Wang, one per site of a LEGION lattice.
 
-    The parameters `m`, `W`, `theta_x`, and `kappa` belong to the coupling of a lattice of oscillators, a
-    coupling along its bonds that adds `W m (sum_k m_k H(x_k - theta_x))` over the four nearest sites, where `H` is a
-    smooth step of width `kappa` and `m` marks the stimulated sites, so only stimulated neighbours excite each other.
+    The marks `m` and the shares `share` are the stimulus of a lattice of oscillators, the data its coupling reads.
+    The coupling along the bonds adds `W share m (sum_k m_k H(x_k - theta_x))` over the four nearest sites, where `H`
+    is a smooth step of width `kappa`, `m` marks the stimulated sites, so only stimulated neighbours excite each other,
+    and `share` divides the total weight `W` of the coupling among the stimulated neighbours of the site.
 
     Args:
         label:
@@ -151,22 +153,19 @@ class TermanWangElement(Element):
         y:
             The initial slow variable.
 
-        I:
-            The external input.
-
         m:
             1 for a stimulated site and 0 otherwise.
 
-        W:
-            The weight of each excitatory link into the site.
+        share:
+            The share of the total excitatory weight that each stimulated neighbour carries into the site.
 
         space:
             The lattice whose sites hold one oscillator each, or `None` for one oscillator.
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import TermanWangElement
-        >>> TermanWangElement('oscillator').W
-        6.0
+        >>> TermanWangElement('oscillator').share
+        1.0
     """
 
     def __init__(
@@ -175,17 +174,15 @@ class TermanWangElement(Element):
         *,
         x: float | Array = SILENT,
         y: float | Array = 0.0,
-        I: float | Array = 0.2,
         m: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        W: Annotated[float | Array, RealSet.closed_open(0, oo)] = 6.0,
+        share: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.y = y
-        self.I = I
         self.m = m
-        self.W = W
+        self.share = share
 
 
 class TermanWangInteraction(Interaction):
@@ -199,7 +196,10 @@ class TermanWangInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the oscillators, whose values are `x`, `y`, and `I`.
+            The path of the oscillators, whose values are `x` and `y`.
+
+        I:
+            The external input of every oscillator.
 
         epsilon:
             The time scale of the slow variable.
@@ -223,12 +223,14 @@ class TermanWangInteraction(Interaction):
         label: str,
         *,
         target: Role,
+        I: Annotated[npt.ArrayLike, PerMember('target')] = 0.2,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 0.02,
         gamma: Annotated[float, RealSet.open(0, oo)] = 6.0,
         beta: Annotated[float, RealSet.open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.I = I
         self.epsilon = epsilon
         self.gamma = gamma
         self.beta = beta
@@ -243,7 +245,7 @@ class TermanWangInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         self.laws_ = [
-            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + s.I),
+            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + context.I),
             RateLaw(s.y, context.epsilon * (context.gamma * (1 + tanh(s.x / context.beta)) - s.y)),
         ]
 
@@ -636,6 +638,12 @@ class LegionSystem(BaseSystem):
         W:
             The total excitatory weight into a stimulated site, shared among its stimulated neighbours.
 
+        I_stimulated:
+            The external input of a stimulated oscillator.
+
+        I_unstimulated:
+            The external input of an unstimulated oscillator.
+
         W_z:
             The strength of the global inhibition.
 
@@ -689,8 +697,10 @@ class LegionSystem(BaseSystem):
         *,
         stimulus: Sequence[Sequence[float]] = LEGION_OBJECTS,
         epsilon: float = 0.1,
-        W: float = 6.0,
+        W: Annotated[float, RealSet.closed_open(0, oo)] = 6.0,
         W_z: float = 1.5,
+        I_stimulated: float = 0.2,
+        I_unstimulated: float = -0.02,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 150.0,
@@ -718,6 +728,8 @@ class LegionSystem(BaseSystem):
         self.epsilon = epsilon
         self.W = W
         self.W_z = W_z
+        self.I_stimulated = I_stimulated
+        self.I_unstimulated = I_unstimulated
 
     @staticmethod
     def _get_excitation(s: SimpleNamespace) -> Expression:
@@ -726,32 +738,27 @@ class LegionSystem(BaseSystem):
         The neighbour excites it in its active phase.
         """
         active = s.other.m * logistic(s.other.x - s.theta_x, 0, s.kappa)
-        excitation: Expression = s.member.W * s.member.m * active
+        excitation: Expression = s.W * s.member.share * s.member.m * active
         return excitation
 
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
+        settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}
         return [
-            RateLaw(
-                s.target.x,
-                get_excitation(SimpleNamespace(member=s.target, other=s.source, theta_x=s.theta_x, kappa=s.kappa)),
-            ),
-            RateLaw(
-                s.source.x,
-                get_excitation(SimpleNamespace(member=s.source, other=s.target, theta_x=s.theta_x, kappa=s.kappa)),
-            ),
+            RateLaw(s.target.x, get_excitation(SimpleNamespace(member=s.target, other=s.source, **settings))),
+            RateLaw(s.source.x, get_excitation(SimpleNamespace(member=s.source, other=s.target, **settings))),
         ]
 
     @staticmethod
-    def _link_weights(stimulus: Array, total: float) -> Array:
-        """Return the weight of each link into every site.
+    def _get_shares(stimulus: Array) -> Array:
+        """Return the share of the total weight of each link into every site.
 
-        A total weight is shared among the stimulated neighbours of the site.
+        The total weight is shared among the stimulated neighbours of the site.
         """
         neighbours = convolve(stimulus, NEAREST, mode='constant')
-        return total / np.maximum(neighbours, 1.0)
+        return 1.0 / np.maximum(neighbours, 1.0)
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of a LEGION network.
@@ -767,9 +774,8 @@ class LegionSystem(BaseSystem):
             'oscillators',
             x=rng.uniform(-2.0, 2.0, marks.shape),
             y=rng.uniform(0.0, 6.0, marks.shape),
-            I=np.where(marks > 0, 0.2, -0.02),
             m=marks,
-            W=self._link_weights(marks, self.W),
+            share=self._get_shares(marks),
             space=LatticeSpace(marks.shape, boundary={'x': ('fixed', SILENT), 'y': 'zero-flux'}),
         )
         excitation = Interaction(
@@ -777,7 +783,7 @@ class LegionSystem(BaseSystem):
             roles={'nodes': 'oscillators'},
             laws=self._get_exchange,
             along='edges',
-            params={'theta_x': -0.5, 'kappa': 0.02},
+            params={'theta_x': -0.5, 'kappa': 0.02, 'W': self.W},
         )
         drive = InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')
         inhibition = GlobalInhibitionInteraction(
@@ -790,7 +796,12 @@ class LegionSystem(BaseSystem):
             self.label,
             elements=[oscillators, InhibitorElement('inhibitor')],
             interactions=[
-                TermanWangInteraction('oscillation', target='oscillators', epsilon=self.epsilon),
+                TermanWangInteraction(
+                    'oscillation',
+                    target='oscillators',
+                    I=np.where(marks > 0, self.I_stimulated, self.I_unstimulated).ravel(),
+                    epsilon=self.epsilon,
+                ),
                 InhibitorDecayInteraction('decay', target='inhibitor'),
                 excitation,
                 drive,
