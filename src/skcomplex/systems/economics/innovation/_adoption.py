@@ -35,23 +35,18 @@ OBSERVABLES = (Observable('share', group='households', variable='phone'),)
 
 @runtime_checkable
 class HouseholdView(AgentViewProtocol, Protocol):
-    """Household as its rule sees it, with its income, phone, and class.
-
-    It reads its `income`, its `phone`, its `social_class`, the `growth` of its income, and the `threshold` of affording
-    a phone.
-    """
+    """Household as its rule sees it, with its `income`, its `phone`, and its `social_class`."""
 
     income: float
     phone: float
     social_class: float
-    growth: float
-    threshold: float
 
 
 class HouseholdElement(Element):
     """Household whose income grows every year.
 
-    It gets a phone when it can afford one and a neighbour has one.
+    It gets a phone when it can afford one and a neighbour has one, with the growth and the threshold that the adoption
+    holds.
 
     Args:
         label:
@@ -66,12 +61,6 @@ class HouseholdElement(Element):
         social_class:
             0 for the upper, 1 for the middle, and 2 for the lower class.
 
-        growth:
-            The yearly growth rate of the income.
-
-        threshold:
-            The income from which a household can afford a phone.
-
         n_members:
             The number of households, or `None` for one.
 
@@ -83,7 +72,7 @@ class HouseholdElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import HouseholdElement
-        >>> HouseholdElement('households', threshold=1.5, n_members=4).n_members
+        >>> HouseholdElement('households', income=1.5, n_members=4).n_members
         4
     """
 
@@ -96,8 +85,6 @@ class HouseholdElement(Element):
         income: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         phone: Annotated[object, NN] = 0.0,
         social_class: Annotated[object, NN] = float(MIDDLE),
-        growth: object = 0.02,
-        threshold: Annotated[object, RealSet.closed_open(0, oo)] = 1.2,
         n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
@@ -106,17 +93,15 @@ class HouseholdElement(Element):
         self.income = income
         self.phone = phone
         self.social_class = social_class
-        self.growth = growth
-        self.threshold = threshold
 
 
 class AdoptionInteraction(Interaction):
     """Growth of the incomes of households and their adoption of a phone.
 
-    Every year the income of every household grows by its rate, `income' = income (1 + growth)`. Then the households
-    decide one after the other in a new random order, and a household gets a phone when its income reaches its
-    threshold and one of its neighbours has a phone, so phones spread along chains of affording neighbours within a
-    year.
+    Every year the income of every household grows by the rate `growth`, `income' = income (1 + growth)`. Then the
+    households decide one after the other in a new random order, and a household gets a phone when its income reaches
+    the `threshold` and one of its neighbours has a phone, so phones spread along chains of affording neighbours within
+    a year.
 
     Args:
         label:
@@ -125,17 +110,32 @@ class AdoptionInteraction(Interaction):
         target:
             The households, on the cells of a lattice.
 
+        growth:
+            The yearly growth rate of the incomes.
+
+        threshold:
+            The income from which a household can afford a phone.
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import AdoptionInteraction
-        >>> AdoptionInteraction('adoption').target
-        'households'
+        >>> AdoptionInteraction('adoption', threshold=1.5).threshold
+        1.5
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'households') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'households',
+        growth: float = 0.02,
+        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 1.2,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.growth = growth
+        self.threshold = threshold
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the incomes and the adoption of phones as the rules of the system.
@@ -149,15 +149,17 @@ class AdoptionInteraction(Interaction):
 
     def _grow(self, system: SystemView) -> None:
         """Grow the income of every household by a year."""
+        growth = system.get_parameter('growth')
         for household in cast(list[HouseholdView], system.get_agents('target')):
-            household.income *= 1 + household.growth
+            household.income *= 1 + growth
 
     def _adopt(self, system: SystemView) -> None:
         """Give a phone to every household that can afford it and has a neighbour with one, in a random order."""
         households = cast(list[HouseholdView], system.get_agents('target'))
+        threshold = system.get_parameter('threshold')
         for index in system.random_state.permutation(len(households)):
             household = households[int(index)]
-            if household.alive and not household.phone and household.income >= household.threshold:
+            if household.alive and not household.phone and household.income >= threshold:
                 household.phone = float(
                     any(
                         isinstance(neighbor, HouseholdView) and neighbor.phone for neighbor in household.get_neighbors()
@@ -318,8 +320,6 @@ class PhoneAdoptionSystem(BaseSystem):
             income=incomes,
             phone=owners,
             social_class=classes,
-            growth=self.growth,
-            threshold=self.threshold,
             n_members=width * height,
             space=LatticeSpace((width, height), boundary='periodic'),
             values={'x': columns, 'y': rows},
@@ -327,5 +327,7 @@ class PhoneAdoptionSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[households],
-            interactions=[AdoptionInteraction('adoption', target='households')],
+            interactions=[
+                AdoptionInteraction('adoption', target='households', growth=self.growth, threshold=self.threshold),
+            ],
         )
