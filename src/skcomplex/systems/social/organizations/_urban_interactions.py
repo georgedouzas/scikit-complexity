@@ -264,10 +264,11 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         }
         growth = Interaction(
             'growth',
+            params={'population': self.population},
             laws=lambda s: [
                 UpdateLaw(
                     None,
-                    where(s.t < self.population - seed_nodes, 1, 0),
+                    where(s.t < s.population - seed_nodes, 1, 0),
                     request='add-node',
                     request_params=arrival,
                 ),
@@ -281,7 +282,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             laws=lambda s: [
                 UpdateLaw(
                     None,
-                    where(s.t < self.population - seed_nodes, s.internal, 0),
+                    where(s.t < s.growth.population - seed_nodes, s.internal, 0),
                     request='add-edge',
                     request_params=bridge,
                 ),
