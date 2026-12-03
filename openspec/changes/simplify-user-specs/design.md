@@ -2335,6 +2335,92 @@ agent rules, with no wrapper.
     interaction and reads one component with `system.get_parameter(f'<name>[{index}]')`, where `index` is what the
     vector follows, such as the species of the agent, since the ids of agents grow as agents are born.
 
+### Parameters on interactions everywhere: physics and mathematics, phase 5
+
+- **Visuals.** The lengths and masses of `CartPendulumElement` and `DoublePendulumElement` moved onto
+  `CartPendulumInteraction` (`m1`, `m2`, `l`) and `DoublePendulumInteraction` (`m1`, `m2`, `l1`, `l2`), the mass
+  fraction `mu` of `RotatingFrameBodyElement` onto `RotatingFrameMotionInteraction`, and the radius of
+  `DiscBilliardElement` onto `DiscWallInteraction`, each under the same name, with the bounds of the element. The
+  visual functions stay as they are and read the parameters of the interaction that binds the element. The energy
+  observable of the restricted three-body problem became `Observable('body.energy', ...)`, which reads `s.motion.mu`.
+- **Billiard tables.** A visual reads a parameter only when one interaction that binds its element names it, and the
+  Sinai, mushroom and three-disk tables had one `BilliardWallInteraction` per wall. The geometry would then have been a
+  parameter of every wall, five places for one number, and the visual would have found none. So
+  `BilliardTableInteraction` replaces `BilliardWallInteraction`: one interaction labelled `walls` takes the `table` and
+  its sizes `half_side`, `radius`, `width`, `height` and `spacing`, and sets one event per wall, labelled with the name
+  of the wall as before. `radius` is the disc of the Sinai table, the cap of the mushroom, or the discs of the
+  three-disk table, as the element held it, and `BilliardsSystem` passes `cap_radius` or `disc_radius`. The three
+  elements keep only the position and the velocity, and the functions that draw their walls stay as they are.
+- **Active gels.** The constants of `PolarGelSiteElement` and `NematicGelSiteElement` moved onto
+  `PolarGelFlowInteraction` and `NematicGelFlowInteraction`, labelled `flow`, and the velocity observables read
+  `s.flow.<name>`. `_get_velocity` and `_get_molecular_field` take the order parameter and the namespace of the
+  constants. `ActiveGelsSystem._get_constants` gives the defaults of each order to the interaction and to the
+  starting order alike. In `ActiveViscoelasticGelSystem` the friction, the viscosity, the stiffness and the active stress
+  were read by the transport of the cells, the displacement of the gel and the velocity observable, so one interaction
+  labelled `stress` now holds them and sets both rates, the displacement `u' = v` and the conservative transport
+  `c' = -divergence(v c)` that `AdvectionInteraction` wrote before. The observable `v` reads `s.stress.<name>`.
+- **Observables of fields with operators.** The velocities of the gels and the streamfunction of the gyres apply
+  field operators, so `ExtendProblemPass._get_observed_kernel` lowers them, and it evaluated the expression over the
+  namespace of the field alone, so `s.flow.eta` failed there although the group observables of phase 4 read it. It
+  now merges `Observer._get_scalars` of the system that holds the observable under the values of the field, and its
+  references, as `ObservableEvaluator` does. A test of the core records a field observable with an inversion that
+  reads `s.scale.k`, before and after `set_params`. This is the one edit outside physics and mathematics, beside the
+  double pendulum test of `BodiesVisual`, which now reads `value_names_` of the visual.
+- **Double gyre.** `Rd` and the planetary gradient `beta`, which a closure over `self.beta` read, are `params` of the
+  interaction `transport`, read as `s.Rd` and `s.beta`, and the streamfunction observable reads `s.transport.Rd`.
+  `AdvectionInteraction` takes `params`, as the general interactions do. The curl of the wind is
+  `curl: Annotated[npt.ArrayLike, PerMember('target')]` of `WindStressInteraction`, one value per site, so
+  `set_params(wind__curl=...)` reaches it. The positive bound of `Rd` became a check of `DoubleGyreSystem`, since a
+  one-off `params` entry holds no bound.
+- **Growth of networks.** The weights of `BarabasiAlbertSystem` (`offset`), `VertexCopyingSystem` (`randomness`),
+  `PopularitySimilarityNetworkSystem` (`exponent`, `temperature`), `GraphletArrivalSystem` (`alpha`) and
+  `DuplicationDeletionSystem` (`new`) are written in the laws of a function of the namespace, with the parameter in
+  `params` of the interaction that holds the request, and read as `s.<name>`. The counts and probabilities the engine
+  reads from `request_params` as numbers, such as `edges`, `closing`, `inherit` and `parent`, stay numbers of the
+  request, as the settings of a neighbourhood do.
+- **Values per member that moved.** `eta` of every Vicsek and Ginelli flocker became
+  `eta: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)]` of `HeadingAlignmentInteraction`,
+  since every model gives one noise to the whole flock. `c` of the tipping elements became `c` of
+  `TippingCascadeInteraction` with `PerMember('target')`, since the control is the forcing of the model, which the
+  system gives per element. In the same way the forcing `f` of `VorticityElement` became the new
+  `VorticityForcingInteraction`, and the potential `V` of `WaveFunctionElement` became `V` of
+  `SchrodingerInteraction`, both per site. The radius of `FlockingAgentElement`, which the soft repulsion read as a
+  number and the visual drew, is `radius` of the new `SoftRepulsionInteraction`, beside `epsilon` and `exponent`,
+  whose neighbourhood of two radii follows `set_params` since it is an argument of the class.
+  `EinsteinFieldEquationsInteraction` takes `params`, and the perfect fluid of `FLRWCosmologySystem` reads `s.H0` and
+  the density parameters from them. The curvature of its space and its starting rate stay numbers that the system
+  computes from the same parameters.
+- **Values per member that stay, and why.** Each is a value of one member that differs between members in the model,
+  as a row of `X`, or a state.
+  - The mass of a body, and the length of a pendulum rod in `PendulumSystem` and `CoupledPendulumsSystem`, are read by
+    every force on the body, the springs, wells, drags, swings and gravity pairs alike, so the body is their one place.
+    `gamma` of a Brownian particle divides every force of an overdamped body, so it stays for the same reason.
+  - The natural frequencies `omega` and time scales `tau` of oscillators are drawn per oscillator, the couplings `J`
+    and the pattern of spin glasses, the trapping times `tau` of `TrapSiteElement`, the energies of the random energy
+    levels and of the microstates, and the static charges `q` are quenched disorder, one value per member.
+  - The weights `D` of the hypergraph nodes, the degrees, clusterings, communities and positions of network nodes,
+    the capacity of a loaded node, the signs of links and the weights `w` of links come from the network, as the
+    degree does. The positions `x` of latitude bands and sited oscillators, the centres of the traps of
+    `HydrodynamicallyCoupledTrapsSystem`, and the species and activity marks of movers are values of one member.
+  - The depth `E` of a trap walker and the coefficient `D` of a transient walker are states that jumps reset, and the
+    energy `E(r)` of a dust shell is the profile of the Lemaître-Tolman-Bondi metric per shell, whose functions
+    `EinsteinFieldEquationsInteraction` names after values of its target.
+  - The percolation disks keep their radius, since no interaction binds them.
+- **Blocked by the core.** Two moves need the core.
+  - The constant `c` of `QuadraticMapElement` stays: as `c: Annotated[npt.ArrayLike, PerMember('target'), CC]` of
+    `QuadraticMapInteraction` the compiler rejects `z² + c_escape`, since it splits the complex values of elements into
+    real and imaginary parts but not those of interaction parameters. For the Mandelbrot set `c` is the point itself,
+    a row of `X`, and for a Julia set one number.
+  - `r` of `LogisticMapSystem` stays a value of `map`, because `replicate` and the vectorized `orbit_diagram` give each
+    member of a replicated element its own value by the dotted path `map.r`, and they cannot vary a parameter of an
+    interaction per member. Moving it needs `replicate` to set a `PerMember` parameter of an interaction.
+- **Merge-level fix.** `LatticeGaugeFieldsSystem` read `n_dim_` of the lattice the user gave, which is no longer
+  prepared in place since the cell complex prepares a clone, so it reads the prepared `space_` of the complex.
+- **Left.** The scan for closures over `self.<parameter>` in the laws of the systems of physics and mathematics found,
+  beside the gyres, the perfect fluid and the growth weights above, only settings the engine reads as numbers. It
+  covers lambdas and methods that take a namespace `s`, `node` or `namespace`, so a law function under another
+  argument name is not covered.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
