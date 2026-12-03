@@ -2721,6 +2721,87 @@ build was read with the values they pass.
   and `AccountingInteraction` reads it as `quotes.fundamental`, so `accounts__fundamental` is gone. `opening` of the
   book stays, since it is the first price of a general matching, a setting of its own.
 
+### Parameters on interactions everywhere: biology, phase 8
+
+- **Learned attributes the build needed.** `SIRSystem` in the mode `'agents'` merges `mode_params` with `AGENTS` inside
+  `_build_system` and passes the settings to `_get_travellers`. The rules of the travellers read `tau`, `days`, and
+  `m` with `system.get_parameter`, as `params` of the interactions `infection`, `recovery`, and `travel` that run
+  them, so `agents_` is gone and the rules are static methods. `MetapopulationSystem` returns the given graph or a
+  Barabási-Albert graph drawn from the random state from its hook `_get_graph`, and `_get_states` sizes the
+  compartments from `n_nodes` or the given graph, so `graph_` is gone. The base calls `_get_graph` twice, in the check
+  of the equations and in the element, so a generator given as `random_state` draws two graphs and the element keeps
+  the second. An integer seed draws the same graph both times, as before.
+- **Values per member checked again under the decision of 2026-12-03.**
+  - The activities `a` of the activity-driven hosts are a parameter per node of the new
+    `ActivityFiringInteraction` (`a: PerMember('nodes')`, `m`), which runs the firing on every node, so
+    `ActiveHostElement` holds `i` alone and `set_params(firing__a=...)` moves them. A run with the same seed is equal
+    to the one before.
+  - The degrees `k` and their probabilities `P` of the degree classes are parameters per class of the new
+    `DegreeClassInfectionInteraction` (`beta`, `k`, `P`, `compartments` of `'sis'` or `'sir'`), shared by
+    `HeterogeneousMeanFieldSISSystem` and `HeterogeneousMeanFieldSIRSystem`, so it lives in `biology.common.networks`,
+    since one system module may not import another. The SIR classes had an `infection` and a
+    `contagion` that both read `beta`, `k`, and `P`, now one interaction with the laws of `s` and `i`, and the
+    observables `infected` and `recovered` read `member.infection.P`. A reduction over the target group reads the
+    value of every member it reduces, so the mean field is `reduction(k P rho, over=s.target)`. A reduction over
+    `s.target.other` reads the own value of the member for every term, which gave wrong runs, so it is not used.
+  - The inputs and truth tables of the random Boolean nodes are arguments `inputs` and `table` of
+    `TruthTablesInteraction`, tuples of rows that the compiler does not take, read by the update in Python as it read
+    the columns before. `RandomBooleanNodeElement` holds `x` alone, a quenched interaction without both raises a
+    `ValidationError`, and `set_params(functions__table=...)` reaches the update, which a new test checks.
+  - Left: the connectivity `a` of the sepsis links and the marks `m` and shares `share` of LEGION are read at the ends
+    of a pair along the edges. A parameter per member of the links, shaped by a role that binds the group on the
+    edges, compiled but every link read 0, and the core reads a parameter per member by the row of the scope, so the
+    ends of a pair cannot read their own value. The core needs a read of a parameter per member at `s.source` and
+    `s.target` of a pair, or along the edges, before they move. The informed fish of the shoal, the homes and
+    workplaces of the commuters, and the goals of the trail walkers are read by agent rules from the agent view, and
+    `system.get_parameter` returns a single value, or one entry by an index the rule does not know. They stay until
+    a rule can read the value of its own member. The open neighbours of the invasion lattice and the geometry of the
+    branching vessels are structure of the space. The other values of biology elements are states.
+- **Shared values.** A constructor attribute given to two or more interactions now lives on one, and the others read
+  it as `s.<label>.<name>`, or `system.get_parameter('<label>.<name>')` in a rule. Helpers that read a shared value
+  take the namespace that holds it, such as `_get_receptor_growth(receptors, psi1, phi1)` of the prostate, which the
+  normal growth calls with `s` and every other interaction with `s.normal_growth`.
+  - Oncology: the prostate androgen receptor (the activations, half saturations, crowding, and volume on
+    `normal_growth`, `psi4` on `normal_death`, the dependent rates on `dependent_division`), the continuous and Ideta
+    androgen suppressions (`U0` and `du` on `androgen_production`, `b` on `dependent_growth`), the cell quota (`rm`
+    and `q1` on `dependent_growth`, `q2` on `independent_growth`, `n` on `to_independent`, the uptake rates on
+    `dependent_uptake`), tamoxifen (`Asat` on `g1_exit`, `V` on `drug_kill`), anti-PD-1 (`rho_r` and `du1` on
+    `activation`), the DC vaccine (`g3` as `km` of `cytotoxic_priming`, `tau2` on `primed_expansion`, `tau3` on
+    `antigen_expansion`), the immune suppression, the three stem-cell systems, the five combination therapies, the
+    cell cycle and erythropoiesis, the oncolytic virus with dendritic cells, and `activation` of the angiogenesis on
+    `laying`.
+  - Reactions that shared a rate constant are one interaction of rate laws, since a `ReactionInteraction` compiles
+    its own `k`: the transit of the damaged cells of the radiosensitizer (`transit.m1`, and the damaged division is
+    part of `growth`), the degradation of both quotas (`degradation.d3`), the clearance of the secondary site of the
+    metastasis, the elimination of both drugs of the angiogenesis immunotherapy (with `alpha_*` and `beta_*` in
+    place of the product `k`, reading `s.redistribution_*.k`), and the growth, the mutations per drug, and the kills
+    per drug of the multidrug resistance (`growth.r`, `mutation_<drug>.m`, `kill_<drug>.a`, and `kill_1.Uth`). The
+    Goodwin oscillator has one `synthesis` and one `degradation` for all stages. A Michaelis constant or a maximal
+    rate shared by several `MichaelisMentenInteraction`s is given to the others as `km=lambda s: s.<home>.km`, which
+    the class takes, in the circadian clock, the phosphorylation loop, the DC vaccine, the resting and hunting cells,
+    and the metastasis.
+  - Other fields: `c0` and `kappa` of the adaptive response costs, the meal duration and the Hill constants of the
+    glucose control, `mu` of the polyhomeostatic neuron, and `food_radius` of the foraging ants on `search`.
+  - Computed-name `getattr` reads on namespaces in the multidrug resistance, the metastasis, and the angiogenesis
+    immunotherapy became `vars(namespace)[name]` or explicit arguments.
+  - Not converted, and why. A value given as the argument of a reusable interaction class to two instances or two
+    classes stays on each: `C` of the four Hodgkin-Huxley currents, `beta` of both sepsis couplings, `sigma` of the
+    resident and invader maps, `alpha` of the neutral birth and death, `n` of the consumer growth and the resource
+    turnover, `km` of both exchanges of the regulatory FBA, `l_3` of the flanking and encirclement of the swarm,
+    `tau` of the winner-take-all units, the mature volumes of the mangrove growths, and the networks that build one
+    element and one interaction per neuron or unit (the delayed LIF, the adaptive delays, the binary ant decision, the
+    stigmergic decay). The class would need an argument that is a function of the namespace, as `km` of the
+    Michaelis-Menten reaction, or the model one group with one interaction. The dosing schedules (`period`, `width`,
+    `start`, `doses`) and the neighbourhood radius `R` of the swarm shape the breakpoints and the neighbourhoods of a
+    run and stay settings. The scan also lists branches of one `if`, such as the flat and spatial boids, which share
+    nothing.
+- **Arguments of bases.** The biology interaction classes that pass arguments to a base pass settings, names of their
+  own parameters, or their own parameters, such as the radii of the flocking, so the phase 6 change of what compiles
+  lost no parameter in biology.
+- **Out of scope.** `tests/core/analysis/test_automata.py` reads `nodes.table` and `nodes.inputs` of the random Boolean
+  nodes in two tests, which now read `np.asarray(system_.get_params()['functions__table'])` and the inputs the same
+  way.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
