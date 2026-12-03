@@ -34,3 +34,12 @@ def test_network_herding_persists_more_with_stronger_links():
         return np.corrcoef(mean[100:-1], mean[101:])[0, 1]
 
     assert persistence(0.8) > persistence(0.0) + 0.5
+
+
+def test_herding_holds_the_weight_of_the_characteristic():
+    """Test that the herding holds `gamma`, and the fixed point scales with it after `set_params`."""
+    system = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
+    assert system.get_params()['herding__gamma'] == 1.0
+    theta, x = np.asarray(system.interactions[0].weights), system.elements[0].x
+    choices = _run(system.set_params(herding__gamma=2.0), 40).get_values('agents.c')
+    assert choices[-1] == pytest.approx(np.linalg.solve(np.eye(len(x)) - theta, 2.0 * x), rel=1e-6)

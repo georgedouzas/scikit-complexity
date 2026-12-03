@@ -8,8 +8,11 @@ They herd on the past choices of the agents they are linked to.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -38,12 +41,6 @@ class HerdingAgentElement(Element):
         x:
             The mean of the individual characteristic of the agent.
 
-        gamma:
-            The weight `gamma` of the individual characteristic in the choice.
-
-        sigma:
-            The standard deviation of the shocks of the individual characteristic.
-
         n_members:
             The number of members, or `None` for one.
 
@@ -59,15 +56,11 @@ class HerdingAgentElement(Element):
         *,
         c: object = 0.0,
         x: object = 1.0,
-        gamma: object = 1.0,
-        sigma: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.c = c
         self.x = x
-        self.gamma = gamma
-        self.sigma = sigma
 
 
 class HerdingInteraction(Interaction):
@@ -87,6 +80,12 @@ class HerdingInteraction(Interaction):
         weights:
             The weight `theta_ij` of the link from agent `i` to agent `j`, one row per agent.
 
+        gamma:
+            The weight `gamma` of the individual characteristic in the choice.
+
+        sigma:
+            The standard deviation of the shocks of the individual characteristic.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingInteraction
         >>> HerdingInteraction('herding', target='agents', weights=((0.0, 0.5), (0.5, 0.0))).weights
@@ -95,10 +94,20 @@ class HerdingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, weights: tuple[tuple[float, ...], ...] = ()) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        weights: tuple[tuple[float, ...], ...] = (),
+        gamma: float = 1.0,
+        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.weights = weights
+        self.gamma = gamma
+        self.sigma = sigma
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the choice of every agent as the law.
@@ -110,7 +119,7 @@ class HerdingInteraction(Interaction):
         super()._prepare(context)
         agent = context.target
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
-        choice = herding + agent.gamma * (agent.x + agent.sigma * draw('shock', 'norm', loc=0, scale=1))
+        choice = herding + context.gamma * (agent.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
         self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
 
 
@@ -263,9 +272,14 @@ class NetworkHerdingSystem(BaseSystem):
             'agents',
             c=self.gamma * means,
             x=means,
-            gamma=self.gamma,
-            sigma=self.sigma,
             n_members=size,
         )
-        herding_map = HerdingInteraction('herding', target='agents', weights=tuple(map(tuple, weights.tolist())))
+        herding_map = HerdingInteraction(
+            'herding',
+            target='agents',
+            weights=tuple(map(tuple, weights.tolist())),
+            gamma=self.gamma,
+            sigma=self.sigma,
+        )
+
         self.system_ = System(self.label, elements=[agents], interactions=[herding_map])

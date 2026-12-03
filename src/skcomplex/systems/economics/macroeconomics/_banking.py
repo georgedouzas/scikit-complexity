@@ -38,15 +38,12 @@ OBSERVABLES = (
 class DepositorView(AgentViewProtocol, Protocol):
     """Customer as the rules see it.
 
-    It holds the id of its `bank`, its `deposit`, its `loan`, and its shares of payments, the `spending` share of the
-    deposit paid every step and the `repayment` share of the loan.
+    It holds the id of its `bank`, its `deposit`, and its `loan`.
     """
 
     bank: int
     deposit: float
     loan: float
-    spending: float
-    repayment: float
 
 
 type Pairs = list[tuple[DepositorView, DepositorView]]
@@ -72,12 +69,6 @@ class DepositorElement(Element):
         loan:
             The loan owed to the bank.
 
-        spending:
-            The share of the deposit paid to a random customer every step.
-
-        repayment:
-            The share of the loan repaid every step.
-
         n_members:
             The number of customers, or `None` for one.
 
@@ -94,16 +85,12 @@ class DepositorElement(Element):
         bank: Annotated[object, Member('banks')] = -1,
         deposit: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        spending: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        repayment: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.bank = bank
         self.deposit = deposit
         self.loan = loan
-        self.spending = spending
-        self.repayment = repayment
 
 
 @runtime_checkable
@@ -179,21 +166,37 @@ class PaymentsInteraction(Interaction):
         customers:
             The path of the group of customers.
 
+        spending:
+            The share of the deposit paid to a random customer every step.
+
+        repayment:
+            The share of the loan repaid every step.
+
         phase:
             The phase the customers pay in.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import PaymentsInteraction
-        >>> PaymentsInteraction('payments', customers='customers').phase
-        'pay'
+        >>> PaymentsInteraction('payments', customers='customers', spending=0.2).spending
+        0.2
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, customers: Role, phase: str | None = 'pay') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        customers: Role,
+        spending: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        repayment: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
+        phase: str | None = 'pay',
+    ) -> None:
         super().__init__(label)
         self.customers = customers
+        self.spending = spending
+        self.repayment = repayment
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -227,11 +230,12 @@ class PaymentsInteraction(Interaction):
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
         found = cast(Pairs, list(pairs(customers, customers, system.random_state, 'partners')))
+        spending = system.get_parameter('spending')
         for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if not (payer.alive and payee.alive):
                 continue
-            amount = payer.spending * payer.deposit
+            amount = spending * payer.deposit
             paying, paid = self._get_bank(payer), self._get_bank(payee)
             payer.deposit -= amount
             payee.deposit += amount
@@ -248,9 +252,10 @@ class PaymentsInteraction(Interaction):
                 The system view of the repayments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
+        repayment = system.get_parameter('repayment')
         for index in system.random_state.permutation(len(customers)):
             customer = customers[int(index)]
-            amount = min(customer.repayment * customer.loan, customer.deposit)
+            amount = min(repayment * customer.loan, customer.deposit)
             if not customer.alive or amount <= 0:
                 continue
             bank = self._get_bank(customer)
@@ -539,8 +544,6 @@ class FractionalReserveBankingSystem(BaseSystem):
             'customers',
             bank=owners,
             deposit=deposit,
-            spending=self.spending,
-            repayment=self.repayment,
             n_members=self.n_customers,
         )
         lenders = ReserveBankElement(
@@ -562,7 +565,12 @@ class FractionalReserveBankingSystem(BaseSystem):
             elements=[depositors, lenders],
             interactions=[
                 regulator,
-                PaymentsInteraction('payments', customers='customers'),
+                PaymentsInteraction(
+                    'payments',
+                    customers='customers',
+                    spending=self.spending,
+                    repayment=self.repayment,
+                ),
                 LendingInteraction('lending', phase='lend'),
             ],
             solver=MesaSolver(phases={'regulate': {}, 'pay': {}, 'lend': {'repeat': 10}}),

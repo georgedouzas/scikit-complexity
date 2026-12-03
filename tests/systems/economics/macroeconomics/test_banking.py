@@ -21,3 +21,14 @@ def test_fractional_reserve_money_multiplier():
     ratio = trajectory.get_values('reserve_ratio')
     assert ratio[99] == pytest.approx(0.1)
     assert ratio[-1] == pytest.approx(0.2)
+
+
+def test_payments_hold_the_shares_of_payment():
+    """Test that the payments hold `spending` and `repayment`, and that without repayments broad money never falls."""
+    system = FractionalReserveBankingSystem(n_banks=2, n_customers=20, random_state=0).prepare().system_
+    params = system.get_params()
+    assert (params['payments__spending'], params['payments__repayment']) == (0.1, 0.05)
+    system.set_params(payments__spending=0.0, payments__repayment=0.0)
+    observables = FractionalReserveBankingSystem().prepare().observables_
+    trajectory = _run_observed(system, 5, observables=observables)
+    assert (np.diff(trajectory.get_values('broad_money')) >= -1e-9).all()
