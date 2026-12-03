@@ -2675,6 +2675,52 @@ build was read with the values they pass.
     `kind` or `side`, and many pass a constant into one-off interactions of many terms of one model. They are left to
     the field round that owns them, since another agent works in the fields.
 
+## Ready-made systems build in `_build_system` (7.3.4.6)
+
+- **The hook.** `BaseSystem` declares the abstract `_build_system(self)`, which returns the `System` of the
+  components built from the model parameters. `BaseSystem._prepare` calls it, sets `observables_` and
+  `initial_state_`, gives the built `System` the observables, and the solver and the backend with their arguments when
+  they are not `'auto'`, prepares it, and sets `system_`, `states_`, `parameters_`, `equations_`, `form_`, `solver_`,
+  `backend_` and `_prepared_from`. `BaseSystem` has no `prepare` of its own, so `prepare` is the one of the root,
+  which calls `_check` and then `_prepare`, as for every other class.
+- **The return type.** The base annotates the hook with `BaseSystem`, since `_system.py` imports `_base.py` and the base
+  cannot name `System` without a cycle. Every subclass annotates it with `System`.
+- **`System` itself.** A `System` compiles its own components in its `_prepare`, which sets `observables_`,
+  `initial_state_`, `system_ = self` and `_prepared_from` itself and does not call the hook. Its `_build_system`
+  returns the system itself, only because the hook is abstract. `System` overrides `_get_composite`, so nothing calls
+  it.
+- **Observables that depend on the model.** About thirty systems set `observables_` from their model parameters, or
+  from the built `System`, such as the energy of a lattice of spins or the classes of a kinetic model. They now give
+  these observables to the `System` they return, as `observables=` or `system.set_params(observables=...)`, and
+  `observables_` is the parameter `observables` followed by those of the built `System`. A system that added its
+  observables only when none were given keeps that with `() if self.observables else ...`, or returns the system
+  unchanged when observables are given. A system that replaced the given observables, such as the gauge arbitrage
+  market or Metaphoria, now adds its own after them, so an observable a user gives is no longer dropped.
+- **`_get_composite`.** It builds the components of a copy with `clone(self)._build_system()`, as it prepared a copy
+  before, so reading the tags before `prepare` changes nothing and draws nothing from a generator given as
+  `random_state`.
+- **Learned attributes the build needs.** `SIRSystem` in the mode `'agents'` sets `agents_` and `MetapopulationSystem`
+  sets `graph_` before building, and the rules and hooks of the build read them. They set them at the start of
+  `_build_system`, since `_get_composite` builds a copy without `_prepare`. `QuantumHeisenbergSystem` sets
+  `initial_state_` from its model, which the build does not read, so it keeps a `_prepare` that calls
+  `super()._prepare(context)` first.
+- **Codemod.** A script with `ast`, kept out of the repository, turned 654 methods `_prepare` that ended by setting
+  `system_` into `_build_system`: it renamed the method, dropped `super()._prepare(context)` and the `context`
+  argument from the docstring, turned `self.system_ = X` into `return X` and dropped the bare `return` after it, and
+  turned summaries that began with "Set" into "Return". The 28 that set other attributes or read `self.system_` were
+  converted by hand. The template of the system dynamics module writer, the tests that write systems, and the user
+  guide pages `share`, `system_classes`, `build_a_custom_system`, `core_components/systems` and `CONTRIBUTING.md`
+  follow.
+- **Convention check.** `check_systems_build_only_in_build_system` reports every class whose name ends in `System`
+  outside `src/skcomplex/core` that defines `prepare` or sets `self.system_`, with the self-check
+  `check_system_builds_are_named`.
+- **Agent rules read another interaction.** `SystemView.get_parameter('<label>.<name>')` reads a parameter of another
+  interaction of the system of the owner, as a law reads `s.<label>.<name>`, also in a nested system. An unknown
+  label, or a parameter the interaction does not have, raises a `LabelError` that lists the labels or the parameters,
+  as the law route does. The order book now gives `fundamental` only to `LimitOrderInteraction`, labelled `quotes`,
+  and `AccountingInteraction` reads it as `quotes.fundamental`, so `accounts__fundamental` is gone. `opening` of the
+  book stays, since it is the first price of a general matching, a setting of its own.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
