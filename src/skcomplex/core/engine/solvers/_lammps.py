@@ -605,7 +605,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_mass_path(problem: Problem, element: CompiledElement) -> str | None:
-        """Return the path of the interaction that holds the mass of an element or group, or `None`."""
+        """Return the path of the interaction that holds the mass of a group, or `None`."""
         for item in problem.interactions:
             if element.path in item.roles.values() and problem.parameters.has(f'{item.path}.mass'):
                 return item.path

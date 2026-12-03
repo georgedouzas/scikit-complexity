@@ -2765,8 +2765,9 @@ build was read with the values they pass.
   incidence.
 - **Weights of links.** The weights `w` of the Kuramoto links were always 1, and a weighted graph would give them, so
   the network Kuramoto system has no group on its edges and `EdgeCouplingInteraction` reads no weight.
-  `LinkElement` stays for the group of the triangles of the topological Kuramoto system, whose order parameter reduces
-  over it, since the core cannot reduce over a group that holds no value.
+  `LinkElement` then served only the group of the triangles of the topological Kuramoto system, whose order
+  parameter reduces over it, so it moved there as `TriangleElement`, which keeps the unit weight `w` since the core
+  cannot reduce over a group that holds no value.
 - **Left, blocked by the core.**
   - Lattice rules with a neighbourhood, `UpdateLaw(..., neighborhood=...)`, read only states of the lattice group, so
     the potential `U` of the master equation on a ring and the trapping times `tau` of the trap sites, which the

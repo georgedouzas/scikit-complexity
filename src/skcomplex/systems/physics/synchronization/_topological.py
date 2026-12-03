@@ -19,15 +19,39 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative, reduction
-from ....core.components.spaces import CellComplexSpace, NetworkSpace
+from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
-from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction
+from ..common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
 MODELS = ('NL', 'NLT')
+
+
+class TriangleElement(Element):
+    """Triangles of a cell complex with the unit weight `w`, which the order parameter of the triangles reduces over.
+
+    Args:
+        label:
+            The label of the group on the triangles.
+
+        w:
+            The weight of every triangle.
+
+        space:
+            The cell complex of the triangles, or `None` for one triangle.
+
+    Examples:
+        >>> from skcomplex.systems.physics.synchronization import TriangleElement
+        >>> TriangleElement('triangles').w
+        1.0
+    """
+
+    def __init__(self, label: str, *, w: object = 1.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space, on='hyperedges' if space is not None else None)
+        self.w = w
 
 
 class LinkOscillatorElement(PhaseOscillatorElement):
@@ -371,7 +395,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         elements: list[Element] = [nodes, links]
         triangles = None
         if self.model == 'NLT':
-            elements.append(LinkElement('triangles', space=space, on='hyperedges'))
+            elements.append(TriangleElement('triangles', space=space))
             triangles = 'triangles'
         interactions = [
             PhaseRotationInteraction('node_rotation', target='nodes', omega=node_frequencies),
