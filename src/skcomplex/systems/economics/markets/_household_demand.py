@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -21,7 +22,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 DEMANDS = ('cobb-douglas', 'elasticity')
 FOOD_SHARES = (0.15, 0.13, 0.12, 0.10, 0.08)
@@ -37,7 +38,7 @@ class BudgetHouseholdElement(Element):
     """Household with a budget that buys a good at a rising price.
 
     `HouseholdDemandInteraction` raises the price by the change it holds and sets the demand, the expenditure, and the
-    utility. The budget, the budget share, and the elasticity are values of every household.
+    utility from the budget, the budget share, and the elasticity of every household, which it holds too.
 
     Args:
         label:
@@ -55,21 +56,12 @@ class BudgetHouseholdElement(Element):
         price:
             The price of the good.
 
-        budget:
-            The budget of the household.
-
-        alpha:
-            The budget share of the good, the exponent of the Cobb-Douglas utility.
-
-        elasticity:
-            The own-price elasticity of the demand.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import BudgetHouseholdElement
-        >>> BudgetHouseholdElement('households', budget=[50.0, 150.0], n_members=2).n_members
+        >>> BudgetHouseholdElement('households', demand=[5.0, 15.0], n_members=2).n_members
         2
     """
 
@@ -81,9 +73,6 @@ class BudgetHouseholdElement(Element):
         expenditure: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         utility: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         price: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        budget: Annotated[object, RealSet.open(0, oo)] = 100.0,
-        alpha: Annotated[object, RealSet.closed(0, 1)] = 0.1,
-        elasticity: object = -1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -91,9 +80,6 @@ class BudgetHouseholdElement(Element):
         self.expenditure = expenditure
         self.utility = utility
         self.price = price
-        self.budget = budget
-        self.alpha = alpha
-        self.elasticity = elasticity
 
 
 class HouseholdDemandInteraction(Interaction):
@@ -121,6 +107,15 @@ class HouseholdDemandInteraction(Interaction):
         initial_price:
             The price at the start, from which the demand of `'elasticity'` changes.
 
+        budget:
+            The budget `m` of every household.
+
+        alpha:
+            The budget share of the good of every household, the exponent of the Cobb-Douglas utility.
+
+        elasticity:
+            The own-price elasticity of the demand of every household.
+
     Raises:
         ValidationError:
             The demand is unknown, raised by `prepare`.
@@ -141,19 +136,26 @@ class HouseholdDemandInteraction(Interaction):
         kind: str = 'cobb-douglas',
         change: Annotated[float, RealSet.open(-1, oo)] = 0.1,
         initial_price: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        budget: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 100.0,
+        alpha: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 0.1,
+        elasticity: Annotated[npt.ArrayLike, PerMember('target')] = -1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.kind = kind
         self.change = change
         self.initial_price = initial_price
+        self.budget = budget
+        self.alpha = alpha
+        self.elasticity = elasticity
 
     def _get_demand(self, s: SimpleNamespace, price: Expression) -> Expression:
         """Return the demand of the household at a price.
 
         Args:
             s:
-                The namespace of the interaction, with the household as `target`.
+                The namespace of the interaction, with the household as `target` and its own budget, share, and
+                elasticity.
 
             price:
                 The price.
@@ -162,10 +164,9 @@ class HouseholdDemandInteraction(Interaction):
             demand:
                 The demand for the good.
         """
-        household = s.target
         if self.kind == 'cobb-douglas':
-            return household.alpha * household.budget / price
-        return household.alpha * household.budget / s.initial_price * (price / s.initial_price) ** household.elasticity
+            return s.alpha * s.budget / price
+        return s.alpha * s.budget / s.initial_price * (price / s.initial_price) ** s.elasticity
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -190,12 +191,12 @@ class HouseholdDemandInteraction(Interaction):
         s = context.target
         price = s.price * (1 + context.change)
         demand = self._get_demand(context, price)
-        rest = s.budget - price * demand
+        rest = context.budget - price * demand
         self.laws_: list[BaseLaw] = [
             UpdateLaw(s.price, price),
             UpdateLaw(s.demand, demand),
             UpdateLaw(s.expenditure, price * demand),
-            UpdateLaw(s.utility, demand**s.alpha * rest ** (1 - s.alpha)),
+            UpdateLaw(s.utility, demand**context.alpha * rest ** (1 - context.alpha)),
         ]
 
 
@@ -367,14 +368,19 @@ class HouseholdDemandSystem(BaseSystem):
         quantities = alphas * budgets
         households = BudgetHouseholdElement(
             'households',
-            budget=budgets,
-            alpha=alphas,
-            elasticity=slopes,
             demand=quantities,
             expenditure=quantities,
             utility=quantities**alphas * (budgets - quantities) ** (1 - alphas),
             n_members=self.n_households,
         )
-        demand = HouseholdDemandInteraction('demand', target='households', kind=self.demand, change=self.change)
+        demand = HouseholdDemandInteraction(
+            'demand',
+            target='households',
+            kind=self.demand,
+            change=self.change,
+            budget=budgets,
+            alpha=alphas,
+            elasticity=slopes,
+        )
 
         return System(self.label, elements=[households], interactions=[demand])

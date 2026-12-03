@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
@@ -19,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 PRICE, QUANTITY, TRADER = 0, 1, 2
@@ -34,7 +35,7 @@ INVARIANTS = {f'total_{name}': 1e-6 for name in HOLDINGS}
 class GuruTraderView(AgentViewProtocol, Protocol):
     """Trader as the market sees it.
 
-    It holds its holdings, wealth, expectation, link, volatility, and followers.
+    It holds its holdings, wealth, expectation, link, and followers.
     """
 
     cash: float
@@ -42,7 +43,6 @@ class GuruTraderView(AgentViewProtocol, Protocol):
     wealth: float
     expectation: float
     follows: float
-    sigma: float
     followers: float
 
 
@@ -50,8 +50,8 @@ class GuruTraderElement(Element):
     """Noise trader of an order-driven market.
 
     It follows the expectation of the trader it is linked to. The trader holds cash and stocks, has one outgoing link to
-    the trader whose expected return it adopts, and expects returns of its own volatility `sigma`. The market of the
-    system rewires its link and runs its orders.
+    the trader whose expected return it adopts. The market of the system holds the volatility of its expected returns,
+    rewires its link, and runs its orders.
 
     Args:
         label:
@@ -71,9 +71,6 @@ class GuruTraderElement(Element):
 
         follows:
             The index of the trader whose expectation the trader adopts.
-
-        sigma:
-            The volatility of the expected returns of the trader.
 
         followers:
             The number of traders that follow the trader, its in-degree.
@@ -98,7 +95,6 @@ class GuruTraderElement(Element):
         wealth: Annotated[object, RealSet.closed_open(0, oo)] = 2000.0,
         expectation: object = 0.0,
         follows: Annotated[object, NN] = 0.0,
-        sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.01,
         followers: Annotated[object, NN] = 0.0,
         n_members: int | None = None,
     ) -> None:
@@ -108,7 +104,6 @@ class GuruTraderElement(Element):
         self.wealth = wealth
         self.expectation = expectation
         self.follows = follows
-        self.sigma = sigma
         self.followers = followers
 
 
@@ -152,6 +147,9 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         opening:
             The price before the first day.
 
+        sigma:
+            The volatility `sigma_i` of the expected returns of every trader.
+
     Examples:
         >>> from skcomplex.systems.economics.finance import GuruMarketInteraction
         >>> GuruMarketInteraction('market', traders='traders').label
@@ -172,12 +170,14 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         tau: Annotated[float, RealSet.open(0, oo)] = 100.0,
         beta_step: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
         opening: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        sigma: Annotated[npt.ArrayLike, PerMember('traders'), RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
         super().__init__(label, rule=rule, phase=phase)
         self.traders = traders
         self.tau = tau
         self.beta_step = beta_step
         self.opening = opening
+        self.sigma = sigma
 
     @staticmethod
     def _get_stored(system: SystemView, name: str, default: float) -> float:
@@ -320,7 +320,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         cash = np.array([trader.cash for trader in traders])
         stocks = np.array([trader.stocks for trader in traders])
         follows = np.array([int(trader.follows) for trader in traders])
-        sigma = np.array([trader.sigma for trader in traders])
+        sigma = np.array([system.get_parameter(f'sigma[{index}]') for index in range(len(traders))])
         guru = int(np.argmax(np.bincount(follows, minlength=len(traders))))
         beta = beta + system.get_parameter('beta_step') if guru == self._get_stored(system, 'guru', -1.0) else 1.0
         wealth = cash + price * stocks
@@ -485,7 +485,6 @@ class GuruOrderBookSystem(BaseSystem):
             stocks=self.stocks,
             wealth=self.cash + self.opening * self.stocks,
             follows=links.astype(float),
-            sigma=rng.uniform(0.0, self.sigma, self.n_traders),
             n_members=self.n_traders,
         )
         market = GuruMarketInteraction(
@@ -494,5 +493,6 @@ class GuruOrderBookSystem(BaseSystem):
             tau=self.tau,
             beta_step=self.beta_step,
             opening=self.opening,
+            sigma=rng.uniform(0.0, self.sigma, self.n_traders),
         )
         return System(self.label, elements=[traders], interactions=[market])

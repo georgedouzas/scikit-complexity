@@ -35,3 +35,12 @@ def test_barter_needs_two_barterers():
     """Test that barter rejects a single barterer."""
     with pytest.raises(ValueError, match='at least two'):
         BarterSystem(n_barterers=1, random_state=0).prepare().simulate()
+
+
+def test_barter_holds_the_weights_on_the_exchange():
+    """Test that the weights are parameters of the exchange, whose contract curve the barter reaches after a change."""
+    system = BarterSystem(random_state=0).prepare().system_
+    system.set_params(exchange__first_weight=[0.2, 0.7], exchange__second_weight=[0.8, 0.3])
+    final = system.prepare().simulate(until=5).get_agents('barterers', 5).values
+    expected = contract_curve(final['chocolate'][0], 0.2, 0.7, 10.0, 10.0)
+    assert abs(final['cigarettes'][0] - expected) < 0.2

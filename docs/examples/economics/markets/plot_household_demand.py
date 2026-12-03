@@ -31,7 +31,7 @@ practical = HouseholdDemandSystem(demand='elasticity', random_state=0, until=1).
 # 5 percent, by more in the richer quintiles, whose elasticities are smaller.
 
 prices = utility.get_values('households.price')[:, 0]
-budgets = practical.get_values('households.budget')[0]
+budgets = practical.get_values('demand.budget')[0]
 change = practical.get_values('households.expenditure')[1] / practical.get_values('households.expenditure')[0] - 1
 quintiles = np.minimum((np.argsort(np.argsort(budgets)) * 5) // len(budgets), 4)
 fig, (curve, quintile) = plt.subplots(1, 2, figsize=(10, 4))
