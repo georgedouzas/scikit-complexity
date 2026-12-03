@@ -674,7 +674,7 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import SteerableFeedbackLoopSystem
-        >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.get_params()['x_rate__tau']
+        >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.get_params()['equations__tau']
         3.0
     """
 

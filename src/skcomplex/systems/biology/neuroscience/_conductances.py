@@ -620,7 +620,7 @@ class FitzhughNagumoSystem(BaseSystem):
         v, w = np.full((rows, columns), float(self.v)), np.full((rows, columns), float(self.w))
         v[: rows // 2, :] = 1.5
         w[:, : columns // 2] = 1.0
-        diffusion = EquationInteraction('v_diffusion', target='medium', state='v', equation=self._get_diffusion)
+        diffusion = EquationInteraction('v_diffusion', target='medium', equations={'v': self._get_diffusion})
         self.system_ = System(
             self.label,
             elements=[Element('medium', values={'v': v, 'w': w}, space=space)],

@@ -1033,7 +1033,7 @@ class PenaeidShrimpSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import PenaeidShrimpSystem
-        >>> PenaeidShrimpSystem().prepare().system_.get_params()['gut_rate__K']
+        >>> PenaeidShrimpSystem().prepare().system_.get_params()['equations__K']
         0.013
     """
 

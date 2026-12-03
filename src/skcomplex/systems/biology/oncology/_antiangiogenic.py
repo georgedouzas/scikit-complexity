@@ -344,7 +344,7 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import VascularCorePeripherySystem
-        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.get_params()['Ar_rate__dose']
+        >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.get_params()['equations__dose']
         0.0
     """
 

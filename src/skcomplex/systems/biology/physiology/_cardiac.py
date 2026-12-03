@@ -362,7 +362,7 @@ class BarkleySystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import BarkleySystem
-        >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.get_params()['u_rate__gamma']
+        >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.get_params()['equations__gamma']
         3.0
     """
 
