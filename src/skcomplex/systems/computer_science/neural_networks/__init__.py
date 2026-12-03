@@ -4,7 +4,7 @@ The Hopfield memories include its diluted version, and Elman's network is recurr
 """
 
 from ._diluted import DilutedHopfieldSystem, DilutedNeuronElement
-from ._echo_state import EchoStateNetworkSystem, ReservoirUnitElement
+from ._echo_state import EchoStateNetworkSystem, ReservoirInteraction, ReservoirUnitElement
 from ._elman import (
     ElmanNetworkSystem,
     HiddenUnitElement,
@@ -40,6 +40,7 @@ __all__: list[str] = [
     'PerceptronSatisfiabilitySystem',
     'ReadoutCouplingInteraction',
     'RecurrenceCouplingInteraction',
+    'ReservoirInteraction',
     'ReservoirUnitElement',
     'SatisfiabilityInteraction',
 ]
