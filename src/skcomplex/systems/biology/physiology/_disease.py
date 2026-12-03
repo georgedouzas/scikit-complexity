@@ -13,6 +13,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo, sin
 from sage.sets.real_set import RealSet
 
@@ -23,11 +24,13 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role, check_random_state
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 
 class CellOscillatorElement(Element):
-    """Cell oscillators, functional units of a tissue layer reduced to a phase `phi` and a natural frequency `omega`.
+    """Cell oscillators, functional units of a tissue layer reduced to a phase `phi`.
+
+    `CellRotationInteraction` turns the phase at the natural frequency of every cell.
 
     Args:
         label:
@@ -36,15 +39,12 @@ class CellOscillatorElement(Element):
         phi:
             The initial phase.
 
-        omega:
-            The natural frequency.
-
         space:
             The network whose nodes hold one cell each, or `None` for one cell.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellOscillatorElement
-        >>> CellOscillatorElement('cell', omega=0.2).omega
+        >>> CellOscillatorElement('cell', phi=0.2).phi
         0.2
     """
 
@@ -53,12 +53,10 @@ class CellOscillatorElement(Element):
         label: str,
         *,
         phi: Annotated[float | Array, Period(2 * math.pi)] = 0.0,
-        omega: float | Array = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.phi = phi
-        self.omega = omega
 
 
 class CellRotationInteraction(Interaction):
@@ -72,7 +70,10 @@ class CellRotationInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the cells, whose values are `phi` and `omega`.
+            The path of the cells, whose value is `phi`.
+
+        omega:
+            The natural frequency of every cell.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CellRotationInteraction
@@ -82,9 +83,16 @@ class CellRotationInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        omega: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.omega = omega
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rotation of the phase.
@@ -94,14 +102,14 @@ class CellRotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        self.laws_ = [RateLaw(s.phi, s.omega)]
+        self.laws_ = [RateLaw(context.target.phi, context.omega)]
 
 
 class CytokineLinkElement(Element):
     """Link between two cells of a layer.
 
-    It has a fixed connectivity `a` and an adaptive cytokine coupling `kappa`.
+    It has a fixed connectivity `a` and an adaptive cytokine coupling `kappa`. The connectivity tells whether the link
+    is part of the layer drawn for the run, as the edges of a graph do, so every link holds its own.
 
     Args:
         label:
@@ -439,7 +447,7 @@ class TwoLayerSepsisSystem(BaseSystem):
         frequencies = np.full(2 * n, self.omega_immune)
         sick = rng.random(n) < self.pathological
         frequencies[:n] = np.where(sick, self.omega_pathological, self.omega_healthy)
-        cells = CellOscillatorElement('cells', phi=rng.uniform(0, 2 * math.pi, 2 * n), omega=frequencies, space=space)
+        cells = CellOscillatorElement('cells', phi=rng.uniform(0, 2 * math.pi, 2 * n), space=space)
         edges = n * (n - 1)
         parenchymal_links = CytokineLinkElement(
             'parenchymal_links',
@@ -453,7 +461,7 @@ class TwoLayerSepsisSystem(BaseSystem):
             self.label,
             elements=[cells, parenchymal_links, immune_links],
             interactions=[
-                CellRotationInteraction('rotation', target='cells'),
+                CellRotationInteraction('rotation', target='cells', omega=frequencies),
                 AdaptivePhaseCouplingInteraction(
                     'parenchymal_coupling',
                     among='cells',
