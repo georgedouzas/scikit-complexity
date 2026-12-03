@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.agents import ChoiceInteraction
 from ..common.forecasting import heuristics
 from ..common.learning import PayoffLearningInteraction
@@ -33,10 +33,9 @@ OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kin
 class PatronView(AgentViewProtocol, Protocol):
     """Patron as the rules of the bar see it.
 
-    It reads the bit mask of its `predictors`, its `forecast`, and whether it `attends`.
+    It reads its `forecast` and whether it `attends`.
     """
 
-    predictors: float
     forecast: float
     attends: float
 
@@ -236,16 +235,13 @@ class ForecastingInteraction(Interaction):
 class PatronElement(Element):
     """Patron of the El Farol bar.
 
-    It forecasts the attendance with its most accurate predictor, by the rule of `PredictingInteraction`. Every patron
-    holds a few predictors of the pool, the set bits of `predictors`. A choice then sends the patron to the bar when the
-    forecast is below the capacity, which the choice holds.
+    It forecasts the attendance with its most accurate predictor, by the rule of `PredictingInteraction`, which holds
+    the few predictors of the pool every patron uses. A choice then sends the patron to the bar when the forecast is
+    below the capacity, which the choice holds.
 
     Args:
         label:
             The label of the agent or group.
-
-        predictors:
-            The bit mask of the predictors of the pool that the patron holds.
 
         forecast:
             The last forecast of the patron's most accurate predictor.
@@ -258,7 +254,7 @@ class PatronElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PatronElement
-        >>> PatronElement('patrons', predictors=7, n_members=100).n_members
+        >>> PatronElement('patrons', forecast=60.0, n_members=100).n_members
         100
     """
 
@@ -266,13 +262,11 @@ class PatronElement(Element):
         self,
         label: str,
         *,
-        predictors: Annotated[object, NN] = 1,
         forecast: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         attends: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.predictors = predictors
         self.forecast = forecast
         self.attends = attends
 
@@ -295,6 +289,9 @@ class PredictingInteraction(Interaction):
         phase:
             The phase the patrons predict in.
 
+        predictors:
+            The bit mask of the predictors of the pool that every patron holds, a set bit for every predictor.
+
     Examples:
         >>> from skcomplex.systems.economics.econophysics import PredictingInteraction
         >>> PredictingInteraction('predicting', target='patrons', pool='pool').pool
@@ -303,11 +300,20 @@ class PredictingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, pool: Role, phase: str | None = 'predict') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        pool: Role,
+        phase: str | None = 'predict',
+        predictors: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.pool = pool
         self.phase = phase
+        self.predictors = predictors
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the forecast of every patron as its rule.
@@ -331,7 +337,7 @@ class PredictingInteraction(Interaction):
         """
         pool = cast(list[PredictorPoolView], system.get_agents('pool'))[0]
         errors, predicted = np.ravel(pool.errors), np.ravel(pool.forecasts)
-        mask = int(agent.predictors)
+        mask = int(system.get_parameter('predictors', agent))
         held = [index for index in range(len(PREDICTORS)) if mask >> index & 1]
         agent.forecast = float(predicted[held[int(np.argmin(errors[held]))]])
 
@@ -454,7 +460,7 @@ class ElFarolSystem(BaseSystem):
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
             for _ in range(self.n_agents)
         ]
-        patrons = PatronElement('patrons', predictors=masks, n_members=self.n_agents)
+        patrons = PatronElement('patrons', n_members=self.n_agents)
         pool = PredictorPoolElement(
             'pool',
             forecasts=np.zeros((1, len(PREDICTORS))),
@@ -488,7 +494,7 @@ class ElFarolSystem(BaseSystem):
             interactions=[
                 scoring,
                 ForecastingInteraction('forecasting', target='pool'),
-                PredictingInteraction('predicting', target='patrons', pool='pool'),
+                PredictingInteraction('predicting', target='patrons', pool='pool', predictors=masks),
                 choice,
             ],
             solver=MesaSolver(phases={name: {} for name in ('learn', 'forecast', 'predict', 'decide')}),

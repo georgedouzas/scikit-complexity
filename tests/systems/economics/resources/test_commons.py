@@ -37,3 +37,11 @@ def test_commons_rejects_a_negative_upkeep():
     """Test that a negative upkeep raises a validation error."""
     with pytest.raises(ValidationError, match='upkeep'):
         TragedyOfTheCommonsSystem(upkeep=-1.0).prepare()
+
+
+def test_commons_regrowth_holds_the_capacity_of_every_pasture():
+    """Test that the regrowth holds the capacity of every pasture, which bounds the grass after `set_params`."""
+    system = TragedyOfTheCommonsSystem(n_herders=2, shape=(4, 4), random_state=0).prepare().system_
+    assert system.get_params()['regulator__capacity'] == 'regrowth.capacity'
+    trajectory = system.set_params(regrowth__capacity=np.full(16, 0.5)).prepare().simulate(until=5)
+    assert trajectory.get_agents('meadow', 5).values['grass'].max() <= 0.5
