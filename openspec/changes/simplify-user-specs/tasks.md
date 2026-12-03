@@ -117,6 +117,9 @@
           couplings and values drawn per member, onto its interaction as a `PerMember` parameter, so elements hold
           only states. A value that several interactions read lives on one and the others read
           `s.<interaction>.<name>`
+    - [ ] 7.3.4.6 Set the learned attributes of a ready-made system only in `_prepare`: each system returns the
+          `System` it builds from a private `_build_system`, and `BaseSystem._prepare` prepares it and sets `system_`,
+          `states_`, `parameters_` and the rest, so `BaseSystem` writes no `prepare` of its own
 
 ## 8. Class attributes and compatibility (asked by the user, 2026-11-29)
 
