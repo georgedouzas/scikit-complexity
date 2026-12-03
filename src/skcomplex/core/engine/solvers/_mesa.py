@@ -27,7 +27,7 @@ from ...components.laws import BaseLaw
 from ...components.laws.utils._draws import get_draw_arguments
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...enums import DrawKind, VariableKind
-from ...errors import ConservationError, SimulationError, SpaceError, ValidationError
+from ...errors import ConservationError, LabelError, SimulationError, SpaceError, ValidationError
 from ...types import Array
 from .._utils import declarations_of, default_of
 from ..compile._laws import _RuleLaw
@@ -141,14 +141,18 @@ class SystemView:
             raise SimulationError(error_msg) from error
 
     def get_parameter(self, name: str) -> float:
-        """Return the current value of a parameter of the owner.
+        """Return the current value of a parameter of the owner or of another interaction.
 
         One component is read as `name[i]`, also of a sequence of numbers that the system does not compile, such as
-        the tuple of weights of a rule, read from the arguments of the owner.
+        the tuple of weights of a rule, read from the arguments of the owner. A parameter of another interaction of the
+        same system is read as `<label>.<name>`, as a law reads `s.<label>.<name>`, so a value that several
+        interactions read lives on one of them, such as `'quotes.fundamental'` for the fundamental value that the
+        limit orders of a market hold.
 
         Args:
             name:
-                The name of a scalar parameter, such as `threshold`, or of one component, such as `weights[1]`.
+                The name of a scalar parameter, such as `threshold`, of one component, such as `weights[1]`, or of a
+                parameter of another interaction, such as `quotes.fundamental`.
 
         Returns:
             value:
@@ -157,7 +161,13 @@ class SystemView:
         Raises:
             SimulationError:
                 The owner has no such parameter, or the parameter has several components and no index.
+
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
+        label, dot, parameter = name.partition('.')
+        if dot:
+            return self._get_parameter_of(label, parameter)
         stepper = self._stepper
         layout = stepper.problem_.parameters
         try:
@@ -175,6 +185,40 @@ class SystemView:
             raise SimulationError(error_msg) from error
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {name}[i].'
+            raise SimulationError(error_msg)
+        return float(stepper.parameters_[indices][0])
+
+    def _get_parameter_of(self, label: str, name: str) -> float:
+        """Return the current value of a parameter of another interaction of the system.
+
+        Raises:
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+        """
+        stepper = self._stepper
+        system, _, _ = self._owner.rpartition('/')
+        path = f'{system}/{label}' if system else label
+        owner = self._owner or 'the system'
+        paths = [item.path for item in stepper.problem_.interactions]
+        if path not in paths:
+            labels = [item.rpartition('/')[2] for item in paths if item.rpartition('/')[0] == system]
+            error_msg = (
+                f'The rules of {owner} read {label}.{name}, but no interaction of its system has the label {label!r}. '
+                f'Its interactions are: {", ".join(labels) or "none"}.'
+            )
+            raise LabelError(error_msg)
+        layout = stepper.problem_.parameters
+        try:
+            entry, indices = layout.locate(f'{path}.{name}')
+        except KeyError as error:
+            names = [item.name[len(path) + 1 :] for item in layout.entries if item.name.startswith(f'{path}.')]
+            error_msg = (
+                f'The rules of {owner} read {label}.{name}, but the interaction {label!r} has no parameter {name!r}. '
+                f'Its parameters are: {", ".join(names) or "none"}.'
+            )
+            raise LabelError(error_msg) from error
+        if entry.size != 1:
+            error_msg = f'{entry.name} has {entry.size} components. Read one of them as {label}.{name}[i].'
             raise SimulationError(error_msg)
         return float(stepper.parameters_[indices][0])
 

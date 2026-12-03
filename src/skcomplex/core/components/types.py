@@ -246,7 +246,7 @@ class SystemViewProtocol(Protocol):
         """Return the polygon of a region of a layer of the continuous space."""
 
     def get_parameter(self, name: str) -> float:
-        """Return the current value of a parameter of the owner."""
+        """Return the current value of a parameter of the owner or of another interaction."""
 
     @property
     def parameters(self) -> dict[str, float]:

@@ -211,6 +211,54 @@ def test_get_parameter_reads_one_number_of_a_sequence_argument():
     assert system.prepare().simulate(until=1).get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
 
 
+class Tax(Interaction):
+    """Every agent pays the transfer that the interaction labelled by `source` holds."""
+
+    def __init__(self, label: str, *, target: Role, source: str = 'give') -> None:
+        super().__init__(label)
+        self.target = target
+        self.source = source
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the paying rule of the agents."""
+        super()._prepare(context)
+        self.laws_ = [UpdateLaw(context.target, self.pay)]
+
+    def pay(self, agent, system):
+        """Pay the transfer of the other interaction."""
+        agent.wealth -= system.get_parameter(f'{self.source}.transfer')
+
+
+def _taxed_system(source='give', params=None):
+    """Return agents whose tax reads the transfer of the interaction labelled `give`, nested in a market."""
+    agents = Element('agents', values={'wealth': 1.0}, n_members=2)
+    params = {'transfer': 0.25} if params is None else params
+    give = Interaction('give', roles={'target': 'agents'}, params=params, laws=lambda s: [])
+    town = System('town', elements=[agents], interactions=[give, Tax('tax', target='agents', source=source)])
+    return System('market', systems=[town])
+
+
+def test_get_parameter_reads_a_parameter_of_another_interaction():
+    """Test that a rule reads `<label>.<name>` of another interaction of its system, also after `set_params`."""
+    system = _taxed_system()
+    assert system.prepare().simulate(until=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.75, 0.75]
+    system.set_params(town__give__transfer=0.5)
+    assert system.prepare().simulate(until=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.5, 0.5]
+
+
+@pytest.mark.parametrize(
+    ('source', 'params', 'message'),
+    [
+        ('gift', None, r"no interaction of its system has the label 'gift'. Its interactions are: give, tax"),
+        ('give', {'rate': 0.25}, r"the interaction 'give' has no parameter 'transfer'. Its parameters are: rate"),
+    ],
+)
+def test_get_parameter_raises_label_error_for_unknown_labels(source, params, message):
+    """Test that a rule reading a label or a parameter no interaction of its system has raises a `LabelError`."""
+    with pytest.raises(LabelError, match=message):
+        _taxed_system(source, params).prepare().simulate(until=1)
+
+
 class Culler(Interaction):
     """System rule that removes the agent with the smallest id once."""
 

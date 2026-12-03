@@ -213,19 +213,22 @@ class LimitOrderInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
 
     @staticmethod
-    def _get_prices(system: SystemView) -> tuple[float, float]:
+    def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:
         """Return the last two prices of the book, the fundamental value before the first.
 
         Args:
             system:
                 The system view of the rule.
 
+            fundamental:
+                The fundamental value of the share.
+
         Returns:
             prices:
                 The last price and the one before it.
         """
         history = system.get_history('book.price', 2)
-        prices = [value for value in history if math.isfinite(value)] or [system.get_parameter('fundamental')]
+        prices = [value for value in history if math.isfinite(value)] or [fundamental]
         return prices[-1], prices[0]
 
     def _quote(self, agent: StockTraderView, system: SystemView) -> None:
@@ -238,13 +241,14 @@ class LimitOrderInteraction(Interaction):
             system:
                 The system.
         """
-        price, previous = self._get_prices(system)
+        fundamental = system.get_parameter('fundamental')
+        price, previous = self._get_prices(system, fundamental)
         if agent.strategy:
             expected = heuristics.trend([previous, price], strength=system.get_parameter('extrapolation'))
         else:
             expected = heuristics.fundamental(
                 [price],
-                fundamental=system.get_parameter('fundamental'),
+                fundamental=fundamental,
                 reversion=1 - system.get_parameter('reversion'),
             )
         noise = system.get_parameter('noise')
@@ -261,6 +265,8 @@ class AccountingInteraction(Interaction):
     """Accounts of the traders of the order book after every step of trade.
 
     Every trader values its money and shares at the last price, and its gain is the change of this wealth in the step.
+    Before the first trade the price is the fundamental value, the parameter `fundamental` of the limit orders labelled
+    `quotes`, which the accounts read as `quotes.fundamental`.
 
     Args:
         label:
@@ -268,9 +274,6 @@ class AccountingInteraction(Interaction):
 
         target:
             The path of the group of traders.
-
-        fundamental:
-            The fundamental value of the share, the price before the first trade.
 
         phase:
             The phase the accounts run in.
@@ -288,12 +291,10 @@ class AccountingInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        fundamental: Annotated[float, RealSet.open(0, oo)] = 100.0,
         phase: str | None = 'account',
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.fundamental = fundamental
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -353,7 +354,7 @@ class AccountingInteraction(Interaction):
             wealth:
                 The wealth of the trader.
         """
-        price, _ = LimitOrderInteraction._get_prices(system)
+        price, _ = LimitOrderInteraction._get_prices(system, system.get_parameter('quotes.fundamental'))
         return agent.money + agent.shares * price
 
 
@@ -588,9 +589,8 @@ class OrderBookSystem(BaseSystem):
         self.noise = noise
         self.imitation = imitation
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the components built from the model parameters."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan')
@@ -605,7 +605,7 @@ class OrderBookSystem(BaseSystem):
             n_members=len(cells),
             space=space,
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[traders],
             interactions=[
@@ -624,7 +624,7 @@ class OrderBookSystem(BaseSystem):
                     rule='continuous',
                     opening=self.fundamental,
                 ),
-                AccountingInteraction('accounts', target='traders', fundamental=self.fundamental),
+                AccountingInteraction('accounts', target='traders'),
                 ImitationInteraction(
                     'imitation',
                     target='traders',
