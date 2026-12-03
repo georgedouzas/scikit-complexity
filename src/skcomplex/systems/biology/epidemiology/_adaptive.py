@@ -12,6 +12,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -24,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
 from ..common.networks import HostElement, SpreadingInteraction
@@ -53,8 +54,8 @@ class ActiveHostElement(Element):
     The node is susceptible at `i = 0` and infected at `i = 1`.
 
     One interaction recovers an infected node with its probability `mu` in a step, and another infects a susceptible
-    node with its probability `lam` by every infected neighbour along the edges of the previous step. A third joins the
-    node to other nodes with the probability `a`, its activity, which differs from node to node.
+    node with its probability `lam` by every infected neighbour along the edges of the previous step. A third,
+    `ActivityFiringInteraction`, joins the node to other nodes with the probability of its activity.
 
     Args:
         label:
@@ -63,16 +64,13 @@ class ActiveHostElement(Element):
         i:
             Whether the node is infected.
 
-        a:
-            The activity, the probability of firing at a step.
-
         space:
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ActiveHostElement
-        >>> ActiveHostElement('node').a
-        0.1
+        >>> ActiveHostElement('node').i
+        0.0
     """
 
     _visual = ('sites', {'states': ['i'], 'low': 0, 'high': 1})
@@ -82,12 +80,61 @@ class ActiveHostElement(Element):
         label: str,
         *,
         i: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        a: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.i = i
+
+
+class ActivityFiringInteraction(Interaction):
+    """Firing of the nodes of an activity-driven network, each with the probability of its activity.
+
+    A node that fires joins `m` random nodes by edges of the step. The activity `a` differs from node to node, one
+    value per node of the group `nodes` binds.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        nodes:
+            The path of the group of nodes.
+
+        a:
+            The activity of every node, the probability that it fires at a step, or one value for every node.
+
+        m:
+            The number of edges a node that fires creates.
+
+    Examples:
+        >>> from skcomplex.systems.biology.epidemiology import ActivityFiringInteraction
+        >>> ActivityFiringInteraction('firing', nodes='hosts', a=0.2, m=3).m
+        3
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        nodes: Role,
+        a: Annotated[npt.ArrayLike, PerMember('nodes'), RealSet.closed(0, 1)] = 0.1,
+        m: int = 2,
+    ) -> None:
+        super().__init__(label)
+        self.nodes = nodes
         self.a = a
+        self.m = m
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the new edges of a node that fires at a step with the probability of its activity.
+
+        Args:
+            context:
+                The namespace of the nodes and the parameters.
+        """
+        super()._prepare(context)
+        self.laws_ = [UpdateLaw(None, context.a, request='add-edge', request_params={'edges': self.m})]
 
 
 class ContactHostElement(Element):
@@ -428,8 +475,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     random nodes. The infection travels along the edges of a step, which disappear at the next step, so it spreads only
     when `lam / mu` exceeds a threshold set by the moments of the activity, `2 <a> / (m (<a> + sqrt(<a^2>)))` in the
     limit of small probabilities, and not by the degrees of the network aggregated over time. The system has the states
-    `hosts.i` and activities `hosts.a` of the group `hosts` on the nodes, and the variable group `contacts` on the edges
-    of every step.
+    `hosts.i` of the group `hosts` on the nodes, the activities `firing.a`, one per node, and the variable group
+    `contacts` on the edges of every step.
 
     Args:
         n_nodes:
@@ -492,7 +539,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ActivityDrivenEpidemicsSystem
         >>> system = ActivityDrivenEpidemicsSystem(n_nodes=10, random_state=0).prepare().system_
-        >>> float(system.elements[0].a.min()) >= 0.01
+        >>> float(system.get_params()['firing__a'].min()) >= 0.01
         True
     """
 
@@ -541,10 +588,6 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         self.mu = mu
         self.infected = infected
 
-    def _get_firing(self, s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the new edges of a node that fires at a step with the probability of its activity."""
-        return [UpdateLaw(None, s.source.a, request='add-edge', request_params={'edges': self.m})]
-
     @staticmethod
     def _get_expiry(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the removal of every edge at the next step."""
@@ -571,13 +614,13 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         activities = np.minimum(self.least * (1 - rng.random(self.n_nodes)) ** (-1 / (self.exponent - 1)), 1.0)
         initial = (rng.random(self.n_nodes) < self.infected).astype(float)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
-        hosts = ActiveHostElement('hosts', i=initial, a=activities, space=space)
+        hosts = ActiveHostElement('hosts', i=initial, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         return System(
             self.label,
             elements=[hosts, contacts],
             interactions=[
-                Interaction('firing', roles={'nodes': 'hosts'}, laws=self._get_firing, along='edges'),
+                ActivityFiringInteraction('firing', nodes='hosts', a=activities, m=self.m),
                 Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
                 Interaction(
                     'infection',
