@@ -61,7 +61,8 @@ class LammpsSolver(ExternalSolver):
     """A solver that runs systems of points in the LAMMPS program by velocity Verlet.
 
     A group whose members have a vector position whose second derivative a law sets, such as the atoms of a gas, becomes
-    an atom type, with the mass `m` of its members or 1. Boxes become LAMMPS walls, an interaction whose class names a
+    an atom type, with the mass of its members or 1, the parameter `mass` of the interaction whose role binds the group,
+    such as `InertiaInteraction` of the physics systems. Boxes become LAMMPS walls, an interaction whose class names a
     native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within
     `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `ObjectiveLaw(V)` without a native style becomes a
     Lepton expression. Any other interaction that only sets accelerations runs through `fix external`, computed by the
@@ -597,11 +598,18 @@ class LammpsSolver(ExternalSolver):
     def _get_mass(problem: Problem, p: Array, element: CompiledElement) -> float:
         """Return the mass of the members of an element or group.
 
-        It is their value `m`, or 1.
+        It is the parameter `mass` of the interaction whose role binds them, or 1.
         """
-        if problem.parameters.has(f'{element.path}.m'):
-            return float(LammpsSolver._get_parameter(problem, p, element.path, 'm')[0])
-        return 1.0
+        path = LammpsSolver._get_mass_path(problem, element)
+        return 1.0 if path is None else float(LammpsSolver._get_parameter(problem, p, path, 'mass')[0])
+
+    @staticmethod
+    def _get_mass_path(problem: Problem, element: CompiledElement) -> str | None:
+        """Return the path of the interaction that holds the mass of a group, or `None`."""
+        for item in problem.interactions:
+            if element.path in item.roles.values() and problem.parameters.has(f'{item.path}.mass'):
+                return item.path
+        return None
 
     def _is_potential(self, problem: Problem, item: _CompiledInteraction) -> bool:
         """Return whether an interaction is a pair coupling through a pair potential.
@@ -762,13 +770,14 @@ class LammpsSolver(ExternalSolver):
     def _check_masses(problem: Problem, element: CompiledElement) -> list[str]:
         """Return the problems of the mass of an element or group.
 
-        They are several values of the mass `m`.
+        They are several values of the mass.
         """
-        if not problem.parameters.has(f'{element.path}.m'):
+        path = LammpsSolver._get_mass_path(problem, element)
+        if path is None:
             return []
-        masses = LammpsSolver._get_parameter(problem, problem.initial_parameters, element.path, 'm')
+        masses = LammpsSolver._get_parameter(problem, problem.initial_parameters, path, 'mass')
         if not np.all(masses == masses[0]):
-            return [f'group {element.path}, whose members have different values of m']
+            return [f'group {element.path}, whose members have different masses']
         return []
 
     @staticmethod

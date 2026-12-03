@@ -24,6 +24,7 @@ from ....core.types import Observable, Role
 from ..common.mechanics import PendulumSwingInteraction
 from ..common.particles import (
     FreeFlightInteraction,
+    InertiaInteraction,
     LinearDragInteraction,
     PeriodicForceInteraction,
     RestoringForceInteraction,
@@ -395,7 +396,8 @@ class DiscWallInteraction(Interaction):
 class ProjectileSystem(systems.BaseSystem):
     """A particle launched under uniform gravity, optionally slowed by linear drag.
 
-    The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`.
+    The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`, whose mass the
+    interaction `inertia` holds.
 
     Args:
         speed:
@@ -497,12 +499,13 @@ class ProjectileSystem(systems.BaseSystem):
         radians = np.radians(self.angle)
         speeds = [round(float(self.speed * trig(radians)), 12) for trig in (np.cos, np.sin)]
         interactions = [
+            InertiaInteraction('inertia', target='ball', mass=self.mass),
             UniformGravityInteraction('gravity', target='ball'),
             LinearDragInteraction('drag', target='ball', gamma=self.drag, coordinates=('x', 'y')),
         ]
         return systems.System(
             self.label,
-            elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1], 'm': self.mass})],
+            elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1]})],
             interactions=interactions,
         )
 
@@ -510,7 +513,8 @@ class ProjectileSystem(systems.BaseSystem):
 class HarmonicOscillatorSystem(systems.BaseSystem):
     """A particle on a spring, optionally damped.
 
-    The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`.
+    The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`,
+    and the interaction `inertia` holds its mass.
 
     Args:
         x:
@@ -565,7 +569,7 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> HarmonicOscillatorSystem(k=4.0).prepare().system_.interactions[0].k
+        >>> HarmonicOscillatorSystem(k=4.0).prepare().system_.interactions[1].k
         4.0
     """
 
@@ -610,17 +614,21 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
 
     def _build_system(self) -> systems.System:
         """Return the system of a particle on a spring, optionally damped."""
-        interactions: list[BaseInteraction] = [RestoringForceInteraction('spring', target='mass', k=self.k)]
+        interactions: list[BaseInteraction] = [
+            InertiaInteraction('inertia', target='mass', mass=self.mass),
+            RestoringForceInteraction('spring', target='mass', k=self.k),
+        ]
         if self.damping:
             interactions.append(LinearDragInteraction('damping', target='mass', gamma=self.damping))
-        mass = Element('mass', values={'x': self.x, "x'": self.v, 'm': self.mass})
+        mass = Element('mass', values={'x': self.x, "x'": self.v})
         return systems.System(self.label, elements=[mass], interactions=interactions)
 
 
 class PendulumSystem(systems.BaseSystem):
     """A pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`.
 
-    The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`.
+    The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`, and the
+    interaction `swing` holds the mass of the bob and the length of the rod.
 
     Args:
         theta:
@@ -721,12 +729,9 @@ class PendulumSystem(systems.BaseSystem):
 
     def _build_system(self) -> systems.System:
         """Return the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`."""
-        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega, 'm': self.m, 'l': self.l})
-        return systems.System(
-            self.label,
-            elements=[bob],
-            interactions=[PendulumSwingInteraction('swing', target='bob', g=self.g)],
-        )
+        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega})
+        swing = PendulumSwingInteraction('swing', target='bob', mass=self.m, length=self.l, g=self.g)
+        return systems.System(self.label, elements=[bob], interactions=[swing])
 
 
 class DrivenDampedOscillatorSystem(systems.BaseSystem):
@@ -734,7 +739,8 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
 
     The mass follows `m x'' = -k x - c x' + F cos(ω t)`.
 
-    The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`.
+    The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`, and
+    the interaction `inertia` holds its mass.
 
     Args:
         x:
@@ -795,7 +801,7 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import DrivenDampedOscillatorSystem
-        >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[2].F
+        >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[3].F
         0.5
     """
 
@@ -846,8 +852,9 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         """Return the system of a mass on a spring with damping and a periodic force."""
         return systems.System(
             self.label,
-            elements=[Element('mass', values={'x': self.x, "x'": self.v, 'm': self.m})],
+            elements=[Element('mass', values={'x': self.x, "x'": self.v})],
             interactions=[
+                InertiaInteraction('inertia', target='mass', mass=self.m),
                 RestoringForceInteraction('spring', target='mass', k=self.k),
                 LinearDragInteraction('damping', target='mass', gamma=self.c),
                 PeriodicForceInteraction('drive', target='mass', F=self.F, omega=self.omega),

@@ -27,6 +27,7 @@ from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.mathematics.fractals import KochCurveSystem
 from skcomplex.systems.physics.common.particles import (
     ConstantForceInteraction,
+    InertiaInteraction,
 )
 from skcomplex.systems.physics.common.quantum import QuantumCompiler
 from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem, QuantumHeisenbergSystem
@@ -64,7 +65,12 @@ def _free_particle(*interactions):
     """Return a body at a position of one component on a line, with no force on it but the interactions given."""
     free = Interaction('free', roles={'target': 'p'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     interactions = interactions or (free,)
-    return System(elements=[BodyElement('p', x=[0.0])], interactions=list(interactions), space=ContinuousSpace(n_dim=1))
+    inertia = InertiaInteraction('inertia', target='p')
+    return System(
+        elements=[BodyElement('p', x=[0.0])],
+        interactions=[inertia, *interactions],
+        space=ContinuousSpace(n_dim=1),
+    )
 
 
 def test_equations_of_logistic_growth():
@@ -126,7 +132,7 @@ def test_solve_symbolically_constant_acceleration():
     system = _free_particle(ConstantForceInteraction('push', target='p', F=3.0))
     problem = system.prepare()._problem
     F = problem.symbols['push.F']
-    m = problem.symbols['p.m']
+    m = problem.symbols['inertia.mass']
     solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['p.x[0]']
     assert (solution.rhs() - F * problem.time**2 / (2 * m)).simplify_full() == 0
 
@@ -135,11 +141,11 @@ def test_solve_symbolically_harmonic_oscillator():
     """Test that an oscillator from its initial state oscillates with frequency `sqrt(k / m)`."""
     system = System(
         elements=[BodyElement('p', x=[1.0], values={"x'": [0.0]})],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=ContinuousSpace(n_dim=1),
     )
     problem = system.prepare()._problem
-    k, m, t = problem.symbols['trap.k'], problem.symbols['p.m'], problem.time
+    k, m, t = problem.symbols['trap.k'], problem.symbols['inertia.mass'], problem.time
     center = problem.symbols['trap.center']
     solutions = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions
     solution = solutions['p.x[0]'].rhs().subs({center: 0})

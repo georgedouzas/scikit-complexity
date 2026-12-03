@@ -8,8 +8,10 @@ The module covers ice-albedo feedback, latitudinal heat transport, and Daisyworl
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
@@ -21,15 +23,15 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
 
 class LatitudeBandElement(Element):
-    """Latitude bands of the Budyko-Sellers energy balance, their temperatures and positions.
+    """Latitude bands of the Budyko-Sellers energy balance and their temperatures.
 
-    Every band sits at `x = sin(latitude)` and holds its temperature `T` in °C.
+    Every band holds its temperature `T` in °C, and the energy balance holds its place `x = sin(latitude)`.
 
     Args:
         label:
@@ -38,16 +40,13 @@ class LatitudeBandElement(Element):
         T:
             The initial temperature in °C, one value or one per band.
 
-        x:
-            The sine of the latitude, one value or one per band.
-
         space:
             The lattice of the bands, or `None` for one band.
 
     Examples:
         >>> from skcomplex.systems.physics.climate import LatitudeBandElement
-        >>> LatitudeBandElement('band', x=0.25).x
-        0.25
+        >>> LatitudeBandElement('band', T=12.0).T
+        12.0
     """
 
     def __init__(
@@ -55,12 +54,10 @@ class LatitudeBandElement(Element):
         label: str,
         *,
         T: object = 15.0,
-        x: object = 0.5,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.T = T
-        self.x = x
 
 
 class LatitudeEnergyBalanceInteraction(Interaction):
@@ -110,6 +107,9 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         width:
             The width of the transition to ice in kelvin.
 
+        x:
+            The sine of the latitude of every band, or one value for all.
+
     Examples:
         >>> from skcomplex.systems.physics.climate import LatitudeEnergyBalanceInteraction
         >>> LatitudeEnergyBalanceInteraction('balance', target='bands').albedo_ice
@@ -134,6 +134,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         albedo_slope: float = 0.202,
         T_ice: float = -10.0,
         width: float = 1.0,
+        x: Annotated[npt.ArrayLike, PerMember('target')] = 0.5,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -148,6 +149,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         self.albedo_slope = albedo_slope
         self.T_ice = T_ice
         self.width = width
+        self.x = x
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the absorbed insolation, the outgoing radiation, and the meridional diffusion of heat.
@@ -157,7 +159,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
                 The namespace of the bands, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        T, x = context.target.T, context.target.x
+        T, x = context.target.T, context.x
         legendre = (3 * x**2 - 1) / 2
         insolation = context.Q * (1 + context.s2 * legendre)
         free = context.albedo_free + context.albedo_slope * legendre
@@ -514,7 +516,6 @@ class BudykoSellersSystem(BaseSystem):
         bands = LatitudeBandElement(
             'bands',
             T=np.full(self.n_bands, float(self.T)),
-            x=(np.arange(self.n_bands) + 0.5) / self.n_bands,
             space=LatticeSpace(self.n_bands, spacing=1 / self.n_bands, boundary='reflecting'),
         )
         balance = LatitudeEnergyBalanceInteraction(
@@ -525,6 +526,7 @@ class BudykoSellersSystem(BaseSystem):
             B=self.B,
             D=self.D,
             C=self.C,
+            x=(np.arange(self.n_bands) + 0.5) / self.n_bands,
         )
         return System(self.label, elements=[bands], interactions=[balance])
 

@@ -16,7 +16,8 @@ class SitedOscillatorElement(PhaseOscillatorElement):
     """Phase oscillator with a place `x` in a continuous space.
 
     The place is named after the axis of the space, so it is the position of the oscillator, which couplings within a
-    distance read. The phase turns at the natural frequency, and the place changes only by the rates of interactions.
+    distance read. The phase turns at the natural frequency of a rotation, and the place changes only by the rates
+    of interactions.
 
     Args:
         label:
@@ -24,9 +25,6 @@ class SitedOscillatorElement(PhaseOscillatorElement):
 
         theta:
             The initial phase.
-
-        omega:
-            The natural frequency.
 
         x:
             The initial place, one row per member or shared.
@@ -51,11 +49,10 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         label: str,
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        omega: object = 1.0,
         x: object = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, theta=theta, omega=omega, n_members=n_members, space=space, values=values)
+        super().__init__(label, theta=theta, n_members=n_members, space=space, values=values)
         self.x = x

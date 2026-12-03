@@ -8,7 +8,8 @@ import pytest
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.particles import MassPointElement
+from skcomplex.systems.general.elements import PointElement
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 from skcomplex.systems.physics.waves import (
     HarmonicPotentialInteraction,
     PotentialEnergyInteraction,
@@ -52,8 +53,8 @@ def test_potential_energy_changes_the_velocity_by_the_force_over_the_mass():
         potential=lambda s: 2.0 * s.target.x.dot_product(s.target.x),
     )
     system = System(
-        elements=[MassPointElement('ball', x=[1.0], m=4.0)],
-        interactions=[trap],
+        elements=[PointElement('ball', x=[1.0])],
+        interactions=[InertiaInteraction('inertia', target='ball', mass=4.0), trap],
         space=ContinuousSpace(n_dim=1),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
@@ -64,8 +65,11 @@ def test_potential_energy_changes_the_velocity_by_the_force_over_the_mass():
 def test_harmonic_potential_oscillates_about_its_center():
     """Test that a particle in a harmonic trap oscillates about the center at the angular frequency `sqrt(k / m)`."""
     system = System(
-        elements=[MassPointElement('ball', x=[2.0], m=2.0)],
-        interactions=[HarmonicPotentialInteraction('trap', target='ball', k=8.0, center=1.0)],
+        elements=[PointElement('ball', x=[2.0])],
+        interactions=[
+            InertiaInteraction('inertia', target='ball', mass=2.0),
+            HarmonicPotentialInteraction('trap', target='ball', k=8.0, center=1.0),
+        ],
         space=ContinuousSpace(n_dim=1),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
@@ -77,10 +81,14 @@ def test_spring_conserves_energy():
     """Test that two particles joined by a spring keep their total energy."""
     system = System(
         elements=[
-            MassPointElement('a', x=[0.0, 0.0], values={"x'": [0.0, 1.0]}),
-            MassPointElement('b', x=[2.0, 0.0], m=2.0),
+            PointElement('a', x=[0.0, 0.0], values={"x'": [0.0, 1.0]}),
+            PointElement('b', x=[2.0, 0.0]),
         ],
-        interactions=[SpringInteraction('spring', first='a', second='b', k=3.0, length=1.0)],
+        interactions=[
+            InertiaInteraction('a_inertia', target='a'),
+            InertiaInteraction('b_inertia', target='b', mass=2.0),
+            SpringInteraction('spring', first='a', second='b', k=3.0, length=1.0, masses=('a_inertia', 'b_inertia')),
+        ],
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )

@@ -44,7 +44,12 @@ from ._pulses import (
     WinfreeSystem,
 )
 from ._swarmalators import SwarmalatorCouplingInteraction, SwarmalatorElement, SwarmalatorsSystem
-from ._topological import LinkCouplingInteraction, NodeCouplingInteraction, TopologicalKuramotoSystem
+from ._topological import (
+    LinkCouplingInteraction,
+    NodeCouplingInteraction,
+    TopologicalKuramotoSystem,
+    TriangleElement,
+)
 
 __all__: list[str] = [
     'AdaptiveCouplingInteraction',
@@ -84,6 +89,7 @@ __all__: list[str] = [
     'SwarmalatorElement',
     'SwarmalatorsSystem',
     'TopologicalKuramotoSystem',
+    'TriangleElement',
     'WinfreeMeanFieldInteraction',
     'WinfreeSystem',
 ]

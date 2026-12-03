@@ -21,13 +21,14 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
+from ..common.particles import InertiaInteraction
 
 
 class ExponentialWellInteraction(Interaction):
     """Potential `k x² e^-x` on a particle in one dimension.
 
     The potential has a well at `x = 0` behind a barrier at `x = 2`. The particle of mass `m` follows
-    `m x'' = -k (2 x - x²) e^-x`.
+    `m x'' = -k (2 x - x²) e^-x`, with the mass of the interaction `masses`.
 
     Args:
         label:
@@ -38,6 +39,9 @@ class ExponentialWellInteraction(Interaction):
 
         k:
             The strength of the potential.
+
+        masses:
+            The label of the interaction that holds the mass of the particle, such as an `InertiaInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ExponentialWellInteraction
@@ -53,10 +57,12 @@ class ExponentialWellInteraction(Interaction):
         *,
         target: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        masses: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
+        self.masses = masses
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the particle, the force `-dU/dx` over its mass.
@@ -68,7 +74,7 @@ class ExponentialWellInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         force = -context.k * (2 * x - x**2) * exp(-x)
-        self.laws_ = [RateLaw(x.diff(context.t, 2), force / context.target.m)]
+        self.laws_ = [RateLaw(x.diff(context.t, 2), force / getattr(context, self.masses).mass)]
 
 
 class ParticleInAWellSystem(BaseSystem):
@@ -76,7 +82,8 @@ class ParticleInAWellSystem(BaseSystem):
 
     The potential has a stable equilibrium at `x = 0` and an unstable one at `x = 2`, the top of a barrier of height `4
     k e^-2`. A particle in the well with less energy than the barrier oscillates, and one with more escapes to large
-    `x`. The system has the particle `particle` and its position `particle.x` in one dimension.
+    `x`. The system has the particle `particle` and its position `particle.x` in one dimension, and the interaction
+    `inertia` holds its mass.
 
     Args:
         x:
@@ -128,7 +135,7 @@ class ParticleInAWellSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.mechanics import ParticleInAWellSystem
-        >>> ParticleInAWellSystem(k=3.0).prepare().system_.interactions[0].k
+        >>> ParticleInAWellSystem(k=3.0).prepare().system_.interactions[1].k
         3.0
     """
 
@@ -173,6 +180,9 @@ class ParticleInAWellSystem(BaseSystem):
         """Return the system of a particle moving without friction in the potential `U(x) = k x² e^-x`."""
         return System(
             self.label,
-            elements=[Element('particle', values={'x': self.x, "x'": self.v, 'm': self.m})],
-            interactions=[ExponentialWellInteraction('well', target='particle', k=self.k)],
+            elements=[Element('particle', values={'x': self.x, "x'": self.v})],
+            interactions=[
+                InertiaInteraction('inertia', target='particle', mass=self.m),
+                ExponentialWellInteraction('well', target='particle', k=self.k),
+            ],
         )

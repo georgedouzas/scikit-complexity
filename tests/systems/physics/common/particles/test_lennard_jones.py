@@ -7,14 +7,22 @@ from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.solvers import LammpsSolver, SymplecticSolver
 from skcomplex.core.systems import System
 from skcomplex.systems.general.elements import PointElement
-from skcomplex.systems.physics.common.particles import LAMMPS_FIXES, LAMMPS_PAIRS, LennardJonesInteraction
+from skcomplex.systems.physics.common.particles import (
+    LAMMPS_FIXES,
+    LAMMPS_PAIRS,
+    InertiaInteraction,
+    LennardJonesInteraction,
+)
 
 
-def _pair(distance, solver='auto'):
+def _pair(distance, solver='auto', mass=1.0):
     """Return a system of two particles at a distance under the Lennard-Jones potential."""
     return System(
-        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), values={'m': 1.0}, n_members=2)],
-        interactions=[LennardJonesInteraction('lj', target='pair', cutoff=2.5)],
+        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2)],
+        interactions=[
+            InertiaInteraction('inertia', target='pair', mass=mass),
+            LennardJonesInteraction('lj', target='pair', cutoff=2.5),
+        ],
         space=ContinuousSpace(n_dim=2),
         solver=solver,
     )

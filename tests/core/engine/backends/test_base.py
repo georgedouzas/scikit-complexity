@@ -39,6 +39,7 @@ from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Call, Role, Step
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
 from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
 
@@ -487,7 +488,7 @@ def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""
     system = System(
         elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, n_members=1)],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=ContinuousSpace(n_dim=1),
     )
     runner = numba_backend if backend == 'numba' else NumpyBackend()

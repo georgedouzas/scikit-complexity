@@ -33,6 +33,7 @@ from skcomplex.systems.physics.common.particles import (
     LAMMPS_FIXES,
     ConstantForceInteraction,
     DampingInteraction,
+    InertiaInteraction,
     LangevinThermostatInteraction,
 )
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
@@ -109,7 +110,11 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
     velocities = np.random.default_rng(0).normal(0, 0.5, (n, 2))
     return System(
         elements=[BodyElement('gas', x=_lattice(n), n_members=n, values={"x'": velocities})],
-        interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF), *interactions],
+        interactions=[
+            InertiaInteraction('inertia', target='gas'),
+            LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
+            *interactions,
+        ],
         space=space or ContinuousSpace(n_dim=2),
     )
 
@@ -171,11 +176,14 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
 def test_lammps_rejects_groups_with_different_masses():
     """Test that a group whose members have different masses is reported as unsupported."""
     system = System(
-        elements=[BodyElement('gas', x=_lattice(2), m=[1.0, 2.0], n_members=2)],
-        interactions=[LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
+        elements=[BodyElement('gas', x=_lattice(2), n_members=2)],
+        interactions=[
+            InertiaInteraction('inertia', target='gas', mass=[1.0, 2.0]),
+            LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
-    with pytest.raises(BackendError, match='different values of m'):
+    with pytest.raises(BackendError, match='different masses'):
         system.set_params(solver=LammpsSolver()).prepare().simulate(until=0.1)
 
 

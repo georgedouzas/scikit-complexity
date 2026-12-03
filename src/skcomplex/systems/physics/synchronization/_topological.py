@@ -19,15 +19,39 @@ from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
 from ....core.components.laws.utils import codifferential, exterior_derivative, reduction
-from ....core.components.spaces import CellComplexSpace, NetworkSpace
+from ....core.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
-from ..common.oscillators import LinkElement, PhaseOscillatorElement, PhaseRotationInteraction
+from ..common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
 MODELS = ('NL', 'NLT')
+
+
+class TriangleElement(Element):
+    """Triangles of a cell complex with the unit weight `w`, which the order parameter of the triangles reduces over.
+
+    Args:
+        label:
+            The label of the group on the triangles.
+
+        w:
+            The weight of every triangle.
+
+        space:
+            The cell complex of the triangles, or `None` for one triangle.
+
+    Examples:
+        >>> from skcomplex.systems.physics.synchronization import TriangleElement
+        >>> TriangleElement('triangles').w
+        1.0
+    """
+
+    def __init__(self, label: str, *, w: object = 1.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space, on='hyperedges' if space is not None else None)
+        self.w = w
 
 
 class LinkOscillatorElement(PhaseOscillatorElement):
@@ -186,7 +210,8 @@ class TopologicalKuramotoSystem(BaseSystem):
     projection of the link phases on the triangles. Every projection then couples to another, so all three order
     parameters jump together at one explosive transition, while in the Nodes-Links system `R_up` moves on its own. The
     system has a group `triangles` of unit weights on the faces for the Nodes-Links-Triangles system, which only gives
-    the order parameter of the projection on the triangles.
+    the order parameter of the projection on the triangles. The rotations `node_rotation` and `link_rotation` hold
+    the natural frequencies.
 
     Args:
         n_nodes:
@@ -352,27 +377,29 @@ class TopologicalKuramotoSystem(BaseSystem):
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=self.random_state)
         space = CellComplexSpace(NetworkSpace(graph), faces='cliques').prepare()
         n_links = space.incidences_[0].shape[0]
+        node_phases = rng.uniform(-np.pi, np.pi, self.n_nodes)
+        node_frequencies = rng.normal(0.0, self.width, self.n_nodes)
+        link_phases = rng.uniform(-np.pi, np.pi, n_links)
+        link_frequencies = rng.normal(0.0, self.width, n_links)
         nodes = PhaseOscillatorElement(
             'nodes',
-            theta=rng.uniform(-np.pi, np.pi, self.n_nodes),
-            omega=rng.normal(0.0, self.width, self.n_nodes),
+            theta=node_phases,
             space=space,
         )
         links = LinkOscillatorElement(
             'links',
-            theta=rng.uniform(-np.pi, np.pi, n_links),
-            omega=rng.normal(0.0, self.width, n_links),
+            theta=link_phases,
             space=space,
             on='edges',
         )
         elements: list[Element] = [nodes, links]
         triangles = None
         if self.model == 'NLT':
-            elements.append(LinkElement('triangles', space=space, on='hyperedges'))
+            elements.append(TriangleElement('triangles', space=space))
             triangles = 'triangles'
         interactions = [
-            PhaseRotationInteraction('node_rotation', target='nodes'),
-            PhaseRotationInteraction('link_rotation', target='links'),
+            PhaseRotationInteraction('node_rotation', target='nodes', omega=node_frequencies),
+            PhaseRotationInteraction('link_rotation', target='links', omega=link_frequencies),
             NodeCouplingInteraction('node_coupling', nodes='nodes', links='links', K=self.coupling),
             LinkCouplingInteraction(
                 'link_coupling',

@@ -39,9 +39,6 @@ class SwarmalatorElement(SitedOscillatorElement):
         theta:
             The initial phase.
 
-        omega:
-            The natural frequency.
-
         x:
             The initial position, one row per member or shared.
 
@@ -262,7 +259,6 @@ class SwarmalatorsSystem(BaseSystem):
             'units',
             x=rng.uniform(-1.0, 1.0, (self.n_units, 2)),
             theta=rng.uniform(-np.pi, np.pi, self.n_units),
-            omega=0.0,
             n_members=self.n_units,
             space=ContinuousSpace(n_dim=2),
         )

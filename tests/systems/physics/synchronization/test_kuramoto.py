@@ -44,11 +44,11 @@ def test_kuramoto_on_networks_synchronizes_above_the_critical_coupling(K, synchr
 
 @pytest.mark.parametrize('graph', ['watts_strogatz', 'erdos_renyi', 'barabasi_albert'])
 def test_kuramoto_on_networks_builds_its_network(graph):
-    """Test that every generator gives a valid system with one edge member per edge."""
+    """Test that every generator gives a valid system of oscillators on the nodes of its network."""
     system = KuramotoSystem(n_oscillators=40, graph=graph, degree=4).prepare().system_
     space = system.elements[0].space
-    weights = system.simulate(until=0).get_values('links.w')[0]
-    assert np.size(weights) == space.graph.number_of_edges()
+    phases = system.simulate(until=0).get_values('oscillators.theta')[0]
+    assert np.size(phases) == space.graph.number_of_nodes() == 40
 
 
 @pytest.mark.parametrize(
@@ -82,7 +82,7 @@ def test_kuramoto_in_linear_time():
     assert components.space is None
     assert all(interaction.along is None for interaction in components.interactions)
     problem, theta, rates = _random_drift(system)
-    omega = problem.parameters.read(problem.initial_parameters, 'oscillators.omega')
+    omega = problem.parameters.read(problem.initial_parameters, 'rotation.omega')
     expected = omega + 4.0 / 50 * np.sin(theta[np.newaxis, :] - theta[:, np.newaxis]).sum(axis=1)
     np.testing.assert_allclose(rates, expected, atol=1e-12)
 
@@ -140,7 +140,7 @@ def _rate(element, coupling):
 @pytest.mark.parametrize('reduce', ['sum', 'mean'])
 def test_group_coupling_is_the_lagged_sine_sum(include_self, reduce):
     """Test that the group coupling, read from the group sums, is the sum of `K sin(theta_j - theta_i - alpha)`."""
-    phases = PhaseOscillatorElement('phases', theta=THETA, omega=0.0, n_members=5)
+    phases = PhaseOscillatorElement('phases', theta=THETA, n_members=5)
     coupling = KuramotoCouplingInteraction(
         'coupling',
         target='phases',
@@ -161,7 +161,6 @@ def test_coupling_within_a_radius_on_a_periodic_ring():
     ring = SitedOscillatorElement(
         'ring',
         theta=THETA,
-        omega=0.0,
         x=np.arange(5, dtype=float).reshape(-1, 1),
         n_members=5,
         space=ContinuousSpace((5.0,), boundary='periodic'),

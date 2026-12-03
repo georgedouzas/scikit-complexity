@@ -31,8 +31,8 @@ def test_rates_follow_the_incidence_of_the_complex():
     edges, faces = space.incidences_[:2]
     theta, phi = state[:8], state[8:]
     parameters = problem.parameters
-    omega_nodes = parameters.read(problem.initial_parameters, 'nodes.omega')
-    omega_links = parameters.read(problem.initial_parameters, 'links.omega')
+    omega_nodes = parameters.read(problem.initial_parameters, 'node_rotation.omega')
+    omega_links = parameters.read(problem.initial_parameters, 'link_rotation.omega')
     down_order = np.abs(np.exp(-1j * (edges.T @ phi)).mean())
     node_order = np.abs(np.exp(1j * theta).mean())
     expected_nodes = omega_nodes - 1.5 * down_order * (edges.T @ np.sin(edges @ theta))
@@ -52,7 +52,7 @@ def test_nodes_links_triangles_rates_follow_eq_8_of_the_review():
     rates = problem.drift(0.0, state, problem.initial_parameters)
     edges, faces = system.elements[0].space.incidences_[:2]
     theta, phi = state[:8], state[8:]
-    omega_links = problem.parameters.read(problem.initial_parameters, 'links.omega')
+    omega_links = problem.parameters.read(problem.initial_parameters, 'link_rotation.omega')
     down_order = np.abs(np.exp(1j * (edges.T @ phi)).mean())
     up_order = np.abs(np.exp(1j * (faces @ phi)).mean())
     node_order = np.abs(np.exp(1j * theta).mean())

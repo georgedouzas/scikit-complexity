@@ -22,8 +22,8 @@ def test_edwards_anderson_freezes_without_magnetization():
     """Test that the bimodal glass freezes near its ground-state energy at low temperature, with no magnetization."""
     for temperature in (3.0, 0.5):
         system = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
-        spins_element = system.system_.elements[0]
-        right, down = (getattr(spins_element, name).reshape(32, 32) for name in ('J_right', 'J_down'))
+        sampling = system.system_.interactions[0]
+        right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
         trajectory = system.simulate(until=2000, dt=10)
         spins = trajectory.get_lattice('spins.spin')[-50:]
         energy = lattice_bond_energy(spins, right, down).mean()

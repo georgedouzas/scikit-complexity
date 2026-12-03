@@ -32,7 +32,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, ScipyODESolver
 from ....core.errors import SpaceError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ..common.relativity import SpacetimeSpace
 
 COUPLING = 8 * math.pi
@@ -45,11 +45,11 @@ class EinsteinFieldEquationsInteraction(Interaction):
     """Einstein equations `G^mu_nu + Λ δ^mu_nu = κ T^mu_nu` of a metric ansatz.
 
     The equations are reduced to rate laws of the unknowns of the ansatz. The metric of the space is an ansatz: a
-    symmetric matrix whose unknowns are symbolic functions of the coordinates, each named after a state or a parameter
-    of the target, such as the scale factor `a(t)` of a homogeneous universe or the areal radius `R(t, r)` of the shells
-    of a spherical dust ball. The interaction takes the mixed Einstein tensor `G^mu_nu = g^(mu lambda) G_(lambda nu)`
-    the space derives, keeps one component `(mu, nu)` per state, and solves these equations, linear in the second time
-    derivatives, for them, which gives one rate law per state of order 2.
+    symmetric matrix whose unknowns are symbolic functions of the coordinates, each named after a state of the target
+    or a parameter of the interaction, such as the scale factor `a(t)` of a homogeneous universe or the areal radius
+    `R(t, r)` of the shells of a spherical dust ball. The interaction takes the mixed Einstein tensor
+    `G^mu_nu = g^(mu lambda) G_(lambda nu)` the space derives, keeps one component `(mu, nu)` per state, and solves
+    these equations, linear in the second time derivatives, for them, which gives one rate law per state of order 2.
 
     The time coordinate becomes the time of the system, a derivative of an unknown along it the time derivative of its
     state, and a derivative along a coordinate that `axes` maps to an axis of the lattice of a field the derivative
@@ -221,15 +221,16 @@ class EinsteinFieldEquationsInteraction(Interaction):
         for operand in expression.operands():
             yield from self._walk(operand)
 
-    def _get_unknown(self, member: SimpleNamespace, name: str) -> Expression:
-        """Return the state or parameter of the target that a function of the ansatz names."""
-        if not hasattr(member, name):
+    def _get_unknown(self, context: SimpleNamespace, name: str) -> Expression:
+        """Return the state of the target or the parameter of the interaction that a function of the ansatz names."""
+        holder = context.target if hasattr(context.target, name) else context
+        if not hasattr(holder, name):
             error_msg = (
-                f'The metric of {self.label!r} has the function {name!r}, which is no state or parameter of the '
-                'target. Name every function of the ansatz after a state or a parameter.'
+                f'The metric of {self.label!r} has the function {name!r}, which is no state of the target or '
+                'parameter of the interaction. Name every function of the ansatz after a state or a parameter.'
             )
             raise ValidationError(error_msg)
-        return SR(getattr(member, name))
+        return SR(getattr(holder, name))
 
     def _get_functions(self) -> set[str]:
         """Return the names of the unknown functions of the ansatz."""
@@ -243,7 +244,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
     def _get_derivative(
         self,
         item: Expression,
-        member: SimpleNamespace,
+        context: SimpleNamespace,
         accelerations: Mapping[int, Mapping[str, Expression]],
     ) -> Expression:
         """Return the state derivative a derivative of a function of the ansatz stands for.
@@ -252,8 +253,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
             item:
                 The derivative of a function of the coordinates.
 
-            member:
-                The namespace of the target.
+            context:
+                The namespace of the interaction, with the target.
 
             accelerations:
                 The symbols of the first and the second time derivatives of every state, by the order and the name.
@@ -293,7 +294,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 f'{coordinates[along[0]]}, which has no lattice axis. Map it to an axis in `axes`.'
             )
             raise ValidationError(error_msg)
-        value = self._get_unknown(member, name)
+        value = self._get_unknown(context, name)
         for _ in range(order):
             value = partial(value, SR(axes[along[0]]))
         return value
@@ -326,15 +327,14 @@ class EinsteinFieldEquationsInteraction(Interaction):
             ValidationError:
                 The entry keeps a coordinate other than time, or a derivative does not reduce.
         """
-        member = context.target
         derivatives = {
-            item: self._get_derivative(item, member, accelerations)
+            item: self._get_derivative(item, context, accelerations)
             for item in self._walk(expression)
             if isinstance(item.operator(), FDerivativeOperator)
         }
         names = self._get_functions()
         functions = {
-            item: self._get_unknown(member, item.operator().name())
+            item: self._get_unknown(context, item.operator().name())
             for item in self._walk(expression)
             if isinstance(item.operator(), SymbolicFunction) and item.operator().name() in names
         }
@@ -525,8 +525,8 @@ class HomogeneousUniverseElement(Element):
 class DustShellElement(Element):
     """Shell of a spherical ball of dust.
 
-    The shell has the areal radius `R` and the energy per unit mass `energy`, and the rate of the radius is the
-    derivative `R'`. On a space, the element holds one shell per site.
+    The shell has the areal radius `R`, and the rate of the radius is the derivative `R'`. A `DustShellsInteraction`
+    holds the energy of every shell. On a space, the element holds one shell per site.
 
     Args:
         label:
@@ -534,9 +534,6 @@ class DustShellElement(Element):
 
         R:
             The initial areal radius, or one radius per site.
-
-        energy:
-            The energy per unit mass, negative for a bound shell, or one energy per site.
 
         space:
             The space whose sites hold the shells, or `None` for a single shell.
@@ -552,11 +549,55 @@ class DustShellElement(Element):
         label: str,
         *,
         R: Annotated[float | npt.ArrayLike, RealSet.open(0, oo)] = 1.0,
-        energy: Annotated[float | npt.ArrayLike, RealSet.open(-0.5, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.R = R
+
+
+class DustShellsInteraction(EinsteinFieldEquationsInteraction):
+    """Einstein equations of the shells of a spherical ball of dust in the Lemaître-Tolman-Bondi metric.
+
+    The areal radius `R` of every shell is a state of the target, and the interaction holds the energy per unit mass
+    `energy` of every shell, the function `E(r)` of the metric, so the radius follows the `(1, 1)` equation
+    `R'' = -M(r) / R²` with the mass `M(r)` inside the shell fixed by `R'² = 2 M / R + 2 E`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the field of shells.
+
+        energy:
+            The energy per unit mass of every shell, negative for a bound shell, or one energy for all.
+
+        coupling:
+            The coupling `κ = 8 π G / c⁴` of the source.
+
+    Examples:
+        >>> from skcomplex.systems.physics.cosmology import DustShellsInteraction
+        >>> DustShellsInteraction('einstein', target='ball', energy=-0.1).energy
+        -0.1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        energy: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(-0.5, oo)] = 0.0,
+        coupling: float = COUPLING,
+    ) -> None:
+        super().__init__(
+            label,
+            target=target,
+            states='R',
+            space=LemaitreTolmanBondiSpace(),
+            components=[(1, 1)],
+            coupling=coupling,
+            axes={1: 0},
+        )
         self.energy = energy
 
 
@@ -819,7 +860,7 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.cosmology import OppenheimerSnyderCollapseSystem
-        >>> round(float(OppenheimerSnyderCollapseSystem(n_shells=4).prepare().system_.elements[0].energy[-1]), 3)
+        >>> round(float(OppenheimerSnyderCollapseSystem(n_shells=4).prepare().system_.interactions[0].energy[-1]), 3)
         -0.1
     """
 
@@ -880,16 +921,7 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         ball = DustShellElement(
             'ball',
             R=radii,
-            energy=energies,
             space=LatticeSpace((self.n_shells,), spacing=self.radius / self.n_shells),
         )
-        einstein = EinsteinFieldEquationsInteraction(
-            'einstein',
-            target='ball',
-            states='R',
-            space=LemaitreTolmanBondiSpace(),
-            components=[(1, 1)],
-            coupling=COUPLING,
-            axes={1: 0},
-        )
+        einstein = DustShellsInteraction('einstein', target='ball', energy=energies)
         return System(self.label, elements=[ball], interactions=[einstein])

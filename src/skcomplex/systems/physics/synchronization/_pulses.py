@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import cos, oo, sin
 from sage.sets.real_set import RealSet
 
@@ -21,7 +22,7 @@ from ....core.components.laws.utils import reduction, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ..common.oscillators import order_parameter
 
 
@@ -156,19 +157,22 @@ class WinfreeMeanFieldInteraction(Interaction):
 
     The mean runs over every member `j` of the group.
 
-    The phases turn at the natural frequencies `omega` of the target, and the influence `P(theta) = 1 + cos(theta)` that
-    an oscillator sends and the sensitivity `R(theta) = -sin(theta)` with which it responds make every oscillator
-    respond to the mean influence of the group, as crickets that chirp or cells of a heart that beat.
+    The phases turn at the natural frequencies `omega` of the members, and the influence `P(theta) = 1 + cos(theta)`
+    that an oscillator sends and the sensitivity `R(theta) = -sin(theta)` with which it responds make every
+    oscillator respond to the mean influence of the group, as crickets that chirp or cells of a heart that beat.
 
     Args:
         label:
             The label of the interaction, unique among the components of its system.
 
         target:
-            The path of the group of oscillators, with the phases `theta` and the natural frequencies `omega`.
+            The path of the group of oscillators, with the phases `theta`.
 
         K:
             The coupling strength.
+
+        omega:
+            The natural frequency of every oscillator, or one number for all.
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import WinfreeMeanFieldInteraction
@@ -178,10 +182,18 @@ class WinfreeMeanFieldInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, K: float = 1.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        K: float = 1.0,
+        omega: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.K = K
+        self.omega = omega
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the phases of the target.
@@ -194,7 +206,7 @@ class WinfreeMeanFieldInteraction(Interaction):
         oscillator = context.target
         theta = oscillator.theta
         response = reduction(context.K * (1 + cos(oscillator.other.theta)) * -sin(theta)) / reduction(1, kind='count')
-        self.laws_ = [RateLaw(theta.diff(context.t), oscillator.omega + response)]
+        self.laws_ = [RateLaw(theta.diff(context.t), context.omega + response)]
 
 
 class WinfreeSystem(BaseSystem):
@@ -298,14 +310,12 @@ class WinfreeSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of Winfree oscillators."""
-        values = {
-            'theta': check_random_state(self.random_state).uniform(0, 2 * np.pi, self.n_oscillators),
-            'omega': np.linspace(1 - self.spread, 1 + self.spread, self.n_oscillators),
-        }
+        theta = check_random_state(self.random_state).uniform(0, 2 * np.pi, self.n_oscillators)
+        omega = np.linspace(1 - self.spread, 1 + self.spread, self.n_oscillators)
         return System(
             self.label,
-            elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
-            interactions=[WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K)],
+            elements=[Element('oscillators', values={'theta': theta}, n_members=self.n_oscillators)],
+            interactions=[WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K, omega=omega)],
         )
 
 

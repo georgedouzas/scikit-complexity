@@ -281,8 +281,9 @@ class GradientInteraction(Interaction):
         """
         potential = SR(self._get_potential(namespace))
         laws: list[BaseLaw] = []
-        members = zip(self._get_members(namespace), self._get_members(context), strict=True)
-        for member, functional in members:
+        roles = self._get_roles(single=True)
+        members = zip(roles, self._get_members(namespace), self._get_members(context), strict=True)
+        for role, member, functional in members:
             for name in self._get_names():
                 state = getattr(member, name)
                 derivative = self._get_derivative(potential, state)
@@ -291,6 +292,14 @@ class GradientInteraction(Interaction):
                 if not self.inertia:
                     laws.append(RateLaw(target, rate))
                     continue
-                mass = getattr(member, 'm', None)
+                mass = self._get_mass(namespace, role)
                 laws.append(RateLaw(target.diff(time, 2), rate if mass is None else rate / mass))
         return laws
+
+    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression | None:
+        """Return the mass of the member a role binds, or `None` for a unit mass.
+
+        It is the value `m` of the member when it has one, the hook a subclass overrides to read the mass from the
+        interaction that holds it.
+        """
+        return getattr(getattr(namespace, role), 'm', None)

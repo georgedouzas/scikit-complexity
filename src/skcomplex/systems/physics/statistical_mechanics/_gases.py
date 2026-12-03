@@ -6,7 +6,6 @@ The module covers gases, fluids, and spin systems.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 
 import numpy as np
@@ -17,16 +16,17 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
-from ..common.particles import LangevinThermostatInteraction, LennardJonesInteraction, MassPointElement
+from ...general.elements import PointElement
+from ..common.particles import InertiaInteraction, LangevinThermostatInteraction, LennardJonesInteraction
 
 
-class GasMoleculeElement(MassPointElement):
+class GasMoleculeElement(PointElement):
     """Molecule of an ideal gas, drawn as a point coloured by its velocity.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import GasMoleculeElement
-        >>> GasMoleculeElement('molecule', m=2.0).m
-        2.0
+        >>> GasMoleculeElement('molecule', x=[0.0, 1.0]).x
+        [0.0, 1.0]
     """
 
     _visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
@@ -37,7 +37,8 @@ class IdealGasSystem(BaseSystem):
 
     Positions are uniform in the box and velocity components are normal with variance `kT / mass`, with the mean
     velocity removed. The molecules need no law: given their starting velocities `x'`, they keep them between the
-    walls, as Newton's first law says. The molecules are drawn as points colored by speed.
+    walls, as Newton's first law says. The interaction `inertia` holds their mass, which the forces added to the
+    system read as `s.inertia.mass`. The molecules are drawn as points colored by speed.
 
     Args:
         n_molecules:
@@ -145,12 +146,12 @@ class IdealGasSystem(BaseSystem):
         molecules = GasMoleculeElement(
             'gas',
             x=rng.uniform(0.0, self.size, size=(self.n_molecules, self.n_dim)),
-            m=self.mass,
             values={"x'": velocities},
             n_members=self.n_molecules,
             space=box,
         )
-        return System(self.label, elements=[molecules], space=box)
+        inertia = InertiaInteraction('inertia', target='gas', mass=self.mass)
+        return System(self.label, elements=[molecules], interactions=[inertia], space=box)
 
 
 class LennardJonesFluidSystem(BaseSystem):
@@ -158,7 +159,7 @@ class LennardJonesFluidSystem(BaseSystem):
 
     A thermostat optionally holds the particles at a temperature.
 
-    The system has the particle group `fluid` in two dimensions.
+    The system has the particle group `fluid` in two dimensions, whose mass the interaction `inertia` holds.
 
     Args:
         n_particles:
@@ -264,6 +265,7 @@ class LennardJonesFluidSystem(BaseSystem):
         velocities = rng.normal(0, np.sqrt(self.temperature or 1.0), (self.n_particles, 2))
         velocities -= velocities.mean(axis=0)
         interactions: list[BaseInteraction] = [
+            InertiaInteraction('inertia', target='fluid'),
             LennardJonesInteraction('lj', target='fluid', cutoff=self.cutoff),
         ]
         if self.temperature is not None:
@@ -271,6 +273,6 @@ class LennardJonesFluidSystem(BaseSystem):
                 LangevinThermostatInteraction('thermostat', target='fluid', temperature=self.temperature),
             )
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
-        fluid = MassPointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
+        fluid = PointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
         solver = SymplecticSolver() if self.temperature is None else 'auto'
         return System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)

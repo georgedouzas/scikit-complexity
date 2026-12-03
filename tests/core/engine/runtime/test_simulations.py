@@ -39,7 +39,7 @@ from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 from skcomplex.systems.economics.macroeconomics import StockFlowConsistentEconomySystem
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
 from ....conftest import BodyElement, _correlated, _summed, _weighted
@@ -75,10 +75,13 @@ class AmountElement(Element):
 
 def _pushed_gas(n=500):
     """Return a group pushed by a constant force, whose velocity change depends on the mass."""
-    gas = BodyElement('gas', x=np.zeros((n, 2)), m=np.ones(n), values={"x'": np.zeros((n, 2))}, n_members=n)
+    gas = BodyElement('gas', x=np.zeros((n, 2)), values={"x'": np.zeros((n, 2))}, n_members=n)
     return System(
         elements=[gas],
-        interactions=[ConstantForceInteraction('push', target='gas', F=[1.0, 0.0])],
+        interactions=[
+            InertiaInteraction('inertia', target='gas', mass=np.ones(n)),
+            ConstantForceInteraction('push', target='gas', F=[1.0, 0.0]),
+        ],
         space=ContinuousSpace(n_dim=2),
     )
 
@@ -188,14 +191,14 @@ def test_trajectory_returns_group_arrays():
     """Test that a group state over 100 frames has the shape `(100, 500, 2)`."""
     trajectory = _pushed_gas().prepare().simulate(until=0.99, dt=0.01)
     assert trajectory.get_values('gas.x').shape == (100, 500, 2)
-    assert trajectory.get_values('gas.m').shape == (100, 500)
+    assert trajectory.get_values('inertia.mass').shape == (100, 500)
 
 
 def test_group_parameter_changes_by_schedule():
     """Test that a scheduled mass of every member applies to the frames after the change."""
-    schedule = {'gas.m': lambda t: 1.0 if t < 0.2 - 1e-9 else 2.0}
+    schedule = {'inertia.mass': lambda t: 1.0 if t < 0.2 - 1e-9 else 2.0}
     trajectory = _pushed_gas().prepare().simulate(until=0.4, dt=0.01, schedule=schedule)
-    changed = int(np.argmax(np.all(trajectory.get_values('gas.m') == 2.0, axis=1)))
+    changed = int(np.argmax(np.all(trajectory.get_values('inertia.mass') == 2.0, axis=1)))
     assert changed > 0
     accelerations = np.diff(trajectory.get_values("gas.x'")[:, :, 0], axis=0) / 0.01
     assert np.allclose(accelerations[changed:], 0.5)
@@ -204,14 +207,16 @@ def test_group_parameter_changes_by_schedule():
 
 def test_group_parameter_takes_per_member_values():
     """Test that a scheduled group parameter accepts one value per member."""
-    trajectory = _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'gas.m': lambda t: [1.0, 2.0, 4.0]})
-    assert trajectory.get_values('gas.m')[-1].tolist() == [1.0, 2.0, 4.0]
+    trajectory = (
+        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0, 4.0]})
+    )
+    assert trajectory.get_values('inertia.mass')[-1].tolist() == [1.0, 2.0, 4.0]
 
 
 def test_group_parameter_with_wrong_shape_raises_error():
     """Test that a scheduled group parameter rejects values that do not broadcast to the group."""
-    with pytest.raises(ValidationError, match=r'At t = 0\.0, the schedule sets gas\.m .* broadcasts'):
-        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'gas.m': lambda t: [1.0, 2.0]})
+    with pytest.raises(ValidationError, match=r'At t = 0\.0, the schedule sets inertia\.mass .* broadcasts'):
+        _pushed_gas(3).prepare().simulate(until=0.1, dt=0.1, schedule={'inertia.mass': lambda t: [1.0, 2.0]})
 
 
 def test_reflecting_box_keeps_members_inside_ode_run():

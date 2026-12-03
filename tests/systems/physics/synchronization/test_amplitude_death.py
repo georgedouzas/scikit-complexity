@@ -59,7 +59,7 @@ def test_heterogeneous_global_coupling_restabilizes_fixed_point():
 def test_heterogeneous_global_coupling_decays_as_order_parameters_predict():
     """Test that the decay rate at k = 4 matches the leading eigenvalue of the closed order-parameter equations."""
     system = HeterogeneousGlobalCouplingSystem(n_systems=100, k=4.0).prepare()
-    taus = system.system_.elements[0].values['tau']
+    taus = system.system_.interactions[0].tau
     nu, variance = complex(0.1, 2.0), float(np.var(taus))
     roots = [nu - 2.0 + sign * np.sqrt(4.0 + variance * nu**2) for sign in (1, -1)]
     predicted = max(root.real for root in roots)

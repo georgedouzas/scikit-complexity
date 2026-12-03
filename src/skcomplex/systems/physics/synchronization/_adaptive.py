@@ -262,7 +262,6 @@ class AdaptiveKuramotoSystem(BaseSystem):
         nodes = NodeOscillatorElement(
             'nodes',
             theta=rng.uniform(0.0, 2 * math.pi, self.n_oscillators),
-            omega=self.omega,
             space=space,
         )
         links = AdaptiveLinkElement(
@@ -272,7 +271,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
             on='edges',
         )
         interactions = [
-            PhaseRotationInteraction('rotation', target='nodes'),
+            PhaseRotationInteraction('rotation', target='nodes', omega=self.omega),
             AdaptiveCouplingInteraction(
                 'adaptation',
                 among='nodes',

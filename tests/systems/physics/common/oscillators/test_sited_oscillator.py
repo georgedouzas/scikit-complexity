@@ -10,8 +10,9 @@ from skcomplex.systems.physics.common.oscillators import PhaseRotationInteractio
 
 def test_sited_oscillator_keeps_its_place_and_turns():
     """Test that a sited oscillator turns at its natural frequency and stays where it is without interactions."""
-    unit = SitedOscillatorElement('unit', x=[1.0, 2.0], omega=2.0, space=ContinuousSpace(n_dim=2))
-    system = System(elements=[unit], interactions=[PhaseRotationInteraction('turn', target='unit')]).prepare()
+    unit = SitedOscillatorElement('unit', x=[1.0, 2.0], space=ContinuousSpace(n_dim=2))
+    rotation = PhaseRotationInteraction('turn', target='unit', omega=2.0)
+    system = System(elements=[unit], interactions=[rotation]).prepare()
     trajectory = system.simulate(until=1.0, dt=0.5)
     assert trajectory.get_values('unit.theta')[-1] == pytest.approx(2.0)
     np.testing.assert_allclose(np.ravel(trajectory.get_values('unit.x')[-1]), [1.0, 2.0])

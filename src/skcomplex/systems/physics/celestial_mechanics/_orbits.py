@@ -28,6 +28,7 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ...physics.common.mechanics import HamiltonianInteraction
+from ..common.particles import InertiaInteraction
 from .types import Preset
 
 FIGURE_EIGHT: Preset = (
@@ -240,7 +241,8 @@ class GravityInteraction(Interaction):
 
     The energy is `-G * m_first * m_second / |x_first - x_second|`, and its gradient moves both particles: the first
     follows `x_first'' = -G m_second (x_first - x_second) / |x_first - x_second|³` and the second the opposite pull
-    `x_second'' = G m_first (x_first - x_second) / |x_first - x_second|³`.
+    `x_second'' = G m_first (x_first - x_second) / |x_first - x_second|³`, with the masses of the interactions
+    `masses`.
 
     Args:
         label:
@@ -254,6 +256,10 @@ class GravityInteraction(Interaction):
 
         G:
             The gravitational constant.
+
+        masses:
+            The labels of the interactions that hold the masses of the first and of the second particle, such as
+            an `InertiaInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
@@ -270,14 +276,16 @@ class GravityInteraction(Interaction):
         first: Role,
         second: Role,
         G: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        masses: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.G = G
+        self.masses = masses
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the accelerations of the positions `x` of both particles, whose masses are `m`.
+        """Set the accelerations of the positions `x` of both particles.
 
         Args:
             context:
@@ -288,7 +296,8 @@ class GravityInteraction(Interaction):
         gap = first.x - second.x
         pull = context.G * gap / sqrt(gap.dot_product(gap)) ** 3
         t = context.t
-        self.laws_ = [RateLaw(first.x.diff(t, 2), -second.m * pull), RateLaw(second.x.diff(t, 2), first.m * pull)]
+        first_mass, second_mass = (getattr(context, label).mass for label in self.masses)
+        self.laws_ = [RateLaw(first.x.diff(t, 2), -second_mass * pull), RateLaw(second.x.diff(t, 2), first_mass * pull)]
 
 
 def _get_kepler_energy(body: SimpleNamespace, params: SimpleNamespace) -> Expression:
@@ -436,7 +445,8 @@ class NBodySystem(BaseSystem):
     The preset `'figure_eight'` is the periodic orbit of three equal masses found by Chenciner and Montgomery, with
     period 6.3259 for `G = 1`. The preset `'inner_solar_system'` is the Sun with Mercury, Venus, the Earth, and Mars on
     circular orbits, in astronomical units and years, with `G = 4 π²`. Masses, positions, velocities, or `G` given
-    explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions.
+    explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions, and the
+    interaction `inertia_<i>` holds the mass of `body_<i>`.
 
     Args:
         preset:
@@ -498,7 +508,7 @@ class NBodySystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import NBodySystem
         >>> len(NBodySystem(preset='inner_solar_system').prepare().system_.interactions)
-        10
+        15
     """
 
     _topics = ('mechanics', 'ode', 'gravity', 'chaos')
@@ -562,8 +572,12 @@ class NBodySystem(BaseSystem):
         velocities = preset_velocities if self.velocities is None else self.velocities
         G = preset_G if self.G is None else self.G
         bodies = [
-            Element(f'body_{index}', values={'x': list(position), "x'": list(velocity), 'm': mass})
-            for index, (mass, position, velocity) in enumerate(zip(masses, positions, velocities, strict=True))
+            Element(f'body_{index}', values={'x': list(position), "x'": list(velocity)})
+            for index, (position, velocity) in enumerate(zip(positions, velocities, strict=True))
+        ]
+        inertias = [
+            InertiaInteraction(f'inertia_{index}', target=f'body_{index}', mass=mass)
+            for index, mass in enumerate(masses)
         ]
         attractions = [
             GravityInteraction(
@@ -571,10 +585,16 @@ class NBodySystem(BaseSystem):
                 first=f'body_{first}',
                 second=f'body_{second}',
                 G=G,
+                masses=(f'inertia_{first}', f'inertia_{second}'),
             )
             for first, second in itertools.combinations(range(len(bodies)), 2)
         ]
-        return System(self.label, elements=bodies, interactions=attractions, space=ContinuousSpace(n_dim=2))
+        return System(
+            self.label,
+            elements=bodies,
+            interactions=[*inertias, *attractions],
+            space=ContinuousSpace(n_dim=2),
+        )
 
 
 def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -> Expression:

@@ -35,7 +35,8 @@ class FlashingSawtoothInteraction(Interaction):
 
     The potential is turned on and off at given times.
 
-    Its force is the rate of the position, divided by the friction `gamma` of the target.
+    Its force is the rate of the position, divided by the friction `gamma` of the particles, which the interaction
+    `friction` holds.
 
     The potential of period `L` has a minimum at every multiple of `L`, rises linearly by `barrier` over the fraction
     `asymmetry` of the period, and falls back over the rest. It is on from time 0 to the first of the `switches`, off
@@ -46,7 +47,7 @@ class FlashingSawtoothInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the particles, whose positions are `x` and friction `gamma`.
+            The path of the particles, whose positions are `x`.
 
         barrier:
             The height of the sawtooth.
@@ -59,6 +60,10 @@ class FlashingSawtoothInteraction(Interaction):
 
         switches:
             The increasing times at which the potential turns off and on in turn.
+
+        friction:
+            The label of the interaction that holds the friction `gamma` of the particles, such as a
+            `FrictionNoiseInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import FlashingSawtoothInteraction
@@ -77,6 +82,7 @@ class FlashingSawtoothInteraction(Interaction):
         L: Annotated[float, RealSet.open(0, oo)] = 1.0,
         asymmetry: Annotated[float, RealSet.open(0, oo)] = 0.1,
         switches: tuple[float, ...] = (),
+        friction: str = 'bath',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -84,6 +90,7 @@ class FlashingSawtoothInteraction(Interaction):
         self.L = L
         self.asymmetry = asymmetry
         self.switches = switches
+        self.friction = friction
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the positions of the target by the force of the sawtooth while it is on.
@@ -98,7 +105,7 @@ class FlashingSawtoothInteraction(Interaction):
         on = series(s.t, times, [float(index % 2 == 0) for index in range(len(times))], 'previous')
         rise = s.asymmetry * s.L
         force = on * where(mod(x[0], s.L) < rise, -s.barrier / rise, s.barrier / (s.L - rise))
-        self.laws_ = [RateLaw(x, vector(SR, [force / s.target.gamma]))]
+        self.laws_ = [RateLaw(x, vector(SR, [force / getattr(s, self.friction).gamma]))]
 
 
 class TiltedWashboardInteraction(Interaction):
@@ -106,14 +113,14 @@ class TiltedWashboardInteraction(Interaction):
 
     The periodic part is `U(x) = U0 cos(2 pi x / L)`.
 
-    The force divides by the friction `gamma` of the target.
+    The force divides by the friction `gamma` of the particles, which the interaction `friction` holds.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The path of the particles, whose positions are `x` and friction `gamma`.
+            The path of the particles, whose positions are `x`.
 
         U0:
             The amplitude of the periodic potential, half its barrier height.
@@ -123,6 +130,10 @@ class TiltedWashboardInteraction(Interaction):
 
         f:
             The constant non-conservative force that tilts the potential.
+
+        friction:
+            The label of the interaction that holds the friction `gamma` of the particles, such as a
+            `FrictionNoiseInteraction`.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TiltedWashboardInteraction
@@ -140,12 +151,14 @@ class TiltedWashboardInteraction(Interaction):
         U0: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         L: Annotated[float, RealSet.open(0, oo)] = 1.0,
         f: float = 0.0,
+        friction: str = 'bath',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.U0 = U0
         self.L = L
         self.f = f
+        self.friction = friction
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the positions of the target down the tilted potential `U0 cos(2 pi x / L) - f x`.
@@ -157,7 +170,7 @@ class TiltedWashboardInteraction(Interaction):
         super()._prepare(context)
         s, x = context, context.target.x
         force = 2 * math.pi * s.U0 / s.L * sin(2 * math.pi * x[0] / s.L) + s.f
-        self.laws_ = [RateLaw(x, vector(SR, [force / s.target.gamma]))]
+        self.laws_ = [RateLaw(x, vector(SR, [force / getattr(s, self.friction).gamma]))]
 
 
 class TiltedPeriodicPotentialSystem(BaseSystem):
@@ -277,11 +290,11 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         """Return the system of overdamped particles in a tilted periodic potential."""
         particles = Element(
             'particles',
-            values={'x': np.zeros((self.n_particles, 1)), 'gamma': self.gamma},
+            values={'x': np.zeros((self.n_particles, 1))},
             n_members=self.n_particles,
         )
         washboard = TiltedWashboardInteraction('washboard', target='particles', U0=self.U0, L=self.L, f=self.f)
-        bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT)
+        bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
             elements=[particles],
@@ -422,7 +435,7 @@ class FlashingRatchetSystem(BaseSystem):
         times = np.cumsum(rng.exponential(1 / self.rate, int(2 * self.rate * self.duration) + 10))
         particles = Element(
             'particles',
-            values={'x': np.zeros((self.n_particles, 1)), 'gamma': self.gamma},
+            values={'x': np.zeros((self.n_particles, 1))},
             n_members=self.n_particles,
         )
         sawtooth = FlashingSawtoothInteraction(
@@ -433,7 +446,7 @@ class FlashingRatchetSystem(BaseSystem):
             asymmetry=self.asymmetry,
             switches=tuple(float(time) for time in times[times < self.duration]),
         )
-        bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT)
+        bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
             elements=[particles],
