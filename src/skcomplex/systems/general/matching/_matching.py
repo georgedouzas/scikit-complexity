@@ -230,11 +230,13 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         """
         return (name, name) if isinstance(name, str) else name
 
-    def _read(self, agent: AgentViewProtocol, name: str, default: float) -> float:
+    def _read(self, agent: AgentViewProtocol, name: str, default: float, system: SystemT) -> float:
         """Return a state of an agent.
 
-        It returns a default when the agent lacks a state of a default name.
+        It returns a default when the agent lacks a state of a default name. A subclass may read a value of the agent
+        that it computes from the parameters the system view gives.
         """
+        del system
         if hasattr(agent, name):
             return float(getattr(agent, name))
         if name in DEFAULT_STATES:
@@ -301,17 +303,17 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         requesters = [
             SimpleNamespace(
                 agent=agent,
-                reserve=self._read(agent, reserves[0], math.inf),
-                quantity=self._read(agent, quantities[0], 1.0),
-                cap=self._read(agent, self.cap, math.inf),
+                reserve=self._read(agent, reserves[0], math.inf, system),
+                quantity=self._read(agent, quantities[0], 1.0, system),
+                cap=self._read(agent, self.cap, math.inf, system),
             )
             for agent in system.get_agents(self._get_role('requesters'))
         ]
         providers = [
             SimpleNamespace(
                 agent=agent,
-                reserve=self._read(agent, reserves[1], 0.0),
-                quantity=self._read(agent, quantities[1], 1.0),
+                reserve=self._read(agent, reserves[1], 0.0, system),
+                quantity=self._read(agent, quantities[1], 1.0, system),
                 cap=math.inf,
             )
             for agent in system.get_agents(self._get_role('providers'))
