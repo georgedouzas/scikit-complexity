@@ -86,9 +86,8 @@ class RoadInteraction(Interaction):
         """
         super()._prepare(context)
         y1, t = getattr(context.target, self.state), context.t
-        holder, _, name = self.mass.partition('.')
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
-        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / getattr(getattr(context, holder), name))]
+        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / self._read_parameter(context, self.mass))]
 
 
 def _get_piezo_voltage(s: SimpleNamespace) -> Expression:

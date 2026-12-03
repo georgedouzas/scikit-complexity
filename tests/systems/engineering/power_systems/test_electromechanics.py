@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.errors import LabelError
 from skcomplex.systems.engineering.power_systems import (
     FaradayDiskSystem,
     RegenerativeBrakingSystem,
@@ -49,3 +50,15 @@ def test_wheel_rail_response_is_periodic():
     rail = trajectory.get_values('rail.z')
     assert rail[-1] == pytest.approx(rail[-201], abs=1e-4)
     assert rail.max() > 0.1
+
+
+@pytest.mark.parametrize('force', ['wheels', 'ballast'])
+@pytest.mark.parametrize(
+    ('mass', 'message'),
+    [('pad.m9', "no parameter 'm9'"), ('pads.m1', 's.pads'), ('m1', "'<interaction>.<name>'")],
+)
+def test_wheelrailcontactsystem_forces_check_the_parameter_of_their_mass(force, mass, message):
+    """Test that a force naming an unknown label or parameter for its mass raises a `LabelError` at `prepare`."""
+    system = WheelRailContactSystem().prepare().system_
+    with pytest.raises(LabelError, match=message):
+        system.set_params(**{f'{force}__mass': mass}).prepare()
