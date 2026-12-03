@@ -129,7 +129,8 @@ from `x'`, and the boundary of the space acts on `x`.
 [`Interaction`](interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
 points, such as those of a gas or of a flock.
 
-**A field realization.** Physics names the point with a mass a `MassPointElement`, whose forces divide by `m`.
+**A field realization.** Physics gives the mass of points to an `InertiaInteraction`, and its forces divide by the
+mass they read from it as `s.inertia.mass`, so the point holds only its position and velocity.
 
 See its [API entry][skcomplex.systems.general.elements].
 

@@ -2721,6 +2721,70 @@ build was read with the values they pass.
   and `AccountingInteraction` reads it as `quotes.fundamental`, so `accounts__fundamental` is gone. `opening` of the
   book stays, since it is the first price of a general matching, a setting of its own.
 
+### Parameters on interactions everywhere: physics and mathematics, phase 8
+
+- **Masses (decided by the user, 2026-12-03).** A body holds only its position and velocity. The new
+  `InertiaInteraction` of `physics.common.particles` holds `mass: Annotated[npt.ArrayLike, PerMember('target')]` and
+  sets no law, and every force on the body divides by `s.<masses>.mass`, where `masses` is an argument of the force,
+  `'inertia'` by default. `RestoringForceInteraction`, `DampingInteraction`, `LinearDragInteraction`,
+  `ConstantForceInteraction`, `PeriodicForceInteraction`, `LennardJonesInteraction`, `LangevinThermostatInteraction`,
+  `PotentialEnergyInteraction` and its subclasses, `ExponentialWellInteraction` and `MagnetInteraction` take
+  `masses: str`, and the forces between two bodies, `SpringInteraction`, `ElasticLinkInteraction` and
+  `GravityInteraction`, take `masses: tuple[str, str]`, one label per body. The argument is not named `inertia`,
+  since `GradientInteraction`, the base of `PotentialEnergyInteraction`, already takes `inertia: bool`.
+  `MassPointElement` only added the mass to `PointElement`, so it is gone, and `GasMoleculeElement` and `BeadElement`
+  derive from `PointElement`. Systems of separate bodies, the N bodies, the spring chain and the two masses on
+  springs, give every body its own `InertiaInteraction`, labelled `inertia_<i>`, `first_inertia` and so on, since
+  each mass belongs to one body.
+- **Pendulums and clocks.** `PendulumSwingInteraction` holds `mass` and `length` per pendulum, and
+  `PendulumSpringInteraction` reads them as `s.<swing>.mass` and `s.<swing>.length` through `masses`, the labels of
+  the two swings. `SupportSpringInteraction` reads `m`, `l` and `M` from the `ClockPendulumInteraction` of every
+  clock, and `BulletImpactInteraction` reads the rod length of `BlockSwingInteraction` through `swing`. The stick-slip
+  model is one interaction, so `StickSlipInteraction` holds its mass `m`, as the Lagrangian interactions of phase 5
+  hold theirs.
+- **Overdamped bodies.** `FrictionNoiseInteraction` and `ThermalNoiseInteraction` hold the friction
+  `gamma: PerMember('target')` of the bath, and the optical trap and the ratchet forces divide by
+  `s.<friction>.gamma`, with `friction='bath'`.
+- **Core, read per member.** `ScopesPass._copy_with_interactions` read only single parameters of other interactions.
+  It now also adds a parameter per member of another interaction whose role binds the group the laws run over, read
+  with `ReadKind.MEMBER`, so a force on a gas reads the mass of its own particle. `LammpsSolver` reads the mass of an
+  atom type from the parameter `mass` of the interaction that binds the group, and reports a group of several masses
+  as before. `GradientInteraction` reads the mass through the hook `_get_mass(namespace, role)`, which
+  `PotentialEnergyInteraction` overrides, and whose default keeps the value `m` of the member for the other fields.
+  These are the edits outside physics and mathematics, beside the LAMMPS core test, which gives the gas an inertia.
+- **Frequencies, couplings, quenched values.** `PhaseRotationInteraction` holds `omega`, `StuartLandauInteraction`
+  `omega` and `tau`, and `WinfreeMeanFieldInteraction` `omega`, all per member, and the phase oscillator elements hold
+  only the phase. The group observables of the heterogeneous coupling read `s.flow.tau`. `BondSamplingInteraction`
+  holds the four couplings per spin, and the new `MattisSamplingInteraction` also the pattern, which the overlap reads
+  as `s.sampling.pattern`. `BoltzmannSumInteraction` holds the random energy levels per level, the new
+  `DustShellsInteraction` the energy per shell of the Lemaître-Tolman-Bondi ball, and
+  `LatitudeEnergyBalanceInteraction` the sine of the latitude of every band. `EinsteinFieldEquationsInteraction` now
+  resolves a function of the ansatz against a state of the target and then a parameter of the interaction.
+- **Static charges.** No law read the charges of `LatticeGaugeFieldsSystem`, only the Gauss residual, so
+  `StaticChargeElement` is gone and the observable takes the charges of the system as an argument, as it takes the
+  incidence.
+- **Weights of links.** The weights `w` of the Kuramoto links were always 1, and a weighted graph would give them, so
+  the network Kuramoto system has no group on its edges and `EdgeCouplingInteraction` reads no weight.
+  `LinkElement` stays for the group of the triangles of the topological Kuramoto system, whose order parameter reduces
+  over it, since the core cannot reduce over a group that holds no value.
+- **Left, blocked by the core.**
+  - Lattice rules with a neighbourhood, `UpdateLaw(..., neighborhood=...)`, read only states of the lattice group, so
+    the potential `U` of the master equation on a ring and the trapping times `tau` of the trap sites, which the
+    rules read at the neighbours, stay on the elements.
+  - A parameter per member holds one number per member, so the trap centres of the hydrodynamically coupled spheres,
+    a vector per sphere, stay on the element.
+  - A reduction over the members of a hyperedge reads a parameter per member of the interaction at the focal member
+    only, so the weight `D` of the hypergraph walker stays on the nodes. Moving it changed the run.
+  - The edge of a coupling along edges is no declared role, so a parameter cannot be per edge, and the signs of the
+    regulated links and the regulator counts of the signed links stay. The species of the nonreciprocal movers are
+    read at the neighbour as `s.target.other.species`, which a parameter per member of an interaction does not give.
+  - The capacity of a loaded node stays, since the overload removes nodes, and the parameters per member of an
+    interaction do not follow a change of the members.
+- **Left, and why.** The active marks of the active and passive agents are read by a function observable from the
+  values of `agents.active`, so moving them needs that observable to read a parameter. The degrees, clusterings,
+  betweennesses and communities of the network nodes come from the graph, and belong to the space, which has no way
+  to give them to laws yet. The percolation disks keep their radius, since no interaction of that system reads it.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
