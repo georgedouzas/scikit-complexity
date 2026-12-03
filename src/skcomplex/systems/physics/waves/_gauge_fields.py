@@ -360,7 +360,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         The field comes from static charges and a transverse wave.
         """
         density = np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
-        place = cast(LatticeSpace, space.space)
+        place = cast(LatticeSpace, space.space_)
         sources = space.edges_[None][0]
         along_last = space.link_axes_ == place.n_dim_ - 1
         first = np.unravel_index(sources, place.shape_)[0]
