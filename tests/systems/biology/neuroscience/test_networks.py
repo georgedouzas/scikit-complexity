@@ -2,6 +2,7 @@
 
 import math
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import pytest
@@ -13,7 +14,7 @@ from skcomplex.core.components.laws.utils import laplacian, logistic
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import PerMember, Role
 from skcomplex.systems.biology.neuroscience import (
     DelayedLIFNetworkSystem,
     InhibitorDecayInteraction,
@@ -28,9 +29,23 @@ from skcomplex.systems.biology.neuroscience import (
 class _PreviousOscillationInteraction(Interaction):
     """Oscillation with the excitation by the neighbours in the same law, as before the coupling interaction."""
 
-    def __init__(self, label, *, target: Role, epsilon=0.02, gamma=6.0, beta=0.1, theta_x=-0.5, kappa=0.02):
+    def __init__(
+        self,
+        label,
+        *,
+        target: Role,
+        I: Annotated[object, PerMember('target')] = 0.2,
+        W=6.0,
+        epsilon=0.02,
+        gamma=6.0,
+        beta=0.1,
+        theta_x=-0.5,
+        kappa=0.02,
+    ):
         super().__init__(label)
         self.target = target
+        self.I = I
+        self.W = W
         self.epsilon = epsilon
         self.gamma = gamma
         self.beta = beta
@@ -42,9 +57,9 @@ class _PreviousOscillationInteraction(Interaction):
         super()._prepare(context)
         s, p = context.target, context
         active = s.m * logistic(s.x - p.theta_x, 0, p.kappa)
-        excitation = s.W * s.m * (laplacian(active) + 4 * active)
+        excitation = p.W * s.share * s.m * (laplacian(active) + 4 * active)
         self.laws_ = [
-            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + s.I + excitation),
+            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + p.I + excitation),
             RateLaw(s.y, p.epsilon * (p.gamma * (1 + tanh(s.x / p.beta)) - s.y)),
         ]
 
@@ -96,7 +111,13 @@ def test_legion_defaults_fire_both_objects_in_a_short_run():
 def _previous_legion():
     """Return `LegionSystem` with its coupling written in the oscillation, as `laplacian(active) + 4 * active`."""
     system = LegionSystem(random_state=0).prepare().system_
-    oscillation = _PreviousOscillationInteraction('oscillation', target='oscillators', epsilon=LegionSystem().epsilon)
+    oscillation = _PreviousOscillationInteraction(
+        'oscillation',
+        target='oscillators',
+        I=system.interactions[0].I,
+        W=LegionSystem().W,
+        epsilon=LegionSystem().epsilon,
+    )
     interactions = [oscillation, system.interactions[1], *system.interactions[3:]]
     return System(elements=system.elements, interactions=interactions)
 

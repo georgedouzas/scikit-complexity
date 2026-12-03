@@ -2421,6 +2421,83 @@ agent rules, with no wrapper.
   covers lambdas and methods that take a namespace `s`, `node` or `namespace`, so a law function under another
   argument name is not covered.
 
+### Parameters on interactions everywhere: biology, phase 5
+
+- **Agent models read their interactions.** The agent models of ecology (agent predation, meadow, stigmergy, wolf sheep,
+  sequential ecosystems), epidemiology (agents, adaptive and activity-driven networks, recurrent centres,
+  differentiable COVID), oncology (angiogenesis, off-lattice tumour) and evolution (assembly, drift, finite
+  populations, substitution, networks) give the general agent interactions and their one-off rules `params`, and the
+  rules read a value with `system.get_parameter(name)`, the parameter of the interaction that runs the rule. A value
+  that several rules read is given to each, such as `activation` of the laying, the branching and the chemotaxis of
+  the sprouts, or `food_radius` of the search and the arrival of the ants. The element keeps its states, and a view
+  protocol left with no attribute, such as the views of prey, sprouts and vessels, is gone, its `isinstance` check with
+  it.
+- **Names that clash with an argument.** `params` cannot hold the name of an argument of its interaction, so the birth
+  and death probabilities of the agent predation, which `BirthDeathInteraction` would read as `birth` and `death`, are
+  `probability` of `prey_birth` and `predators_death`. The system keeps `birth` and `death`.
+- **New constructor parameters.** A parameter that an element held as a default and the system did not take is a
+  constructor parameter of the system, with the bound it had on the element: `sheep_gain`, `sheep_reproduction`,
+  `wolf_gain` and `wolf_reproduction` of `WolfSheepSystem`, the maturities, reproductions, starvations, `memory` and
+  `communication` of `StigmergicPredatorPreySystem`, the rates and thresholds of `TumourAngiogenesisSystem`,
+  the mature volumes of `MangroveSuccessionSystem`, and `I_stimulated` and `I_unstimulated` of `LegionSystem`. The
+  probabilities of the agent models and of the epidemiology agents gained their bounds on the system, which checks them
+  at `prepare`, since a one-off `Interaction(params=...)` checks none.
+- **Interaction classes take the parameters.** `GrassRegrowthInteraction` (`regrowth`), `PastureRegrowthInteraction`
+  (`growth`), `GrazingInteraction` (`bite`), `AssemblyDiscoveryInteraction` (`k`, `alpha`), `KimuraDriftInteraction`
+  (`Ns`), `ClimbingInteraction` (`n`, `k`, `seed`), `AutocatalyticGrowthInteraction` (`h`, `p`, `period`),
+  `TumourGrowthInteraction` (the rates of Wang et al. and the spring length `s`), `CovidTransmissionInteraction` (the
+  three transmissions and `gamma`), `SchoolingInteraction` (`omega`), `PioneerGrowthInteraction` and
+  `SuccessionalGrowthInteraction` (the mature volumes they read, given to each), and the extinction of the sequential
+  ecosystem (`threshold`).
+- **Per-species vectors (`PerMember`).** `ConsumerGrowthInteraction` holds `e` and `m` with `PerMember('consumers')` and
+  `w` with `PerMember('resources')`, read in the reduction over the resources, `ResourceTurnoverInteraction` holds `r`,
+  `K`, `kappa` and `omega` with `PerMember('resources')`, and `MicrobialGrowthInteraction` holds `b` with
+  `PerMember('target')`, as the core section gives. The same form serves `growth` of `CatalysisInteraction`, `psi` of
+  the COVID agents, `h` of `SubstitutionInteraction`, which its fitness reduces over the loci, `omega` of
+  `CellRotationInteraction`, `c` and `p` of `ContourUptakeInteraction`, `I` of `TermanWangInteraction` and `eta` of
+  `ThetaNeuronInteraction`. `ConsumerElement`, `ResourceElement`, `MicrobeElement`, `MoleculeElement` and
+  `ThetaNeuronElement` hold only their states. `NeutralBiodiversitySystem` of speciation needed no change: its species
+  label is a state and the mutation already belongs to `NeutralReplacementInteraction`.
+- **Values per member checked again.** A value stays on an element only when it is data of the run, as a row of `X`.
+  - The sepsis frequencies `omega` are model parameters, one per cell, drawn from three system parameters, so they moved
+    to `CellRotationInteraction` as `PerMember('target')`. The fixed connectivity `a` of the cytokine links stays: it
+    tells whether a link belongs to the layer drawn for the run, as the edges of a graph do.
+  - The quotas `c` and powers `p` of the contour cells are parameters of the uptake, one per cell, and moved.
+  - In LEGION the marks `m` are the stimulus, the data the network segments, and stay. The input `I` of every
+    oscillator is a parameter of `TermanWangInteraction`, one per oscillator, built from `I_stimulated` and
+    `I_unstimulated`. The link weights `W` were the total weight `W` divided by the stimulated neighbours of a site, so
+    `W` is a parameter of the excitation and the element holds `share`, the division that the stimulus alone fixes.
+  - The excitabilities `eta` of theta neurons are parameters, one per neuron, and moved.
+  - The informed weights `omega` of the shoal were `omega` for the informed fish and 0 for the others, so the element
+    holds `informed`, 1 or 0, the data of who knows the direction, and `SchoolingInteraction` holds the weight `omega`.
+    The drawing colours by `informed`.
+  - The activities `a` of the activity-driven hosts are drawn per node from a power law and stay, data of the run as
+    the degrees `k` and shares `P` of the degree classes. The wiring `inputs` and tables `table` of random Boolean
+    nodes stay too: they are the network of the run, and the annealed variant redraws them as states.
+- **Sweep of the other elements.** `StandElement` of the mangrove succession held the mature volume that the growth
+  read, `HostElement` of the common networks the rewiring rate `w` that only the rewiring of `AdaptiveSISSystem` read
+  (now `params` of `rewiring_source` and `rewiring_target`), `MasterSequenceElement` of the Eigen quasispecies `u` and
+  `sigma` (now `params` of the selection and of every mutation), `EpidemicCenterElement` `a`, `recovery` and `e`
+  (now `params` of both visits), and `PathCellElement` the number of `cells` that its drawing reads. The last needs
+  `params` on `SequenceSamplingInteraction`, which takes it last as the general agent interactions do, and the drawing
+  reads `cells` of the sampling that binds the residues. The other values of biology elements are states, controls
+  that an `ObjectiveLaw` steers, or data per member: genomes, homes, positions, tree geometries, structures.
+- **Rules of interaction classes.** Rules that read their own interaction by attribute read through
+  `system.get_parameter`, so a value set during the run reaches them: `alpha`, `beta`, `rho` and `Q` of the ant colony
+  optimisation, the radii, speeds and grazing of the shepherding, `p` and `gamma` of the colocation of EpiSims, and
+  `p` of the competitive selection of Jain and Krishna. Integer settings that shape the run, such as the seed and
+  length of the Tangled Nature couplings, the number of ants, or the round of a cut, stay attributes, and so do the
+  five weights of the shepherding, a sequence that the compiler does not take as a parameter, so `get_parameter`
+  cannot read it.
+- **Gap of the core.** `ExtendProblemPass` evaluates an expression observable of a group in the namespace of the group
+  alone, without the namespace of the system that phase 4 merged into `ObservableEvaluator`, so `field_share` of
+  `OriginFixationWalkSystem` could not read `s.substitution.h`. It reduces the alleles with the fields as a function
+  observable, as `coupling_share` does. Merging the namespace there too is left to the core.
+- **Tests.** Tests that read a moved value from an element read the nested name, such as
+  `get_params()['substitution__h']`, and the COVID gradient locates `spread.beta_household`. New tests run the wolf and
+  sheep without reproduction and check that no count grows, and starve a consumer by raising its maintenance through
+  `set_params`.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

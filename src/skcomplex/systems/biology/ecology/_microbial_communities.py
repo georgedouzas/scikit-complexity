@@ -20,7 +20,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 
 COMMUNITY_GROWTH = (1.0, 0.8, 0.6)
 COMMUNITY_INTERACTIONS = ((-1.0, -0.3, 0.2), (-0.2, -1.0, -0.3), (0.1, -0.2, -1.0))
@@ -29,7 +29,7 @@ COMMUNITY_INTERACTIONS = ((-1.0, -0.3, 0.2), (-0.2, -1.0, -0.3), (0.1, -0.2, -1.
 class MicrobeElement(Element):
     """Species of a microbial community.
 
-    It has an abundance and an intrinsic growth rate.
+    It has an abundance, which `MicrobialGrowthInteraction` grows at an intrinsic rate.
 
     Args:
         label:
@@ -38,16 +38,13 @@ class MicrobeElement(Element):
         x:
             The initial abundance.
 
-        b:
-            The intrinsic growth rate.
-
         n_members:
             The number of species, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MicrobeElement
-        >>> MicrobeElement('species', x=0.1, b=0.8).b
-        0.8
+        >>> MicrobeElement('species', x=0.1).x
+        0.1
     """
 
     def __init__(
@@ -55,12 +52,10 @@ class MicrobeElement(Element):
         label: str,
         *,
         x: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
-        b: float | npt.ArrayLike = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.b = b
 
 
 class MicrobialGrowthInteraction(Interaction):
@@ -71,19 +66,29 @@ class MicrobialGrowthInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the group of species, whose members hold the abundance `x` and the growth rate `b`.
+            The path of the group of species, whose members hold the abundance `x`.
+
+        b:
+            The intrinsic growth rate, one per species.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import MicrobialGrowthInteraction
-        >>> MicrobialGrowthInteraction('growth', target='species').target
-        'species'
+        >>> MicrobialGrowthInteraction('growth', target='species', b=[1.0, 0.8]).b
+        [1.0, 0.8]
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        b: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.b = b
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the abundance of every species.
@@ -93,7 +98,7 @@ class MicrobialGrowthInteraction(Interaction):
                 The namespace of the species, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, context.target.b * context.target.x)]
+        self.laws_ = [RateLaw(context.target.x, context.b * context.target.x)]
 
 
 class GeneralizedLotkaVolterraInteraction(Interaction):
@@ -283,13 +288,13 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         super()._prepare(context)
         size = len(self.b)
         abundances = [0.1] * size if self.x is None else [float(value) for value in self.x]
-        species = MicrobeElement('species', x=abundances, b=[float(value) for value in self.b], n_members=size)
+        species = MicrobeElement('species', x=abundances, n_members=size)
         matrix = np.asarray(self.a, dtype=float)
         self.system_ = System(
             self.label,
             elements=[species],
             interactions=[
-                MicrobialGrowthInteraction('growth', target='species'),
+                MicrobialGrowthInteraction('growth', target='species', b=[float(value) for value in self.b]),
                 GeneralizedLotkaVolterraInteraction('glv', target='species', a=matrix),
             ],
         )

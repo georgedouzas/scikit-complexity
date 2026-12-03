@@ -67,3 +67,11 @@ def test_consumer_resource_rejects_mismatched_initial_values():
     """Test that initial values that do not match the uptake matrix raise an error."""
     with pytest.raises(ValidationError):
         ConsumerResourceSystem(consumers=[0.1, 0.1, 0.1]).prepare()
+
+
+def test_consumer_maintenance_is_one_parameter_per_consumer_of_the_growth():
+    """Test that the maintenance of every consumer is a parameter of the growth, which a higher value starves."""
+    system = ConsumerResourceSystem(m=[1.0, 1.0]).prepare()
+    assert np.asarray(system.system_.get_params()['growth__m']).tolist() == [1.0, 1.0]
+    trajectory = _run_precise(system.set_params(m=[1.0, 3.0]), 200, dt=1.0)
+    assert trajectory.get_values('consumers.N')[-1][1] < 1e-3

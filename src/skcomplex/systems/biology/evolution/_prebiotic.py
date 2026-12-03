@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -24,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ..common.populations import ReplicatorInteraction
 
 
@@ -60,8 +61,8 @@ class MasterSequenceElement(GenotypeClassElement):
     In the landscape every other genome is less fit.
 
     The master sequence has fitness 1 and every other genome `1 - sigma`. A genome mutates at one locus with
-    probability `u` per generation. The master sequence holds the parameters of the landscape that the maps of every
-    class read.
+    probability `u` per generation. The maps of every class hold these parameters of the landscape and read the share
+    of the master sequence.
 
     Args:
         label:
@@ -70,35 +71,17 @@ class MasterSequenceElement(GenotypeClassElement):
         x:
             The initial share.
 
-        u:
-            The mutation rate per genome and generation.
-
-        sigma:
-            The selective disadvantage of the other genomes.
-
     Examples:
         >>> from skcomplex.systems.biology.evolution import MasterSequenceElement
-        >>> MasterSequenceElement('master', u=0.2).u
-        0.2
+        >>> MasterSequenceElement('master', x=1.0).x
+        1.0
     """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: float = 0.0,
-        u: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-    ) -> None:
-        super().__init__(label, x=x)
-        self.u = u
-        self.sigma = sigma
 
 
 class MoleculeElement(Element):
     """Self-replicating molecule of a prebiotic soup.
 
-    It has its concentration `x` and its own growth rate.
+    It has its concentration `x`, which `CatalysisInteraction` grows at a rate of its own.
 
     Args:
         label:
@@ -107,15 +90,12 @@ class MoleculeElement(Element):
         x:
             The initial concentration.
 
-        growth:
-            The rate of replication without catalysis.
-
         n_members:
             The number of molecules, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import MoleculeElement
-        >>> MoleculeElement('molecule', growth=0.1).growth
+        >>> MoleculeElement('molecule', x=0.1).x
         0.1
     """
 
@@ -124,12 +104,10 @@ class MoleculeElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        growth: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.growth = growth
 
 
 class CatalysisInteraction(ReplicatorInteraction):
@@ -154,6 +132,9 @@ class CatalysisInteraction(ReplicatorInteraction):
         topology:
             The catalytic links, 1 where molecule `j` catalyses molecule `i`.
 
+        growth:
+            The rate of replication without catalysis of every molecule.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import CatalysisInteraction
         >>> CatalysisInteraction('catalysis', target='soup', topology=((0, 1), (1, 0))).topology
@@ -167,10 +148,12 @@ class CatalysisInteraction(ReplicatorInteraction):
         target: Role,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         topology: Sequence[Sequence[float]] = ((0.0, 1.0), (1.0, 0.0)),
+        growth: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label, target=target)
         self.omega = omega
         self.topology = topology
+        self.growth = growth
 
     def _check_fitness(self) -> None:
         """Leave the fitness unchecked, since the catalysis derives it from its topology."""
@@ -187,7 +170,7 @@ class CatalysisInteraction(ReplicatorInteraction):
                 The fitness of the molecule.
         """
         molecule = namespace.target
-        fitness: Expression = molecule.growth + namespace.omega * reduction(
+        fitness: Expression = namespace.growth + namespace.omega * reduction(
             molecule.x,
             weights=np.asarray(self.topology, dtype=float),
         )
@@ -292,12 +275,12 @@ class EigenQuasispeciesSystem(BaseSystem):
         self.sigma = sigma
 
     @staticmethod
-    def _get_mean_fitness(master: SimpleNamespace) -> Expression:
+    def _get_mean_fitness(master: SimpleNamespace, sigma: Expression) -> Expression:
         """Return the mean fitness of a population around a master sequence.
 
         The mean fitness is `x0 + (1 - sigma) (1 - x0)`.
         """
-        return master.x + (1 - master.sigma) * (1 - master.x)
+        return master.x + (1 - sigma) * (1 - master.x)
 
     def _replicate_master(self, s: SimpleNamespace) -> Expression:
         """Return the next share of the master sequence, replicated without mutation.
@@ -305,7 +288,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         The share is `x0 (1 - u) / <W>`.
         """
         master = s.target
-        return master.x * (1 - master.u) / self._get_mean_fitness(master)
+        return master.x * (1 - s.u) / self._get_mean_fitness(master, s.sigma)
 
     def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[BaseLaw]:
         """Return the update of the share of a class of mutants.
@@ -316,11 +299,11 @@ class EigenQuasispeciesSystem(BaseSystem):
         source is 1 for the first class, whose source is the master sequence, and the last class keeps its own mutants.
         """
         source, master = s.source, s.master
-        u, sigma = master.u, master.sigma
+        u, sigma = s.u, s.sigma
         source_fitness = 1 if first else 1 - sigma
         kept = 1 if last else 1 - u
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
-        return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master))]
+        return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master, sigma))]
 
     def _prepare(self, context: None = None) -> None:
         """Set the system of shares of a population around a master sequence.
@@ -331,20 +314,23 @@ class EigenQuasispeciesSystem(BaseSystem):
         """
         super()._prepare(context)
         labels = ['master', *(f'k{k}' for k in range(1, self.classes + 1))]
+        landscape = {'u': self.u, 'sigma': self.sigma}
         elements = [
-            MasterSequenceElement('master', x=1.0, u=self.u, sigma=self.sigma),
+            MasterSequenceElement('master', x=1.0),
             *(GenotypeClassElement(label) for label in labels[1:]),
         ]
         selection = Interaction(
             'selection',
             roles={'target': 'master'},
             laws=lambda s: [UpdateLaw(s.target.x, self._replicate_master(s))],
+            params=landscape,
         )
         mutations = [
             Interaction(
                 f'mutation_{target}',
                 roles={'target': target, 'source': source, 'master': 'master'},
                 laws=partial(self._replicate_mutants, first=source == 'master', last=target == labels[-1]),
+                params=landscape,
             )
             for source, target in itertools.pairwise(labels)
         ]
@@ -477,7 +463,6 @@ class HypercyclesSystem(BaseSystem):
         soup = MoleculeElement(
             'soup',
             x=[1 / self.molecules] * self.molecules,
-            growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
             n_members=self.molecules,
         )
         catalysis = CatalysisInteraction(
@@ -485,5 +470,6 @@ class HypercyclesSystem(BaseSystem):
             target='soup',
             omega=self.omega,
             topology=tuple(tuple(float(value) for value in row) for row in links),
+            growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
         )
         self.system_ = System(self.label, elements=[soup], interactions=[catalysis])

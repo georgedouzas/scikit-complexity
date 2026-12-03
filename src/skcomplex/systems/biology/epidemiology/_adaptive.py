@@ -52,9 +52,9 @@ class ActiveHostElement(Element):
 
     The node is susceptible at `i = 0` and infected at `i = 1`.
 
-    One interaction recovers an infected node with probability `mu` in a step, and another infects a susceptible node
-    with probability `lam` by every infected neighbour along the edges of the previous step. A third joins the node to
-    other nodes with the probability `a`, its activity.
+    One interaction recovers an infected node with its probability `mu` in a step, and another infects a susceptible
+    node with its probability `lam` by every infected neighbour along the edges of the previous step. A third joins the
+    node to other nodes with the probability `a`, its activity, which differs from node to node.
 
     Args:
         label:
@@ -66,18 +66,12 @@ class ActiveHostElement(Element):
         a:
             The activity, the probability of firing at a step.
 
-        lam:
-            The probability of infection along one edge.
-
-        mu:
-            The probability of recovery at a step.
-
         space:
             The network whose nodes hold one member each, or `None` for one node.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ActiveHostElement
-        >>> ActiveHostElement('node').mu
+        >>> ActiveHostElement('node').a
         0.1
     """
 
@@ -89,15 +83,11 @@ class ActiveHostElement(Element):
         *,
         i: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
         a: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        lam: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.3,
-        mu: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.i = i
         self.a = a
-        self.lam = lam
-        self.mu = mu
 
 
 class ContactHostElement(Element):
@@ -402,9 +392,15 @@ class AdaptiveSISSystem(BaseSystem):
             """
             kept, left = getattr(edge, keep), getattr(edge, other)
             request = {'toward': self._get_susceptible, 'keep': keep}
-            return [JumpLaw(kept.w * (1 - kept.i) * left.i, request='rewire', request_params=request)]
+            return [JumpLaw(edge.w * (1 - kept.i) * left.i, request='rewire', request_params=request)]
 
-        return Interaction(f'rewiring_{keep}', roles={'nodes': 'hosts'}, laws=rewire, along='edges')
+        return Interaction(
+            f'rewiring_{keep}',
+            roles={'nodes': 'hosts'},
+            laws=rewire,
+            along='edges',
+            params={'w': self.w},
+        )
 
     @staticmethod
     def _get_random_network(n: int, k: float, seed: int | np.random.Generator | None) -> NetworkSpace:
@@ -421,7 +417,7 @@ class AdaptiveSISSystem(BaseSystem):
         super()._prepare(context)
         space = self._get_random_network(self.n_nodes, self.k, self.random_state)
         initial = (check_random_state(self.random_state).random(self.n_nodes) < self.infected).astype(float)
-        hosts = AdaptiveHostElement('hosts', i=initial, w=self.w, space=space)
+        hosts = AdaptiveHostElement('hosts', i=initial, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
         self.system_ = System(
@@ -564,7 +560,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     def _get_infection(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the infection of a node by at least one infected neighbour along its edges."""
         i = s.target.i
-        probability = 1 - (1 - s.target.lam) ** neighbors(s.target.other.i)
+        probability = 1 - (1 - s.lam) ** neighbors(s.target.other.i)
         moves = draw('transition_infection', 'uniform') < probability
         return [UpdateLaw(i, where(i == 0, where(moves, 1, 0), i), source=0)]
 
@@ -572,7 +568,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     def _get_recovery(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the recovery of an infected node with probability `mu` in a step."""
         i = s.target.i
-        moves = draw('transition_recovery', 'uniform') < s.target.mu
+        moves = draw('transition_recovery', 'uniform') < s.mu
         return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
 
     def _prepare(self, context: None = None) -> None:
@@ -587,7 +583,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         activities = np.minimum(self.least * (1 - rng.random(self.n_nodes)) ** (-1 / (self.exponent - 1)), 1.0)
         initial = (rng.random(self.n_nodes) < self.infected).astype(float)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
-        hosts = ActiveHostElement('hosts', i=initial, a=activities, lam=self.lam, mu=self.mu, space=space)
+        hosts = ActiveHostElement('hosts', i=initial, a=activities, space=space)
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         self.system_ = System(
             self.label,
@@ -595,8 +591,13 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
             interactions=[
                 Interaction('firing', roles={'nodes': 'hosts'}, laws=self._get_firing, along='edges'),
                 Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
-                Interaction('infection', roles={'target': 'hosts'}, laws=self._get_infection),
-                Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery),
+                Interaction(
+                    'infection',
+                    roles={'target': 'hosts'},
+                    laws=self._get_infection,
+                    params={'lam': self.lam},
+                ),
+                Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery, params={'mu': self.mu}),
             ],
         )
 

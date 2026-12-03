@@ -60,6 +60,8 @@ CELLS = 72
 class PathCellElement(Element):
     """Residue of a protein chain with dihedral angles in one cell of an ellipse path.
 
+    Its drawing gives the last of the `cells` of the sampling that binds it the brightest colour.
+
     Args:
         label:
             The label of the element.
@@ -69,9 +71,6 @@ class PathCellElement(Element):
 
         amino:
             The index of the amino acid of the residue.
-
-        cells:
-            The number of cells of the path, whose last one is the brightest colour of the drawing.
 
         space:
             The space whose sites hold one member each, or `None` for one member.
@@ -89,13 +88,11 @@ class PathCellElement(Element):
         label: str,
         cell: float | Array = 0.0,
         amino: float | Array = 0.0,
-        cells: float | Array = float(CELLS),
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.cell = cell
         self.amino = amino
-        self.cells = cells
 
 
 class EllipsePath(BaseConfig[None, Array]):
@@ -441,7 +438,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
                 PathCellElement(
                     'residues',
                     amino=amino[None],
-                    cells=float(self.cells),
                     space=LatticeSpace((1, len(names)), boundary='fixed'),
                 ),
             ],
@@ -456,6 +452,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
                     intensity=1 / self.temperature,
                     rule='heat-bath',
                     values=tuple(float(cell) for cell in range(self.cells)),
+                    params={'cells': float(self.cells)},
                 ),
             ],
         )

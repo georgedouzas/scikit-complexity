@@ -353,9 +353,9 @@ class ActiveWalkersSystem(BaseSystem):
         lengths = np.hypot(steps[:, 0], steps[:, 1])
         rises = np.array([system.get_field(TRAIL, cell) for cell in cells]) - system.get_field(TRAIL, (x, y))
         slope = 2 * (steps / lengths[:, None] ** 2).T @ rises / len(cells)
-        heading = goal / max(float(np.hypot(*goal)), 1e-12) + self.attraction * slope
+        heading = goal / max(float(np.hypot(*goal)), 1e-12) + system.get_parameter('attraction') * slope
         alignment = steps @ heading / (lengths * max(float(np.hypot(*heading)), 1e-12))
-        weights = np.exp(self.directedness * (alignment - alignment.max()))
+        weights = np.exp(system.get_parameter('directedness') * (alignment - alignment.max()))
         return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
@@ -445,6 +445,7 @@ class ActiveWalkersSystem(BaseSystem):
                     step=self._get_step,
                     condition=self._walks,
                     schedule='member',
+                    params={'attraction': self.attraction, 'directedness': self.directedness},
                 ),
                 Interaction(
                     'footprints',

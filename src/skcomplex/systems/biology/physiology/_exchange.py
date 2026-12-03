@@ -12,6 +12,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -23,7 +24,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 
 class ContourCellElement(Element):
@@ -33,7 +34,8 @@ class ContourCellElement(Element):
 
     `ContourUptakeInteraction` iterates `x_i <- (1 - c_i) r x_i (1 - x_i) + c_i x_{i+1}^{p_i}`, where the logistic map
     is the intracellular dynamics, `c_i` the share of the exchange with the environment between the cells, and `p_i`
-    the affinity of the cell for the uptake. The last cell of the contour takes up from the first.
+    the affinity of the cell for the uptake, both held by the interaction with one value per cell. The last cell of the
+    contour takes up from the first.
 
     Args:
         label:
@@ -42,19 +44,13 @@ class ContourCellElement(Element):
         x:
             The initial concentration of signalling molecules in the cell, between 0 and 1.
 
-        c:
-            The coupling of the cell to the next one.
-
-        p:
-            The affinity of the cell for the uptake of signalling molecules.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import ContourCellElement
-        >>> ContourCellElement('cells').c
-        0.1
+        >>> ContourCellElement('cells').x
+        0.5
     """
 
     def __init__(
@@ -62,14 +58,10 @@ class ContourCellElement(Element):
         label: str,
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        c: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
-        p: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.c = c
-        self.p = p
 
 
 class ExchangingCellElement(Element):
@@ -174,12 +166,18 @@ class ContourUptakeInteraction(Interaction):
         r:
             The growth rate of the logistic map of a cell.
 
+        c:
+            The coupling of every cell to the next one.
+
+        p:
+            The affinity of every cell for the uptake of signalling molecules.
+
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.physiology import ContourCellElement, ContourUptakeInteraction
-        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), c=0.5, n_members=2)
-        >>> uptake = ContourUptakeInteraction('uptake', target='cells')
+        >>> cells = ContourCellElement('cells', x=np.array([0.25, 1.0]), n_members=2)
+        >>> uptake = ContourUptakeInteraction('uptake', target='cells', c=0.5)
         >>> system = System(elements=[cells], interactions=[uptake], until=1).prepare()
         >>> system.simulate().get_values('cells.x')[-1].round(4).tolist()
         [0.7344, 0.25]
@@ -187,10 +185,20 @@ class ContourUptakeInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, r: Annotated[float, RealSet.closed_open(0, oo)] = 2.5) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        r: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
+        c: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.1,
+        p: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.5,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.r = r
+        self.c = c
+        self.p = p
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the logistic map of every cell mixed with the power uptake from the next cell.
@@ -201,8 +209,8 @@ class ContourUptakeInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        uptake = shift_member(member.x, 1) ** member.p * SR(1)
-        mixed = (1 - member.c) * context.r * member.x * (1 - member.x) + member.c * uptake
+        uptake = shift_member(member.x, 1) ** context.p * SR(1)
+        mixed = (1 - context.c) * context.r * member.x * (1 - member.x) + context.c * uptake
         self.laws_: list[BaseLaw] = [UpdateLaw(member.x, mixed)]
 
 
@@ -321,11 +329,15 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         cells = ContourCellElement(
             'cells',
             x=rng.uniform(0.2, 0.8, self.n_cells),
-            c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
-            p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
             n_members=self.n_cells,
         )
-        uptake = ContourUptakeInteraction('uptake', target='cells', r=self.r)
+        uptake = ContourUptakeInteraction(
+            'uptake',
+            target='cells',
+            r=self.r,
+            c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
+            p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
+        )
         self.system_ = System(self.label, elements=[cells], interactions=[uptake])
 
 

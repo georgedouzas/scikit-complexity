@@ -6,7 +6,6 @@ It is linear between extinctions that rewrite its network.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
@@ -31,7 +30,7 @@ from ..common.networks import EdgeDrawInteraction, WeightedEdgeElement
 class AbundanceElement(Element):
     """Species of an ecosystem with its relative abundance and its age.
 
-    It goes extinct below a threshold.
+    The extinction of its system removes it below a threshold.
 
     Args:
         label:
@@ -43,16 +42,13 @@ class AbundanceElement(Element):
         age:
             The number of steps since the species appeared.
 
-        threshold:
-            The abundance below which the species goes extinct.
-
         space:
             The network whose nodes hold one species each, or `None` for one species.
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import AbundanceElement
-        >>> AbundanceElement('species').threshold
-        0.001
+        >>> AbundanceElement('species').x
+        0.01
     """
 
     _visual = ('sites', {'states': ['x']})
@@ -63,13 +59,11 @@ class AbundanceElement(Element):
         *,
         x: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.01,
         age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        threshold: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.001,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
         self.age = age
-        self.threshold = threshold
 
 
 class InfluenceEdgeElement(WeightedEdgeElement):
@@ -257,7 +251,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         species = AbundanceElement(
             'species',
             x=np.full(self.n_species, 1 / self.n_species),
-            threshold=self.threshold,
             space=space,
         )
         influences = InfluenceEdgeElement(
@@ -278,11 +271,17 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                     roles={'target': 'species'},
                     laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
                 ),
-                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along='edges'),
+                Interaction(
+                    'extinction',
+                    roles={'nodes': 'species'},
+                    laws=self._get_extinction,
+                    along='edges',
+                    params={'threshold': self.threshold},
+                ),
             ],
         )
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the replacement of a species whose abundance falls below its threshold by a new species."""
-        extinct = where(s.source.x < s.source.threshold, 1, 0)
+        """Return the replacement of a species whose abundance falls below `threshold` by a new species."""
+        extinct = where(s.source.x < s.threshold, 1, 0)
         return [UpdateLaw(None, extinct, request='replace-node', request_params={'edges': self.k})]

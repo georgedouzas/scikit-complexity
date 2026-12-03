@@ -12,6 +12,7 @@ from typing import Annotated, Protocol, cast
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -39,7 +40,7 @@ class ShoalMemberView(AgentViewProtocol, Protocol):
     y: float
     vx: float
     vy: float
-    omega: float
+    informed: float
     deviation: float
 
 
@@ -51,7 +52,7 @@ class ShoalMemberElement(Element):
     Every step `SchoolingInteraction` turns a fish toward its desired direction by at most `max_turn`. When neighbours
     lie within the zone of repulsion `alpha`, it points away from them. Otherwise it points toward the neighbours
     within the zone of interaction `rho` and along their headings and its own. An informed fish adds its preferred
-    direction with the weight `omega`, while a naive fish has `omega = 0`. It then draws a Gaussian angular noise
+    direction with the weight `omega` of the turn, while a naive fish adds none. It then draws a Gaussian angular noise
     `deviation` of standard deviation `noise`, and `SwimmingInteraction` turns it by the noise and moves it at the
     speed `speed`.
 
@@ -65,8 +66,8 @@ class ShoalMemberElement(Element):
         vy:
             The vertical component of the unit heading.
 
-        omega:
-            The weight of the preferred direction, 0 for a naive fish.
+        informed:
+            Whether the fish knows the preferred direction, 1 or 0.
 
         deviation:
             The angular noise of the last turn.
@@ -86,7 +87,7 @@ class ShoalMemberElement(Element):
         10
     """
 
-    _visual = ('agents', {'color_by': 'omega'})
+    _visual = ('agents', {'color_by': 'informed'})
 
     def __init__(
         self,
@@ -94,7 +95,7 @@ class ShoalMemberElement(Element):
         *,
         vx: object = 1.0,
         vy: object = 0.0,
-        omega: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
+        informed: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         deviation: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
@@ -103,7 +104,7 @@ class ShoalMemberElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.vx = vx
         self.vy = vy
-        self.omega = omega
+        self.informed = informed
         self.deviation = deviation
 
 
@@ -137,6 +138,9 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         preferred:
             The angle of the preferred direction of the informed fish.
 
+        omega:
+            The weight of the preferred direction for an informed fish.
+
         side:
             The side of the square torus.
 
@@ -158,6 +162,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         rho: Annotated[float, RealSet.open(0, oo)] = 6.0,
         max_turn: Annotated[float, RealSet.open(0, oo)] = 0.4,
         preferred: float = 0.0,
+        omega: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         phase: str | None = None,
     ) -> None:
@@ -178,6 +183,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         self.rho = rho
         self.max_turn = max_turn
         self.preferred = preferred
+        self.omega = omega
         self.side = side
 
     @staticmethod
@@ -228,7 +234,9 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         else:
             preferred = system.get_parameter('preferred')
             goal = np.array([math.cos(preferred), math.sin(preferred)])
-            desired = self._get_unit(self._get_unit(heading + reduction) + fish.omega * goal)
+            desired = self._get_unit(
+                self._get_unit(heading + reduction) + fish.informed * system.get_parameter('omega') * goal,
+            )
         return desired if float(np.hypot(*desired)) > 0 else heading
 
 
@@ -309,7 +317,7 @@ class CouzinLeadershipSystem(BaseSystem):
     keep the shoal together, and the informed fish pull its mean heading toward their direction. The accuracy, the
     closeness of the group's heading to the preferred direction, grows with the size of the minority, and a minority of
     about 10% already steers a group of 50. The system has the group `shoal`, the unit headings `vx` and `vy` of its
-    fish, and the weight `omega` of each, positive for the informed ones.
+    fish, and whether each is `informed`, while the turn `schooling` holds the weight `omega`.
 
     Args:
         n_fish:
@@ -381,7 +389,7 @@ class CouzinLeadershipSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import CouzinLeadershipSystem
         >>> system = CouzinLeadershipSystem(n_fish=20, informed=0.2, random_state=0)
-        >>> int((system.prepare().system_.elements[0].omega > 0).sum())
+        >>> int(system.prepare().system_.elements[0].informed.sum())
         4
     """
 
@@ -454,14 +462,14 @@ class CouzinLeadershipSystem(BaseSystem):
         radius = 5.0 * np.sqrt(rng.uniform(0.0, 1.0, self.n_fish))
         place = rng.uniform(0.0, 2 * math.pi, self.n_fish)
         headings = rng.uniform(0.0, 2 * math.pi, self.n_fish)
-        weights = np.zeros(self.n_fish)
-        weights[: round(self.informed * self.n_fish)] = self.omega
+        informed = np.zeros(self.n_fish)
+        informed[: round(self.informed * self.n_fish)] = 1.0
         locations = self.side / 2 + np.column_stack([radius * np.cos(place), radius * np.sin(place)])
         shoal = ShoalMemberElement(
             'shoal',
             vx=np.cos(headings),
             vy=np.sin(headings),
-            omega=weights,
+            informed=informed,
             values={'x': locations[:, 0], 'y': locations[:, 1]},
             n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
@@ -477,6 +485,7 @@ class CouzinLeadershipSystem(BaseSystem):
                     rho=self.rho,
                     max_turn=self.max_turn,
                     preferred=self.preferred,
+                    omega=self.omega,
                     side=self.side,
                     phase='turn',
                 ),

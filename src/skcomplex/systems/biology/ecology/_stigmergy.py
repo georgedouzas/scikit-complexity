@@ -10,7 +10,6 @@ from typing import Annotated, ClassVar, Protocol, runtime_checkable
 
 import numpy as np
 from sage.all__sagemath_symbolics import oo
-from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -30,8 +29,6 @@ PREY = 'prey'
 MARKS = 'ground/marks'
 PREDATORS = 'predators'
 EMOTIONS = ('prey_happiness', 'prey_fear', 'predator_happiness', 'predator_anger')
-PREY_TRAITS: dict[str, float] = {'maturity': 3.0, 'reproduction': 0.5, 'starvation': 10.0}
-PREDATOR_TRAITS: dict[str, float] = {'maturity': 20.0, 'reproduction': 0.1, 'starvation': 8.0}
 
 
 class EmotionMarksElement(Element):
@@ -86,7 +83,7 @@ class EmotionMarksElement(Element):
 
 @runtime_checkable
 class ForagerView(AgentViewProtocol, Protocol):
-    """View of a forager or a predator, with its states and parameters as attributes.
+    """View of a forager or a predator, with its states as attributes.
 
     The rules of `ForagerElement` read them with checked types.
     """
@@ -96,12 +93,6 @@ class ForagerView(AgentViewProtocol, Protocol):
     happiness: float
     distress: float
     experience: float
-    maturity: float
-    reproduction: float
-    starvation: float
-    memory: float
-    communication: float
-    emotions: float
 
 
 class ForagerElement(Element):
@@ -113,11 +104,11 @@ class ForagerElement(Element):
     neighbouring cell, empty or holding food, of highest preference: 1 for food, plus, with emotions, the happiness
     marked there minus its own and its own distress minus the distress marked there. It eats food it moves onto.
     Its emotions follow `E' = (1 - memory) (X + communication C) + memory E`, with the experience `X` of the step and
-    the mean emotion `C` marked around it, and it marks its cell with them. A mature animal breeds into an empty
-    neighbouring cell with a probability that happiness raises and distress lowers, and its offspring shares its
-    hunger, so a lineage starves together when its food is gone. Subclasses name their food and the marks they read,
-    and the system adds the ageing, the hunger, the starvation, the experience of distress, the move, the meal, the
-    emotions, the marks, and the breeding as member interactions.
+    the mean emotion `C` marked around it, and it marks its cell with them. An animal of age `maturity` breeds into an
+    empty neighbouring cell with the probability `reproduction`, which happiness raises and distress lowers, and its
+    offspring shares its hunger, so a lineage starves together when its food is gone. Subclasses name their food and
+    the marks they read, and the system adds the ageing, the hunger, the starvation, the experience of distress, the
+    move, the meal, the emotions, the marks, and the breeding as member interactions, which hold the parameters.
 
     Args:
         label:
@@ -137,24 +128,6 @@ class ForagerElement(Element):
 
         experience:
             The distress the animal experienced in the step, before it moved.
-
-        maturity:
-            The age at which the animal can breed.
-
-        reproduction:
-            The probability of breeding at maturity without emotions.
-
-        starvation:
-            The hunger at which the animal dies.
-
-        memory:
-            The share of its previous emotion that an animal keeps.
-
-        communication:
-            The weight of the emotions marked around the animal.
-
-        emotions:
-            Whether emotions guide the animal, 1 or 0.
 
         values:
             Further values by name, such as the cells `x` and `y` of the animals.
@@ -182,12 +155,6 @@ class ForagerElement(Element):
         happiness: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         distress: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         experience: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        maturity: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        reproduction: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        starvation: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        memory: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
-        communication: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        emotions: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -198,12 +165,6 @@ class ForagerElement(Element):
         self.happiness = happiness
         self.distress = distress
         self.experience = experience
-        self.maturity = maturity
-        self.reproduction = reproduction
-        self.starvation = starvation
-        self.memory = memory
-        self.communication = communication
-        self.emotions = emotions
 
     _food: ClassVar[str] = PLANTS
     _happiness_mark: ClassVar[str] = 'prey_happiness'
@@ -232,24 +193,6 @@ class StigmergicPredatorElement(ForagerElement):
         experience:
             The distress the animal experienced in the step, before it moved.
 
-        maturity:
-            The age at which the animal can breed.
-
-        reproduction:
-            The probability of breeding at maturity without emotions.
-
-        starvation:
-            The hunger at which the animal dies.
-
-        memory:
-            The share of its previous emotion that an animal keeps.
-
-        communication:
-            The weight of the emotions marked around the animal.
-
-        emotions:
-            Whether emotions guide the animal, 1 or 0.
-
         values:
             Further values by name, such as the cells `x` and `y` of the animals.
 
@@ -261,8 +204,8 @@ class StigmergicPredatorElement(ForagerElement):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import StigmergicPredatorElement
-        >>> StigmergicPredatorElement('wolves').maturity
-        5.0
+        >>> StigmergicPredatorElement('wolves').hunger
+        0.0
     """
 
     _visual = ('agents', {'color_by': 'distress', 'radius': 0.45})
@@ -294,24 +237,6 @@ class StigmergicPreyElement(ForagerElement):
         experience:
             The distress the animal experienced in the step, before it moved.
 
-        maturity:
-            The age at which the animal can breed.
-
-        reproduction:
-            The probability of breeding at maturity without emotions.
-
-        starvation:
-            The hunger at which the animal dies.
-
-        memory:
-            The share of its previous emotion that an animal keeps.
-
-        communication:
-            The weight of the emotions marked around the animal.
-
-        emotions:
-            Whether emotions guide the animal, 1 or 0.
-
         values:
             Further values by name, such as the cells `x` and `y` of the animals.
 
@@ -330,17 +255,16 @@ class StigmergicPreyElement(ForagerElement):
 
 @runtime_checkable
 class PlantView(AgentViewProtocol, Protocol):
-    """View of a plant, with its states and parameters as attributes.
+    """View of a plant, with its state as an attribute.
 
-    The rules of `PlantElement` read them with checked types.
+    The rules of `PlantElement` read it with a checked type.
     """
 
     age: float
-    maturity: float
 
 
 class PlantElement(Element):
-    """Plant that spreads into an empty neighbouring cell whenever it reaches maturity.
+    """Plant that spreads into an empty neighbouring cell whenever it reaches the age `maturity` of its spreading.
 
     The system adds the ageing and the spreading as member interactions, and a plant that spreads starts its age anew.
 
@@ -350,9 +274,6 @@ class PlantElement(Element):
 
         age:
             The steps since the plant last spread.
-
-        maturity:
-            The age at which the plant spreads.
 
         values:
             Further values by name, such as the cells `x` and `y` of the plants.
@@ -376,14 +297,12 @@ class PlantElement(Element):
         label: str,
         *,
         age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        maturity: Annotated[float, RealSet.open(0, oo)] = 4.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.age = age
-        self.maturity = maturity
 
 
 class StigmergicPredatorPreySystem(BaseSystem):
@@ -415,6 +334,33 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
         decay:
             The rate at which the marks decay.
+
+        plant_maturity:
+            The age at which a plant spreads.
+
+        prey_maturity:
+            The age at which a prey can breed.
+
+        prey_reproduction:
+            The probability that a mature prey breeds without emotions.
+
+        prey_starvation:
+            The hunger at which a prey dies.
+
+        predator_maturity:
+            The age at which a predator can breed.
+
+        predator_reproduction:
+            The probability that a mature predator breeds without emotions.
+
+        predator_starvation:
+            The hunger at which a predator dies.
+
+        memory:
+            The share of its previous emotion that an animal keeps.
+
+        communication:
+            The weight of the emotions marked around an animal.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -470,7 +416,16 @@ class StigmergicPredatorPreySystem(BaseSystem):
         prey: int = 120,
         predators: int = 20,
         emotions: bool = True,
-        decay: float = 0.2,
+        decay: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        plant_maturity: Annotated[float, RealSet.open(0, oo)] = 4.0,
+        prey_maturity: Annotated[float, RealSet.open(0, oo)] = 3.0,
+        prey_reproduction: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        prey_starvation: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        predator_maturity: Annotated[float, RealSet.open(0, oo)] = 20.0,
+        predator_reproduction: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        predator_starvation: Annotated[float, RealSet.open(0, oo)] = 8.0,
+        memory: Annotated[float, RealSet.closed(0, 1)] = 0.3,
+        communication: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100,
@@ -500,6 +455,15 @@ class StigmergicPredatorPreySystem(BaseSystem):
         self.predators = predators
         self.emotions = emotions
         self.decay = decay
+        self.plant_maturity = plant_maturity
+        self.prey_maturity = prey_maturity
+        self.prey_reproduction = prey_reproduction
+        self.prey_starvation = prey_starvation
+        self.predator_maturity = predator_maturity
+        self.predator_reproduction = predator_reproduction
+        self.predator_starvation = predator_starvation
+        self.memory = memory
+        self.communication = communication
 
     @staticmethod
     def _get_kind(agent: AgentViewProtocol) -> str:
@@ -534,9 +498,9 @@ class StigmergicPredatorPreySystem(BaseSystem):
         return 1.0
 
     def _spreads(self, plant: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return whether a mature plant has an empty neighbouring cell to spread into."""
-        del system
-        return isinstance(plant, PlantView) and plant.age >= plant.maturity and bool(self._get_empty_cells(plant))
+        """Return whether a plant of age `maturity` has an empty neighbouring cell to spread into."""
+        mature = isinstance(plant, PlantView) and plant.age >= system.get_parameter('maturity')
+        return mature and bool(self._get_empty_cells(plant))
 
     @staticmethod
     def _starves(animal: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -544,8 +508,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
         The animal then dies.
         """
-        del system
-        return isinstance(animal, ForagerView) and animal.hunger > animal.starvation
+        return isinstance(animal, ForagerView) and animal.hunger > system.get_parameter('starvation')
 
     def _get_fear(self, prey: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the number of predators around a prey, its experience of fear."""
@@ -554,9 +517,10 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
     @staticmethod
     def _get_anger(predator: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the anger of a predator, its hunger as a share of its starvation."""
-        del system
-        return float(predator.hunger / predator.starvation) if isinstance(predator, ForagerView) else 0.0
+        """Return the anger of a predator, its hunger as a share of its `starvation`."""
+        if not isinstance(predator, ForagerView):
+            return 0.0
+        return float(predator.hunger / system.get_parameter('starvation'))
 
     def _get_preference(
         self,
@@ -572,7 +536,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         food, happiness_mark, distress_mark = marks
         meal = 1.0 if occupant is not None and self._get_kind(occupant) == food else 0.0
-        if not animal.emotions:
+        if not system.get_parameter('emotions'):
             return meal
         happiness = system.get_field(f'{MARKS}.{happiness_mark}', cell) - animal.happiness
         distress = system.get_field(f'{MARKS}.{distress_mark}', cell) - animal.distress
@@ -623,10 +587,10 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         if not isinstance(animal, ForagerView):
             return 0.0
-        if not animal.emotions:
+        if not system.get_parameter('emotions'):
             return float(animal.happiness)
         ate = float(animal.hunger == 0)
-        keep, share = animal.memory, animal.communication
+        keep, share = system.get_parameter('memory'), system.get_parameter('communication')
         return (1 - keep) * (ate + share * self._get_marked(animal, system, mark)) + keep * animal.happiness
 
     def _get_distress(self, animal: AgentViewProtocol, system: SystemViewProtocol, mark: str) -> float:
@@ -636,9 +600,9 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         if not isinstance(animal, ForagerView):
             return 0.0
-        if not animal.emotions:
+        if not system.get_parameter('emotions'):
             return float(animal.distress)
-        keep, share = animal.memory, animal.communication
+        keep, share = system.get_parameter('memory'), system.get_parameter('communication')
         return (1 - keep) * (
             animal.experience + share * self._get_marked(animal, system, mark)
         ) + keep * animal.distress
@@ -649,8 +613,8 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
         An animal guided by emotions marks its cell.
         """
-        del cell, system
-        return isinstance(animal, ForagerView) and bool(animal.emotions)
+        del cell
+        return isinstance(animal, ForagerView) and bool(system.get_parameter('emotions'))
 
     @staticmethod
     def _get_marked_happiness(animal: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
@@ -667,12 +631,15 @@ class StigmergicPredatorPreySystem(BaseSystem):
     def _get_breeding(self, animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability that a mature animal breeds.
 
-        The animal needs an empty neighbouring cell, and happiness raises the probability.
+        The animal needs the age `maturity` and an empty neighbouring cell, and happiness raises the probability
+        `reproduction`.
         """
-        del system
-        if not isinstance(animal, ForagerView) or animal.age < animal.maturity or not self._get_empty_cells(animal):
+        if not isinstance(animal, ForagerView) or animal.age < system.get_parameter('maturity'):
             return 0.0
-        return float(animal.reproduction * (1 + animal.emotions * (animal.happiness - animal.distress)))
+        if not self._get_empty_cells(animal):
+            return 0.0
+        mood = system.get_parameter('emotions') * (animal.happiness - animal.distress)
+        return float(system.get_parameter('reproduction') * (1 + mood))
 
     @staticmethod
     def _grow_older(organism: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -715,9 +682,20 @@ class StigmergicPredatorPreySystem(BaseSystem):
             animal.distress = float(self._get_distress(animal, system, mark))
 
     @staticmethod
-    def _get_rule(label: str, group: str, rule: Callable[..., None], **roles: str) -> Interaction:
+    def _get_rule(
+        label: str,
+        group: str,
+        rule: Callable[..., None],
+        params: Mapping[str, object] | None = None,
+        **roles: str,
+    ) -> Interaction:
         """Return the interaction that runs a rule on every member of a group, in its activation."""
-        return Interaction(label, roles={'target': group, **roles}, laws=lambda s: [UpdateLaw(s.target, rule)])
+        return Interaction(
+            label,
+            roles={'target': group, **roles},
+            laws=lambda s: [UpdateLaw(s.target, rule)],
+            params=params,
+        )
 
     def _get_plants(self, system: str, label: str) -> list[Interaction]:
         """Return the member interactions of a plant.
@@ -734,6 +712,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 values=self._get_seedling,
                 reset={'age': 0.0},
                 schedule='member',
+                params={'maturity': self.plant_maturity},
             ),
         ]
 
@@ -760,35 +739,54 @@ class StigmergicPredatorPreySystem(BaseSystem):
         label: str,
         element: type['ForagerElement'],
         sense: Callable[[AgentViewProtocol, SystemViewProtocol], float],
+        traits: tuple[float, float, float],
     ) -> list[Interaction]:
         """Return the member interactions of an animal.
 
-        An animal ages, starves, senses, moves and eats, feels, marks, and breeds.
+        An animal ages, starves, senses, moves and eats, feels, marks, and breeds. The traits are its `maturity`,
+        `reproduction` and `starvation`, and the experience reads `starvation` for the anger of a predator.
         """
         group = f'{system}/{label}'
         marks = (element._food, element._happiness_mark, element._distress_mark)
+        maturity, reproduction, starvation = traits
+        emotions = float(self.emotions)
+        feelings = {'emotions': emotions, 'memory': self.memory, 'communication': self.communication}
         return [
             self._get_rule(f'{label}_age', group, self._grow_older),
             self._get_rule(f'{label}_hunger', group, self._grow_hungry),
-            BirthDeathInteraction(f'{label}_starvation', target=group, death=self._starves, schedule='member'),
-            self._get_rule(f'{label}_experience', group, partial(self._feel, sense=sense)),
+            BirthDeathInteraction(
+                f'{label}_starvation',
+                target=group,
+                death=self._starves,
+                schedule='member',
+                params={'starvation': starvation},
+            ),
+            self._get_rule(f'{label}_experience', group, partial(self._feel, sense=sense), {'starvation': starvation}),
             MovementInteraction(
                 f'{label}_foraging',
                 target=group,
                 step=partial(self._get_preferred, marks=marks),
                 schedule='member',
+                params={'emotions': emotions},
             ),
             self._get_rule(f'{label}_meal', group, self._eat, food=f'{system}/{element._food}'),
             self._get_rule(
                 f'{label}_happiness',
                 group,
                 partial(self._feel_happiness, mark=element._happiness_mark),
+                feelings,
             ),
-            self._get_rule(f'{label}_distress', group, partial(self._feel_distress, mark=element._distress_mark)),
+            self._get_rule(
+                f'{label}_distress',
+                group,
+                partial(self._feel_distress, mark=element._distress_mark),
+                feelings,
+            ),
             self._get_rule(
                 f'{label}_marking',
                 group,
                 partial(self._mark, marks=(element._happiness_mark, element._distress_mark)),
+                {'emotions': emotions},
             ),
             BirthDeathInteraction(
                 f'{label}_breeding',
@@ -798,6 +796,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 inherit=('hunger',),
                 reset={'age': 0.0},
                 schedule='member',
+                params={'emotions': emotions, 'maturity': maturity, 'reproduction': reproduction},
             ),
         ]
 
@@ -834,7 +833,6 @@ class StigmergicPredatorPreySystem(BaseSystem):
             self.shape[1],
             [self.plants, self.prey, self.predators],
         )
-        flag = float(self.emotions)
         grid = LatticeSpace(self.shape, boundary='periodic')
         groups = [
             PlantElement(
@@ -846,16 +844,12 @@ class StigmergicPredatorPreySystem(BaseSystem):
             ),
             StigmergicPreyElement(
                 PREY,
-                emotions=flag,
-                **PREY_TRAITS,
                 values=self._get_cells(prey_cells),
                 n_members=self.prey,
                 space=grid,
             ),
             StigmergicPredatorElement(
                 PREDATORS,
-                emotions=flag,
-                **PREDATOR_TRAITS,
                 values=self._get_cells(predator_cells),
                 n_members=self.predators,
                 space=grid,
@@ -874,7 +868,19 @@ class StigmergicPredatorPreySystem(BaseSystem):
             ],
             interactions=[
                 *self._get_plants('life', PLANTS),
-                *self._get_animals('life', PREY, StigmergicPreyElement, self._get_fear),
-                *self._get_animals('life', PREDATORS, StigmergicPredatorElement, self._get_anger),
+                *self._get_animals(
+                    'life',
+                    PREY,
+                    StigmergicPreyElement,
+                    self._get_fear,
+                    (self.prey_maturity, self.prey_reproduction, self.prey_starvation),
+                ),
+                *self._get_animals(
+                    'life',
+                    PREDATORS,
+                    StigmergicPredatorElement,
+                    self._get_anger,
+                    (self.predator_maturity, self.predator_reproduction, self.predator_starvation),
+                ),
             ],
         )

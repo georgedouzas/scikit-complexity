@@ -18,7 +18,7 @@ def _total_infections(system):
     problem = PassCompiler(backend=backend).prepare(system.prepare().system_).apply().problem_
     run = JaxBackend.unroll(backend.traced_, problem.form, np.arange(31.0), draws=problem.draws)
     x0, p0 = jnp.asarray(problem.initial_state), jnp.asarray(problem.initial_parameters)
-    columns = [np.arange(problem.parameters.size)[problem.parameters.locate(f'people.{name}')[1]] for name in BETAS]
+    columns = [np.arange(problem.parameters.size)[problem.parameters.locate(f'spread.{name}')[1]] for name in BETAS]
     new = np.arange(problem.states.size)[problem.states.locate('people.new')[1]]
     key = jax.random.PRNGKey(0)
 

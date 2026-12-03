@@ -25,7 +25,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 
 class LocusElement(Element):
@@ -38,17 +38,14 @@ class LocusElement(Element):
         s:
             The allele, `-1` or `1`.
 
-        h:
-            The random field of the locus, the fitness gained by the allele `1` over the allele `-1`, halved.
-
         space:
             The lattice whose sites hold one locus each, or `None` for one locus.
 
     Examples:
         >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.systems.biology.evolution import LocusElement
-        >>> LocusElement('genome', h=0.05, space=LatticeSpace(10)).h
-        0.05
+        >>> LocusElement('genome', s=1.0, space=LatticeSpace(10)).s
+        1.0
     """
 
     _visual = ('image', {'low': -1.0, 'high': 1.0, 'history': 64})
@@ -58,12 +55,10 @@ class LocusElement(Element):
         label: str,
         *,
         s: Annotated[float | Array, ZZ] = -1.0,
-        h: float | Array = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.s = s
-        self.h = h
 
 
 class SubstitutionInteraction(Interaction):
@@ -100,6 +95,9 @@ class SubstitutionInteraction(Interaction):
         state:
             The name of the state of the loci that holds the allele.
 
+        h:
+            The random field of every locus, the fitness gained by the allele `1` over the allele `-1`, halved.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import SubstitutionInteraction
         >>> SubstitutionInteraction('substitution', target='genome', N=50.0).N
@@ -122,6 +120,7 @@ class SubstitutionInteraction(Interaction):
         F0: Annotated[float, RealSet.open(0, oo)] = 1.0,
         couplings: npt.ArrayLike | None = None,
         state: str = 's',
+        h: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -130,17 +129,16 @@ class SubstitutionInteraction(Interaction):
         self.F0 = F0
         self.couplings = couplings
         self.state = state
+        self.h = h
 
     def _get_fitness(self, namespace: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the local field `h_i + sum_j J_ij s_j` of a locus and the genome fitness."""
-        genome = namespace.target
-        alleles = getattr(genome, self.state)
+        alleles = getattr(namespace.target, self.state)
         if self.couplings is None:
-            return genome.h, namespace.F0 + reduction(genome.h * alleles)
+            return namespace.h, namespace.F0 + reduction(namespace.h * alleles)
         couplings = np.asarray(self.couplings, dtype=float)
-        return genome.h + reduction(alleles, weights=couplings), SubstitutionInteraction._get_fitness_of(
-            genome,
-            namespace.F0,
+        return namespace.h + reduction(alleles, weights=couplings), SubstitutionInteraction._get_fitness_of(
+            namespace,
             couplings,
         )
 
@@ -163,12 +161,13 @@ class SubstitutionInteraction(Interaction):
         ]
 
     @staticmethod
-    def _get_fitness_of(genome: SimpleNamespace, F0: Expression, couplings: Array) -> Expression:
-        """Return the fitness of the genome of a group of loci.
+    def _get_fitness_of(namespace: SimpleNamespace, couplings: Array) -> Expression:
+        """Return the fitness of the genome of the target group of loci.
 
         The fitness is `F0 + sum_i h_i s_i + sum_ij J_ij s_i s_j / 2`.
         """
-        return F0 + reduction(genome.h * genome.s) + reduction(genome.s * reduction(genome.s, weights=couplings)) / 2
+        s = namespace.target.s
+        return namespace.F0 + reduction(namespace.h * s) + reduction(s * reduction(s, weights=couplings)) / 2
 
 
 class OriginFixationWalkSystem(BaseSystem):
@@ -243,16 +242,16 @@ class OriginFixationWalkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
-        >>> OriginFixationWalkSystem(loci=8, random_state=0).prepare().system_.elements[0].h.shape
+        >>> OriginFixationWalkSystem(loci=8, random_state=0).prepare().system_.get_params()['substitution__h'].shape
         (8,)
     """
 
     _topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
 
     @staticmethod
-    def _get_field_share(member: SimpleNamespace) -> Expression:
-        """Return the share `h_i s_i` of one locus in the fitness of the genome."""
-        return member.h * member.s
+    def _get_field_share(alleles: Array, fields: Array) -> float:
+        """Return the share `sum_i h_i s_i` of the fields in the fitness of the genome."""
+        return float(alleles @ fields)
 
     @staticmethod
     def _get_coupling_share(alleles: Array, couplings: Array) -> float:
@@ -271,14 +270,20 @@ class OriginFixationWalkSystem(BaseSystem):
         return s.substitution.F0 + s.field_share + s.coupling_share
 
     @staticmethod
-    def _walk_observables(loci: int, couplings: Array | None) -> list[Observable]:
+    def _walk_observables(fields: Array, couplings: Array | None) -> list[Observable]:
         """Return the shares of the fields and the couplings, and the genome fitness.
 
         The shares are those in the fitness of the genome.
         """
+        loci = len(fields)
         matrix = np.zeros((loci, loci)) if couplings is None else np.asarray(couplings)
         return [
-            Observable('field_share', OriginFixationWalkSystem._get_field_share, group='genome', kind='sum'),
+            Observable(
+                'field_share',
+                group='genome',
+                variable='s',
+                kind=partial(OriginFixationWalkSystem._get_field_share, fields=np.asarray(fields)),
+            ),
             Observable(
                 'coupling_share',
                 group='genome',
@@ -340,7 +345,7 @@ class OriginFixationWalkSystem(BaseSystem):
         upper = np.triu(rng.normal(0.0, self.coupling / np.sqrt(self.loci), (self.loci, self.loci)), 1)
         matrix = upper + upper.T
         couplings = matrix if self.coupling else None
-        genome = LocusElement('genome', s=-np.ones(self.loci), h=fields, space=LatticeSpace(self.loci))
+        genome = LocusElement('genome', s=-np.ones(self.loci), space=LatticeSpace(self.loci))
         self.system_ = System(
             self.label,
             elements=[genome],
@@ -352,7 +357,8 @@ class OriginFixationWalkSystem(BaseSystem):
                     mu=self.mu,
                     F0=self.F0,
                     couplings=couplings,
+                    h=fields,
                 ),
             ],
         )
-        self.observables_ = tuple(OriginFixationWalkSystem._walk_observables(self.loci, couplings))
+        self.observables_ = tuple(OriginFixationWalkSystem._walk_observables(fields, couplings))

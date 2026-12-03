@@ -6,7 +6,6 @@ The individuals reproduce, mutate, and climb fitness landscapes.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from types import SimpleNamespace
@@ -33,16 +32,13 @@ ORGANISMS = 'organisms'
 
 
 class ClimberView(AgentViewProtocol, Protocol):
-    """View of a climber, with its states and parameters as attributes.
+    """View of a climber, with its states as attributes.
 
     The rules of `ClimberElement` read them with checked types.
     """
 
     genome: float
     fitness: float
-    n: float
-    k: float
-    seed: float
 
 
 class ClimberElement(Element):
@@ -51,7 +47,7 @@ class ClimberElement(Element):
     It flips one random bit of its genome when that raises its fitness, by `ClimbingInteraction`.
 
     The fitness of a genome of `n` bits is the mean of the contributions of its bits, each a random function of the bit
-    and the next `k` bits, fixed by `seed`.
+    and the next `k` bits, fixed by `seed`, the parameters of the climbing.
 
     Args:
         label:
@@ -62,15 +58,6 @@ class ClimberElement(Element):
 
         fitness:
             The fitness of the genome.
-
-        n:
-            The number of bits.
-
-        k:
-            The number of other bits each bit interacts with.
-
-        seed:
-            The seed of the landscape.
 
         values:
             Further values by name, or `None` for none.
@@ -95,9 +82,6 @@ class ClimberElement(Element):
         *,
         genome: Annotated[float | npt.ArrayLike, NN] = 0.0,
         fitness: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.0,
-        n: Annotated[float, RealSet.open(0, oo)] = 10.0,
-        k: Annotated[float, NN] = 2.0,
-        seed: Annotated[float, NN] = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -105,9 +89,6 @@ class ClimberElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.genome = genome
         self.fitness = fitness
-        self.n = n
-        self.k = k
-        self.seed = seed
 
     @staticmethod
     @lru_cache(maxsize=16)
@@ -212,6 +193,15 @@ class ClimbingInteraction(Interaction):
         target:
             The path of the group of climbers.
 
+        n:
+            The number of bits of a genome.
+
+        k:
+            The number of other bits each bit interacts with.
+
+        seed:
+            The seed of the landscape.
+
     Examples:
         >>> from skcomplex.systems.biology.evolution import ClimbingInteraction
         >>> ClimbingInteraction('climbing', target='climbers').target
@@ -222,9 +212,20 @@ class ClimbingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        n: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        k: Annotated[float, NN] = 2.0,
+        seed: Annotated[float, NN] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.n = n
+        self.k = k
+        self.seed = seed
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the climbing rule of every climber.
@@ -246,7 +247,7 @@ class ClimbingInteraction(Interaction):
             system:
                 The system.
         """
-        n, k, seed = int(agent.n), int(agent.k), int(agent.seed)
+        n, k, seed = (int(system.get_parameter(name)) for name in ('n', 'k', 'seed'))
         mutant = int(agent.genome) ^ (1 << int(system.random_state.integers(n)))
         fitness = ClimberElement._get_nk_fitness(mutant, n, k, seed)
         if fitness > agent.fitness:
@@ -1089,13 +1090,13 @@ class NKLandscapeSystem(BaseSystem):
             'climbers',
             genome=genomes.astype(float),
             fitness=np.asarray(fitness),
+            n_members=self.climbers,
+        )
+        climbing = ClimbingInteraction(
+            'climbing',
+            target='climbers',
             n=float(self.n_bits),
             k=float(self.k),
             seed=float(self.landscape_seed),
-            n_members=self.climbers,
         )
-        self.system_ = System(
-            self.label,
-            elements=[climbers],
-            interactions=[ClimbingInteraction('climbing', target='climbers')],
-        )
+        self.system_ = System(self.label, elements=[climbers], interactions=[climbing])

@@ -83,6 +83,10 @@ class SequenceSamplingInteraction(Interaction):
         cooling:
             The function of the time that multiplies one over the intensity, or `None` for a constant intensity.
 
+        params:
+            The model parameters by name, such as the number of values a visual of the target reads, or `None` for
+            none.
+
     Raises:
         ValidationError:
             The move or the rule is unknown, the objective is not callable, or the number of proposals is not
@@ -122,8 +126,9 @@ class SequenceSamplingInteraction(Interaction):
         values: Sequence[float] = (),
         width: float = 1.0,
         cooling: Callable[[Expression | float], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.objective = objective

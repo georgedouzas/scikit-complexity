@@ -3,13 +3,12 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-
 from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
-from sage.all__sagemath_symbolics import NN, oo
+from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -32,16 +31,14 @@ class PredatorView(AgentViewProtocol, Protocol):
     """
 
     meals: float
-    conversion: float
-    death: float
 
 
 class PredatorElement(Element):
     """Predator that walks at random, eats prey, breeds after a meal, and dies.
 
     In its own activation a predator walks to a random neighbouring cell, eats and removes one random prey of the new
-    cell, counted in `meals`, breeds with the probability `conversion` after a meal, dies with the probability
-    `death`, and digests its meals, by member interactions.
+    cell, counted in `meals`, breeds with the probability `conversion` of its breeding after a meal, dies with the
+    `probability` of its death, and digests its meals, by member interactions.
 
     Args:
         label:
@@ -49,12 +46,6 @@ class PredatorElement(Element):
 
         meals:
             The prey the predator ate in the current step.
-
-        conversion:
-            The probability of breeding after eating a prey.
-
-        death:
-            The probability of dying at every step.
 
         values:
             Further values by name, such as the cells `x` and `y` of the predators, or `None`.
@@ -78,40 +69,23 @@ class PredatorElement(Element):
         label: str,
         *,
         meals: Annotated[float | Array, NN] = 0.0,
-        conversion: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.5,
-        death: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.1,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.meals = meals
-        self.conversion = conversion
-        self.death = death
-
-
-@runtime_checkable
-class PreyView(AgentViewProtocol, Protocol):
-    """View of a prey, with its parameters as attributes.
-
-    The rules of `PreyElement` read them with checked types.
-    """
-
-    birth: float
 
 
 class PreyElement(Element):
     """Prey that walks at random and gives birth when alone in its cell.
 
-    In its own activation a prey walks to a random neighbouring cell and then gives birth with the probability
-    `birth` when no other prey shares the new cell, by member interactions.
+    In its own activation a prey walks to a random neighbouring cell and then gives birth with the `probability` of
+    its birth when no other prey shares the new cell, by member interactions.
 
     Args:
         label:
             The label of the agent or group.
-
-        birth:
-            The probability of giving birth at every step.
 
         values:
             Further values by name, such as the cells `x` and `y` of the prey, or `None`.
@@ -134,13 +108,11 @@ class PreyElement(Element):
         self,
         label: str,
         *,
-        birth: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.2,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
-        self.birth = birth
 
 
 class AgentBasedLotkaVolterraSystem(BaseSystem):
@@ -224,9 +196,9 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         shape: tuple[int, int] = (30, 30),
         prey: int = 300,
         predators: int = 60,
-        birth: float = 0.2,
-        conversion: float = 0.5,
-        death: float = 0.1,
+        birth: Annotated[float, RealSet.closed(0, 1)] = 0.2,
+        conversion: Annotated[float, RealSet.closed(0, 1)] = 0.5,
+        death: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 200,
@@ -259,14 +231,13 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
 
     @staticmethod
     def _get_birth(prey: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the probability `birth` that a prey gives birth.
+        """Return the `probability` of its birth that a prey gives birth.
 
         It is zero when other prey share its cell.
         """
-        del system
-        if not isinstance(prey, PreyView) or prey.get_agents_here(prey.group):
+        if prey.get_agents_here(prey.group):
             return 0.0
-        return float(prey.birth)
+        return system.get_parameter('probability')
 
     @staticmethod
     def _get_conversion(predator: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -274,14 +245,13 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
 
         It is the probability of breeding after a meal, and zero without one.
         """
-        del system
-        return float(predator.conversion) if isinstance(predator, PredatorView) and predator.meals > 0 else 0.0
+        has_eaten = isinstance(predator, PredatorView) and predator.meals > 0
+        return system.get_parameter('conversion') if has_eaten else 0.0
 
     @staticmethod
     def _get_death(predator: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the probability `death` that a predator dies in a step."""
-        del system
-        return float(predator.death) if isinstance(predator, PredatorView) else 0.0
+        """Return the `probability` of its death that a predator dies in a step."""
+        return system.get_parameter('probability') if isinstance(predator, PredatorView) else 0.0
 
     @staticmethod
     def _clear_meals(predator: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -310,7 +280,13 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         """
         return [
             MovementInteraction(f'{group}_walk', target=group, schedule='member'),
-            BirthDeathInteraction(f'{group}_birth', target=group, birth=self._get_birth, schedule='member'),
+            BirthDeathInteraction(
+                f'{group}_birth',
+                target=group,
+                birth=self._get_birth,
+                schedule='member',
+                params={'probability': self.birth},
+            ),
         ]
 
     def _get_predators(
@@ -326,8 +302,20 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         return [
             MovementInteraction(f'{group}_walk', target=group, schedule='member'),
             Interaction(f'{group}_eating', roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, eat)]),
-            BirthDeathInteraction(f'{group}_breeding', target=group, birth=self._get_conversion, schedule='member'),
-            BirthDeathInteraction(f'{group}_death', target=group, death=self._get_death, schedule='member'),
+            BirthDeathInteraction(
+                f'{group}_breeding',
+                target=group,
+                birth=self._get_conversion,
+                schedule='member',
+                params={'conversion': self.conversion},
+            ),
+            BirthDeathInteraction(
+                f'{group}_death',
+                target=group,
+                death=self._get_death,
+                schedule='member',
+                params={'probability': self.death},
+            ),
             Interaction(
                 f'{group}_digestion',
                 roles={'target': group},
@@ -352,15 +340,12 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             elements=[
                 PreyElement(
                     'prey',
-                    birth=self.birth,
                     values={'x': prey[:, 0], 'y': prey[:, 1]},
                     n_members=self.prey,
                     space=space,
                 ),
                 PredatorElement(
                     'predators',
-                    conversion=self.conversion,
-                    death=self.death,
                     values={'x': predators[:, 0], 'y': predators[:, 1]},
                     n_members=self.predators,
                     space=space,

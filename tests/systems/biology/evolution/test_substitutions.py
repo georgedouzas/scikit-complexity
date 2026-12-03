@@ -15,7 +15,7 @@ def test_origin_fixation_walk_samples_fitness_to_the_power_n_minus_one():
     trajectory = system.set_params(random_state=0).prepare().simulate(until=5000, dt=1.0)
     alleles = trajectory.get_values('genome.s')[100:]
     visited = np.bincount(((alleles > 0) * 2 ** np.arange(loci)).sum(axis=1).astype(int), minlength=2**loci)
-    fields = system.system_.elements[0].h
+    fields = system.system_.get_params()['substitution__h']
     couplings = system.system_.interactions[0].couplings
     genomes = np.array([[2 * bit - 1 for bit in reversed(bits)] for bits in itertools.product((0, 1), repeat=loci)])
     fitness = 1.0 + genomes @ fields + np.einsum('gi,ij,gj->g', genomes, couplings, genomes) / 2
@@ -26,6 +26,6 @@ def test_origin_fixation_walk_climbs_the_landscape():
     """Test that a large population ends near the single peak of a landscape of random fields."""
     system = OriginFixationWalkSystem(loci=16, N=1000.0, mu=0.01, random_state=0)
     trajectory = system.prepare().simulate(until=1000, dt=10.0)
-    fields = system.system_.elements[0].h
+    fields = system.system_.get_params()['substitution__h']
     assert trajectory.get_values('fitness')[-1] == pytest.approx(1.0 + np.abs(fields).sum(), abs=0.02)
     assert trajectory.get_values('fitness')[-1] > trajectory.get_values('fitness')[0]
