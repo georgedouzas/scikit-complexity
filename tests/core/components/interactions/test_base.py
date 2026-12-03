@@ -18,7 +18,7 @@ from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.core.errors import ParameterShapeError, SpaceError, ValidationError
+from skcomplex.core.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Call, Role, WienerProcess
 from skcomplex.systems.general.agents import (
@@ -873,3 +873,41 @@ def test_pair_energy_with_targets_is_rejected():
     )
     with pytest.raises(ValidationError, match='names targets or controls'):
         System(elements=[gas], interactions=[pairs], space=space).prepare()
+
+
+class FallInteraction(BaseInteraction):
+    """Fall of a ball whose gravity another interaction holds, named by a path."""
+
+    def __init__(self, label: str, *, target: Role, gravity: str = 'field.g') -> None:
+        super().__init__(label)
+        self.target = target
+        self.gravity = gravity
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the acceleration of the ball to minus the gravity the path names."""
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t, 2), -self._read_parameter(context, self.gravity))]
+
+
+def _falling(gravity: str = 'field.g') -> System:
+    """Return a ball that falls by the gravity of a lawless interaction `field`."""
+    ball = Element('ball', values={'x': 10.0, "x'": 0.0})
+    field = Interaction('field', params={'g': 9.81})
+    return System(elements=[ball], interactions=[field, FallInteraction('fall', target='ball', gravity=gravity)])
+
+
+def test_read_parameter_reads_the_parameter_a_path_names():
+    """Test that an interaction reads the parameter of another interaction by its path, also after `set_params`."""
+    system = _falling()
+    fallen = system.prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    assert fallen == pytest.approx(10.0 - 9.81 / 2, rel=1e-3)
+    moon = system.set_params(field__g=1.62).prepare().simulate(until=1.0, dt=1.0).get_values('ball.x')[-1]
+    assert moon == pytest.approx(10.0 - 1.62 / 2, rel=1e-3)
+
+
+@pytest.mark.parametrize(('gravity', 'message'), [('g', "'<interaction>.<name>'"), ('field.h', "no parameter 'h'")])
+def test_read_parameter_raises_label_error_at_prepare(gravity, message):
+    """Test that a path that is no `<interaction>.<name>`, or names no parameter, raises a `LabelError`."""
+    with pytest.raises(LabelError, match=message):
+        _falling(gravity).prepare()
