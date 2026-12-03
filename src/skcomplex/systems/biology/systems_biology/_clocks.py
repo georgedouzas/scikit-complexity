@@ -169,7 +169,7 @@ class CircadianClockSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import CircadianClockSystem
-        >>> CircadianClockSystem(v_d=1.2).prepare().system_.elements[0].v_d
+        >>> CircadianClockSystem(v_d=1.2).prepare().system_.get_params()['per_degradation__vmax']
         1.2
     """
 
