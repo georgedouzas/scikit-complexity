@@ -190,17 +190,24 @@ class DuplicationDeletionSystem(BaseSystem):
             params={'kill': self.kill},
             laws=lambda s: [UpdateLaw(None, s.kill, request='remove-node', request_params={'one': True})],
         )
-        duplication = {
-            'one': True,
-            'inherit': self.inherit,
-            'parent': self.parent,
-            'independent': True,
-            'toward': lambda node: self.new,
-        }
         birth = Interaction(
             'birth',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, 1, request='duplicate-node', request_params=duplication)],
+            params={'new': self.new},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='duplicate-node',
+                    request_params={
+                        'one': True,
+                        'inherit': self.inherit,
+                        'parent': self.parent,
+                        'independent': True,
+                        'toward': lambda node: s.new,
+                    },
+                ),
+            ],
         )
         space = NetworkSpace(graph)
         nodes = DuplicatingNodeElement('nodes', space=space)

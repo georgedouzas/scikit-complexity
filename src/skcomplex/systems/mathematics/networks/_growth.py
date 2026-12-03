@@ -347,17 +347,31 @@ class BarabasiAlbertSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _get_weight(self) -> Callable[[SimpleNamespace], object] | None:
+    def _get_weight(self, s: SimpleNamespace) -> Callable[[SimpleNamespace], object] | None:
         """Return the weight of a candidate node for a new edge, or `None` for uniform attachment.
 
-        It is `k + offset`, times the fitness of the node with `fitness`.
+        It is `k + offset`, with the offset `s.offset` of the growth, times the fitness of the node with `fitness`.
         """
         if self.attachment == 'uniform':
             return None
-        offset = self.offset
         if self.fitness:
-            return lambda node: node.fitness * (neighbors(1) + offset)
-        return BarabasiAlbertSystem._get_degree if offset == 0 else lambda node: neighbors(1) + offset
+            return lambda node: node.fitness * (neighbors(1) + s.offset)
+        return lambda node: neighbors(1) + s.offset
+
+    def _get_growth(self, values: tuple[tuple[str, object], ...]) -> Interaction:
+        """Return the growth that adds a node with its values and edges, holding the offset of the weight."""
+        return Interaction(
+            'growth',
+            params={'offset': self.offset},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={'edges': self.edges, 'values': values, 'toward': self._get_weight(s)},
+                ),
+            ],
+        )
 
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to Barabási-Albert growth, whose degrees follow a power law `P(k) ~ k^-3`.
@@ -371,18 +385,12 @@ class BarabasiAlbertSystem(BaseSystem):
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
-            request = {'edges': self.edges, 'values': (('age', 0.0),), 'toward': self._get_weight()}
-            growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+            growth = self._get_growth((('age', 0.0),))
             self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
             return
         seed_fitness = check_random_state(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
         nodes = FitnessVertexElement('nodes', age=1.0, fitness=seed_fitness, space=space)
-        request = {
-            'edges': self.edges,
-            'values': (('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))),
-            'toward': self._get_weight(),
-        }
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+        growth = self._get_growth((('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))))
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
@@ -560,8 +568,8 @@ class VertexCopyingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import VertexCopyingSystem
-        >>> VertexCopyingSystem().prepare().system_.interactions[0].laws[0].request_params['edges']
-        3
+        >>> VertexCopyingSystem(randomness=0.3).prepare().system_.get_params()['growth__randomness']
+        0.3
     """
 
     _topics = ('network', 'growth', 'copying', 'scale-free')
@@ -603,12 +611,22 @@ class VertexCopyingSystem(BaseSystem):
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
-        request = {
-            'edges': self.edges,
-            'values': (('age', 0.0),),
-            'toward': lambda node: self.randomness + (1 - self.randomness) * neighbors(node.other.inverse),
-        }
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+        growth = Interaction(
+            'growth',
+            params={'randomness': self.randomness},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={
+                        'edges': self.edges,
+                        'values': (('age', 0.0),),
+                        'toward': lambda node: s.randomness + (1 - s.randomness) * neighbors(node.other.inverse),
+                    },
+                ),
+            ],
+        )
         inverse = Interaction(
             'inverse',
             roles={'target': 'nodes'},
@@ -728,8 +746,8 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         arrivals: int,
         *,
         edges: int,
-        fading: float,
-        temperature: float,
+        fading: object,
+        temperature: object,
     ) -> object:
         """Return the Fermi-Dirac probability of a candidate node's hyperbolic distance.
 
@@ -766,7 +784,6 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
             error_msg = f'The temperature of the growth is {self.temperature!r}. Give a temperature between 0 and 1.'
             raise ValidationError(error_msg)
         seed_nodes = self.edges + 1
-        fading = 1 / (self.exponent - 1)
         angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         nodes = SimilarityVertexElement(
@@ -775,18 +792,28 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
             angle=angles,
             space=NetworkSpace(nx.complete_graph(seed_nodes)),
         )
-        request = {
-            'edges': self.edges,
-            'values': (('age', 0.0), ('angle', lambda rng: rng.uniform(0.0, 2 * np.pi))),
-            'toward': lambda node: self._get_similarity_weight(
-                node,
-                seed_nodes + 1,
-                edges=self.edges,
-                fading=fading,
-                temperature=self.temperature,
-            ),
-        }
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+        growth = Interaction(
+            'growth',
+            params={'exponent': self.exponent, 'temperature': self.temperature},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={
+                        'edges': self.edges,
+                        'values': (('age', 0.0), ('angle', lambda rng: rng.uniform(0.0, 2 * np.pi))),
+                        'toward': lambda node: self._get_similarity_weight(
+                            node,
+                            seed_nodes + 1,
+                            edges=self.edges,
+                            fading=1 / (s.exponent - 1),
+                            temperature=s.temperature,
+                        ),
+                    },
+                ),
+            ],
+        )
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 
@@ -888,12 +915,24 @@ class GraphletArrivalSystem(BaseSystem):
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
         attachment = {'values': (('age', 0.0),), 'toward': BarabasiAlbertSystem._get_degree}
         growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
-        request = {
-            'values': (('age', 0.0),),
-            'toward': lambda node: self.alpha * where(node.age < JOINING_AGE, 1, 0)
-            + (1 - self.alpha)
-            * where(node.age > JOINING_AGE, 1, 0)
-            * neighbors(where(node.other.age < JOINING_AGE, 1, 0)),
-        }
-        graphlet = Interaction('graphlet', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+        graphlet = Interaction(
+            'graphlet',
+            params={'alpha': self.alpha},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={
+                        'values': (('age', 0.0),),
+                        'toward': lambda node: (
+                            s.alpha * where(node.age < JOINING_AGE, 1, 0)
+                            + (1 - s.alpha)
+                            * where(node.age > JOINING_AGE, 1, 0)
+                            * neighbors(where(node.other.age < JOINING_AGE, 1, 0))
+                        ),
+                    },
+                ),
+            ],
+        )
         self.system_ = BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)
