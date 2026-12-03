@@ -218,23 +218,17 @@ class AdoptionInteraction(Interaction):
     def _adopt(self, system: SystemViewProtocol) -> None:
         """Let every agent that has not adopted adopt, from the adoptions at the start of the step.
 
-        The agents keep their places in the group, so the place of an agent is the index of its threshold.
-
         Args:
             system:
                 The system view of the adoptions.
         """
         agents = [agent for agent in system.get_agents('target') if isinstance(agent, AdopterView)]
-        adopting = [
-            agent
-            for index, agent in enumerate(agents)
-            if float(agent.adopted) == 0.0 and self._adopts(agent, system.get_parameter(f'threshold[{index}]'), system)
-        ]
+        adopting = [agent for agent in agents if float(agent.adopted) == 0.0 and self._adopts(agent, system)]
         for agent in adopting:
             agent.adopted = 1.0
 
-    def _adopts(self, agent: AdopterView, threshold: float, system: SystemViewProtocol) -> bool:
-        """Return whether an agent of a threshold adopts from the adopters in its social circle.
+    def _adopts(self, agent: AdopterView, system: SystemViewProtocol) -> bool:
+        """Return whether an agent adopts from the adopters in its social circle, at its threshold.
 
         Without a circle, the adopters are those in society.
         """
@@ -243,18 +237,80 @@ class AdoptionInteraction(Interaction):
         if self.rule == 'infection':
             return adopters > 0
         if circle:
-            return 100 * adopters / len(circle) > threshold
+            return 100 * adopters / len(circle) > system.get_parameter('threshold', agent)
         society = [item for item in system.get_agents('target') if isinstance(item, AdopterView)]
-        return 100 * sum(item.adopted for item in society) / len(society) > threshold
+        return 100 * sum(item.adopted for item in society) / len(society) > system.get_parameter('threshold', agent)
+
+
+class BeliefLearningInteraction(Interaction):
+    """Learning of beliefs from neighbours, each weighed by its influence.
+
+    Every agent adds to the weight of the level every neighbour cares at, a tie broken at random, the increment
+    `learning` times the influence of that neighbour, so an influential neighbour sways an agent more than an ordinary
+    one. The agents learn one after the other, in a random order, each from the beliefs its neighbours hold then.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of believers.
+
+        learning:
+            The increment of a weight per unit of influence.
+
+        influence:
+            The influence of every agent on the beliefs of its neighbours.
+
+    Examples:
+        >>> from skcomplex.systems.social.opinion_dynamics import BeliefLearningInteraction
+        >>> BeliefLearningInteraction('learning', target='people', influence=[1.0, 3.0]).influence
+        [1.0, 3.0]
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        learning: Annotated[float, RealSet.closed_open(0, oo)] = LEARNING,
+        influence: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.learning = learning
+        self.influence = influence
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the learning of every agent as its rule.
+
+        Args:
+            context:
+                The namespace of the believers.
+        """
+        super()._prepare(context)
+        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._learn)]
+
+    @staticmethod
+    def _learn(agent: BelieverView, system: SystemViewProtocol) -> None:
+        """Add to the weights of an agent the influence of every neighbour on the level the neighbour cares at."""
+        belief = np.array(agent.belief, dtype=np.float64)
+        for neighbor in (item for item in agent.get_neighbors() if isinstance(item, BelieverView)):
+            weights = np.asarray(neighbor.belief, dtype=np.float64)
+            levels = np.flatnonzero(weights == weights.max())
+            belief[levels[int(system.random_state.integers(len(levels)))]] += system.get_parameter(
+                'learning',
+            ) * system.get_parameter('influence', neighbor)
+        agent.belief = belief
 
 
 class InfluentialsSystem(BaseSystem):
     """The belief diffusion system with influentials.
 
     The influentials care passionately and weigh more with their neighbours. Every cell of a torus holds one agent whose
-    weights start uniform on 0 to 4. Every agent in turn, in a random order, learns from its neighbours, and then every
-    agent sets its level of caring. The interaction `learning` holds the influence of every agent. The system has the
-    group `people`.
+    weights start uniform on 0 to 4. Every agent in turn, in a random order, learns from its neighbours and then sets
+    its level of caring. The interaction `learning` holds the influence of every agent. The system has the group
+    `people`.
 
     Args:
         shape:
@@ -350,37 +406,10 @@ class InfluentialsSystem(BaseSystem):
         self.news_report = news_report
 
     @staticmethod
-    def _learn(agent: BelieverView, influence: Mapping[int, float], system: SystemViewProtocol) -> Array:
-        """Return the weights of an agent plus the influence of every neighbour.
-
-        The influence is on the level the neighbour cares at.
-        """
-        belief = np.array(agent.belief, dtype=np.float64)
-        for neighbor in (item for item in agent.get_neighbors() if isinstance(item, BelieverView)):
-            weights = np.asarray(neighbor.belief, dtype=np.float64)
-            levels = np.flatnonzero(weights == weights.max())
-            belief[levels[int(system.random_state.integers(len(levels)))]] += (
-                system.get_parameter('learning') * influence[neighbor.id]
-            )
-        return belief
-
-    @staticmethod
-    def _update_beliefs(system: SystemViewProtocol) -> None:
-        """Add to the weights of every agent, in a random order, the influence of every neighbour.
-
-        The agents keep their places in the group, so the place of an agent is the index of its influence.
-        """
-        agents = [item for item in system.get_agents('target') if isinstance(item, BelieverView)]
-        influence = {agent.id: system.get_parameter(f'influence[{index}]') for index, agent in enumerate(agents)}
-        for index in system.random_state.permutation(len(agents)):
-            agent = agents[int(index)]
-            agent.belief = InfluentialsSystem._learn(agent, influence, system)
-
-    @staticmethod
-    def _update_cares(system: SystemViewProtocol) -> None:
-        """Set the level every agent cares at, the index of its largest weight, after the learning of the step."""
-        for agent in (item for item in system.get_agents('target') if isinstance(item, BelieverView)):
-            agent.caring = float(np.argmax(agent.belief))
+    def _update_care(agent: BelieverView, system: SystemViewProtocol) -> None:
+        """Set the level an agent cares at, the index of its largest weight."""
+        del system
+        agent.caring = float(np.argmax(agent.belief))
 
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
@@ -402,16 +431,11 @@ class InfluentialsSystem(BaseSystem):
             n_members=size,
             space=space,
         )
-        learning = Interaction(
-            'learning',
-            roles={'target': 'people'},
-            params={'learning': LEARNING, 'influence': weights},
-            laws=lambda s: [UpdateLaw(s, self._update_beliefs)],
-        )
+        learning = BeliefLearningInteraction('learning', target='people', influence=weights)
         caring = Interaction(
             'caring',
             roles={'target': 'people'},
-            laws=lambda s: [UpdateLaw(s, self._update_cares)],
+            laws=lambda s: [UpdateLaw(s.target, self._update_care)],
         )
         return System(self.label, elements=[people], interactions=[learning, caring], space=space)
 

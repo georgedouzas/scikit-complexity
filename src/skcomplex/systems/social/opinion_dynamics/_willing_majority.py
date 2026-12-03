@@ -124,8 +124,7 @@ class WillingMajorityInteraction(Interaction):
     def _follow(self, system: SystemView) -> None:
         """Update as many random agents as there are agents.
 
-        Each agent follows the majority of a random group. The agents keep their places in the group, so the place of
-        an agent is the index of its willingness.
+        Each agent follows the majority of a random group.
 
         Args:
             system:
@@ -137,7 +136,7 @@ class WillingMajorityInteraction(Interaction):
         if size <= group_size:
             return
         opinions = np.array([voter.opinion for voter in voters])
-        willingness = np.array([system.get_parameter(f'willingness[{index}]') for index in range(size)])
+        willingness = np.array([system.get_parameter('willingness', voter) for voter in voters])
         rng = system.random_state
         for chosen in rng.integers(size, size=size).tolist():
             others = rng.choice(size - 1, group_size, replace=False)
