@@ -95,6 +95,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
             The axis of the lattice of the target along every spatial coordinate the unknowns depend on, by the index
             of the coordinate.
 
+        params:
+            The model parameters the source reads as `s.<name>`, such as `{'H0': 1.0}`, or `None` for none.
+
     Attributes:
         space_:
             The prepared clone of the space. The space given stays as it is.
@@ -145,8 +148,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
         cosmological_constant: float = 0.0,
         time: int = 0,
         axes: Mapping[int, int] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.states = states
         self.space = space
@@ -674,18 +678,19 @@ class FLRWCosmologySystem(BaseSystem):
         self.omega_radiation = omega_radiation
         self.omega_lambda = omega_lambda
 
-    def _get_perfect_fluid(self, s: SimpleNamespace) -> Matrix:
+    @staticmethod
+    def _get_perfect_fluid(s: SimpleNamespace) -> Matrix:
         """Return the mixed energy-momentum tensor `diag(-rho, p, p, p)`.
 
-        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by their parameters
-        today relative to the critical density `3 H0² / κ`.
+        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by the parameters of
+        the interaction today relative to the critical density `3 H0² / κ`.
         """
         a = s.target.a
-        critical = 3 * self.H0**2 / COUPLING
-        matter = self.omega_matter / a**3
-        radiation = self.omega_radiation / a**4
-        density = critical * (matter + radiation + self.omega_lambda)
-        pressure = critical * (radiation / 3 - self.omega_lambda)
+        critical = 3 * s.H0**2 / COUPLING
+        matter = s.omega_matter / a**3
+        radiation = s.omega_radiation / a**4
+        density = critical * (matter + radiation + s.omega_lambda)
+        pressure = critical * (radiation / 3 - s.omega_lambda)
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
 
     def _get_curvature(self) -> float:
@@ -740,6 +745,12 @@ class FLRWCosmologySystem(BaseSystem):
             components=[(1, 1)],
             source=self._get_perfect_fluid,
             coupling=COUPLING,
+            params={
+                'H0': self.H0,
+                'omega_matter': self.omega_matter,
+                'omega_radiation': self.omega_radiation,
+                'omega_lambda': self.omega_lambda,
+            },
         )
         self.system_ = System(self.label, elements=[universe], interactions=[einstein])
 
