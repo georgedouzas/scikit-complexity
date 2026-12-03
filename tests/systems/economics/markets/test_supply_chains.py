@@ -31,3 +31,15 @@ def test_beer_game_holds_the_rules_of_every_echelon_on_its_interactions():
     still = system.set_params(**flat).prepare().simulate(until=20.0, dt=0.5)
     assert np.allclose(still.get_values('customers.orders'), 4.0)
     assert np.allclose(still.get_values('factory.orders'), 4.0)
+
+
+def test_beer_game_holds_the_dispatch_time_and_the_mail_delay_on_the_timing():
+    """Test that the timing alone holds the dispatch time and the mail delay, which every echelon reads."""
+    system = BeerGameSystem().prepare().system_
+    params = system.get_params()
+    assert (params['timing__dispatch_time'], params['timing__mail_delay']) == (1.0, 2.0)
+    assert params['retailer_shipping__dispatch_time'] == params['customers__dispatch_time'] == 'timing.dispatch_time'
+    assert not any(name.endswith('__mail_delay') for name in params if not name.startswith('timing'))
+    slow = system.set_params(timing__mail_delay=4.0).prepare().simulate(until=36.0, dt=0.5)
+    fast = BeerGameSystem().prepare().simulate(until=36.0, dt=0.5)
+    assert slow.get_values('factory.orders').max() > fast.get_values('factory.orders').max()
