@@ -609,14 +609,14 @@ class ChemoimmunotherapySystem(BaseSystem):
         self.d_u2 = d_u2
 
     @staticmethod
-    def _get_effector_kill(s: SimpleNamespace) -> Expression:
+    def _get_effector_kill(kill: SimpleNamespace, tumour: SimpleNamespace) -> Expression:
         """Return the ratio-dependent kill rate of tumour cells by effector cells.
 
-        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`.
+        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`, with the parameters that `kill` holds.
         """
-        ratio = abs(s.target.E) ** s.l
-        kill: Expression = s.a1 * ratio / (s.g1 * abs(s.target.A) ** s.l + ratio)
-        return kill
+        ratio = abs(tumour.E) ** kill.l
+        rate: Expression = kill.a1 * ratio / (kill.g1 * abs(tumour.A) ** kill.l + ratio)
+        return rate
 
     def _build_system(self) -> System:
         """Return the system of a tumour with NK cells."""
@@ -647,7 +647,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A': 1},
                 params={'l': self.l, 'a1': self.a1, 'g1': self.g1},
-                propensity=lambda s: self._get_effector_kill(s) * s.target.A,
+                propensity=lambda s: self._get_effector_kill(s, s.target) * s.target.A,
             ),
             ReactionInteraction(
                 'chemo_tumour_kill',
@@ -694,13 +694,13 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'effector_recruitment',
                 roles={'target': 'tumour'},
-                params={'l': self.l, 'a1': self.a1, 'g1': self.g1, 'r3': self.r3, 'g3': self.g3},
+                params={'r3': self.r3, 'g3': self.g3},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
                         s.r3
-                        * (self._get_effector_kill(s) * s.target.A) ** 2
-                        / (s.g3 + (self._get_effector_kill(s) * s.target.A) ** 2)
+                        * (self._get_effector_kill(s.effector_kill, s.target) * s.target.A) ** 2
+                        / (s.g3 + (self._get_effector_kill(s.effector_kill, s.target) * s.target.A) ** 2)
                         * s.target.E,
                     ),
                 ],
@@ -1014,16 +1014,16 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'A2': 1},
-                params={'c1': self.c1, 'b1': self.b1},
-                propensity=lambda s: s.c1 * s.target.A2 * s.b1 * s.target.A1,
+                params={'c1': self.c1},
+                propensity=lambda s: s.c1 * s.target.A2 * s.first_growth.b1 * s.target.A1,
             ),
             ReactionInteraction(
                 'first_immune_kill',
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                params={'c2': self.c2, 'b1': self.b1},
-                propensity=lambda s: s.c2 * s.target.E * s.b1 * s.target.A1,
+                params={'c2': self.c2},
+                propensity=lambda s: s.c2 * s.target.E * s.first_growth.b1 * s.target.A1,
             ),
             ReactionInteraction(
                 'first_chemotherapy',
@@ -1036,8 +1036,8 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                params={'u_vaccine': self.u_vaccine, 'b1': self.b1},
-                propensity=lambda s: s.b1 * s.u_vaccine * s.target.A1 * s.target.E,
+                params={'u_vaccine': self.u_vaccine},
+                propensity=lambda s: s.first_growth.b1 * s.u_vaccine * s.target.A1 * s.target.E,
             ),
             Interaction(
                 'second_growth',
@@ -1050,16 +1050,16 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'A1': 1},
-                params={'c3': self.c3, 'b2': self.b2},
-                propensity=lambda s: s.c3 * s.target.A1 * s.b2 * s.target.A2,
+                params={'c3': self.c3},
+                propensity=lambda s: s.c3 * s.target.A1 * s.second_growth.b2 * s.target.A2,
             ),
             ReactionInteraction(
                 'second_immune_kill',
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                params={'c4': self.c4, 'b2': self.b2},
-                propensity=lambda s: s.c4 * s.target.E * s.b2 * s.target.A2,
+                params={'c4': self.c4},
+                propensity=lambda s: s.c4 * s.target.E * s.second_growth.b2 * s.target.A2,
             ),
             ReactionInteraction(
                 'second_chemotherapy',
@@ -1072,8 +1072,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                params={'u_vaccine': self.u_vaccine, 'b2': self.b2},
-                propensity=lambda s: s.b2 * s.u_vaccine * s.target.A2 * s.target.E,
+                propensity=lambda s: s.second_growth.b2 * s.first_vaccine_kill.u_vaccine * s.target.A2 * s.target.E,
             ),
             Interaction(
                 'immune_growth',
@@ -1084,11 +1083,11 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'immune_stimulation',
                 roles={'target': 'tumour'},
-                params={'s1': self.s1, 's2': self.s2, 'theta': self.theta},
+                params={'s1': self.s1, 's2': self.s2},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
-                        (s.s1 * s.target.A1 + s.s2 * s.target.A2) * s.target.E / s.theta,
+                        (s.s1 * s.target.A1 + s.s2 * s.target.A2) * s.target.E / s.immune_growth.theta,
                     ),
                 ],
             ),
@@ -1265,12 +1264,12 @@ class ChemovirotherapySystem(BaseSystem):
             raise ParameterError(error_msg)
 
     @staticmethod
-    def _get_infusion_shape(s: SimpleNamespace, infusion: str) -> Expression:
-        """Return the shape in time of an infusion.
+    def _get_infusion_shape(d_u: Expression, t: Expression, infusion: str) -> Expression:
+        """Return the shape in time of an infusion, at the clearance rate `d_u` of the drug.
 
         The infusion is constant, exponentially decaying, or periodic.
         """
-        shapes = {'constant': 1, 'exponential': exp(-s.d_u * s.t), 'periodic': sin(s.d_u * s.t) ** 2}
+        shapes = {'constant': 1, 'exponential': exp(-d_u * t), 'periodic': sin(d_u * t) ** 2}
         shape: Expression = shapes[infusion]
         return shape
 
@@ -1322,8 +1321,8 @@ class ChemovirotherapySystem(BaseSystem):
             Interaction(
                 'burst',
                 roles={'target': 'tumour'},
-                params={'beta_v': self.beta_v, 'a2': self.a2},
-                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.a2 * s.target.AV)],
+                params={'beta_v': self.beta_v},
+                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',
@@ -1340,8 +1339,10 @@ class ChemovirotherapySystem(BaseSystem):
             Interaction(
                 'infusion',
                 roles={'target': 'tumour'},
-                params={'u1': self.u1, 'd_u': self.d_u},
-                laws=lambda s: [RateLaw(s.target.U, s.u1 * self._get_infusion_shape(s, self.infusion))],
+                params={'u1': self.u1},
+                laws=lambda s: [
+                    RateLaw(s.target.U, s.u1 * self._get_infusion_shape(s.drug_clearance.k, s.t, self.infusion)),
+                ],
             ),
         ]
         return System(self.label, elements=[tumour], interactions=interactions)
@@ -1533,13 +1534,23 @@ class GliomaChemovirotherapySystem(BaseSystem):
 
     @staticmethod
     def _get_glia_rate(s: SimpleNamespace) -> Expression:
-        """Return the net rate of the glia, whose decline kills neurons."""
+        """Return the net rate of the glia, whose decline kills neurons.
+
+        It reads the rates of the growth, the competition, and the drug kill of the glia.
+        """
         G = s.target.G
-        rate: Expression = s.r1 * G * (1 - s.b * G) - s.c1 * G * s.target.AU - s.a1 * G * s.target.U / (s.g1 + G)
+        growth = s.glia_growth.r1 * G * (1 - s.glia_growth.b * G)
+        competition = s.glia_competition.c1 * G * s.target.AU
+        kill = s.glia_drug_kill.vmax * G * s.target.U / (s.glia_drug_kill.km + G)
+        rate: Expression = growth - competition - kill
         return rate
 
     def _build_system(self) -> System:
-        """Return glia, neurons, and a glioma under temozolomide and an oncolytic virus."""
+        """Return glia, neurons, and a glioma under temozolomide and an oncolytic virus.
+
+        The loss of neurons reads the rates of the glia from the interactions of the glia, the glioma growth reads the
+        crowding `b` of the glia growth, and the burst reads the lysis rate, as `s.<label>.<name>`.
+        """
         brain = GliomaBrainElement('brain', AU=self.AU, V=self.V)
         interactions = [
             Interaction(
@@ -1569,7 +1580,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'neuron_loss',
                 target='brain',
                 reactants={'N': 1},
-                params={'r1': self.r1, 'b': self.b, 'c1': self.c1, 'a1': self.a1, 'g1': self.g1, 'psi': self.psi},
+                params={'psi': self.psi},
                 propensity=lambda s: (
                     -s.psi * where(self._get_glia_rate(s) < 0, self._get_glia_rate(s), 0) * s.target.N
                 ),
@@ -1586,9 +1597,9 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'glioma_growth',
                 roles={'target': 'brain'},
-                params={'r2': self.r2, 'b': self.b},
+                params={'r2': self.r2},
                 laws=lambda s: [
-                    RateLaw(s.target.AU, s.r2 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
+                    RateLaw(s.target.AU, s.r2 * s.target.AU * (1 - s.glia_growth.b * (s.target.AU + s.target.AV))),
                 ],
             ),
             ReactionInteraction(
@@ -1625,8 +1636,8 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'burst',
                 roles={'target': 'brain'},
-                params={'beta_v': self.beta_v, 'a4': self.a4},
-                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.a4 * s.target.AV)],
+                params={'beta_v': self.beta_v},
+                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',
@@ -2101,17 +2112,22 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         self.tox_im = tox_im
 
     @staticmethod
-    def _get_drug_effect(s: SimpleNamespace, drug: str) -> Expression:
-        """Return the Emax effect of a drug.
+    def _get_drug_effect(shape: SimpleNamespace, u50: Expression, c: Expression, R: Expression) -> Expression:
+        """Return the Emax effect of a drug of concentration `c` and resistance `R`.
 
-        The resistance shifts its half-effect concentration `u50`.
+        The resistance shifts its half-effect concentration `u50`, and `shape` holds the Hill exponent `g` and the
+        shift `delta_r`, which the pruning holds.
         """
-        c, R = (getattr(s.target, f'{name}_{drug}') for name in ('c', 'R'))
-        effect: Expression = c**s.g / (((1 + s.delta_r * R) * s.u50) ** s.g + c**s.g)
+        effect: Expression = c**shape.g / (((1 + shape.delta_r * R) * u50) ** shape.g + c**shape.g)
         return effect
 
     def _build_system(self) -> System:
-        """Return the system of the Hahnfeldt tumour."""
+        """Return the system of the Hahnfeldt tumour.
+
+        The pruning holds the Hill exponent `g` and the shift `delta_r` of both drug effects, the redistributions hold
+        the rates `k21_an` and `k21_im` that the eliminations divide by, and the resistance of the antiangiogenic drug
+        holds the threshold `u_theta`, which the other interactions read as `s.<label>.<name>`.
+        """
         tumour = AngiogenesisImmunotherapyTumourElement(
             'tumour',
             A=self.A,
@@ -2157,7 +2173,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'Vb': 1},
                 params={'g': self.g, 'delta_r': self.delta_r, 'a2': self.a2, 'u50': self.u50_an},
-                propensity=lambda s: s.a2 * s.target.Vb * self._get_drug_effect(s, 'an'),
+                propensity=lambda s: s.a2 * s.target.Vb * self._get_drug_effect(s, s.u50, s.target.c_an, s.target.R_an),
             ),
             Interaction(
                 'immune_growth',
@@ -2182,8 +2198,13 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             Interaction(
                 'immune_boost',
                 roles={'target': 'tumour'},
-                params={'g': self.g, 'delta_r': self.delta_r, 'a3': self.a3, 'u50': self.u50_im},
-                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.E * self._get_drug_effect(s, 'im'))],
+                params={'a3': self.a3, 'u50': self.u50_im},
+                laws=lambda s: [
+                    RateLaw(
+                        s.target.E,
+                        s.a3 * s.target.E * self._get_drug_effect(s.pruning, s.u50, s.target.c_im, s.target.R_im),
+                    ),
+                ],
             ),
             DosingInteraction(
                 'dosing_an',
@@ -2194,12 +2215,13 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 width=self.width,
                 n_pulses=self.doses,
             ),
-            ReactionInteraction(
+            Interaction(
                 'elimination_an',
-                target='tumour',
-                reactants={'c_an': 1},
-                k=self.alpha_an * self.beta_an / self.k21_an,
-                params={'tox_an': self.tox_an},
+                roles={'target': 'tumour'},
+                params={'alpha_an': self.alpha_an, 'beta_an': self.beta_an, 'tox_an': self.tox_an},
+                laws=lambda s: [
+                    RateLaw(s.target.c_an, -s.alpha_an * s.beta_an / s.redistribution_an.k * s.target.c_an),
+                ],
             ),
             ReactionInteraction(
                 'distribution_an',
@@ -2235,12 +2257,13 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 width=self.width,
                 n_pulses=self.doses,
             ),
-            ReactionInteraction(
+            Interaction(
                 'elimination_im',
-                target='tumour',
-                reactants={'c_im': 1},
-                k=self.alpha_im * self.beta_im / self.k21_im,
-                params={'tox_im': self.tox_im},
+                roles={'target': 'tumour'},
+                params={'alpha_im': self.alpha_im, 'beta_im': self.beta_im, 'tox_im': self.tox_im},
+                laws=lambda s: [
+                    RateLaw(s.target.c_im, -s.alpha_im * s.beta_im / s.redistribution_im.k * s.target.c_im),
+                ],
             ),
             ReactionInteraction(
                 'distribution_im',
@@ -2259,11 +2282,10 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             Interaction(
                 'resistance_im',
                 roles={'target': 'tumour'},
-                params={'u_theta': self.u_theta},
                 laws=lambda s: [
                     RateLaw(
                         s.target.R_im,
-                        where(s.target.c_im < s.u_theta, s.u_theta - s.target.c_im, 0),
+                        where(s.target.c_im < s.resistance_an.u_theta, s.resistance_an.u_theta - s.target.c_im, 0),
                     ),
                 ],
             ),

@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction, Interaction
-from ....core.components.laws import RateLaw
+from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
@@ -571,7 +571,9 @@ class MultidrugResistanceSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a tumour of eight populations resistant to three drugs.
 
-        The populations are resistant to subsets of the drugs.
+        The populations are resistant to subsets of the drugs. The growth holds the rate `r` of every population, which
+        the mutations read, every mutation and kill holds the rate of its drug, and the kill of the first drug holds the
+        threshold `Uth` of every kill, read as `s.<label>.<name>`.
         """
         tumour = MultidrugResistanceElement('tumour', S=self.S)
         mutation_rate = {1: self.m1, 2: self.m2, 3: self.m3}
@@ -580,42 +582,50 @@ class MultidrugResistanceSystem(BaseSystem):
         recovery = {1: self.eta1, 2: self.eta2, 3: self.eta3}
         infusion = {1: self.u1, 2: self.u2, 3: self.u3}
 
-        def growth(name: str) -> Interaction:
-            """Return the division of the cells of a resistance class."""
+        def get_growths(s: SimpleNamespace) -> list[BaseLaw]:
+            """Return the division of the cells of every resistance class."""
+            cells = vars(s.target)
+            return [RateLaw(cells[name], s.r * cells[name]) for name in RESISTANCE_CLASSES.values()]
+
+        def mutation(drug: int) -> Interaction:
+            """Return the offspring of every class sensitive to a drug that gain the resistance to it."""
+
+            def get_laws(s: SimpleNamespace) -> list[BaseLaw]:
+                """Return the flow of every sensitive class to the class with one more resistance."""
+                cells = vars(s.target)
+                return [
+                    RateLaw(
+                        {cells[name]: -1, cells[RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]]: 1},
+                        s.growth.r * s.m * cells[name],
+                        label=f'{name}_{drug}',
+                    )
+                    for resistances, name in RESISTANCE_CLASSES.items()
+                    if drug not in resistances
+                ]
+
             return Interaction(
-                f'growth_{name}',
+                f'mutation_{drug}',
                 roles={'target': 'tumour'},
-                params={'r': self.r},
-                laws=lambda s: [RateLaw(getattr(s.target, name), s.r * getattr(s.target, name))],
+                params={'m': mutation_rate[drug]},
+                laws=get_laws,
             )
 
-        def mutation(name: str, drug: int, mutant: str) -> ReactionInteraction:
-            """Return the offspring of a resistance class that gain one more resistance.
+        def kill(drug: int) -> Interaction:
+            """Return the kill of every class sensitive to a drug, above the threshold of the drugs."""
 
-            The resistance gained is to one more drug.
-            """
-            return ReactionInteraction(
-                f'mutation_{name}_{drug}',
-                target='tumour',
-                reactants={name: 1},
-                products={mutant: 1},
-                params={'r': self.r, 'm': mutation_rate[drug]},
-                propensity=lambda s: s.r * s.m * getattr(s.target, name),
-            )
+            def get_laws(s: SimpleNamespace) -> list[BaseLaw]:
+                """Return the kill of every sensitive class."""
+                cells = vars(s.target)
+                threshold = s.Uth if drug == DRUGS[0] else s.kill_1.Uth
+                excess = clip(cells[f'U{drug}'] - threshold, 0)
+                return [
+                    RateLaw(cells[name], -s.a * excess * cells[name])
+                    for resistances, name in RESISTANCE_CLASSES.items()
+                    if drug not in resistances
+                ]
 
-        def kill(name: str, drug: int) -> ReactionInteraction:
-            """Return the kill of a resistance class by a drug it is sensitive to.
-
-            The drug kills above the threshold.
-            """
-            return ReactionInteraction(
-                f'kill_{name}_{drug}',
-                target='tumour',
-                reactants={name: 1},
-                modifiers={f'U{drug}': 1},
-                params={'Uth': self.Uth, 'a': kill_rate[drug]},
-                propensity=lambda s: s.a * clip(getattr(s.target, f'U{drug}') - s.Uth, 0) * getattr(s.target, name),
-            )
+            params = {'a': kill_rate[drug], 'Uth': self.Uth} if drug == DRUGS[0] else {'a': kill_rate[drug]}
+            return Interaction(f'kill_{drug}', roles={'target': 'tumour'}, params=params, laws=get_laws)
 
         def pharmacokinetics(drug: int) -> list[BaseInteraction]:
             """Return the infusion and clearance of a drug, and its toxicity.
@@ -638,7 +648,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 Interaction(
                     f'toxicity_{drug}',
                     roles={'target': 'tumour'},
-                    laws=lambda s: [RateLaw(getattr(s.target, f'TX{drug}'), getattr(s.target, f'U{drug}'))],
+                    laws=lambda s: [RateLaw(vars(s.target)[f'TX{drug}'], vars(s.target)[f'U{drug}'])],
                 ),
                 ReactionInteraction(
                     f'recovery_{drug}',
@@ -648,20 +658,11 @@ class MultidrugResistanceSystem(BaseSystem):
                 ),
             ]
 
-        growths = [growth(name) for name in RESISTANCE_CLASSES.values()]
-        sensitivities = [
-            (resistances, name, drug)
-            for resistances, name in RESISTANCE_CLASSES.items()
-            for drug in DRUGS
-            if drug not in resistances
-        ]
-        mutations = [
-            mutation(name, drug, RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))])
-            for resistances, name, drug in sensitivities
-        ]
-        kills = [kill(name, drug) for _, name, drug in sensitivities]
+        growth = Interaction('growth', roles={'target': 'tumour'}, params={'r': self.r}, laws=get_growths)
+        mutations = [mutation(drug) for drug in DRUGS]
+        kills = [kill(drug) for drug in DRUGS]
         drugs = [interaction for drug in DRUGS for interaction in pharmacokinetics(drug)]
-        return System(self.label, elements=[tumour], interactions=[*growths, *mutations, *kills, *drugs])
+        return System(self.label, elements=[tumour], interactions=[growth, *mutations, *kills, *drugs])
 
 
 class DrugResistanceSwitchingSystem(DynamicalSystem):
@@ -1054,8 +1055,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={name: 1},
                     substrate=name,
-                    vmax=self.a,
-                    km=self.bd,
+                    vmax=self.a if name == 'E' else lambda s: s.drug_kill_E.vmax,
+                    km=self.bd if name == 'E' else lambda s: s.drug_kill_E.km,
                     modifiers={'U': 1},
                 ),
                 MichaelisMentenInteraction(
@@ -1063,8 +1064,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={'U': 1},
                     substrate=name,
-                    vmax=self.g,
-                    km=self.bd,
+                    vmax=self.g if name == 'E' else lambda s: s.drug_uptake_E.vmax,
+                    km=lambda s: s.drug_kill_E.km,
                     modifiers={'U': 1},
                 ),
             )
@@ -1388,8 +1389,8 @@ class DelayedMetastasisSystem(BaseSystem):
                     params={'r': r, 'b': b},
                     laws=lambda s: [
                         RateLaw(
-                            getattr(s.target, cells),
-                            s.r * getattr(s.target, cells) * (1 - s.b * getattr(s.target, cells)),
+                            vars(s.target)[cells],
+                            s.r * vars(s.target)[cells] * (1 - s.b * vars(s.target)[cells]),
                         ),
                     ],
                 ),
@@ -1406,7 +1407,7 @@ class DelayedMetastasisSystem(BaseSystem):
                     reactants={cells: 1},
                     substrate=cells,
                     vmax=a,
-                    km=self.bc,
+                    km=self.bc if cells == 'Np' else lambda s: s.drug_kill_Np.km,
                     modifiers={drug: 1},
                 ),
                 MichaelisMentenInteraction(
@@ -1415,27 +1416,26 @@ class DelayedMetastasisSystem(BaseSystem):
                     reactants={drug: 1},
                     substrate=cells,
                     vmax=g,
-                    km=self.bc,
+                    km=lambda s: s.drug_kill_Np.km,
                     modifiers={drug: 1},
                 ),
             ]
 
         def drug(name: str, dose: float) -> list[BaseInteraction]:
-            """Return the infusion and the clearance of the drug at a site."""
-            return [
-                DosingInteraction(
-                    f'infusion_{name}',
-                    target='patient',
-                    state=name,
-                    dose=dose,
-                ),
-                ReactionInteraction(
+            """Return the infusion and the clearance of the drug at a site.
+
+            The clearance at the primary site holds the rate `k`, which the clearance at the secondary site reads.
+            """
+            clearance = (
+                ReactionInteraction(f'clearance_{name}', target='patient', reactants={name: 1}, k=self.k)
+                if name == 'Up'
+                else Interaction(
                     f'clearance_{name}',
-                    target='patient',
-                    reactants={name: 1},
-                    k=self.k,
-                ),
-            ]
+                    roles={'target': 'patient'},
+                    laws=lambda s: [RateLaw(vars(s.target)[name], -s.clearance_Up.k * vars(s.target)[name])],
+                )
+            )
+            return [DosingInteraction(f'infusion_{name}', target='patient', state=name, dose=dose), clearance]
 
         interactions = [
             *population('Np', 'Ap', 'Up', (self.r1, self.b1, self.c1, self.a1, self.g1)),
@@ -1455,9 +1455,9 @@ class DelayedMetastasisSystem(BaseSystem):
             Interaction(
                 'arrival',
                 roles={'target': 'patient'},
-                params={'epsilon': self.epsilon, 'delta': self.delta, 'tau': self.tau},
+                params={'epsilon': self.epsilon, 'tau': self.tau},
                 laws=lambda s: [
-                    RateLaw(s.target.As, s.epsilon * s.delta * s.target.Ap(t=s.t - s.tau)),
+                    RateLaw(s.target.As, s.epsilon * s.emigration.k * s.target.Ap(t=s.t - s.tau)),
                 ],
             ),
         ]

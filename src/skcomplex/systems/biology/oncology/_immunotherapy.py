@@ -1094,20 +1094,24 @@ class AntiPD1CheckpointSystem(BaseSystem):
         self.sigma_l = sigma_l
 
     def _build_system(self) -> System:
-        """Return the system of activated T cells."""
+        """Return the system of activated T cells.
+
+        The activation holds the receptor density `rho_r` and its fall `du1` with the drug, which the binding reads as
+        `s.activation.<name>`.
+        """
         site = CheckpointTumourElement(
             'site',
             E=self.E,
             A=self.A,
         )
 
-        def free_receptor(s: SimpleNamespace) -> Expression:
-            """Return the free PD-1 on the T cells.
+        def free_receptor(activation: SimpleNamespace, site: SimpleNamespace) -> Expression:
+            """Return the free PD-1 on the T cells, with the receptor parameters that the activation holds.
 
             The drug lowers it.
             """
-            expression = s.rho_r - s.du1 * s.target.UAP
-            receptor: Expression = where(expression > 0, expression, 0) * s.target.E
+            expression = activation.rho_r - activation.du1 * site.UAP
+            receptor: Expression = where(expression > 0, expression, 0) * site.E
             return receptor
 
         interactions = [
@@ -1133,7 +1137,14 @@ class AntiPD1CheckpointSystem(BaseSystem):
                     RateLaw(
                         s.target.E,
                         (s.r1 * s.ENC * hill(s.C1_ss, s.C1_50) + s.r2 * s.target.E * hill(s.C2_ss, s.C2_50))
-                        / (1 + s.sigma * free_receptor(s) * s.sigma_l * (s.target.E + s.c_l * s.target.A) / s.psi_pp),
+                        / (
+                            1
+                            + s.sigma
+                            * free_receptor(s, s.target)
+                            * s.sigma_l
+                            * (s.target.E + s.c_l * s.target.A)
+                            / s.psi_pp
+                        ),
                     ),
                 ],
             ),
@@ -1163,8 +1174,8 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 target='site',
                 reactants={'UAP': 1},
                 modifiers={'E': 1},
-                params={'a_rl': self.a_rl, 'rho_r': self.rho_r, 'du1': self.du1},
-                propensity=lambda s: s.a_rl * free_receptor(s) * s.target.UAP,
+                params={'a_rl': self.a_rl},
+                propensity=lambda s: s.a_rl * free_receptor(s.activation, s.target) * s.target.UAP,
             ),
             ReactionInteraction(
                 'clearance',
@@ -1515,7 +1526,12 @@ class DelayedDCVaccineSystem(BaseSystem):
         self.rho10 = rho10
 
     def _build_system(self) -> System:
-        """Return the system of a tumour and eight innate and adaptive immune populations."""
+        """Return the system of a tumour and eight innate and adaptive immune populations.
+
+        The cytotoxic priming holds the half saturation `g3` of the dendritic cells as its `km`, the primed expansion the
+        delay `tau2`, and the antigen expansion the delay `tau3`, which the other interactions read as
+        `s.<label>.<name>`.
+        """
         site = DelayedVaccinatedTumourElement('site')
         interactions = [
             Interaction(
@@ -1597,42 +1613,42 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'primed_expansion',
                 roles={'target': 'site'},
-                params={'rho3': self.rho3, 'tau2': self.tau2, 'g3': self.g3},
+                params={'rho3': self.rho3, 'tau2': self.tau2},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
                         s.rho3
                         * s.target.ENC(t=s.t - 7 * s.tau2)
                         * s.target.ED(t=s.t - 7 * s.tau2)
-                        / (s.g3 + s.target.ED(t=s.t - 7 * s.tau2)),
+                        / (s.cytotoxic_priming.km + s.target.ED(t=s.t - 7 * s.tau2)),
                     ),
                 ],
             ),
             Interaction(
                 'dendritic_expansion',
                 roles={'target': 'site'},
-                params={'m1': self.m1, 'tau2': self.tau2, 'g3': self.g3},
+                params={'m1': self.m1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
                         s.m1
-                        * s.target.ED(t=s.t - s.tau2)
-                        * s.target.E(t=s.t - s.tau2)
-                        / (s.g3 + s.target.ED(t=s.t - s.tau2)),
+                        * s.target.ED(t=s.t - s.primed_expansion.tau2)
+                        * s.target.E(t=s.t - s.primed_expansion.tau2)
+                        / (s.cytotoxic_priming.km + s.target.ED(t=s.t - s.primed_expansion.tau2)),
                     ),
                 ],
             ),
             Interaction(
                 'il2_expansion',
                 roles={'target': 'site'},
-                params={'rho4': self.rho4, 'tau2': self.tau2, 'g4': self.g4},
+                params={'rho4': self.rho4, 'g4': self.g4},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E,
                         s.rho4
-                        * s.target.E(t=s.t - s.tau2)
-                        * s.target.C(t=s.t - s.tau2) ** 2
-                        / (s.g4 + s.target.C(t=s.t - s.tau2) ** 2),
+                        * s.target.E(t=s.t - s.primed_expansion.tau2)
+                        * s.target.C(t=s.t - s.primed_expansion.tau2) ** 2
+                        / (s.g4 + s.target.C(t=s.t - s.primed_expansion.tau2) ** 2),
                     ),
                 ],
             ),
@@ -1716,14 +1732,14 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'il2_regulatory_expansion',
                 roles={'target': 'site'},
-                params={'rho8': self.rho8, 'tau3': self.tau3, 'g9': self.g9},
+                params={'rho8': self.rho8, 'g9': self.g9},
                 laws=lambda s: [
                     RateLaw(
                         s.target.ER,
                         s.rho8
-                        * s.target.ER(t=s.t - s.tau3)
-                        * s.target.C(t=s.t - s.tau3)
-                        / (s.g9 + s.target.C(t=s.t - s.tau3)),
+                        * s.target.ER(t=s.t - s.antigen_expansion.tau3)
+                        * s.target.C(t=s.t - s.antigen_expansion.tau3)
+                        / (s.g9 + s.target.C(t=s.t - s.antigen_expansion.tau3)),
                     ),
                 ],
             ),
@@ -1741,7 +1757,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 modifiers={'ENH': 1},
                 substrate='ED',
                 vmax=self.rho9,
-                km=self.g3,
+                km=lambda s: s.cytotoxic_priming.km,
             ),
             ReactionInteraction(
                 'helper_death',
@@ -1752,14 +1768,14 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'primed_helper_expansion',
                 roles={'target': 'site'},
-                params={'m2': self.m2, 'tau3': self.tau3, 'g3': self.g3},
+                params={'m2': self.m2},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E1H,
                         s.m2
-                        * s.target.ED(t=s.t - 2 * s.tau3)
-                        * s.target.ENH(t=s.t - 2 * s.tau3)
-                        / (s.g3 + s.target.ED(t=s.t - 2 * s.tau3)),
+                        * s.target.ED(t=s.t - 2 * s.antigen_expansion.tau3)
+                        * s.target.ENH(t=s.t - 2 * s.antigen_expansion.tau3)
+                        / (s.cytotoxic_priming.km + s.target.ED(t=s.t - 2 * s.antigen_expansion.tau3)),
                     ),
                 ],
             ),
@@ -1774,14 +1790,14 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'helper_expansion',
                 roles={'target': 'site'},
-                params={'rho10': self.rho10, 'tau3': self.tau3, 'g3': self.g3},
+                params={'rho10': self.rho10},
                 laws=lambda s: [
                     RateLaw(
                         s.target.E1H,
                         s.rho10
-                        * s.target.ED(t=s.t - s.tau3)
-                        * s.target.E(t=s.t - s.tau3)
-                        / (s.g3 + s.target.ED(t=s.t - s.tau3)),
+                        * s.target.ED(t=s.t - s.antigen_expansion.tau3)
+                        * s.target.E(t=s.t - s.antigen_expansion.tau3)
+                        / (s.cytotoxic_priming.km + s.target.ED(t=s.t - s.antigen_expansion.tau3)),
                     ),
                 ],
             ),
@@ -2108,20 +2124,28 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         self.tau3 = tau3
 
     def _build_system(self) -> System:
-        """Return the system of a tumour against dendritic."""
+        """Return the system of a tumour against dendritic.
+
+        The tumour growth holds `p`, the kill holds `q` and `g3`, the licensing holds `EMH`, the cytotoxic priming
+        holds `EMC`, `EMR`, and `g4`, and the cytotoxic maturation holds `EC1_50` and `EC3_50`, which the other
+        interactions read as `s.<label>.<name>`.
+        """
         site = SuppressedTumourElement('site')
 
-        def accessible(s: SimpleNamespace) -> Expression:
-            """Return the fraction of the tumour accessible to the cytotoxic T cells."""
-            fraction: Expression = s.target.A / (1 + (s.target.A ** (1 - s.q) / s.g3) ** s.p) ** (1 / s.p)
+        def accessible(kill: SimpleNamespace, growth: SimpleNamespace, site: SimpleNamespace) -> Expression:
+            """Return the fraction of the tumour accessible to the cytotoxic T cells.
+
+            The kill holds `q` and `g3`, and the growth holds `p`.
+            """
+            fraction: Expression = site.A / (1 + (site.A ** (1 - kill.q) / kill.g3) ** growth.p) ** (1 / growth.p)
             return fraction
 
-        def maturation(s: SimpleNamespace) -> Expression:
-            """Return the maturation by IL-2 of proliferating T cells.
+        def maturation(rates: SimpleNamespace, site: SimpleNamespace) -> Expression:
+            """Return the maturation by IL-2 of proliferating T cells, at the half saturations that `rates` holds.
 
             TGF-beta suppresses it.
             """
-            factor: Expression = hill(s.target.C1, s.EC1_50) / (1 + s.target.C3 / s.EC3_50)
+            factor: Expression = hill(site.C1, rates.EC1_50) / (1 + site.C3 / rates.EC3_50)
             return factor
 
         interactions = [
@@ -2148,12 +2172,11 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     'C3_50': self.C3_50,
                     'q': self.q,
                     'g3': self.g3,
-                    'p': self.p,
                 },
                 propensity=lambda s: s.a1
-                * accessible(s)
+                * accessible(s, s.tumour_growth, s.target)
                 * s.target.E
-                / (s.target.E + accessible(s) / s.g1 + s.target.ER / s.g2)
+                / (s.target.E + accessible(s, s.tumour_growth, s.target) / s.g1 + s.target.ER / s.g2)
                 / (1 + s.target.C3 / s.C3_50),
             ),
             Interaction(
@@ -2163,14 +2186,13 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     'alpha_a': self.alpha_a,
                     'C2_50': self.C2_50,
                     'ER_50': self.ER_50,
-                    'q': self.q,
-                    'g3': self.g3,
-                    'p': self.p,
                 },
                 laws=lambda s: [
                     RateLaw(
                         s.target.EUD,
-                        s.alpha_a * accessible(s) / ((1 + s.target.C2 / s.C2_50) * (1 + s.target.ER / s.ER_50)),
+                        s.alpha_a
+                        * accessible(s.kill, s.tumour_growth, s.target)
+                        / ((1 + s.target.C2 / s.C2_50) * (1 + s.target.ER / s.ER_50)),
                     ),
                 ],
             ),
@@ -2197,11 +2219,11 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'cytotoxic_priming',
                 roles={'target': 'site'},
-                params={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMH': self.EMH, 'EMR': self.EMR},
+                params={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMR': self.EMR},
                 laws=lambda s: [
                     RateLaw(
                         s.target.EPC,
-                        s.a2 * s.EMC * s.target.ED / (s.target.ED + s.g4 * (s.EMC + s.EMH + s.EMR)),
+                        s.a2 * s.EMC * s.target.ED / (s.target.ED + s.g4 * (s.EMC + s.licensing.EMH + s.EMR)),
                     ),
                 ],
             ),
@@ -2215,7 +2237,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 'cytotoxic_maturation',
                 roles={'target': 'site'},
                 params={'a3': self.a3, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
-                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.EPC * maturation(s))],
+                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.EPC * maturation(s, s.target))],
             ),
             ReactionInteraction(
                 'cytotoxic_death',
@@ -2226,14 +2248,19 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'helper_priming',
                 roles={'target': 'site'},
-                params={'a4': self.a4, 'EMH': self.EMH, 'g4': self.g4, 'EMC': self.EMC, 'EMR': self.EMR},
+                params={'a4': self.a4},
                 laws=lambda s: [
                     RateLaw(
                         s.target.EPH,
                         s.a4
-                        * s.EMH
+                        * s.licensing.EMH
                         * (s.target.ED + s.target.EUD)
-                        / (s.target.ED + s.target.EUD + s.g4 * (s.EMC + s.EMH + s.EMR)),
+                        / (
+                            s.target.ED
+                            + s.target.EUD
+                            + s.cytotoxic_priming.g4
+                            * (s.cytotoxic_priming.EMC + s.licensing.EMH + s.cytotoxic_priming.EMR)
+                        ),
                     ),
                 ],
             ),
@@ -2246,8 +2273,10 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'helper_maturation',
                 roles={'target': 'site'},
-                params={'a5': self.a5, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
-                laws=lambda s: [RateLaw(s.target.EH, s.a5 * s.target.EPH * maturation(s))],
+                params={'a5': self.a5},
+                laws=lambda s: [
+                    RateLaw(s.target.EH, s.a5 * s.target.EPH * maturation(s.cytotoxic_maturation, s.target))
+                ],
             ),
             ReactionInteraction(
                 'conversion',
@@ -2267,11 +2296,18 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'regulatory_priming',
                 roles={'target': 'site'},
-                params={'a7': self.a7, 'EMR': self.EMR, 'g4': self.g4, 'EMC': self.EMC, 'EMH': self.EMH},
+                params={'a7': self.a7},
                 laws=lambda s: [
                     RateLaw(
                         s.target.EPR,
-                        s.a7 * s.EMR * s.target.ED / (s.target.ED + s.g4 * (s.EMC + s.EMH + s.EMR)),
+                        s.a7
+                        * s.cytotoxic_priming.EMR
+                        * s.target.ED
+                        / (
+                            s.target.ED
+                            + s.cytotoxic_priming.g4
+                            * (s.cytotoxic_priming.EMC + s.licensing.EMH + s.cytotoxic_priming.EMR)
+                        ),
                     ),
                 ],
             ),
@@ -2284,8 +2320,10 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'regulatory_maturation',
                 roles={'target': 'site'},
-                params={'a8': self.a8, 'EC1_50': self.EC1_50},
-                laws=lambda s: [RateLaw(s.target.ER, s.a8 * s.target.EPR * hill(s.target.C1, s.EC1_50))],
+                params={'a8': self.a8},
+                laws=lambda s: [
+                    RateLaw(s.target.ER, s.a8 * s.target.EPR * hill(s.target.C1, s.cytotoxic_maturation.EC1_50)),
+                ],
             ),
             ReactionInteraction(
                 'regulatory_death',
