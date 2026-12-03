@@ -2576,6 +2576,87 @@ build was read with the values they pass.
 - **Banking.** The tests of the fractional reserve banking and the credit network, which run long, pass, with the
   common banking package that the fire sales and the solvency share.
 
+### Parameters on interactions everywhere: core follow-ups (wave 4 phase 6)
+
+- **Cheap parameter reads.** `BaseComponent._get_law_params()` ran `inspect.signature` on the class and on every base at
+  each call, and agent rules read parameters through it at every step, at about 0.6 ms per read. The names it reads are
+  now computed once per class by the cached classmethod `_get_law_param_names()`, and `_BaseEstimator._get_param_names`,
+  which `get_params` calls, caches the sorted constructor names per class the same way. The values are still read at
+  every call, so `set_params` and attributes set after a read are seen. `RandomWalkerEpidemicsSystem` with 1000 walkers
+  for 30 steps ran in 8.5 s before and 1.2 s after, and the profile of 200 walkers for 20 steps fell from 3.2 s to
+  0.9 s, `_get_law_params` from 2.5 s to 0.13 s of it.
+- **Only the parameters of the own constructor compile.** `_get_law_params` also returns the keyword arguments a
+  subclass passes to its base, such as `form='exponential'` of `ExponentialGrowthInteraction`, so laws read the
+  settings of the base. It also returned the numeric defaults of the base that the subclass never takes, so the
+  exponential growth compiled `growth.K`, `growth.p`, `growth.h` and `growth.tau`. The new `_get_compiled_params()`
+  leaves out every argument of a base that the constructor of the class does not take, and `BaseInteraction._get_declared`
+  and the matrix detection of `LayoutPass` read it. A law that reads such an argument still reads it as the number it
+  holds. The `LayoutPass` doctest now lists `growth.r`, `predation.a`, `predation.b` and `death.d`.
+- **Group observables over agents.** `ObservableEvaluator._get_agent_getter` evaluated a group observable on the bare
+  agent view. It now passes one namespace per agent: the values of the single elements and interactions of the system
+  at the current `x` and `p`, nested by label as `get_namespace` nests their symbols (`_get_system_values`), with the
+  states and parameters of the agent, read through `get_value`, over them. So `s.choice.temperature` reads the
+  parameter of the interaction beside `s.s1` of the customer, and a value of the agent hides a component of the same
+  name. The temperature of `PerishableGoodsDuopolySystem` moved from `CustomerElement` to `params` of the choice, read
+  by the utility with `system.get_parameter('temperature')` and by the observable `m` as `s.choice.temperature`, and
+  the system checks that it is positive.
+- **Parameters per member in group observables.** Phase 5 merged the namespace of the system into field observables
+  that apply an operator, but that namespace holds only single values, so `s.substitution.h`, one field per locus, was
+  still missing. `BaseProblem.get_namespace(scope, group)` and `Observer._get_scalars(scope, group)` now also hold the
+  parameters per member of the interactions whose role binds the group (`_get_member_parameters`), read per member, so
+  the expression of one member reads its own value as `s.<interaction>.<name>`. `ObservableEvaluator` reads them as
+  member arrays, and `ExtendProblemPass` and the observer of laws read them with `ReadKind.MEMBER`. The observable
+  `field_share` of `OriginFixationWalkSystem` is now `s.s * s.substitution.h` summed over the genome, with no copy of
+  the fields in a partial.
+- **Complex parameters per member.** `LayoutPass._declare_shaped` declares a parameter per member of the domain `CC` as
+  a complex entry with the real and imaginary part of every member in a row, read as `c_re + I*c_im`, as a complex
+  value of an element. Scalar complex parameters were already split. `c` of `QuadraticMapElement` moved to
+  `c: Annotated[npt.ArrayLike, PerMember('target'), CC]` of `QuadraticMapInteraction`, the point of every site of the
+  Mandelbrot set or one constant for the Julia set, so `set_params(escape__c=...)` moves it.
+- **Parameters per member of a single element, and `replicate`.** A parameter per member whose role binds a single
+  element is a plain parameter of one value (`LayoutPass._binds_one`), and the shape check of `PassCompiler` lets it
+  pass. So one interaction class serves one map and a group of maps. `_replicate_prepared` takes the path
+  `<interaction>.<name>` of a parameter per member of an interaction beside the values of elements, and sets the
+  values of the replicas on the clone of the interaction. `r` of `LogisticMapSystem` moved to
+  `r: Annotated[npt.ArrayLike, PerMember('target')]` of `LogisticMapInteraction`, so its path is `logistic.r`, which
+  `orbit_diagram`, the vectorized one included, the gallery and the user guide now use.
+- **Sequence parameters.** A tuple of numbers stays a setting the compiler does not take, as the offsets of a stencil.
+  `SystemView.get_parameter('weights[i]')` now falls back to the arguments of the interaction that owns the view and
+  returns entry `i` of such a sequence, through `_get_law_params`. The shepherding reads its five weights this way.
+  They were already arguments of `ShepherdingInteraction`, so `set_params(herding__weights=...)` reaches the rule.
+- **One parameter in one place.** The laws of an interaction now read a parameter of another interaction of the same
+  system as `s.<label>.<name>`, as observables do. `ScopesPass._get_scopes_of` adds to the scope of every interaction
+  the single parameters of the other interactions of its system, by label, with their references
+  (`_copy_with_interactions`), and a name of the scope, a role or a parameter of its own, hides an interaction of the
+  same label. A read of `s.<label>` that names no interaction raises a `LabelError` that lists what the namespace
+  holds, and a read of a parameter that the other interaction does not have raises a `LabelError` that lists its
+  parameters. The dispersion relation of `stability` gives the laws the same namespace. Three systems are converted.
+  The exchange rate of the trade reads `s.M_adjustment.world_price`, `s.PH_adjustment.home_price` and
+  `s.PH_adjustment.inflation`. The pricing of the commodity market lives on `commodity`, where the capacity flows and
+  the observables read it. The adult harvest and the spawning time of the hilsa live on `spawning`, and the egg
+  deposition reads them as `s.spawning.<name>`.
+- **FitzHugh-Nagumo.** The diffusion of the medium read `self.D` in a closure. It is now `params={'D': ...}` of
+  `v_diffusion`, read as `s.D`, so `v_diffusion.D` is a parameter of the run.
+- **Docstring.** The `PerMember` docstring is wrapped at 120 columns and names the reads of observables, the single
+  element case, and complex values.
+- **Not converted, and why.**
+  - Gray-Scott gives `F` to `feed`, `washout` and `outflow`, which are `ReactionInteraction`s whose rate is the class
+    argument `k`. To read `s.feed.k` a washout would need a `propensity` function and would still compile its own `k`,
+    unused, which `set_params(washout__k=...)` would change to no effect. A plain fix is a rate constant given as a
+    function of the namespace, or one interaction that holds the feed and both washouts.
+  - The order book gives `fundamental` to `LimitOrderInteraction` and `AccountingInteraction`, both reusable classes
+    whose agent rules read their own argument with `get_parameter`. Reading it from the quotes would need an agent
+    rule to read another interaction, which `SystemView.get_parameter` does not, and would make the accounts depend on
+    the label of the quotes. `opening` of the book is the first price, a different setting.
+  - Schnakenberg and the Min proteins give each rate to one reaction already. The supplies `a` and `b` of Schnakenberg
+    also set its starting state, and the rates of the Min proteins its uniform state, which the system computes from
+    the same constructor values, as phase 5 kept for the curvature of the cosmology.
+  - A scan with `ast` for a constructor attribute passed into two interactions of one method lists about 150 more
+    places, most in oncology (`_stem_cells`, `_hormone_therapy`, `_immunotherapy`, `_combination_therapy`,
+    `_cell_kinetics`), the neural masses, the conductances and the pendulums. Many are settings such as `mode`,
+    `kind` or `side`, and many pass a constant into one-off interactions of many terms of one model. They are left to
+    the field round that owns them, since another agent works in the fields.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
