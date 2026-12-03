@@ -2335,6 +2335,84 @@ agent rules, with no wrapper.
     interaction and reads one component with `system.get_parameter(f'<name>[{index}]')`, where `index` is what the
     vector follows, such as the species of the agent, since the ids of agents grow as agents are born.
 
+### Parameters on interactions everywhere: other fields, phase 5
+
+This part finishes the rule in economics, social, chemistry, computer science and engineering, after the core gaps of
+phase 4. Every element constructor of the five fields was listed with its arguments and every element the systems
+build was read with the values they pass.
+
+- **What moved, and how.** A model parameter that a rule reads moves onto the interaction that reads it, as an argument
+  of its class with the bounds it had on the element, or as an entry of `params` of a one-off or general interaction.
+  Agent rules read it with `system.get_parameter(name)`, and symbolic laws as `context.<name>`, the namespace of the
+  interaction.
+  - Economics. The Gibrat growth holds `mu` and `sigma`, the Kesten growth its four bounds, with a check that each
+    lower bound is below its upper. The limit orders hold `fundamental`, `reversion`, `extrapolation` and `noise`, and
+    the accounts the fundamental value too, since they value the shares at it before the first trade. The arbitrage
+    transport holds `D`, `A_x`, `E` and `A_t`. The phone adoption holds `growth` and `threshold`, the triggering of
+    the urns `rho` and `nu`, the combination `r`, and the choice of the El Farol bar `capacity`. The banking payments
+    hold `spending` and `repayment`, the credit balance sheets `leverage`, `mean_return`, `volatility`, `entry`,
+    `alpha` and `capital_ratio`, the toy firms' investment `gamma`, `phi`, `r` and `pbar`, and the herding `gamma` and
+    `sigma`. The quotes of the double auction hold `ceiling` and `constrained`, the household demand `change` and
+    `initial_price`, the shopping of fair food the premium and the three weights, the job offers the vacancy rate, the
+    wage range (with a check of its order), the separation, the reservation wage and its decline, the Cournot best
+    responses the demand, costs and cross holdings, and the indifference of the price points `alpha`, `beta` and
+    `n_firms`. The commons purchase holds `upkeep` and `newborn` in its `params`, and `TragedyOfTheCommonsSystem`
+    takes `newborn`. The stock growth of the harvesting holds `r` and `K`, and the quota harvest of the measurement
+    errors `r0`, `sigma_r`, `K`, `error`, `step` and `restocking`.
+  - Social. The coupling of Hegselmann-Krause holds `confidence`, the Deffuant encounters `confidence` and
+    `convergence`, the adoption of the threshold system `reach`, the learning of the influentials its increment
+    `learning`, the social impact `exponent` and `noise`, the cultural influence `features` and `traits`, the plays of
+    the lattice and hypergraph games `temptation`, `noise`, `synergy` and the payoffs, rounds and mutation of the
+    iterated dilemma, the Kauai sentiment `convergence`, `event_rate`, `cell_size` and `partners`, the execution of
+    the priority queue `greed`, and the Watts activation `threshold`. The contributors held a noise that no law read,
+    since the imitation takes its inverse as `intensity`, so it is gone.
+  - Engineering. The cart pendulum motion holds `M`, `m` and `l`, and the driven oscillator `omega` and `zeta`, which
+    the plain elements of the regulated plants held.
+- **Parameters that observables read.** An observable that read a parameter of an element reads it from an interaction
+  through the namespace of the system, the form of phase 4. Where several observables read the states and the
+  parameters of one model as one namespace, a partial of `_observe` joins the namespace of the interaction that holds
+  them with the stocks of the element, as the process systems of engineering do: the commodity market
+  (`capacity_flows`), the car dealer (`cars`), the hilsa (`egg_deposition` and `weighing`), the rice sector (`sector`)
+  and the cocoa plantation (`land_use`). The observables keep their dotted names, such as `market.price`, and lose `element=`. The
+  food balance reads `s.land.crop_yield` and `s.people.food_per_capita`, the price points read `s.indifference.alpha`
+  in their group observable, the oscillator energy `s.motion.omega`, and the sector indices of the purchasing power
+  read the policies of `dynamics`.
+- **Parameters several interactions read.** As `F` of Gray-Scott, such a parameter is one constructor parameter of the
+  system and one entry of every interaction that reads it: the demand and price of the commodity market on both flows,
+  the adult harvest and spawning time of the hilsa on the deposition and the spawning, the world price of the trade on
+  the adjustments of `E` and `M`, and the fundamental value on the quotes and the accounts.
+- **Parameters only observables read.** The import share, demand and government spending of the trading economy and
+  the weights of the hilsa are read by no law. They sit on a one-off interaction without laws, `spending` and
+  `weighing`, which compiles and follows `set_params`, rather than on an interaction they do not concern. The yield and
+  the need per person of the food balance sit on the flows of the land and of the people, which they concern.
+- **Vectors per member.** A vector the system takes as a model parameter moves with `PerMember('target')`: the costs of
+  the Cournot firms and the task sizes and task counts of Hora and Tempus. The agent rules read one component with
+  `system.get_parameter(f'cost[{index}]')`, where `index` is the position of the agent in its group, since these
+  groups never gain or lose members. The policies of the purchasing power are six scalars `policy<i>` and
+  `policy_time<i>` in `params` of `PurchasingPowerInteraction`, which takes `params` as the general interactions do,
+  since an argument of a sequence type is no parameter and the names of the laws are those scalars.
+- **What stays on elements, and why.** Values drawn at random per member are the data of the members, as rows of `X`:
+  the volatilities of the guru traders, the budgets, budget shares and elasticities of the households, the weights of
+  the goods traders, the persuasiveness and supportiveness of the social impact, the thresholds of the threshold
+  adoption, the influence of the influentials, the willingness of the voters, the contrarians, and the per member
+  values that phase 3 kept. Values that rules change are states, such as the quota of the herders and the reserve
+  ratio of the banks, which their regulators set, the price rules of the toy traders, which evolve, and the bid of the
+  shop residents, which the matching reads by name. The Watts threshold was documented as one per node or shared, but
+  the system gives one number and an agent rule has no member index on networks, so it is a scalar of the activation.
+  The tables of the fishing fleet of `FisheryCapitalSystem` were stored on its element and copied into the laws, so
+  they are gone from the element and the laws take them from the system and the module constants, as every other table
+  of the system dynamics models.
+- **Perishables, left for the core.** The temperature of the customers of `PerishableGoodsDuopolySystem` could move to
+  the choice, which reads it with `get_parameter`, but its group observable `m` reads it per customer, and the customers
+  are Mesa agents. `ObservableEvaluator._get_agent_getter` passes the bare agent view to the expression of a group
+  observable of agents, without the namespace of the system that phase 4 merges for compiled groups, so
+  `s.choice.temperature` fails. The temperature stays on the element until the agent getter evaluates the expression
+  over the agent view beside the parameters of the interactions at `p`, by their labels.
+- **Process flows documented.** The four interactions of the process systems of engineering list every argument they
+  took from their elements in phase 3, with the units of their systems.
+- **Banking.** The tests of the fractional reserve banking and the credit network, which run long, pass, with the
+  common banking package that the fire sales and the solvency share.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
