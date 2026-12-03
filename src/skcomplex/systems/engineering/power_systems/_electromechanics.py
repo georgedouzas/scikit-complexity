@@ -31,7 +31,8 @@ class WheelLoadInteraction(Interaction):
     """Load of the two wheels of passing bogies on a rail.
 
     Every bogie presses the rail with two rectangular pulses of force `F` and duration `width`, `spacing` apart, once
-    per period `T`, and the load accelerates the rail divided by its mass.
+    per period `T`, and the load accelerates the rail divided by its mass, a parameter of the pad between the rail and
+    its sleeper, which holds the masses of both.
 
     Args:
         label:
@@ -44,7 +45,8 @@ class WheelLoadInteraction(Interaction):
             The name of the deflection of the rail.
 
         mass:
-            The mass of the rail.
+            The parameter of another interaction that holds the mass of the rail, as `'<interaction>.<name>'`,
+            such as `'pad.m1'`.
 
         F:
             The force of a wheel.
@@ -72,7 +74,7 @@ class WheelLoadInteraction(Interaction):
         *,
         target: Role,
         state: str = 'z',
-        mass: Annotated[float, RealSet.open(0, oo)] = 60.0,
+        mass: str = 'pad.m1',
         F: Annotated[float, RealSet.closed_open(0, oo)] = 1000.0,
         T: Annotated[float, RealSet.open(0, oo)] = 10.0,
         width: Annotated[float, RealSet.open(0, oo)] = 1.0,
@@ -96,15 +98,17 @@ class WheelLoadInteraction(Interaction):
         """
         super()._prepare(context)
         s, z = context, getattr(context.target, self.state)
+        holder, _, name = self.mass.partition('.')
         load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
-        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / s.mass)]
+        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / getattr(getattr(s, holder), name))]
 
 
 class BallastInteraction(Interaction):
     """Ballast under a sleeper, a damped spring with an optional nonlinear term.
 
     The ballast pushes the sleeper with `-bs zs' - ks zs - k2 (alpha zs^2 + beta zs^3)`, which accelerates it divided
-    by its mass. The nonlinear term is off for `k2 = 0`.
+    by its mass, a parameter of the pad between the rail and the sleeper, which holds the masses of both. The nonlinear
+    term is off for `k2 = 0`.
 
     Args:
         label:
@@ -117,7 +121,8 @@ class BallastInteraction(Interaction):
             The name of the deflection of the sleeper.
 
         mass:
-            The mass of the sleeper.
+            The parameter of another interaction that holds the mass of the sleeper, as `'<interaction>.<name>'`,
+            such as `'pad.m2'`.
 
         ks:
             The stiffness of the ballast.
@@ -148,7 +153,7 @@ class BallastInteraction(Interaction):
         *,
         target: Role,
         state: str = 'zs',
-        mass: Annotated[float, RealSet.open(0, oo)] = 156.0,
+        mass: str = 'pad.m2',
         ks: Annotated[float, RealSet.closed_open(0, oo)] = 1500.0,
         bs: Annotated[float, RealSet.closed_open(0, oo)] = 520.0,
         k2: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -174,8 +179,9 @@ class BallastInteraction(Interaction):
         """
         super()._prepare(context)
         s, zs = context, getattr(context.target, self.state)
+        holder, _, name = self.mass.partition('.')
         force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
-        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / s.mass)]
+        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / getattr(getattr(s, holder), name))]
 
 
 class RegenerativeBrakingSystem(DynamicalSystem):
@@ -650,13 +656,12 @@ class WheelRailContactSystem(BaseSystem):
         wheels = WheelLoadInteraction(
             'wheels',
             target='rail',
-            mass=self.Mr,
             F=self.F,
             T=self.T,
             width=self.width,
             spacing=self.spacing,
         )
-        ballast = BallastInteraction('ballast', target='rail', mass=self.Ms, k2=self.k2)
+        ballast = BallastInteraction('ballast', target='rail', k2=self.k2)
         pad = SpringDamperInteraction(
             'pad',
             target='rail',

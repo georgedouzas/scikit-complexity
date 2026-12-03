@@ -24,7 +24,8 @@ from ..common.mechanics import SpringDamperInteraction
 class RoadInteraction(Interaction):
     """Tyre between the unsprung mass of a car and a road of the profile `z(t) = A sin(omega t)`.
 
-    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass.
+    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass, a parameter
+    of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
         label:
@@ -37,7 +38,8 @@ class RoadInteraction(Interaction):
             The name of the displacement of the unsprung mass.
 
         mass:
-            The unsprung mass.
+            The parameter of another interaction that holds the unsprung mass, as `'<interaction>.<name>'`,
+            such as `'suspension.m1'`.
 
         k1:
             The stiffness of the tyre.
@@ -62,7 +64,7 @@ class RoadInteraction(Interaction):
         *,
         target: Role,
         state: str = 'y1',
-        mass: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        mass: str = 'suspension.m1',
         k1: Annotated[float, RealSet.closed_open(0, oo)] = 200000.0,
         A: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 9.42,
@@ -84,8 +86,9 @@ class RoadInteraction(Interaction):
         """
         super()._prepare(context)
         y1, t = getattr(context.target, self.state), context.t
+        holder, _, name = self.mass.partition('.')
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
-        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / context.mass)]
+        self.laws_: list[BaseLaw] = [RateLaw(y1.diff(t, 2), force / getattr(getattr(context, holder), name))]
 
 
 def _get_piezo_voltage(s: SimpleNamespace) -> Expression:
@@ -238,7 +241,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
             b=self.b,
             params={'n': self.n, 'd': self.d, 'C': self.C},
         )
-        road = RoadInteraction('road', target='harvester', mass=self.m1, k1=self.k1, A=self.A, omega=self.omega)
+        road = RoadInteraction('road', target='harvester', k1=self.k1, A=self.A, omega=self.omega)
         return System(
             self.label,
             elements=[Element('harvester', values={'y1': 0.0, 'y2': 0.0})],

@@ -62,7 +62,7 @@ def test_continuum_roads_hold_their_parameters_on_the_interactions():
     assert lighthill.get_params()['density__vmax'] == 2.0
     assert 'road__vmax' not in lighthill.get_params()
     payne = PayneSystem(n_cells=20, tau=0.25).prepare().system_.get_params()
-    assert (payne['flow__tau'], payne['relaxation__time'], payne['relaxation__rho_max']) == (0.25, 0.25, 1.0)
+    assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
     kerner = KernerKonhauserSystem(n_cells=20, c0=0.5).prepare().system_.get_params()
     assert (kerner['flow__c0'], kerner['relaxation__V0'], kerner['viscosity__mu']) == (0.5, 1.0, 0.2)
     gkt = GktTrafficSystem(n_cells=20, gamma=1.0).prepare().system_

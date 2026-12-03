@@ -36,6 +36,14 @@ def test_quarter_car_settles_at_the_step_height():
     assert np.mean(energy[-100:]) < np.mean(energy[:100])
 
 
+def test_quarter_car_tire_reads_the_mass_of_the_wheel_on_the_suspension():
+    """Test that a heavier wheel set on the suspension rises more slowly after the step of the road."""
+    system = QuarterCarSystem().prepare().system_
+    light = system.prepare().simulate(until=0.52, dt=0.02).get_values('car.y2')[-1]
+    heavy = system.set_params(suspension__m2=10 * system.get_params()['suspension__m2'])
+    assert heavy.prepare().simulate(until=0.52, dt=0.02).get_values('car.y2')[-1] < light
+
+
 def test_quarter_car_records_its_energy():
     """Test that the catalog entry of the quarter car records the energy of its springs."""
     energy = QuarterCarSystem().prepare().simulate(until=5.0, dt=0.05).get_values('energy').ravel()

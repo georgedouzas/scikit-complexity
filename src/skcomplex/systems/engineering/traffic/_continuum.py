@@ -335,7 +335,7 @@ class PayneSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.traffic import PayneSystem
-        >>> PayneSystem(n_cells=10).prepare().system_.get_params()['relaxation__time']
+        >>> PayneSystem(n_cells=10).prepare().system_.get_params()['flow__tau']
         0.5
     """
 
@@ -390,6 +390,16 @@ class PayneSystem(BaseSystem):
         self.tau = tau
 
     @staticmethod
+    def _get_equilibrium_flow(s: SimpleNamespace) -> Expression:
+        """Return the equilibrium flow `rho vmax (1 - rho / rho_max)`, with the parameters of the flow."""
+        return s.target.rho * s.flow.vmax * (1 - s.target.rho / s.flow.rho_max)
+
+    @staticmethod
+    def _get_relaxation_time(s: SimpleNamespace) -> Expression:
+        """Return the relaxation time `tau` of the flow."""
+        return s.flow.tau
+
+    @staticmethod
     def _get_payne_flux(s: SimpleNamespace) -> Expression:
         """Return the flux `q^2 / rho + P(rho)` of the flow with the anticipation pressure."""
         road = s.target
@@ -420,9 +430,8 @@ class PayneSystem(BaseSystem):
             'relaxation',
             target='road',
             state='q',
-            goal=lambda s: s.target.rho * s.vmax * (1 - s.target.rho / s.rho_max),
-            time=self.tau,
-            params={'vmax': self.vmax, 'rho_max': self.rho_max},
+            goal=PayneSystem._get_equilibrium_flow,
+            time=PayneSystem._get_relaxation_time,
         )
         return System(
             self.label,

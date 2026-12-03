@@ -67,7 +67,8 @@ class InertiaElement(Element):
 class TireInteraction(Interaction):
     """Tire spring between a wheel and a road that steps up to `height` at the time `at`.
 
-    The tire pushes the wheel with the force `kt (road - y)`, which accelerates the wheel divided by its mass.
+    The tire pushes the wheel with the force `kt (road - y)`, which accelerates the wheel divided by its mass, a
+    parameter of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
         label:
@@ -80,7 +81,8 @@ class TireInteraction(Interaction):
             The name of the displacement of the wheel.
 
         mass:
-            The mass of the wheel.
+            The parameter of another interaction that holds the mass of the wheel, as `'<interaction>.<name>'`,
+            such as `'suspension.m2'`.
 
         kt:
             The stiffness of the tire.
@@ -105,7 +107,7 @@ class TireInteraction(Interaction):
         *,
         target: Role,
         state: str = 'y2',
-        mass: Annotated[float, POSITIVE] = 1.0,
+        mass: str = 'suspension.m2',
         kt: Annotated[float, POSITIVE] = 160000.0,
         height: float = 0.05,
         at: float = 0.5,
@@ -127,8 +129,9 @@ class TireInteraction(Interaction):
         """
         super()._prepare(context)
         wheel, t = getattr(context.target, self.state), context.t
+        holder, _, name = self.mass.partition('.')
         force = context.kt * (step(t, context.at, context.height) - wheel)
-        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / context.mass)]
+        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / getattr(getattr(context, holder), name))]
 
 
 class MotorCouplingInteraction(BranchInteraction):
@@ -506,5 +509,5 @@ class QuarterCarSystem(BaseSystem):
             k=self.k,
             b=self.b,
         )
-        tire = TireInteraction('tire', target='car', mass=self.m2, kt=self.kt, height=self.height, at=self.at)
+        tire = TireInteraction('tire', target='car', kt=self.kt, height=self.height, at=self.at)
         return System(self.label, elements=[car], interactions=[tire, suspension])
