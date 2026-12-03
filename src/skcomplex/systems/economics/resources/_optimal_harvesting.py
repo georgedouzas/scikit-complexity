@@ -27,8 +27,8 @@ SOLVER = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoida
 
 
 def _catch(s: SimpleNamespace) -> Expression:
-    """Return the catch per unit time, `q E x`, with the catchability of the regrowth."""
-    catch: Expression = s.x_rate.q * s.resource.effort * s.resource.x
+    """Return the catch per unit time, `q E x`, with the catchability of the equations."""
+    catch: Expression = s.equations.q * s.resource.effort * s.resource.x
     return catch
 
 

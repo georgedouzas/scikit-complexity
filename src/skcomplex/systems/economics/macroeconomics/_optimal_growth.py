@@ -28,8 +28,8 @@ SOLVER = OptimalControlSolver(method_params={'nodes': 81})
 
 
 def _get_saving_rate(s: SimpleNamespace) -> Expression:
-    """Return the share of output saved, `1 - c / (A k^alpha)`, with the technology of the net saving."""
-    economy, saving = s.economy, s.k_rate
+    """Return the share of output saved, `1 - c / (A k^alpha)`, with the technology of the equations."""
+    economy, saving = s.economy, s.equations
     rate: Expression = 1 - economy.c / (saving.A * economy.k**saving.alpha)
     return rate
 

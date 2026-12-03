@@ -271,7 +271,7 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import MultiplierAcceleratorSystem
-        >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.get_params()['Y_map__v']
+        >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.get_params()['equations__v']
         0.5
     """
 
