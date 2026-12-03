@@ -59,3 +59,12 @@ def test_three_disk_billiard_scatters_back_a_head_on_particle():
     vx, vy = _series(trajectory, 'particle.vx', 'particle.vy')
     assert len(trajectory.events) == 1
     assert (vx[-1], vy[-1]) == pytest.approx((0.0, 1.0), abs=1e-9)
+
+
+def test_billiards_read_the_disc_radius_from_the_walls_after_set_params():
+    """Test that a larger disc set after construction keeps the particle farther from the center."""
+    system = BilliardsSystem(table='sinai').set_params(disc_radius=0.6).prepare()
+    trajectory = _run(system, 20.0, 0.05, solver=ScipyODESolver())
+    x, y = _series(trajectory, 'particle.x', 'particle.y')
+    assert 'walls.radius' in system.parameters_
+    assert np.hypot(x, y).min() >= 0.6 - 1e-6

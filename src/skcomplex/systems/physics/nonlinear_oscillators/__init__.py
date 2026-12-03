@@ -5,7 +5,7 @@ The package covers Duffing, Toda, Van der Pol, Stuart-Landau, Adler, impulses, b
 
 from ._billiards import (
     BilliardsSystem,
-    BilliardWallInteraction,
+    BilliardTableInteraction,
     MushroomBilliardElement,
     SinaiBilliardElement,
     ThreeDiskBilliardElement,
@@ -36,7 +36,7 @@ from ._oscillators import (
 __all__: list[str] = [
     'AdlerEquationSystem',
     'AdlerInteraction',
-    'BilliardWallInteraction',
+    'BilliardTableInteraction',
     'BilliardsSystem',
     'DuffingSystem',
     'ForcedTodaSystem',
