@@ -834,7 +834,7 @@ class MemristorOscillatorSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import MemristorOscillatorSystem
-        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.get_params()['i_rate__L']
+        >>> MemristorOscillatorSystem(L=2.0).prepare().system_.get_params()['equations__L']
         2.0
     """
 
@@ -973,7 +973,7 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.circuits import TunnelDiodeOscillatorSystem
-        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.get_params()['V_rate__alpha']
+        >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.get_params()['equations__alpha']
         2.0
     """
 
