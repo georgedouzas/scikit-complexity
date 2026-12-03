@@ -101,7 +101,9 @@ class ScopesPass(BasePass):
         The laws read a parameter of another interaction as `s.<label>.<name>`, such as `s.feed.k` of a washout that
         runs at the rate of the feed, so the value lives on one interaction and `set_params` on it reaches every law
         that reads it. A name of the scope, such as a role or a parameter of the interaction, hides an interaction of
-        the same label. Parameters per member are not read this way.
+        the same label. A parameter per member of the group the laws run over is read as the value of the own member,
+        such as `s.inertia.mass` of every particle of a gas that a force pushes. Other parameters per member are not
+        read this way.
         """
         names = vars(scope.namespace)
         added: dict[str, SimpleNamespace] = {}
@@ -111,14 +113,37 @@ class ScopesPass(BasePass):
             label = node.component.label if isinstance(node.component, BaseInteraction) else None
             if label is None or other is block or node.scope != block.node.scope or label in names:
                 continue
+            members = ScopesPass._get_members_of_group(other, scope.group)
             single = [variable for variable, entry in other.entries.items() if entry.members is None]
-            added[label] = SimpleNamespace(**{variable: other.symbols[variable] for variable in single})
-            for variable in single:
+            added[label] = SimpleNamespace(**{variable: other.symbols[variable] for variable in single + members})
+            for variable in single + members:
                 for item in Problem.get_real_components_of(other.symbols[variable]):
-                    references.setdefault(item, other.references[item])
+                    reference = other.references[item]
+                    read = replace(reference, source=ReadKind.MEMBER) if variable in members else reference
+                    references.setdefault(item, read)
         if not added:
             return scope
         return replace(scope, namespace=SimpleNamespace(**names, **added), references=references)
+
+    @staticmethod
+    def _get_members_of_group(block: _Block, group: str | None) -> list[str]:
+        """Return the parameters per member of an interaction whose role binds a group.
+
+        They are the parameters with one value per member of the group, such as the mass of every particle of a gas.
+        """
+        if group is None:
+            return []
+        component = block.node.component
+        roles = declarations_of(component, VariableKind.ROLE)
+        members = []
+        for variable, declaration in declarations_of(component, VariableKind.PARAMETER).items():
+            shape = declaration.shape or ()
+            entry = block.entries.get(variable)
+            if entry is None or entry.members is None or len(shape) != 1 or shape[0] not in roles:
+                continue
+            if f'{block.node.scope}{binding_of(component, shape[0])}' == group:
+                members.append(variable)
+        return members
 
     @staticmethod
     def _get_namespace(
