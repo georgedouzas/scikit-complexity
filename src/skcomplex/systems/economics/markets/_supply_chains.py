@@ -403,8 +403,9 @@ class BeerGameSystem(BaseSystem):
     supplies, `retailer.sales`, and `factory.starts` and `factory.completions`. The interaction `timing` holds the
     dispatch time and the mail delay that every echelon shares. The interactions `<echelon>_shipping` ship the backlog
     of every echelon and decay its expectation, the rates `<echelon>_backlog` and `<echelon>_expected` add the orders
-    that reach every echelon and adapt its expectation, and the rates `<echelon>_supply_line` keep its supply line. The observables of the system are the orders `<echelon>.orders` and the shipments `<echelon>.shipments`
-    of every echelon, and the orders of the customers `customers.orders`.
+    that reach every echelon and adapt its expectation, and the rates `<echelon>_supply_line` keep its supply line. The
+    observables of the system are the orders `<echelon>.orders` and the shipments `<echelon>.shipments` of every
+    echelon, and the orders of the customers `customers.orders`.
 
     Args:
         inventory:

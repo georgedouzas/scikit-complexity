@@ -846,10 +846,10 @@ class ObservableEvaluator:
         return read_agents
 
     def _get_system_items(self, scope: str, x: Array, p: Array) -> dict[str, object]:
-        """Return the values of the single elements and interactions of a system by their path from it.
+        """Return the values of the single elements and interactions of a system.
 
-        They are the values at `x` and `p` of the states and parameters that `get_namespace` holds as symbols, so
-        `choice.temperature` is the number the parameter holds now.
+        They are keyed by their path from the system, and they are the values at `x` and `p` of the states and
+        parameters that `get_namespace` holds as symbols, so `choice.temperature` is the number the parameter holds now.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}

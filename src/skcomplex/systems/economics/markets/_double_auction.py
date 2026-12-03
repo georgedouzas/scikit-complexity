@@ -161,7 +161,6 @@ def maximum_surplus(values: np.ndarray, costs: np.ndarray) -> float:
 
     Examples:
         >>> import numpy as np
-    import numpy.typing as npt
         >>> from skcomplex.systems.economics.markets import maximum_surplus
         >>> maximum_surplus(np.array([10.0, 6.0, 2.0]), np.array([1.0, 4.0, 8.0]))
         11.0

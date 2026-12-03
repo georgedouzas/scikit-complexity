@@ -213,7 +213,7 @@ class SystemView:
         return float(self._stepper.parameters_[indices][0])
 
     def _locate_of(self, label: str, name: str) -> tuple[Entry, slice]:
-        """Return the entry and the slice of a parameter of another interaction of the system.
+        """Return the entry and the slice of a parameter of another interaction.
 
         Raises:
             LabelError:
@@ -251,9 +251,9 @@ class SystemView:
         return path
 
     def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
-        """Return the value of a parameter per member of the owner or of another interaction for one agent.
+        """Return the value of a parameter per member for one agent.
 
-        A parameter of one value is the value of every agent.
+        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent.
 
         Raises:
             SimulationError:
@@ -904,9 +904,10 @@ class AgentView:
 
     @property
     def member(self) -> int | None:
-        """Place of the agent among the members its group starts with, or `None` for an agent created in the run.
+        """Place of the agent among the starting members of its group, or `None`.
 
-        It is the entry of the agent in a parameter per member, such as the threshold of one adopter.
+        It is `None` for an agent created during the run. It is the entry of the agent in a parameter per member, such
+        as the threshold of one adopter.
         """
         member = vars(self._agent).get('member_')
         return None if member is None else int(member)

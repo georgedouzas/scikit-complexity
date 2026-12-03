@@ -89,7 +89,10 @@ class AgentViewProtocol(Protocol):
 
     @property
     def member(self) -> int | None:
-        """Place of the agent among the members its group starts with, or `None` for an agent created in the run."""
+        """Place of the agent among the starting members of its group, or `None`.
+
+        It is `None` for an agent created during the run.
+        """
 
     @property
     def group(self) -> str:

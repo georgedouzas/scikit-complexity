@@ -60,11 +60,6 @@ class DilutedNeuronElement(Element):
         self.spin = spin
 
 
-def _get_overlap(member: SimpleNamespace, *, pattern: Array) -> Expression:
-    """Return the overlap `m = Σ_i ξ_i s_i / N` of the neurons with a stored pattern `ξ`, which every neuron reads."""
-    return reduction(member.spin, kind='mean', weights=pattern)
-
-
 class DilutedHopfieldSystem(BaseSystem):
     """The asymmetric diluted Hopfield network.
 
@@ -188,6 +183,11 @@ class DilutedHopfieldSystem(BaseSystem):
         return scipy.sparse.csr_array((values, (rows, columns)), shape=(size, size))
 
     @staticmethod
+    def _get_overlap(member: SimpleNamespace, *, pattern: Array) -> Expression:
+        """Return the overlap `m = Σ_i ξ_i s_i / N` of the neurons with a stored pattern `ξ`."""
+        return reduction(member.spin, kind='mean', weights=pattern)
+
+    @staticmethod
     def _get_alignment(s: SimpleNamespace, option: float, *, couplings: scipy.sparse.csr_array) -> Expression:
         """Return the utility `s h` of a value `s` of a neuron in its local field, which the choice scales by `β`.
 
@@ -213,5 +213,5 @@ class DilutedHopfieldSystem(BaseSystem):
             ),
             intensity=self.temperature_scale / self.connectivity,
         )
-        overlap = Observable('overlap', functools.partial(_get_overlap, pattern=patterns[0]), group='neurons')
+        overlap = Observable('overlap', functools.partial(self._get_overlap, pattern=patterns[0]), group='neurons')
         return System(self.label, elements=[neurons], interactions=[glauber], observables=[overlap])

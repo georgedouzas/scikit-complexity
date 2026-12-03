@@ -861,11 +861,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 raise ValidationError(error_msg)
 
     def _read_parameter(self, context: SimpleNamespace, path: str) -> object:
-        """Return the parameter of another interaction that a path names, as the laws read `s.<label>.<name>`.
+        """Return the parameter of another interaction that a path names.
 
-        A reusable interaction takes the path of a value another interaction of its system holds, such as
-        `'suspension.m1'` for a mass that a spring damper holds, so the value lives in one place. The system checks the
-        label and the name when it is prepared, as it checks every read of its namespace.
+        The laws read it as `s.<label>.<name>`. A reusable interaction takes the path of a value another interaction of
+        its system holds, such as `'suspension.m1'` for a mass that a spring damper holds, so the value lives in one
+        place. The system checks the label and the name when it is prepared, as it checks every read of its namespace.
 
         Args:
             context:
