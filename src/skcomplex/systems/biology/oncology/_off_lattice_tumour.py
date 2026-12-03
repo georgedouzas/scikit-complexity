@@ -34,21 +34,13 @@ SPRING_CUTOFF = 1.5
 
 
 class SpringCellView(AgentViewProtocol, Protocol):
-    """View of a cell of the off-lattice tumour, with its states and parameters as attributes.
+    """View of a cell of the off-lattice tumour, with its states as attributes.
 
     The rules of `SpringCellElement` read them with checked types.
     """
 
     cancer: float
     age: float
-    p0: float
-    dmax: float
-    g_age1: float
-    g_age2: float
-    tau: float
-    p_psc: float
-    lam: float
-    s: float
 
 
 class SpringCellElement(Element):
@@ -63,6 +55,56 @@ class SpringCellElement(Element):
 
         age:
             The hours since the cell was born or last divided.
+
+        values:
+            Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
+
+        n_members:
+            The number of cells, or `None` for one.
+
+        space:
+            The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
+
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import SpringCellElement
+        >>> SpringCellElement('cell', cancer=1).cancer
+        1
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        cancer: Annotated[float | Array, BINARY] = 0,
+        age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
+        values: Mapping[str, object] | None = None,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, values=values, n_members=n_members, space=space)
+        self.cancer = cancer
+        self.age = age
+
+
+class TumourGrowthInteraction(Interaction):
+    """Springs, divisions, and invasions of the cells of an off-lattice tumour, every hour.
+
+    Every cell in turn ages by one hour and moves by Eq. 2.2 of Wang et al. (2024, arXiv 2409.19675), `r_i + lam sum_j
+    r_ij / |r_ij| (s - |r_ij|)` over its neighbours `j` of the Delaunay triangulation, with `r_ij = r_i - r_j`, and a
+    cell pushed out of the square leaves the tissue it observes. Springs longer than one and a half natural lengths,
+    such as the long edges of the hull, are cut, as in Meineke et al. (2001). A cancer cell older than `g_age1` before
+    the day `tau` and `g_age2` after it divides with the probability `p0 (1 - d / dmax)`, where `d` is its distance to
+    the nearest healthy cell, the edge of the tumour, and splits into two cancer cells 0.8 natural spring lengths apart
+    along a drawn direction. A cancer cell then invades a drawn healthy neighbour with the probability `p_psc`, which a
+    young cancer cell replaces in its position. The division, the direction, the invasion, and the invaded neighbour
+    are named draws, so runs record and replay them.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the variable group of cells.
 
         p0:
             The probability per hour that a cancer cell on the edge of the tumour divides.
@@ -88,72 +130,6 @@ class SpringCellElement(Element):
         s:
             The natural length of the springs, the diameter of a cell.
 
-        values:
-            Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
-
-        n_members:
-            The number of cells, or `None` for one.
-
-        space:
-            The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
-
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import SpringCellElement
-        >>> SpringCellElement('cell', cancer=1).cancer
-        1
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        cancer: Annotated[float | Array, BINARY] = 0,
-        age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
-        dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
-        g_age2: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
-        tau: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
-        p_psc: Annotated[float, RealSet.closed(0, 1)] = 0.001,
-        lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
-        s: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
-        n_members: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
-        self.cancer = cancer
-        self.age = age
-        self.p0 = p0
-        self.dmax = dmax
-        self.g_age1 = g_age1
-        self.g_age2 = g_age2
-        self.tau = tau
-        self.p_psc = p_psc
-        self.lam = lam
-        self.s = s
-
-
-class TumourGrowthInteraction(Interaction):
-    """Springs, divisions, and invasions of the cells of an off-lattice tumour, every hour.
-
-    Every cell in turn ages by one hour and moves by Eq. 2.2 of Wang et al. (2024, arXiv 2409.19675), `r_i + lam sum_j
-    r_ij / |r_ij| (s - |r_ij|)` over its neighbours `j` of the Delaunay triangulation, with `r_ij = r_i - r_j`, and a
-    cell pushed out of the square leaves the tissue it observes. Springs longer than one and a half natural lengths,
-    such as the long edges of the hull, are cut, as in Meineke et al. (2001). A cancer cell older than `g_age1` before
-    the day `tau` and `g_age2` after it divides with the probability `p0 (1 - d / dmax)`, where `d` is its distance to
-    the nearest healthy cell, the edge of the tumour, and splits into two cancer cells 0.8 natural spring lengths apart
-    along a drawn direction. A cancer cell then invades a drawn healthy neighbour with the probability `p_psc`, which a
-    young cancer cell replaces in its position. The division, the direction, the invasion, and the invaded neighbour
-    are named draws, so runs record and replay them.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the variable group of cells.
-
     Examples:
         >>> from skcomplex.systems.biology.oncology import TumourGrowthInteraction
         >>> TumourGrowthInteraction('growth', target='cells').target
@@ -163,9 +139,30 @@ class TumourGrowthInteraction(Interaction):
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
+        dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        g_age2: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        tau: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        p_psc: Annotated[float, RealSet.closed(0, 1)] = 0.001,
+        lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
+        s: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.p0 = p0
+        self.dmax = dmax
+        self.g_age1 = g_age1
+        self.g_age2 = g_age2
+        self.tau = tau
+        self.p_psc = p_psc
+        self.lam = lam
+        self.s = s
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that every cell runs.
@@ -203,14 +200,15 @@ class TumourGrowthInteraction(Interaction):
 
     def _divide(self, cell: SpringCellView, system: SystemViewProtocol) -> None:
         """Divide a cancer cell old enough with the probability of its distance to the edge of the tumour."""
-        needed = cell.g_age1 if system.time < cell.tau * HOURS_PER_DAY else cell.g_age2
-        if cell.age < needed:
+        switched = system.time >= system.get_parameter('tau') * HOURS_PER_DAY
+        if cell.age < system.get_parameter('g_age2' if switched else 'g_age1'):
             return
-        probability = max(0.0, cell.p0 * (1.0 - self._get_edge_distance(cell, system) / cell.dmax))
+        distance = self._get_edge_distance(cell, system) / system.get_parameter('dmax')
+        probability = max(0.0, system.get_parameter('p0') * (1.0 - distance))
         if not system.draw('divide', 'bernoulli', p=probability):
             return
         angle = system.draw('direction', 'uniform', scale=2.0 * math.pi)
-        offset = DAUGHTER_DISTANCE / 2 * cell.s * np.array([math.cos(angle), math.sin(angle)])
+        offset = DAUGHTER_DISTANCE / 2 * system.get_parameter('s') * np.array([math.cos(angle), math.sin(angle)])
         centre = np.asarray(cell.location, dtype=float)
         cell.age = 0.0
         cell.move_to(self._get_inside(centre - offset, system))
@@ -220,7 +218,7 @@ class TumourGrowthInteraction(Interaction):
     def _invade(cell: SpringCellView, neighbours: list[SpringCellView], system: SystemViewProtocol) -> None:
         """Turn a drawn healthy neighbour into a young cancer cell with the probability `p_psc`."""
         healthy = [item for item in neighbours if not item.cancer]
-        if not healthy or not system.draw('invade', 'bernoulli', p=cell.p_psc):
+        if not healthy or not system.draw('invade', 'bernoulli', p=system.get_parameter('p_psc')):
             return
         chosen = healthy[min(int(system.draw('invaded', 'uniform', scale=len(healthy))), len(healthy) - 1)]
         chosen.cancer = 1
@@ -233,9 +231,10 @@ class TumourGrowthInteraction(Interaction):
         position = np.asarray(cell.location, dtype=float)
         differences = position - np.asarray([item.location for item in neighbours], dtype=float)
         lengths = np.maximum(np.linalg.norm(differences, axis=1), 1e-9)
-        pulls = np.where(lengths < SPRING_CUTOFF * cell.s, cell.s - lengths, 0.0)
+        length = system.get_parameter('s')
+        pulls = np.where(lengths < SPRING_CUTOFF * length, length - lengths, 0.0)
         force = (differences / lengths[:, None] * pulls[:, None]).sum(axis=0)
-        moved = position + cell.lam * force
+        moved = position + system.get_parameter('lam') * force
         if np.any(moved < 0) or np.any(moved > np.asarray(system.dimensions, dtype=float)):
             cell.remove()
             return
@@ -341,13 +340,13 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self,
         *,
         side: float = 12.0,
-        g_age1: float = 20.0,
-        g_age2: float = 5.0,
-        tau: float = 10.0,
-        p0: float = 0.03,
-        dmax: float = 2.0,
-        p_psc: float = 0.001,
-        lam: float = 0.2,
+        g_age1: Annotated[float, RealSet.closed_open(0, oo)] = 20.0,
+        g_age2: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
+        tau: Annotated[float, RealSet.closed_open(0, oo)] = 10.0,
+        p0: Annotated[float, RealSet.closed(0, 1)] = 0.03,
+        dmax: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        p_psc: Annotated[float, RealSet.closed(0, 1)] = 0.001,
+        lam: Annotated[float, RealSet.closed(0, 1)] = 0.2,
         initial_radius: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -411,7 +410,6 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         cells = SpringCellElement(
             'cells',
             cancer=cancer,
-            **parameters,
             values={'x': positions[:, 0], 'y': positions[:, 1]},
             n_members=len(positions),
             space=space,
@@ -419,6 +417,6 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[cells],
-            interactions=[TumourGrowthInteraction('growth', target='cells')],
+            interactions=[TumourGrowthInteraction('growth', target='cells', **parameters)],
             space=space,
         )
