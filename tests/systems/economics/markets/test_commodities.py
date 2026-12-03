@@ -35,10 +35,11 @@ def test_commodity_cycle_holds_its_elasticities_and_delay_on_the_flows():
 
 
 def test_commodity_price_reads_the_reference_price_of_the_flows():
-    """Test that the price observable reads the reference price of the flows of the capacity, after `set_params` too."""
+    """Test that the reference price lives on the commodity flows alone, and the price follows its `set_params`."""
     built = CommodityCycleSystem().prepare().system_
-    assert built.get_params()['capacity_flows__reference_price'] == 1.0
-    built.set_params(capacity_flows__reference_price=2.0, commodity__reference_price=2.0)
+    assert built.get_params()['commodity__reference_price'] == 1.0
+    assert 'capacity_flows__reference_price' not in built.get_params()
+    built.set_params(commodity__reference_price=2.0)
     price = _run_seeded(built, 1.0, 0.5, CommodityCycleSystem()).get_values('market.price')
     assert np.allclose(price, 2.0)
 

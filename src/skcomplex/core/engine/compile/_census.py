@@ -25,7 +25,14 @@ from ...components.laws.utils._relaxations import relaxation_of
 from ...components.laws.utils._tensors import distribute_operators
 from ...components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from ...enums import ElementKind, FormKind, VariableKind
-from ...errors import RoleElementError, SkcomplexError, TensorShapeError, TensorSymmetryError, ValidationError
+from ...errors import (
+    LabelError,
+    RoleElementError,
+    SkcomplexError,
+    TensorShapeError,
+    TensorSymmetryError,
+    ValidationError,
+)
 from ...types import Call, ProcessKey
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
@@ -1033,6 +1040,10 @@ class CensusPass(BasePass):
         Raises:
             RoleElementError:
                 An interaction reads a name that the element bound to a role does not have.
+
+            LabelError:
+                An interaction reads `s.<label>` of no interaction of its system, or a parameter another interaction
+                does not have.
         """
         try:
             return BasePass.get_laws_of(component, scope.namespace) if isinstance(component, BaseInteraction) else []
@@ -1040,11 +1051,25 @@ class CensusPass(BasePass):
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):
                 raise
+            names = [name for name, value in vars(holder).items() if not isinstance(value, SimpleNamespace | tuple)]
+            carried = ', '.join(sorted(names)) or 'nothing'
+            if vars(holder).keys() == vars(scope.namespace).keys():
+                labels = [name for name, value in vars(holder).items() if isinstance(value, SimpleNamespace)]
+                error_msg = (
+                    f'The laws of {scope.owner} read s.{error.name}, which is neither a parameter, a role, nor the '
+                    f'label of an interaction of its system. It reads the parameters {carried}, and the roles and '
+                    f'interactions {", ".join(sorted(labels)) or "none"}.'
+                )
+                raise LabelError(error_msg) from error
             role = CensusPass._get_role_of(scope.namespace, holder)
             if role is None:
                 raise
-            names = [name for name, value in vars(holder).items() if not isinstance(value, SimpleNamespace | tuple)]
-            carried = ', '.join(sorted(names)) or 'nothing'
+            if role not in scope.roles and role not in declarations_of(component, VariableKind.ROLE):
+                error_msg = (
+                    f'The laws of {scope.owner} read s.{role}.{error.name}, but the interaction {role!r} has no '
+                    f'parameter {error.name!r}. Its parameters are: {carried}.'
+                )
+                raise LabelError(error_msg) from error
             error_msg = (
                 f'The role {role!r} of {scope.owner} reads the state {error.name!r}, but the element bound to it '
                 f'carries {carried}.'

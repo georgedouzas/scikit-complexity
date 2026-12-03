@@ -116,8 +116,10 @@ def _get_juvenile_weight(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the stages of the hilsa, of the parameters of the deposition, and of the weights."""
-    return function(SimpleNamespace(**vars(s.egg_deposition), **vars(s.weighing), **vars(s.hilsa)))
+    """Return a function of the stages of the hilsa and of the parameters of the deposition, spawning, and weights."""
+    return function(
+        SimpleNamespace(**vars(s.egg_deposition), **vars(s.spawning), **vars(s.weighing), **vars(s.hilsa)),
+    )
 
 
 OBSERVABLES = (
@@ -307,11 +309,11 @@ class HilsaFisherySystem(BaseSystem):
     def _get_birth_death(self) -> list[Interaction]:
         """Return the life cycle flows of the stages of the hilsa.
 
-        They are the spawning, hatching, growth, migration, losses, and catch.
+        They are the spawning, hatching, growth, migration, losses, and catch. The spawning holds the adult harvest and
+        the spawning time, which the egg deposition reads as `s.spawning.<name>`.
         """
         mortality = 'mortality'
         shares = {name: share for _, _, _, name, share in STAGES}
-        spawning = {'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME}
         return [
             Interaction(
                 'egg_deposition',
@@ -320,12 +322,11 @@ class HilsaFisherySystem(BaseSystem):
                     'eggs_per_nest': self.eggs_per_nest,
                     'female_fraction': FEMALE_FRACTION,
                     'max_nests': MAX_NESTS,
-                    **spawning,
                 },
                 laws=lambda s: [
                     RateLaw(
                         {s.target.eggs: +1},
-                        s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s)),
+                        s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s, s.spawning)),
                         label='egg_deposition',
                     ),
                 ],
@@ -378,9 +379,13 @@ class HilsaFisherySystem(BaseSystem):
             Interaction(
                 'spawning',
                 roles={'target': 'hilsa'},
-                params=spawning,
+                params={'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME},
                 laws=lambda s: [
-                    RateLaw({s.target.spawners: -1}, _get_spawning(HilsaFisherySystem._get_hilsa(s)), label='spawning'),
+                    RateLaw(
+                        {s.target.spawners: -1},
+                        _get_spawning(HilsaFisherySystem._get_hilsa(s, s)),
+                        label='spawning',
+                    ),
                     RateLaw(
                         {s.target.spawners: -1},
                         s.adult_harvest * s.target.spawners / s.spawning_time,
@@ -396,9 +401,9 @@ class HilsaFisherySystem(BaseSystem):
         ]
 
     @staticmethod
-    def _get_hilsa(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the stages of the hilsa an interaction binds, with the parameters of the interaction."""
-        return SimpleNamespace(**{**vars(s), **vars(s.target)})
+    def _get_hilsa(s: SimpleNamespace, spawning: SimpleNamespace) -> SimpleNamespace:
+        """Return the stages of the hilsa an interaction binds, with its parameters and those of the spawning."""
+        return SimpleNamespace(**{**vars(s), **vars(spawning), **vars(s.target)})
 
     @staticmethod
     def _get_filled_stages(

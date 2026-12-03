@@ -95,6 +95,32 @@ class ScopesPass(BasePass):
         compilation.layout = declarations
 
     @staticmethod
+    def _copy_with_interactions(scope: KernelScope, block: _Block, blocks: Sequence[_Block]) -> KernelScope:
+        """Return a scope of an interaction that reads the other interactions too.
+
+        The laws read a parameter of another interaction as `s.<label>.<name>`, such as `s.feed.k` of a washout that
+        runs at the rate of the feed, so the value lives on one interaction and `set_params` on it reaches every law
+        that reads it. A name of the scope, such as a role or a parameter of the interaction, hides an interaction of
+        the same label. Parameters per member are not read this way.
+        """
+        names = vars(scope.namespace)
+        added: dict[str, SimpleNamespace] = {}
+        references = dict(scope.references)
+        for other in blocks:
+            node = other.node
+            label = node.component.label if isinstance(node.component, BaseInteraction) else None
+            if label is None or other is block or node.scope != block.node.scope or label in names:
+                continue
+            single = [variable for variable, entry in other.entries.items() if entry.members is None]
+            added[label] = SimpleNamespace(**{variable: other.symbols[variable] for variable in single})
+            for variable in single:
+                for item in Problem.get_real_components_of(other.symbols[variable]):
+                    references.setdefault(item, other.references[item])
+        if not added:
+            return scope
+        return replace(scope, namespace=SimpleNamespace(**names, **added), references=references)
+
+    @staticmethod
     def _get_namespace(
         block: _Block,
         source: ReadKind,
@@ -1506,9 +1532,24 @@ class ScopesPass(BasePass):
             scopes:
                 The kernel scopes, with the extended declarations.
         """
-        time = declarations.time
         if not block.node.interaction:
-            return [ScopesPass._get_member_scope(block, time)], declarations
+            return [ScopesPass._get_member_scope(block, declarations.time)], declarations
+        scopes, declarations = ScopesPass._get_interaction_scopes_of(block, elements, declarations, observer)
+        blocks = list(declarations.blocks.values())
+        return [ScopesPass._copy_with_interactions(scope, block, blocks) for scope in scopes], declarations
+
+    @staticmethod
+    def _get_interaction_scopes_of(
+        block: _Block,
+        elements: dict[str, _Block],
+        declarations: _Declarations,
+        observer: Observer,
+    ) -> tuple[list[KernelScope], _Declarations]:
+        """Return the kernel scopes of an interaction.
+
+        They come from its edges, its pairs, or its roles.
+        """
+        time = declarations.time
         component = block.node.component
         bound = [
             role for role in declarations_of(component, VariableKind.ROLE) if binding_of(component, role) is not None

@@ -48,3 +48,14 @@ def test_exchange_rates_observe_the_spending():
     output = built.prepare().simulate(until=0.0).get_values('output')[0]
     raised = built.set_params(spending__government=60.0).prepare().simulate(until=0.0).get_values('output')[0]
     assert raised == pytest.approx(output + 10.0)
+
+
+def test_exchange_rates_read_the_world_price_of_the_imports():
+    """Test that the world price lives on the imports alone, and the floating rate follows its `set_params`."""
+    built = ExchangeRatesSystem().prepare().system_
+    params = built.get_params()
+    assert 'M_adjustment__world_price' in params
+    assert 'E_adjustment__world_price' not in params
+    rate = built.prepare().simulate(until=1.0, dt=1.0).get_values('home.E')[1]
+    doubled = built.set_params(M_adjustment__world_price=2 * params['M_adjustment__world_price'])
+    assert doubled.prepare().simulate(until=1.0, dt=1.0).get_values('home.E')[1] == pytest.approx(2 * rate)

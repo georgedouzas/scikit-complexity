@@ -88,8 +88,8 @@ def _get_capacity_orders(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the stocks of the market and of the parameters of the flows of the capacity."""
-    return function(SimpleNamespace(**vars(s.capacity_flows), **vars(s.market), t=s.t))
+    """Return a function of the stocks of the market and of the parameters of both flows."""
+    return function(SimpleNamespace(**vars(s.commodity), **vars(s.capacity_flows), **vars(s.market), t=s.t))
 
 
 OBSERVABLES = (
@@ -204,9 +204,12 @@ class CommodityCycleSystem(BaseSystem):
     _topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
 
     @staticmethod
-    def _get_market(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the stocks of the market whose commodity or capacity a flow moves, with the parameters of the flow."""
-        return SimpleNamespace(**{**vars(s), **vars(s.target)})
+    def _get_market(s: SimpleNamespace, pricing: SimpleNamespace) -> SimpleNamespace:
+        """Return the stocks of the market whose commodity or capacity a flow moves.
+
+        They come with the parameters of the flow and those of the pricing, which the commodity flows hold.
+        """
+        return SimpleNamespace(**{**vars(s), **vars(pricing), **vars(s.target)})
 
     def __init__(
         self,
@@ -289,7 +292,7 @@ class CommodityCycleSystem(BaseSystem):
 
         It is the capacity times the relative price to the supply elasticity.
         """
-        market = CommodityCycleSystem._get_market(s)
+        market = CommodityCycleSystem._get_market(s, s)
         return market.capacity * (_get_price(market) / market.reference_price) ** s.supply_elasticity
 
     @staticmethod
@@ -298,13 +301,13 @@ class CommodityCycleSystem(BaseSystem):
 
         It is the demand times the relative price to minus the demand elasticity.
         """
-        market = CommodityCycleSystem._get_market(s)
+        market = CommodityCycleSystem._get_market(s, s)
         return _get_demand(market) * (_get_price(market) / market.reference_price) ** (-s.demand_elasticity)
 
     @staticmethod
     def _get_completions(s: SimpleNamespace) -> Expression:
-        """Return the completions of capacity, the orders through a third-order delay."""
-        market = CommodityCycleSystem._get_market(s)
+        """Return the completions of capacity, the orders through a third-order delay, at the commodity pricing."""
+        market = CommodityCycleSystem._get_market(s, s.commodity)
         return distributed_delay(_get_capacity_orders(market), order=3, time=s.construction_delay)
 
     @staticmethod
@@ -328,8 +331,9 @@ class CommodityCycleSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters.
 
-        Both flows read the demand and the price, so each holds their parameters, and the flows of the capacity also
-        hold the expectation time and the lifetime that the orders read.
+        Both flows read the demand and the price, whose parameters the commodity flows hold and the flows of the
+        capacity read as `s.commodity.<name>`. The flows of the capacity hold the expectation time and the lifetime that
+        the orders read.
         """
         super()._prepare(context)
         market = CommodityMarketElement('market', inventory=self.inventory, capacity=self.capacity)
@@ -357,7 +361,6 @@ class CommodityCycleSystem(BaseSystem):
                 'construction_delay': self.construction_delay,
                 'expectation_time': self.expectation_time,
                 'lifetime': self.lifetime,
-                **pricing,
             },
             laws=self._get_capacity_flows,
         )
