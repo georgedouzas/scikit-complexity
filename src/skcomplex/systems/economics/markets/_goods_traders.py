@@ -25,6 +25,10 @@ from ..common.exchange import ExchangeInteraction
 from ..common.exchange._exchange_interaction import GOODS
 
 INVARIANTS = dict.fromkeys(GOODS, 1e-6)
+OBSERVABLES = (
+    Observable('utility', group='traders', variable='utility', kind='mean'),
+    *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
+)
 
 
 class GoodsTraderElement(Element):
@@ -82,12 +86,6 @@ class GoodsTraderElement(Element):
         self.spice = spice
         self.salt = salt
         self.utility = utility
-
-
-OBSERVABLES = (
-    Observable('utility', group='traders', variable='utility', kind='mean'),
-    *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
-)
 
 
 class GoodsTradersSystem(BaseSystem):

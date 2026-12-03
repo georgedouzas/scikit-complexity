@@ -24,6 +24,10 @@ from ..common.exchange import ExchangeInteraction
 
 GOODS = ('chocolate', 'cigarettes')
 EDGEWORTH_BARTERERS = 2
+OBSERVABLES = (
+    Observable('utility', group='barterers', variable='utility', kind='mean'),
+    *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
+)
 
 
 def contract_curve(
@@ -112,12 +116,6 @@ class BartererElement(Element):
         self.chocolate = chocolate
         self.cigarettes = cigarettes
         self.utility = utility
-
-
-OBSERVABLES = (
-    Observable('utility', group='barterers', variable='utility', kind='mean'),
-    *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
-)
 
 
 class BarterSystem(BaseSystem):
