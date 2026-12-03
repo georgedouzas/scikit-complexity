@@ -7,7 +7,7 @@ import copy
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Self
+from typing import Self, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -18,6 +18,7 @@ from ...components.interactions import BaseInteraction
 from ...components.laws.utils import local_operator
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._local_operators import has_operator
+from ...components.types import AgentViewProtocol
 from ...enums import FormKind, VariableKind
 from ...errors import ValidationError
 from ...types import AnyArray, Array, Declaration, Indices, Observable
@@ -700,12 +701,13 @@ class ObservableEvaluator:
         A group that grows reduces only the rows that hold a member, so a count over it counts its members. The
         expression of one member reads the values of the member by name, and the namespace of its system beside them,
         such as the parameter `s.drag.k` of an interaction, so a value of the member hides a component of the same
-        name.
+        name. A parameter per member of an interaction whose role binds the group, such as `s.growth.r`, is the value
+        of the member.
         """
         group = self._join(scope, observable.group or '')
         element = next((item for item in self.problem.elements if item.path == group), None)
         if element is None:
-            return self._get_agent_getter(group, path, observable)
+            return self._get_agent_getter(scope, group, path, observable)
         names = {**element.states, **element.parameters}
         if observable.variable is not None:
             if observable.variable not in names:
@@ -729,7 +731,7 @@ class ObservableEvaluator:
                 raise ValidationError(error_msg)
             return lambda t, x, p, done: float(self._get_active(group, x, p, size).sum())
         members: dict[Expression, _Read] = {}
-        for name in names.values():
+        for name in (*names.values(), *self.problem._get_member_parameters(group)):
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
             for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[name])):
@@ -737,7 +739,7 @@ class ObservableEvaluator:
                 members[item] = _Read(is_state, indices, entry, column, entry.columns)
         namespace = SimpleNamespace(
             **{
-                **vars(self.problem.get_namespace(scope)),
+                **vars(self.problem.get_namespace(scope, group)),
                 **{variable: self.problem.symbols[name] for variable, name in names.items()},
             },
         )
@@ -777,31 +779,52 @@ class ObservableEvaluator:
 
         return read_field
 
-    def _get_agent_getter(self, group: str, path: str, observable: Observable) -> ObservableFunction:
+    def _get_agent_getter(self, scope: str, group: str, path: str, observable: Observable) -> ObservableFunction:
         """Return the getter of a reduction over an agent group.
 
-        The agents of the evaluation give the values.
+        The agents of the evaluation give the values. The expression of one agent reads the values of the agent by
+        name, and the values of the single elements and interactions of its system beside them, such as the parameter
+        `s.choice.temperature` of an interaction, as the expression of a member of a compiled group does. A value of
+        the agent hides a component of the same name.
         """
-        if not any(item.path == group for item in self.problem.agents) and not self.problem.partition_problems:
+        records = [
+            item
+            for problem in (self.problem, *self.problem.partition_problems)
+            for item in problem.agents
+            if item.path == group
+        ]
+        if not records and not self.problem.partition_problems:
             error_msg = f'Observable {path} reduces {group}, which is neither an element group nor an agent group.'
             raise ValidationError(error_msg)
-        objects = {name for item in self.problem.agents if item.path == group for name in item.objects}
+        objects = {name for item in records for name in item.objects}
+        names = tuple(
+            dict.fromkeys(
+                name
+                for item in records
+                for name in (*(Layout.get_display_name(state) for state in item.states), *item.parameters)
+            ),
+        )
 
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
-            del t, x, p
             agents_of = done['__agents__']
             if not callable(agents_of):
                 error_msg = f'The agents of an evaluation are given by a function, not a {type(agents_of).__name__}.'
                 raise TypeError(error_msg)
             found = agents_of(group)
-            agents: list[object] = list(found) if isinstance(found, list | tuple) else []
+            agents = cast('list[AgentViewProtocol]', list(found) if isinstance(found, list | tuple) else [])
             values: list[object]
             if observable.variable is not None:
                 values = [getattr(agent, observable.variable) for agent in agents]
             elif callable(observable.expression):
-                values = [observable.expression(agent) for agent in agents]
+                system = vars(self._get_system_values(scope, t, x, p))
+                values = [
+                    observable.expression(
+                        SimpleNamespace(**{**system, **{name: agent.get_value(name) for name in names}}),
+                    )
+                    for agent in agents
+                ]
             else:
-                values = agents
+                values = list(agents)
             if observable.variable in objects:
                 return ReductionKernel._reduce_values(
                     np.fromiter(values, dtype=object, count=len(values)),
@@ -810,6 +833,22 @@ class ObservableEvaluator:
             return ReductionKernel._reduce_values(values, observable.kind)
 
         return read_agents
+
+    def _get_system_values(self, scope: str, t: float, x: Array, p: Array) -> SimpleNamespace:
+        """Return the values of the single elements and interactions of a system.
+
+        They are nested by their labels, the values at `x` and `p` of the states and parameters that `get_namespace`
+        holds as symbols, so `s.choice.temperature` is the number the parameter holds now. The namespace holds the time
+        `s.t` too.
+        """
+        prefix = f'{scope}/' if scope else ''
+        items: dict[str, object] = {}
+        for layout, values in ((self.problem.states, x), (self.problem.parameters, p)):
+            for entry in layout.entries:
+                if entry.members is None and entry.name.startswith(prefix):
+                    value = np.asarray(layout.read(values, entry.name))
+                    items[entry.name[len(prefix) :]] = value.item() if value.size == 1 else value
+        return self.problem._get_tree(items, t=t)
 
     @staticmethod
     def _get_operator_getters(problem: OperatorProblem) -> dict[str, ObservableFunction]:

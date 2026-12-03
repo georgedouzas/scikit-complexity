@@ -42,10 +42,10 @@ def test_replicate_rejects_systems_with_groups():
 
 def test_replicate_checks_paths_and_rows():
     """Test that an unknown path and values without one row per member raise named errors."""
-    with pytest.raises(ValidationError, match=r'map\.z is not a value of an element'):
+    with pytest.raises(ValidationError, match=r'map\.z is not a value of an element or a parameter per member'):
         _replicate_prepared(LogisticMapSystem().prepare().system_, 3, {'map.z': [1, 2, 3]})
     with pytest.raises(ValidationError, match='one row per member'):
-        _replicate_prepared(LogisticMapSystem().prepare().system_, 3, {'map.r': [3.5, 3.6]})
+        _replicate_prepared(LogisticMapSystem().prepare().system_, 3, {'logistic.r': [3.5, 3.6]})
 
 
 def test_replicate_prepared_rejects_elements_of_many_members():
@@ -58,7 +58,7 @@ def test_replicate_prepared_rejects_elements_of_many_members():
 def test_replicate_prepared_gives_every_member_its_own_parameter():
     """Test that member i of replicated logistic maps runs with the i-th growth rate."""
     rates = np.asarray([2.9, 3.2, 3.7])
-    replicated = _replicate_prepared(LogisticMapSystem().prepare().system_, 3, {'map.r': rates})
+    replicated = _replicate_prepared(LogisticMapSystem().prepare().system_, 3, {'logistic.r': rates})
     values = np.asarray(replicated.prepare().simulate(20, dt=1).get_values('map.x'))
     for index, rate in enumerate(rates):
         single = LogisticMapSystem(r=float(rate)).prepare().simulate(20, dt=1)
@@ -81,3 +81,15 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
     replicated = _replicate_prepared(system, 2, {"mass.x'": np.array([1.0, -2.0])}).prepare()
     final = replicated.simulate(until=1.0, dt=0.01).get_values('mass.x')[-1]
     assert final == pytest.approx(np.array([1.0, -2.0]), rel=1e-6)
+
+
+def test_replicate_prepared_sets_a_parameter_per_member_of_an_interaction():
+    """Test that replicated maps read their own rate of the interaction, which `set_params` then changes."""
+    system = LogisticMapSystem().prepare().system_
+    assert system.parameters_ == ('logistic.r',)
+    replicated = _replicate_prepared(system, 2, {'logistic.r': [2.9, 3.7]})
+    values = np.asarray(replicated.prepare().simulate(5, dt=1).get_values('map.x'))
+    single = LogisticMapSystem(r=3.7).prepare().simulate(5, dt=1)
+    np.testing.assert_allclose(values[:, 1], np.ravel(single.get_values('map.x')), atol=1e-12)
+    changed = np.asarray(replicated.set_params(logistic__r=[3.7, 2.9]).prepare().simulate(5, dt=1).get_values('map.x'))
+    np.testing.assert_allclose(changed[:, 0], values[:, 1], atol=1e-12)

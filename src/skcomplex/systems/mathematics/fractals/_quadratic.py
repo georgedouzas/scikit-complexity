@@ -8,10 +8,11 @@ The module covers the Mandelbrot set, the filled Julia sets, and their inverse i
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import sqrt
+from sage.all__sagemath_symbolics import CC, sqrt
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -21,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from .types import Window
 
 MANDELBROT_WINDOW: Window = (-2.2, 0.8, -1.2, 1.2)
@@ -123,15 +124,12 @@ class QuadraticMapElement(Element):
         n:
             The initial number of steps within the escape radius.
 
-        c:
-            The constant of the map.
-
         space:
             The space with one point per site, or `None` for one point.
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import QuadraticMapElement
-        >>> QuadraticMapElement('point', c=0.25).c
+        >>> QuadraticMapElement('point', z=0.25).z
         0.25
     """
 
@@ -143,13 +141,11 @@ class QuadraticMapElement(Element):
         *,
         z: object = 0.0,
         n: int = 0,
-        c: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.z = z
         self.n = n
-        self.c = c
 
 
 class QuadraticMapInteraction(Interaction):
@@ -164,20 +160,31 @@ class QuadraticMapInteraction(Interaction):
         target:
             The points whose values `z` and `n` the map sets.
 
+        c:
+            The constant of the map at every point, or one constant for every point.
+
         radius:
             The escape radius.
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import QuadraticMapInteraction
-        >>> QuadraticMapInteraction('escape', radius=3.0).radius
-        3.0
+        >>> QuadraticMapInteraction('escape', c=0.25j, radius=3.0).c
+        0.25j
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'plane', radius: float = 2.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'plane',
+        c: Annotated[npt.ArrayLike, PerMember('target'), CC] = 0.0,
+        radius: float = 2.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.c = c
         self.radius = radius
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -188,7 +195,7 @@ class QuadraticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        z, n, c = context.target.z, context.target.n, context.target.c
+        z, n, c = context.target.z, context.target.n, context.c
         inside = abs(z) <= context.radius
         self.laws_: list[BaseLaw] = [
             UpdateLaw(z, where(inside, z**2 + c, z)),
@@ -253,7 +260,8 @@ class MandelbrotSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.fractals import MandelbrotSystem
-        >>> MandelbrotSystem(shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_.elements[0].c[3:6].tolist()
+        >>> system = MandelbrotSystem(shape=(3, 3), window=(-1, 1, -1, 1)).prepare().system_
+        >>> system.get_params()['escape__c'][3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
 
@@ -288,8 +296,8 @@ class MandelbrotSystem(BaseSystem):
         z, c = (np.ravel(value) if isinstance(value, np.ndarray) else value for value in (z, c))
         return System(
             label,
-            elements=[QuadraticMapElement('plane', z=z, c=c, space=space)],
-            interactions=[QuadraticMapInteraction('escape', target='plane', radius=radius)],
+            elements=[QuadraticMapElement('plane', z=z, space=space)],
+            interactions=[QuadraticMapInteraction('escape', target='plane', c=c, radius=radius)],
         )
 
     def __init__(

@@ -1882,11 +1882,12 @@ def test_role_element_comes_with_the_other_problems():
 
 
 def test_role_element_keeps_a_missing_name_of_the_namespace():
-    """Test that reading a name the namespace itself lacks is not reported as a state of a role."""
+    """Test that reading a name the namespace itself lacks is a label error, not a state of a role."""
     wrong = _rule('read', 'tank', lambda s: [RateLaw(s.target.level, s.undeclared)])
     system = System(elements=[TankElement('tank')], interactions=[wrong])
-    with pytest.raises(AttributeError, match='undeclared'):
-        PassCompiler().prepare(system)
+    (issue,) = PassCompiler().prepare(system).report_.issues
+    assert issue.error is LabelError
+    assert 's.undeclared, which is neither a parameter, a role' in issue.message
 
 
 @pytest.mark.parametrize('error', [ValueError('own error'), AttributeError('own error'), KeyError('own error')])

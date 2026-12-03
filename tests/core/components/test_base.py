@@ -108,6 +108,24 @@ def test_constructor_only_stores_its_arguments():
     assert cloned is not component
 
 
+def test_law_params_follow_set_params_and_read_the_arguments_of_the_bases():
+    """Test that the parameters the laws read follow every `set_params`, with the keywords a subclass passes on."""
+    component = ExtendedComponent('c', other='b')
+    assert component._get_law_params() == {
+        'label': 'c',
+        'other': 'b',
+        'target': 'a',
+        'x': 0.0,
+        'source': None,
+        'plain': None,
+    }
+    component.set_params(other='d')
+    component.x = 2.0
+    assert component._get_law_params()['other'] == 'd'
+    assert component._get_law_params()['x'] == 2.0
+    assert AnnotatedComponent('a', x=1.0)._get_law_params()['x'] == 1.0
+
+
 def test_components_derive_from_the_component_base():
     """Test that every component of a system is a component, and no component is an engine class."""
     components = (BaseElement, BaseInteraction, System, BaseSpace, BaseNeighborhood)

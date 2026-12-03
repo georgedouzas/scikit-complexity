@@ -1,10 +1,60 @@
 """Test the `_scopes` module."""
 
+import numpy as np
+import pytest
 from sage.all__sagemath_symbolics import var
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.compile._scopes import ScopesPass
+from skcomplex.core.errors import LabelError
+from skcomplex.core.systems import System
 
 
 def test_scopes_pass_get_end_symbols():
     """Test `ScopesPass._get_end_symbols` on a small case."""
     assert str(ScopesPass._get_end_symbols(var('x_cells__source'))) == '(x_cells, x_cells__other)'
+
+
+def _tank(washout):
+    """Return a tank fed at the rate `F` of the interaction `feed` and washed out by a rate that reads it."""
+    feed = Interaction('feed', roles={'target': 'tank'}, params={'F': 0.5}, laws=lambda s: [RateLaw(s.target.u, s.F)])
+    drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
+    return System(elements=[Element('tank', values={'u': 0.0})], interactions=[feed, drain], until=40, dt=1.0)
+
+
+def _washout(s):
+    """Return the washout at the rate `F` of the interaction `feed`."""
+    return [RateLaw(s.target.u, -s.feed.F * s.target.u)]
+
+
+def test_laws_read_a_parameter_of_another_interaction_of_their_system():
+    """Test that a law reads `s.feed.F` of another interaction, whose `set_params` changes both laws."""
+    system = _tank(_washout)
+    assert system.prepare().parameters_ == ('feed.F',)
+    assert np.ravel(system.simulate().get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
+    changed = system.set_params(feed__F=0.25).prepare().simulate(until=80)
+    assert np.ravel(changed.get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
+    assert (
+        np.ravel(changed.get_values('tank.u'))[4]
+        < np.ravel(system.set_params(feed__F=0.5).prepare().simulate().get_values('tank.u'))[4]
+    )
+
+
+def _unknown_label(s):
+    """Return a washout that reads an interaction the system does not have."""
+    return [RateLaw(s.target.u, -s.inflow.F * s.target.u)]
+
+
+def _unknown_parameter(s):
+    """Return a washout that reads a parameter the feed does not have."""
+    return [RateLaw(s.target.u, -s.feed.D * s.target.u)]
+
+
+def test_laws_that_read_an_unknown_interaction_or_parameter_raise_a_label_error():
+    """Test that reading `s.<label>` of no interaction, or a parameter the interaction lacks, names the problem."""
+    with pytest.raises(LabelError, match=r'read s\.inflow, which is neither'):
+        _tank(_unknown_label).prepare()
+    with pytest.raises(LabelError, match=r"the interaction 'feed' has no parameter 'D'. Its parameters are: F"):
+        _tank(_unknown_parameter).prepare()

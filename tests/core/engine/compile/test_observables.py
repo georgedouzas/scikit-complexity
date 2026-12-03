@@ -2,6 +2,7 @@
 
 import dataclasses
 from types import SimpleNamespace
+from typing import Annotated
 
 import networkx as nx
 import numpy as np
@@ -18,9 +19,10 @@ from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
 from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.core.types import Observable, PerMember, Role
 from skcomplex.systems import all_systems
 from skcomplex.systems.biology.common.populations import PopulationElement
 from skcomplex.systems.economics.resources import HarvestingSystem
@@ -401,6 +403,54 @@ def test_field_observable_with_an_operator_reads_the_parameters_of_an_interactio
         np.testing.assert_allclose(stencil, k * values, atol=1e-12)
 
 
+class ScaleInteraction(Interaction):
+    """Interaction that holds one scale `k` per member of its target and changes nothing."""
+
+    def __init__(self, label, *, target: Role, k: Annotated[object, PerMember('target')] = 1.0):
+        super().__init__(label)
+        self.target = target
+        self.k = k
+
+    def _prepare(self, context):
+        """Set a rate of zero that reads the scale of every member."""
+        super()._prepare(context)
+        self.laws_ = [RateLaw(context.target.u, 0 * context.k)]
+
+
+def _member_scaled(s):
+    """Return the value of a member times its own scale `k` of the interaction `scale`."""
+    return s.u * s.scale.k
+
+
+def _member_scaled_streamfunction(s):
+    """Return the streamfunction of a site times its own scale `k` of the interaction `scale`."""
+    return s.scale.k * inverse_helmholtz(s.u, 0, ('fixed', 0))
+
+
+def test_group_observable_reads_a_parameter_per_member_of_an_interaction():
+    """Test that an observable of a group reads its own value of a parameter per member, and follows it."""
+    group = Element('field', values={'u': [1.0, 2.0, 3.0]}, n_members=3)
+    observable = Observable('scaled', _member_scaled, group='field', kind=_field_values)
+    system = System(elements=[group], interactions=[ScaleInteraction('scale', target='field', k=[1.0, 2.0, 3.0])])
+    system.set_params(observables=[observable])
+    assert system.prepare().simulate(until=0).get_values('scaled')[0].tolist() == [1.0, 4.0, 9.0]
+    system.set_params(scale__k=[3.0, 2.0, 1.0])
+    assert system.prepare().simulate(until=0).get_values('scaled')[0].tolist() == [3.0, 4.0, 3.0]
+
+
+def test_field_observable_with_an_operator_reads_a_parameter_per_member_of_an_interaction():
+    """Test that an observable of a field that applies an operator reads the scale of every site, and follows it."""
+    values = np.sin(np.pi * np.arange(1, 9) / 9)
+    field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
+    observable = Observable('psi', _member_scaled_streamfunction, group='field', kind=_field_values)
+    system = System(elements=[field], interactions=[ScaleInteraction('scale', target='field', k=np.ones(8))])
+    system.set_params(observables=[observable])
+    unscaled = system.prepare().simulate(until=0).get_values('psi')[0]
+    scales = np.arange(1.0, 9.0)
+    scaled = system.set_params(scale__k=scales).prepare().simulate(until=0).get_values('psi')[0]
+    np.testing.assert_allclose(scaled, scales * unscaled, atol=1e-12)
+
+
 def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
     problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).apply().problem_
@@ -674,3 +724,22 @@ def test_law_reads_a_group_observable_of_the_parameters_of_an_interaction():
     x, p = problem.initial_state, problem.initial_parameters
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     assert reading.drift(0.0, x, p)[problem.states.get_entry('probe.y').start] == pytest.approx(12.0)
+
+
+def _keep(agent, system):
+    """Leave an agent as it is."""
+    del agent, system
+
+
+def test_agent_group_observable_reads_the_parameters_of_an_interaction():
+    """Test that an observable of the agents of a group reads `s.drag.k` beside their values, and follows it."""
+    group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
+    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [UpdateLaw(s.target, _keep)])
+    system = System(
+        elements=[group],
+        interactions=[drag],
+        observables=[Observable('dragged', _dragged, group='u', kind='sum')],
+        solver=MesaSolver(),
+    )
+    assert system.prepare().simulate(until=0).get_values('dragged').tolist() == [12.0]
+    assert system.set_params(drag__k=3.0).prepare().simulate(until=0).get_values('dragged').tolist() == [18.0]

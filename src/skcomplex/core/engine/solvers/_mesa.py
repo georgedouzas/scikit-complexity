@@ -143,7 +143,8 @@ class SystemView:
     def get_parameter(self, name: str) -> float:
         """Return the current value of a parameter of the owner.
 
-        One component is read as `name[i]`.
+        One component is read as `name[i]`, also of a sequence of numbers that the system does not compile, such as
+        the tuple of weights of a rule, read from the arguments of the owner.
 
         Args:
             name:
@@ -162,6 +163,9 @@ class SystemView:
         try:
             entry, indices = layout.locate(f'{self._owner}.{name}')
         except KeyError as error:
+            value = self._get_sequence_item(name)
+            if value is not None:
+                return value
             prefix = f'{self._owner}.'
             names = [item.name[len(prefix) :] for item in layout.entries if item.name.startswith(prefix)]
             error_msg = (
@@ -173,6 +177,25 @@ class SystemView:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {name}[i].'
             raise SimulationError(error_msg)
         return float(stepper.parameters_[indices][0])
+
+    def _get_sequence_item(self, name: str) -> float | None:
+        """Return one number of a sequence argument of the owner, or `None`.
+
+        The name is one entry, such as `weights[1]`, of an argument of the interaction that owns the view, a tuple
+        that the system does not compile.
+        """
+        base, bracket, index = name.partition('[')
+        owner = next(
+            (item.interaction for item in self._stepper.problem_.interactions if item.path == self._owner),
+            None,
+        )
+        if not bracket or not index.endswith(']') or not index[:-1].isdigit() or owner is None:
+            return None
+        sequence = owner._get_law_params().get(base)
+        if not isinstance(sequence, tuple | list) or int(index[:-1]) >= len(sequence):
+            return None
+        value = sequence[int(index[:-1])]
+        return float(value) if isinstance(value, numbers.Real) and not isinstance(value, bool) else None
 
     @property
     def parameters(self) -> dict[str, float]:

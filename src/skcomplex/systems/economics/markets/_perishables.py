@@ -7,11 +7,11 @@ They choose by their past satisfaction.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
@@ -22,6 +22,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
 from ...general.agents import ChoiceInteraction, MovementInteraction
@@ -35,21 +36,21 @@ PHASE = 'visit'
 class CustomerView(AgentViewProtocol, Protocol):
     """Customer as its rules see it.
 
-    It holds its satisfactions `s1` and `s2`, its `shop`, `freshness`, and `temperature`.
+    It holds its satisfactions `s1` and `s2`, its `shop`, and `freshness`.
     """
 
     s1: float
     s2: float
     shop: float
     freshness: float
-    temperature: float
 
 
 class CustomerElement(Element):
     """Customer who remembers how satisfied it was with each of two shops.
 
     The satisfaction is with the products of the shops. The customer visits the shop `k` of larger satisfaction `S_k`
-    more often, with the logit utility `S_k / temperature`, and holds the freshness of the product it bought last.
+    more often, with the logit utility `S_k / temperature` of the temperature the choice holds, and holds the freshness
+    of the product it bought last.
 
     Args:
         label:
@@ -66,9 +67,6 @@ class CustomerElement(Element):
 
         freshness:
             The freshness of the product the customer bought last.
-
-        temperature:
-            The temperature of the choice, the randomness of the customer.
 
         n_members:
             The number of members, or `None` for one.
@@ -87,7 +85,6 @@ class CustomerElement(Element):
         s2: object = 0.5,
         shop: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         freshness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        temperature: Annotated[object, RealSet.open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -95,7 +92,6 @@ class CustomerElement(Element):
         self.s2 = s2
         self.shop = shop
         self.freshness = freshness
-        self.temperature = temperature
 
     @staticmethod
     def get_utility(agent: CustomerView, system: SystemView, option: float) -> float:
@@ -106,7 +102,7 @@ class CustomerElement(Element):
                 The customer.
 
             system:
-                The system view of the choice.
+                The system view of the choice, whose parameter `temperature` divides the satisfaction.
 
             option:
                 The index of the shop.
@@ -115,7 +111,7 @@ class CustomerElement(Element):
             utility:
                 The satisfaction with the shop divided by the temperature.
         """
-        return (agent.s1 if option == 0 else agent.s2) / agent.temperature
+        return (agent.s1 if option == 0 else agent.s2) / system.get_parameter('temperature')
 
     @staticmethod
     def get_destination(agent: AgentViewProtocol, system: SystemViewProtocol) -> int | None:
@@ -157,20 +153,20 @@ class CustomerElement(Element):
         return agent.freshness
 
     @staticmethod
-    def get_preference(agent: CustomerView) -> float:
+    def get_preference(agent: SimpleNamespace) -> float:
         """Return `p_1 - p_2 = tanh((S_1 - S_2) / 2T)`.
 
         It is how much more likely the customer visits the first shop.
 
         Args:
             agent:
-                The customer.
+                The values of the customer, beside the system, whose choice holds the temperature `T`.
 
         Returns:
             preference:
                 The difference of the probabilities of visiting the first and the second shop.
         """
-        return float(np.tanh((agent.s1 - agent.s2) / (2 * agent.temperature)))
+        return float(np.tanh((agent.s1 - agent.s2) / (2 * agent.choice.temperature)))
 
 
 OBSERVABLES = (Observable('m', group='customers', expression=CustomerElement.get_preference),)
@@ -336,6 +332,21 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         self.alpha = alpha
         self.tau_a = tau_a
 
+    def _check(self) -> None:
+        """Raise an error for a temperature that is not positive.
+
+        Raises:
+            ValidationError:
+                The temperature is not positive.
+        """
+        super()._check()
+        if not self.temperature > 0:
+            error_msg = (
+                f'The temperature of PerishableGoodsDuopolySystem {self.label!r} is {self.temperature!r}. '
+                'Give a positive number.'
+            )
+            raise ValidationError(error_msg)
+
     @staticmethod
     def _buy(customer: CustomerView, system: SystemView) -> None:
         """Buy a random product of the shop of a customer, which the shop replaces with a fresh one.
@@ -370,6 +381,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             utility=CustomerElement.get_utility,
             schedule='member',
             phase=PHASE,
+            params={'temperature': self.temperature},
         )
         movement = MovementInteraction(
             'movement',
@@ -401,7 +413,6 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                     'customers',
                     s1=satisfaction[0],
                     s2=satisfaction[1],
-                    temperature=self.temperature,
                     n_members=self.n_customers,
                 ),
                 ProductElement(

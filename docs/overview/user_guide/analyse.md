@@ -169,7 +169,7 @@ from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, L
 
 exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
 logistic_map = LogisticMapSystem()
-periods = orbit_diagram(logistic_map, 'map.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
+periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32, dt=1).periods
 exponents, periods.tolist()
 ```
 

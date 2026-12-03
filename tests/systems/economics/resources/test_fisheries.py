@@ -41,3 +41,14 @@ def test_hilsa_fishery_holds_the_durations_and_the_weights_on_interactions():
     built.set_params(weighing__weight_per_adult=1.64).prepare()
     heavier = _run_monitored(built, 0.5, 1, HilsaFisherySystem()).get_values('hilsa.adult_weight')[0]
     assert heavier == pytest.approx(2 * weight)
+
+
+def test_hilsa_fishery_holds_the_adult_harvest_on_the_spawning_alone():
+    """Test that the deposition reads the adult harvest of the spawning, so one `set_params` changes both flows."""
+    built = HilsaFisherySystem().prepare().system_
+    params = built.get_params()
+    assert params['spawning__adult_harvest'] == 0.8
+    assert 'egg_deposition__adult_harvest' not in params
+    eggs = _run_monitored(built, 0.5, 1, HilsaFisherySystem()).get_values('hilsa.eggs')
+    spared = _run_monitored(built.set_params(spawning__adult_harvest=0.99), 0.5, 1, HilsaFisherySystem())
+    assert spared.get_values('hilsa.eggs')[-1] - eggs[0] < eggs[-1] - eggs[0]

@@ -392,16 +392,45 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         on through keywords, as `get_params` reads the constructor of the class alone.
         """
         params = self.get_params(deep=False)
-        found = {name: params.get(name) for name in inspect.signature(type(self)).parameters}
+        names, base_names = type(self)._get_law_param_names()
+        found = {name: params.get(name) for name in names}
         stored = vars(self)
-        for klass in type(self).__mro__[1:]:
+        for name in base_names:
+            if found.get(name) is None and name in stored:
+                found[name] = stored[name]
+        return found
+
+    def _get_compiled_params(self) -> dict[str, object]:
+        """Return the parameters the laws read that the compiler may declare, by name.
+
+        They are those of `_get_law_params` without the arguments of the bases that the constructor of the class does
+        not take, such as the carrying capacity of a growth whose exponential subclass fixes the form and takes the
+        rate alone. A law still reads such an argument as a number.
+        """
+        names, base_names = type(self)._get_law_param_names()
+        passed_on = set(base_names) - set(names)
+        return {name: value for name, value in self._get_law_params().items() if name not in passed_on}
+
+    @classmethod
+    @functools.cache
+    def _get_law_param_names(cls) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """Return the names `_get_law_params` reads, once per class.
+
+        They are the arguments of the constructor of the class, in their order, and the keyword arguments of the
+        constructors of its bases, in the order of the bases.
+        """
+        names = tuple(inspect.signature(cls).parameters)
+        base_names: list[str] = []
+        for klass in cls.__mro__[1:]:
             constructor = vars(klass).get('__init__')
             if constructor is None or klass is object:
                 continue
-            for name, argument in inspect.signature(constructor).parameters.items():
-                if argument.kind in KEYWORD_KINDS and found.get(name) is None and name in stored:
-                    found[name] = stored[name]
-        return found
+            base_names.extend(
+                name
+                for name, argument in inspect.signature(constructor).parameters.items()
+                if argument.kind in KEYWORD_KINDS
+            )
+        return names, tuple(base_names)
 
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the variables the component declares from data, none by default.

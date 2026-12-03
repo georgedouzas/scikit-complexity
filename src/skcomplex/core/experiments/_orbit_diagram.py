@@ -85,7 +85,7 @@ def orbit_diagram(
 
         parameter:
             The parameter to sweep, a name `set_params` takes such as `r` or `growth__r`, or a dotted path such as
-            `map.r`, which runs one prepared clone.
+            `logistic.r`, which runs one prepared clone.
 
         values:
             The values of the parameter.
@@ -114,7 +114,7 @@ def orbit_diagram(
 
         vectorized:
             Whether to run every value as a member of one simulation of the replicated system, with `parameter` a
-            dotted path such as `'map.r'`. It is much faster for many values, such as a scan of a map over 1200
+            dotted path such as `'logistic.r'`. It is much faster for many values, such as a scan of a map over 1200
             values in about a second.
 
         verbose:

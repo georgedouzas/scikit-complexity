@@ -194,10 +194,11 @@ class ExchangeRatesSystem(BaseSystem):
     def _exchange_rate(s: SimpleNamespace) -> Expression:
         """Return the rate that balances the currency market when it floats.
 
-        It balances the market at the current volumes, and otherwise it is the rate.
+        It balances the market at the current volumes, and otherwise it is the rate. It reads the world price of the
+        imports and the home price and the inflation of the price rise, where they live.
         """
-        home = s.target
-        balancing = home.M * s.world_price / (home.X * s.home_price * (1 + s.inflation))
+        home, rise = s.target, s.PH_adjustment
+        balancing = home.M * s.M_adjustment.world_price / (home.X * rise.home_price * (1 + rise.inflation))
         rate: Expression = where(s.floating > 0, balancing, home.E)
         return rate
 
@@ -272,21 +273,21 @@ class ExchangeRatesSystem(BaseSystem):
         """Return the maps of the home price, the exchange rate, and the trade volumes, and the spending.
 
         There is one map of each at every stage, and the balanced start sets the prices of the exports and the imports
-        from the exchange rate `rate`. The spending has no laws and holds the import share, the demand, and the
-        government spending that the observables read.
+        from the exchange rate `rate`. Every parameter lives on one map, and the map of the exchange rate reads the
+        prices of the others as `s.<label>.<name>`. The spending has no laws and holds the import share, the demand,
+        and the government spending that the observables read.
         """
-        rise = {'home_price': self.home_price, 'inflation': self.inflation}
         return [
             Interaction(
                 'PH_adjustment',
                 roles={'target': 'home'},
-                params=rise,
+                params={'home_price': self.home_price, 'inflation': self.inflation},
                 laws=lambda s: [UpdateLaw(s.target.PH, self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
                 roles={'target': 'home'},
-                params={**rise, 'floating': float(self.floating), 'world_price': self.world_price},
+                params={'floating': float(self.floating)},
                 laws=lambda s: [UpdateLaw(s.target.E, self._exchange_rate(s))],
             ),
             Interaction(

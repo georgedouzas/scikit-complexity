@@ -87,7 +87,7 @@ def test_logistic_map_fixed_point_is_stable():
     """Test that the logistic map's fixed point `1 - 1 / r` is stable at r = 2.5 and 0 is unstable."""
     analysis = _stability(LogisticMapSystem(r=2.5))
     classes = {
-        round(float(point['map.x'].subs({SR.var('r_map'): 2.5})), 9): classification
+        round(float(point['map.x'].subs({SR.var('r_logistic'): 2.5})), 9): classification
         for point, classification in zip(analysis.fixed_points, analysis.classifications, strict=True)
     }
     assert classes == {0.6: 'stable', 0.0: 'unstable'}
@@ -274,10 +274,29 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
+def _spread(s):
+    """Return the diffusion of the plate at the coefficient `D` of the interaction `growth`."""
+    return [RateLaw(s.target.u.diff(s.t), s.growth.D * laplacian(s.target.u))]
+
+
+def test_dispersion_relation_reads_a_parameter_of_another_interaction():
+    """Test that a diffusion that reads `s.growth.D` gives the dispersion relation of Fisher's equation."""
+    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    growth = Interaction(
+        'growth',
+        roles={'target': 'plate'},
+        laws=lambda s: [RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u))],
+        params={'D': 1.0, 'r': 0.5},
+    )
+    spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
+    relation = stability(System(elements=[plate], interactions=[growth, spread]), kind='dispersion')
+    assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
+
+
 def test_stability_gives_exact_multipliers_of_float_parameters():
     """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
     result = stability(LogisticMapSystem(r=3.2))
-    assert [str(point['map.x']) for point in result.fixed_points] == ['0', '(r_map - 1)/r_map']
+    assert [str(point['map.x']) for point in result.fixed_points] == ['0', '(r_logistic - 1)/r_logistic']
     assert [complex(item[0]) for item in result.eigenvalues] == [3.2, -1.2]
 
 

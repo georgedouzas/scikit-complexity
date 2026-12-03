@@ -20,6 +20,8 @@ from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 
+N_WEIGHTS = 5
+
 
 class HerdedSheepView(AgentViewProtocol, Protocol):
     """View of a herded sheep, with its states as attributes.
@@ -261,7 +263,7 @@ class ShepherdingInteraction(Interaction):
         system: SystemView,
     ) -> tuple[Array, Array]:
         """Return the new positions and headings of the sheep, with the parameters of the interaction."""
-        h, c, rho_a, rho_s, e = self.weights
+        h, c, rho_a, rho_s, e = (system.get_parameter(f'weights[{index}]') for index in range(N_WEIGHTS))
         rng = system.random_state
         offsets = sheep[:, None, :] - sheep[None, :, :]
         distances = np.linalg.norm(offsets, axis=2)

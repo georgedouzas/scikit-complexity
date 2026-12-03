@@ -146,12 +146,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         of `z**2 + c`. A list or an array of numbers is a vector parameter of its length, such as the stiffness of a
         trap along each axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come
         from `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for
-        a positive rate. The parameters keep the order of the arguments.
+        a positive rate. The parameters keep the order of the arguments. Only the arguments the constructor of the class
+        takes are parameters, so an argument of a base that a subclass does not take stays a number the laws read.
         """
         declarations = self._get_annotated_declarations()
         allowed = self._get_allowed()
         declared = {}
-        for name, value in self._get_law_params().items():
+        for name, value in self._get_compiled_params().items():
             if name in declarations or name == 'label' or not self._is_numeric(value):
                 continue
             vector, n_dim, tensor = self._get_shape_of(value)
