@@ -30,7 +30,6 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 from ..common.oscillators import (
-    LinkElement,
     PhaseOscillatorElement,
     PhaseRotationInteraction,
     SitedOscillatorElement,
@@ -218,12 +217,12 @@ class DelayedCouplingInteraction(Interaction):
 
 
 class EdgeCouplingInteraction(Interaction):
-    """Kuramoto coupling along the weighted edges of a network.
+    """Kuramoto coupling along the edges of a network.
 
-    The coupling is `theta_i' += K w_ij sin(theta_j - theta_i - alpha)` at both ends of every edge.
+    The coupling is `theta_i' += K sin(theta_j - theta_i - alpha)` at both ends of every edge.
 
-    The coupling runs once per edge of the network of its oscillators and reads the weight `w` of the edge from the
-    element on the edges, as the lines of a power grid or the gap junctions of neurons.
+    The coupling runs once per edge of the network of its oscillators, as the lines of a power grid or the gap
+    junctions of neurons.
 
     Args:
         label:
@@ -276,7 +275,7 @@ class EdgeCouplingInteraction(Interaction):
         super()._prepare(context)
         s = context
         first, second = s.source.theta, s.target.theta
-        weight = s.K * s.edge.w
+        weight = s.K
         self.laws_ = [
             RateLaw(second.diff(s.t), weight * sin(first - second - s.alpha)),
             RateLaw(first.diff(s.t), weight * sin(second - first - s.alpha)),
@@ -302,8 +301,9 @@ class KuramotoSystem(BaseSystem):
     shortcuts of a network lower the coupling it needs. A delay shifts the frequency of the locked state, which solves
     `Omega = omega - K' sin(Omega tau)` near the in-phase state.
 
-    Without delay the system has the phases `oscillators.theta`, on a network also the weights `links.w` of the edges,
-    and with a delay the phases `oscillator_<i>.theta`. It records the order parameter `order`.
+    Without delay the system has the phases `oscillators.theta`, and with a delay the phases `oscillator_<i>.theta`.
+    The rotation holds the natural frequencies, `rotation.omega`, or `rotation_<i>.omega` with a delay. It records
+    the order parameter `order`.
 
     Args:
         n_oscillators:
@@ -381,7 +381,7 @@ class KuramotoSystem(BaseSystem):
         >>> system.elements[0].n_members, system.space
         (10, None)
         >>> system = KuramotoSystem(n_oscillators=20, graph='watts_strogatz', degree=4).prepare().system_
-        >>> system.elements[1].space.graph.number_of_edges()
+        >>> system.elements[0].space.graph.number_of_edges()
         40
         >>> len(KuramotoSystem(n_oscillators=3, tau=1.0).prepare().system_.interactions)
         9
@@ -484,12 +484,10 @@ class KuramotoSystem(BaseSystem):
     ) -> System:
         """Return the system of oscillators that read each other's delayed phases, all to all or along the edges."""
         labels = [f'oscillator_{index}' for index in range(self.n_oscillators)]
-        elements = [
-            Element(label, values={'theta': float(phase), 'omega': float(omega)})
-            for label, phase, omega in zip(labels, phases, omegas, strict=True)
-        ]
+        elements = [Element(label, values={'theta': float(phase)}) for label, phase in zip(labels, phases, strict=True)]
         interactions: list[Interaction] = [
-            PhaseRotationInteraction(f'rotation_{index}', target=label) for index, label in enumerate(labels)
+            PhaseRotationInteraction(f'rotation_{index}', target=label, omega=float(omega))
+            for index, (label, omega) in enumerate(zip(labels, omegas, strict=True))
         ]
         if graph is None:
             pairs = [(source, target) for source in range(self.n_oscillators) for target in range(self.n_oscillators)]
@@ -526,14 +524,9 @@ class KuramotoSystem(BaseSystem):
             order = Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels))
             return system.set_params(observables=() if self.observables else (order,))
         observables = () if self.observables else tuple(order_parameter('order', 'oscillators'))
-        rotation = PhaseRotationInteraction('rotation', target='oscillators')
+        rotation = PhaseRotationInteraction('rotation', target='oscillators', omega=omegas)
         if graph is None:
-            oscillators = PhaseOscillatorElement(
-                'oscillators',
-                theta=phases,
-                omega=omegas,
-                n_members=self.n_oscillators,
-            )
+            oscillators = PhaseOscillatorElement('oscillators', theta=phases, n_members=self.n_oscillators)
             coupling = KuramotoCouplingInteraction(
                 'coupling',
                 target='oscillators',
@@ -549,12 +542,11 @@ class KuramotoSystem(BaseSystem):
             )
         space = NetworkSpace(graph)
         mean_degree = 2 * graph.number_of_edges() / self.n_oscillators
-        oscillators = NodeOscillatorElement('oscillators', theta=phases, omega=omegas, space=space)
-        links = LinkElement('links', space=space, on='edges')
+        oscillators = NodeOscillatorElement('oscillators', theta=phases, space=space)
         edges = EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree)
         return System(
             self.label,
-            elements=[oscillators, links],
+            elements=[oscillators],
             interactions=[rotation, edges],
             observables=observables,
         )
@@ -860,13 +852,12 @@ class NonlocalRingChimeraSystem(BaseSystem):
         ring = RingSitedOscillatorElement(
             'ring',
             theta=check_random_state(self.random_state).uniform(0, 2 * math.pi, self.n_oscillators),
-            omega=self.omega,
             x=np.arange(self.n_oscillators, dtype=float).reshape(-1, 1),
             n_members=self.n_oscillators,
             space=ContinuousSpace((float(self.n_oscillators),), boundary='periodic'),
         )
         interactions = [
-            PhaseRotationInteraction('rotation', target='ring'),
+            PhaseRotationInteraction('rotation', target='ring', omega=self.omega),
             KuramotoCouplingInteraction(
                 'coupling',
                 target='ring',
@@ -984,6 +975,12 @@ class OttAntonsenSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the order parameter, a Stuart-Landau oscillator."""
-        values = {'x': self.r, 'y': 0.0, 'omega': self.omega, 'tau': 1.0}
-        flow = StuartLandauInteraction('flow', target='field', mu=self.K / 2 - self.Delta, kappa=self.K / 2)
+        values = {'x': self.r, 'y': 0.0}
+        flow = StuartLandauInteraction(
+            'flow',
+            target='field',
+            mu=self.K / 2 - self.Delta,
+            kappa=self.K / 2,
+            omega=self.omega,
+        )
         return System(self.label, elements=[Element('field', values=values)], interactions=[flow])

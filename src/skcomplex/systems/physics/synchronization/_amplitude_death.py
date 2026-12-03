@@ -259,12 +259,12 @@ class OscillatorDeathSystem(BaseSystem):
         """Return the system of globally coupled Stuart-Landau oscillators."""
         omegas = self._get_frequency_quantiles(self.n_oscillators, self.width, self.distribution)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_oscillators, self.random_state)
-        values = {'x': x, 'y': y, 'omega': omegas, 'tau': 1.0}
+        values = {'x': x, 'y': y}
         return System(
             self.label,
             elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
             interactions=[
-                StuartLandauInteraction('flow', target='oscillators'),
+                StuartLandauInteraction('flow', target='oscillators', omega=omegas),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='oscillators', state=state, K=self.K)
                     for state in 'xy'
@@ -275,12 +275,12 @@ class OscillatorDeathSystem(BaseSystem):
 
 def _get_time_scale_deviation_x(member: SimpleNamespace) -> Expression:
     """Return the time scale deviation from its mean 1 times the first variable."""
-    return (member.tau - 1) * member.x
+    return (member.flow.tau - 1) * member.x
 
 
 def _get_time_scale_deviation_y(member: SimpleNamespace) -> Expression:
     """Return the time scale deviation from its mean 1 times the second variable."""
-    return (member.tau - 1) * member.y
+    return (member.flow.tau - 1) * member.y
 
 
 class HeterogeneousGlobalCouplingSystem(BaseSystem):
@@ -351,7 +351,7 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import HeterogeneousGlobalCouplingSystem
-        >>> HeterogeneousGlobalCouplingSystem(n_systems=4).prepare().system_.elements[0].values['tau']
+        >>> HeterogeneousGlobalCouplingSystem(n_systems=4).prepare().system_.interactions[0].tau
         array([0.4, 0.8, 1.2, 1.6])
     """
 
@@ -405,17 +405,12 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         taus = 1 + self.heterogeneity * (2 * (np.arange(self.n_systems) + 1 / 2) / self.n_systems - 1)
         x, y = OscillatorDeathSystem._spread_on_circle(self.n_systems, self.random_state)
         radius = math.sqrt(abs(self.beta))
-        values = {
-            'x': radius * x,
-            'y': radius * y,
-            'omega': self.gamma,
-            'tau': taus,
-        }
+        values = {'x': radius * x, 'y': radius * y}
         return System(
             self.label,
             elements=[Element('systems', values=values, n_members=self.n_systems)],
             interactions=[
-                StuartLandauInteraction('flow', target='systems', mu=self.beta),
+                StuartLandauInteraction('flow', target='systems', mu=self.beta, omega=self.gamma, tau=taus),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='systems', state=state, K=self.k)
                     for state in 'xy'

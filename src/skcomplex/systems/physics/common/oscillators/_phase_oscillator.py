@@ -13,10 +13,11 @@ from .....core.types import Period
 
 
 class PhaseOscillatorElement(Element):
-    """Phase oscillator, a phase `theta` on the circle with a natural frequency `omega`.
+    """Phase oscillator, a phase `theta` on the circle.
 
-    The phase wraps around the circle, and `PhaseRotationInteraction` turns it at the natural frequency, as for a
-    clock, a firefly, or a generator of a power grid. Couplings to other oscillators add to the rate of the phase.
+    The phase wraps around the circle, and `PhaseRotationInteraction` turns it at the natural frequency it holds,
+    as for a clock, a firefly, or a generator of a power grid. Couplings to other oscillators add to the rate of
+    the phase.
 
     Args:
         label:
@@ -24,9 +25,6 @@ class PhaseOscillatorElement(Element):
 
         theta:
             The initial phase, or one phase per member.
-
-        omega:
-            The natural frequency, or one frequency per member.
 
         n_members:
             The number of oscillators, or `None` for one or one per site of the space.
@@ -43,10 +41,9 @@ class PhaseOscillatorElement(Element):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
-        >>> clock = PhaseOscillatorElement('clock', omega=2.0)
-        >>> system = System(
-        ...     elements=[clock], interactions=[PhaseRotationInteraction('turn', target='clock')], until=1.0, dt=0.5
-        ... )
+        >>> clock = PhaseOscillatorElement('clock')
+        >>> rotation = PhaseRotationInteraction('turn', target='clock', omega=2.0)
+        >>> system = System(elements=[clock], interactions=[rotation], until=1.0, dt=0.5)
         >>> float(system.prepare().simulate().get_values('clock.theta')[-1])
         2.0
     """
@@ -56,7 +53,6 @@ class PhaseOscillatorElement(Element):
         label: str,
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        omega: object = 1.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
         on: str | None = None,
@@ -64,4 +60,3 @@ class PhaseOscillatorElement(Element):
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space, on=on)
         self.theta = theta
-        self.omega = omega

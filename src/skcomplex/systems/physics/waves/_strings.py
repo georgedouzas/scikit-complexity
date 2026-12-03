@@ -26,8 +26,9 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SymplecticSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
+from ...general.elements import PointElement
 from ...general.gradients import GradientInteraction
-from ..common.particles import MassPointElement
+from ..common.particles import InertiaInteraction
 
 SPRING_CHAIN_SOLVER = SymplecticSolver(dt=0.01)
 
@@ -106,8 +107,8 @@ class PotentialEnergyInteraction(GradientInteraction):
     Its force on every particle changes its velocity.
 
     The force `-dU/dx` on every particle, divided by its mass `m`, gives the second derivative of its position,
-    `x'' = -dU/dx / m`. A subclass binds one role per particle and returns the energy from `_get_potential`, or a user
-    passes the energy as `potential`.
+    `x'' = -dU/dx / m`, with the mass `s.<masses>.mass` of the interaction that holds it. A subclass binds one role
+    per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
 
     Args:
         label:
@@ -122,14 +123,19 @@ class PotentialEnergyInteraction(GradientInteraction):
         states:
             The name of the vector state that holds the position of every particle.
 
+        masses:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
+        >>> from skcomplex.systems.general.elements import PointElement
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction
         >>> from skcomplex.systems.physics.waves import PotentialEnergyInteraction
-        >>> ball = Element('ball', values={'x': np.array([1.0]), 'm': 2.0})
+        >>> ball = PointElement('ball', x=np.array([1.0]))
+        >>> inertia = InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: s.target.x[0] ** 2)
-        >>> system = System(elements=[ball], interactions=[trap], until=np.pi, dt=np.pi).prepare()
+        >>> system = System(elements=[ball], interactions=[inertia, trap], until=np.pi, dt=np.pi).prepare()
         >>> round(float(system.simulate().get_values('ball.x')[-1][0]), 3)
         -1.0
     """
@@ -141,8 +147,14 @@ class PotentialEnergyInteraction(GradientInteraction):
         target: Role,
         potential: Callable[[SimpleNamespace], object] | None = None,
         states: str | tuple[str, ...] = 'x',
+        masses: str = 'inertia',
     ) -> None:
         super().__init__(label, target=target, states=states, potential=potential, inertia=True)
+        self.masses = masses
+
+    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression:
+        """Return the mass of the member a role binds, from the interaction that holds the masses."""
+        return getattr(namespace, self.masses).mass
 
 
 class HarmonicPotentialInteraction(PotentialEnergyInteraction):
@@ -166,6 +178,9 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the position of the particle.
 
+        masses:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
         >>> HarmonicPotentialInteraction('trap', target='ball', k=2.0).k
@@ -180,8 +195,9 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
         states: str = 'x',
+        masses: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states)
+        super().__init__(label, target=target, states=states, masses=masses)
         self.k = k
         self.center = center
 
@@ -231,6 +247,8 @@ class SpringInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the positions of the particles.
 
+        masses:
+            The labels of the interactions that hold the masses of the first and of the second particle.
 
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringInteraction
@@ -247,12 +265,18 @@ class SpringInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         states: str = 'x',
+        masses: tuple[str, str] = ('inertia', 'inertia'),
     ) -> None:
         super().__init__(label, target=first, states=states)
         self.first = first
         self.second = second
         self.k = k
         self.length = length
+        self.masses = masses
+
+    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression:
+        """Return the mass of the first or the second particle, from the interaction that holds it."""
+        return getattr(namespace, self.masses[1] if role == 'second' else self.masses[0]).mass
 
     def _get_potential(self, s: SimpleNamespace) -> Expression:
         """Return `k * (|x_first - x_second| - length)**2 / 2`.
@@ -295,6 +319,9 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         omega:
             The angular frequency of the anchor.
 
+        masses:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import DrivenAnchorInteraction
         >>> DrivenAnchorInteraction('end', target='mass_0', center=[0.0, 0.0], amplitude=0.1).amplitude
@@ -310,8 +337,9 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         center: npt.ArrayLike = 0.0,
         amplitude: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        masses: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, k=k, center=center)
+        super().__init__(label, target=target, k=k, center=center, masses=masses)
         self.amplitude = amplitude
         self.omega = omega
 
@@ -330,7 +358,7 @@ class SpringChainSystem(BaseSystem):
     pluck of a guitar string. With `amplitude`, the left anchor moves transversally as `amplitude sin(omega t)` and
     sends a transverse wave along the chain. Springs of zero rest length are linear, so the transverse modes are
     independent, with frequencies `2 sqrt(k / m) sin(n pi / (2 (N + 1)))`. The system has the masses `mass_<i>` and
-    their positions `mass_<i>.x` in two dimensions.
+    their positions `mass_<i>.x` in two dimensions, and the interaction `inertia_<i>` holds the mass of `mass_<i>`.
 
     Args:
         n_masses:
@@ -395,7 +423,7 @@ class SpringChainSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.physics.waves import SpringChainSystem
         >>> len(SpringChainSystem(n_masses=4).prepare().system_.interactions)
-        5
+        9
     """
 
     _topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
@@ -460,15 +488,21 @@ class SpringChainSystem(BaseSystem):
             self._pluck(positions, self.length, self.pluck, self.pluck_at) if self.pluck else np.zeros(self.n_masses)
         )
         masses = [
-            MassPointElement(
-                f'mass_{index}',
-                x=[float(positions[index]), float(heights[index])],
-                m=self.mass,
-            )
+            PointElement(f'mass_{index}', x=[float(positions[index]), float(heights[index])])
+            for index in range(self.n_masses)
+        ]
+        inertias = [
+            InertiaInteraction(f'inertia_{index}', target=f'mass_{index}', mass=self.mass)
             for index in range(self.n_masses)
         ]
         springs = [
-            SpringInteraction(f'spring_{index}', first=f'mass_{index}', second=f'mass_{index + 1}', k=self.k)
+            SpringInteraction(
+                f'spring_{index}',
+                first=f'mass_{index}',
+                second=f'mass_{index + 1}',
+                k=self.k,
+                masses=(f'inertia_{index}', f'inertia_{index + 1}'),
+            )
             for index in range(self.n_masses - 1)
         ]
         anchors = [
@@ -479,18 +513,20 @@ class SpringChainSystem(BaseSystem):
                 center=[0.0, 0.0],
                 amplitude=self.amplitude,
                 omega=self.omega,
+                masses='inertia_0',
             ),
             DrivenAnchorInteraction(
                 'right_end',
                 target=f'mass_{self.n_masses - 1}',
                 k=self.k,
                 center=[self.length, 0.0],
+                masses=f'inertia_{self.n_masses - 1}',
             ),
         ]
         return System(
             self.label,
             elements=masses,
-            interactions=[*anchors, *springs],
+            interactions=[*anchors, *springs, *inertias],
             space=ContinuousSpace(n_dim=2),
         )
 

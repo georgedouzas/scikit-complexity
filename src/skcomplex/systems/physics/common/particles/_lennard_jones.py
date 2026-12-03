@@ -41,6 +41,9 @@ class LennardJonesInteraction(Interaction):
         sigma:
             The distance at which the potential is zero.
 
+        masses:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
         >>> from skcomplex.systems.physics.common.particles import LennardJonesInteraction
         >>> LennardJonesInteraction('lj', target='gas', cutoff=2.5).sigma
@@ -55,12 +58,14 @@ class LennardJonesInteraction(Interaction):
         cutoff: Annotated[float, RealSet.open(0, oo)] = 1.0,
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        masses: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.cutoff = cutoff
         self.epsilon = epsilon
         self.sigma = sigma
+        self.masses = masses
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the force of the neighbours within the cutoff on every particle.
@@ -77,4 +82,4 @@ class LennardJonesInteraction(Interaction):
         energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force / s.target.m)]
+        self.laws_ = [RateLaw(x.diff(s.t, 2), force / getattr(s, self.masses).mass)]

@@ -9,7 +9,6 @@ from ._gauge_fields import (
     LatticeGaugeFieldsSystem,
     MaxwellInteraction,
     MaxwellLinkElement,
-    StaticChargeElement,
 )
 from ._quantum import (
     LatticeHamiltonianInteraction,
@@ -58,7 +57,6 @@ __all__: list[str] = [
     'SpringChainSystem',
     'SpringInteraction',
     'StandingWavesSystem',
-    'StaticChargeElement',
     'WaveFunctionElement',
     'WaveStringElement',
     'WaveTensionInteraction',

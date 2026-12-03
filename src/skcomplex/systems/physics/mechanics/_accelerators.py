@@ -96,6 +96,9 @@ class StickSlipInteraction(Interaction):
         target:
             The path of the mass.
 
+        m:
+            The mass.
+
         k:
             The stiffness of the spring.
 
@@ -127,6 +130,7 @@ class StickSlipInteraction(Interaction):
         label: str,
         *,
         target: Role,
+        m: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         c: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         mu_s: Annotated[float, RealSet.closed_open(0, oo)] = 0.06,
@@ -136,6 +140,7 @@ class StickSlipInteraction(Interaction):
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.m = m
         self.k = k
         self.c = c
         self.mu_s = mu_s
@@ -151,7 +156,7 @@ class StickSlipInteraction(Interaction):
                 The namespace of the mass, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, x, v, m = context.t, context.target.x, context.target.v, context.target.m
+        t, x, v, m = context.t, context.target.x, context.target.v, context.m
         force = -context.k * x - context.c * v
         moving = abs(v) > context.v_stick
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
@@ -295,6 +300,9 @@ class FrictionOscillatorSystem(BaseSystem):
         m:
             The mass.
 
+        m:
+            The mass.
+
         k:
             The stiffness of the spring.
 
@@ -407,6 +415,7 @@ class FrictionOscillatorSystem(BaseSystem):
         friction = StickSlipInteraction(
             'friction',
             target='mass',
+            m=self.m,
             k=self.k,
             c=self.c,
             mu_s=self.mu_s,
@@ -416,6 +425,6 @@ class FrictionOscillatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('mass', values={'x': self.x, 'v': self.v, 'm': self.m})],
+            elements=[Element('mass', values={'x': self.x, 'v': self.v})],
             interactions=[friction],
         )

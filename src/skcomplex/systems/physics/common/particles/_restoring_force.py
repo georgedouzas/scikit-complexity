@@ -40,13 +40,16 @@ class RestoringForceInteraction(Interaction):
         coordinates:
             The names of the coordinates of the target that the force pulls.
 
+        masses:
+            The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
+
     Examples:
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.particles import RestoringForceInteraction
-        >>> ball = Element('ball', values={'x': 1.0, 'm': 1.0})
+        >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, RestoringForceInteraction
+        >>> ball, inertia = PointElement('ball', x=1.0), InertiaInteraction('inertia', target='ball')
         >>> spring = RestoringForceInteraction('spring', target='ball', k=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[spring], until=3.0, dt=3.0).prepare().simulate()
+        >>> trajectory = System(elements=[ball], interactions=[inertia, spring], until=3.0, dt=3.0).prepare().simulate()
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         -0.99
     """
@@ -61,12 +64,14 @@ class RestoringForceInteraction(Interaction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: float = 0.0,
         coordinates: Sequence[str] = ('x',),
+        masses: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
         self.center = center
         self.coordinates = coordinates
+        self.masses = masses
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every coordinate of the target.
@@ -76,6 +81,6 @@ class RestoringForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target = context.t, context.target
+        t, target, mass = context.t, context.target, getattr(context, self.masses).mass
         positions = [getattr(target, name) for name in self.coordinates]
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.k * (x - context.center) / target.m) for x in positions]
+        self.laws_ = [RateLaw(x.diff(t, 2), -context.k * (x - context.center) / mass) for x in positions]

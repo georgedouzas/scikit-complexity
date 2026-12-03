@@ -114,36 +114,6 @@ class MaxwellLinkElement(Element):
         self.A = A
 
 
-class StaticChargeElement(Element):
-    """Site of a lattice with a static electric charge `q`.
-
-    Args:
-        label:
-            The label of the site or the group on the sites.
-
-        q:
-            The electric charge, or one charge per site.
-
-        space:
-            The cell complex of the sites, or `None` for one site.
-
-    Examples:
-        >>> from skcomplex.systems.physics.waves import StaticChargeElement
-        >>> StaticChargeElement('site', q=-1.0).q
-        -1.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        q: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, space=space)
-        self.q = q
-
-
 class MaxwellInteraction(Interaction):
     """Lattice Maxwell equations of a potential `A` on the links of a cell complex.
 
@@ -262,7 +232,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         ['links']
         >>> system = LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian').prepare().system_
         >>> [element.label for element in system.elements]
-        ['links', 'charges']
+        ['links']
     """
 
     _topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
@@ -274,14 +244,19 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         return float(np.cos(faces @ np.ravel(np.asarray(values['links.theta'], dtype=float))).mean())
 
     @staticmethod
-    def _get_gauss_residual(edges: scipy.sparse.csr_array, t: float, values: Mapping[str, object]) -> float:
+    def _get_gauss_residual(
+        edges: scipy.sparse.csr_array,
+        charges: Array,
+        t: float,
+        values: Mapping[str, object],
+    ) -> float:
         """Return the Gauss residual of the electric field.
 
-        The residual is the largest absolute difference of the codifferential of the field and the site charge.
+        The residual is the largest absolute difference of the codifferential of the field and the static charge of
+        every site, which only the starting field holds.
         """
         del t
         electric = -np.ravel(np.asarray(values["links.A'"], dtype=float))
-        charges = np.ravel(np.asarray(values['charges.q'], dtype=float))
         return float(np.abs(-(edges.T @ electric) - charges).max())
 
     @staticmethod
@@ -359,7 +334,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
 
         The field comes from static charges and a transverse wave.
         """
-        density = np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
         sources = space.edges_[None][0]
         along_last = space.link_axes_ == self.dimension - 1
         first = np.unravel_index(sources, (self.shape,) * self.dimension)[0]
@@ -369,11 +343,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             A=wave,
             space=space,
             on='edges',
-            values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, density)},
+            values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
-        sites = StaticChargeElement('charges', q=density, space=space)
         maxwell = MaxwellInteraction('maxwell', target='links')
-        return System(self.label, elements=[links, sites], interactions=[maxwell], solver=MAXWELL_SOLVER)
+        return System(self.label, elements=[links], interactions=[maxwell], solver=MAXWELL_SOLVER)
 
     def _get_monte_carlo_system(self, space: CellComplexSpace) -> System:
         """Return U(1) or Z_N link angles sampled by the Wilson action under discrete time."""
@@ -399,6 +372,10 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             )
         return System(self.label, elements=[links], interactions=[sampling], solver=solver)
 
+    def _get_density(self, space: CellComplexSpace) -> Array:
+        """Return the static charge of every site, zero without charges."""
+        return np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
+
     def _get_gauge_observables(self, space: CellComplexSpace) -> list[Observable]:
         """Return the observables of the dynamics.
 
@@ -414,7 +391,11 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         return [
             Observable(
                 'gauss_residual',
-                function=partial(LatticeGaugeFieldsSystem._get_gauss_residual, space.incidences_[0]),
+                function=partial(
+                    LatticeGaugeFieldsSystem._get_gauss_residual,
+                    space.incidences_[0],
+                    self._get_density(space),
+                ),
             ),
             Observable(
                 'field_energy',

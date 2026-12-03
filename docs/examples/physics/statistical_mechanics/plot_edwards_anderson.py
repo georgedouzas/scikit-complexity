@@ -36,8 +36,8 @@ temperatures = np.linspace(0.3, 3.5, 9)
 energies, magnetizations, frozen = [], [], []
 for temperature in temperatures:
     sample = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
-    spins_element = sample.system_.elements[0]
-    right, down = (getattr(spins_element, name).reshape(32, 32) for name in ('J_right', 'J_down'))
+    sampling = sample.system_.interactions[0]
+    right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
     trajectory = sample.simulate(until=2000, dt=10)
     spins = trajectory.get_lattice('spins.spin')[-50:]
     bonds = spins * right * np.roll(spins, -1, axis=-1) + spins * down * np.roll(spins, -1, axis=-2)

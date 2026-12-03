@@ -68,6 +68,7 @@ from ._spin_glasses import (
     BondSamplingInteraction,
     BondSpinElement,
     EdwardsAndersonSystem,
+    MattisSamplingInteraction,
     MattisSpinElement,
     MattisSpinGlassSystem,
 )
@@ -123,6 +124,7 @@ __all__: list[str] = [
     'LaneEntryInteraction',
     'LaneExitInteraction',
     'LennardJonesFluidSystem',
+    'MattisSamplingInteraction',
     'MattisSpinElement',
     'MattisSpinGlassSystem',
     'MaxwellBoltzmannResult',

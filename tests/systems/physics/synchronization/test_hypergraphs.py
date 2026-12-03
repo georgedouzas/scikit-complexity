@@ -22,7 +22,7 @@ def test_hypergraph_kuramoto_drift_matches_the_simplex_coupling():
     problem, state, drift = _random_drift(system)
     space = system.elements[0].space.prepare()
     coupling = system.interactions[0]
-    omega = np.asarray(system.elements[0].values['omega'])
+    omega = np.asarray(system.interactions[1].omega)
     expected = omega.copy()
     for hyperedge in space.hyperedges_:
         for member in hyperedge:

@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ..common.spins import ThermalSamplingInteraction
 
 NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
@@ -33,11 +33,8 @@ METROPOLIS_SOLVER = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=
 class BondSpinElement(Element):
     """Ising spin on a square lattice with quenched couplings to its four neighbours.
 
-    Its local energy is `-s sum J_k s_k`.
-
-    The couplings are quenched values of every site, so a bond between two sites is stored at both of them with the
-    same value. A `BondSamplingInteraction` flips the spins by Metropolis Monte Carlo at its temperature, with the
-    energy `-sum_<ij> J_ij s_i s_j - h sum_i s_i` and its field `h`.
+    A `BondSamplingInteraction` holds the couplings and flips the spins by Metropolis Monte Carlo at its
+    temperature, with the energy `-sum_<ij> J_ij s_i s_j - h sum_i s_i` and its field `h`.
 
     Args:
         label:
@@ -46,24 +43,12 @@ class BondSpinElement(Element):
         spin:
             The initial spin, 1 or -1.
 
-        J_up:
-            The coupling to the upper neighbour.
-
-        J_left:
-            The coupling to the left neighbour.
-
-        J_right:
-            The coupling to the right neighbour.
-
-        J_down:
-            The coupling to the lower neighbour.
-
         space:
             The lattice of the spins, or `None` for one spin.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import BondSpinElement
-        >>> BondSpinElement('spin', J_left=-1.0).J_left
+        >>> BondSpinElement('spin', spin=-1.0).spin
         -1.0
     """
 
@@ -74,80 +59,24 @@ class BondSpinElement(Element):
         label: str,
         *,
         spin: object = 1.0,
-        J_up: object = 1.0,
-        J_left: object = 1.0,
-        J_right: object = 1.0,
-        J_down: object = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.spin = spin
-        self.J_up = J_up
-        self.J_left = J_left
-        self.J_right = J_right
-        self.J_down = J_down
 
 
 class MattisSpinElement(BondSpinElement):
-    """Spin of the Mattis system.
+    """Spin of the Mattis system, drawn without its states.
 
-    The bond spin also holds its quenched pattern `xi`, with couplings `J xi_i xi_j`.
-
-    Args:
-        label:
-            The label of the spin or the lattice group.
-
-        spin:
-            The initial spin, 1 or -1.
-
-        J_up:
-            The coupling to the upper neighbour.
-
-        J_left:
-            The coupling to the left neighbour.
-
-        J_right:
-            The coupling to the right neighbour.
-
-        J_down:
-            The coupling to the lower neighbour.
-
-        pattern:
-            The quenched pattern `xi`, 1 or -1.
-
-        space:
-            The lattice of the spins, or `None` for one spin.
+    A `MattisSamplingInteraction` holds its quenched pattern `xi` and its couplings `J xi_i xi_j`.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import MattisSpinElement
-        >>> MattisSpinElement('spin', pattern=-1.0).pattern
+        >>> MattisSpinElement('spin', spin=-1.0).spin
         -1.0
     """
 
     _visual = ('image', {'states': ()})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        spin: object = 1.0,
-        J_up: object = 1.0,
-        J_left: object = 1.0,
-        J_right: object = 1.0,
-        J_down: object = 1.0,
-        pattern: object = 1.0,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(
-            label,
-            spin=spin,
-            J_up=J_up,
-            J_left=J_left,
-            J_right=J_right,
-            J_down=J_down,
-            space=space,
-        )
-        self.pattern = pattern
 
 
 class BondSamplingInteraction(ThermalSamplingInteraction):
@@ -156,7 +85,8 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
     The local energy is `-s (sum J_k s_k + h)`.
 
     The couplings `J_up`, `J_left`, `J_right`, and `J_down` are quenched values of every spin, in the order of the
-    offsets of the von Neumann neighbourhood, and the field `h` and the temperature are parameters of the interaction.
+    offsets of the von Neumann neighbourhood, so a bond between two sites is held at both of them with the same
+    value. They, the field `h`, and the temperature are parameters of the interaction.
 
     Args:
         label:
@@ -171,6 +101,18 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
         temperature:
             The temperature, which a schedule can change during a run.
 
+        J_up:
+            The coupling of every spin to its upper neighbour, or one number for all.
+
+        J_left:
+            The coupling of every spin to its left neighbour.
+
+        J_right:
+            The coupling of every spin to its right neighbour.
+
+        J_down:
+            The coupling of every spin to its lower neighbour.
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import BondSamplingInteraction
         >>> BondSamplingInteraction('sampling', target='spins').state
@@ -184,18 +126,92 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
         target: Role,
         h: float = 0.0,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_left: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_right: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_down: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
     ) -> None:
         super().__init__(label, target=target, state='spin', energy=self._get_energy, temperature=temperature)
         self.h = h
+        self.J_up = J_up
+        self.J_left = J_left
+        self.J_right = J_right
+        self.J_down = J_down
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-s (sum_k J_k s_k + h)` of a spin."""
         s = namespace.target
-        couplings = (s.J_up, s.J_left, s.J_right, s.J_down)
+        couplings = (namespace.J_up, namespace.J_left, namespace.J_right, namespace.J_down)
         neighbours = neighbors(s.spin, kind='each', neighborhood=NEAREST)
         return -s.spin * (
             sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True)) + namespace.h
         )
+
+
+class MattisSamplingInteraction(BondSamplingInteraction):
+    """Metropolis sweeps of the Mattis spin glass, whose couplings follow a quenched pattern `xi`.
+
+    It holds the pattern of every spin beside the couplings `J xi_i xi_j`, so the overlap of the spins with the
+    pattern reads it as `s.<label>.pattern`.
+
+    Args:
+        label:
+            The label of the interaction, unique among the components of its system.
+
+        target:
+            The path of the lattice group of spins.
+
+        h:
+            The external field.
+
+        temperature:
+            The temperature, which a schedule can change during a run.
+
+        J_up:
+            The coupling of every spin to its upper neighbour, or one number for all.
+
+        J_left:
+            The coupling of every spin to its left neighbour.
+
+        J_right:
+            The coupling of every spin to its right neighbour.
+
+        J_down:
+            The coupling of every spin to its lower neighbour.
+
+        pattern:
+            The quenched pattern `xi` of every spin, 1 or -1.
+
+    Examples:
+        >>> from skcomplex.systems.physics.statistical_mechanics import MattisSamplingInteraction
+        >>> MattisSamplingInteraction('sampling', target='spins', pattern=-1.0).pattern
+        -1.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        h: float = 0.0,
+        temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        J_up: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_left: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_right: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        J_down: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+        pattern: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
+    ) -> None:
+        super().__init__(
+            label,
+            target=target,
+            h=h,
+            temperature=temperature,
+            J_up=J_up,
+            J_left=J_left,
+            J_right=J_right,
+            J_down=J_down,
+        )
+        self.pattern = pattern
 
 
 class EdwardsAndersonSystem(systems.BaseSystem):
@@ -207,7 +223,8 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     deviation `J`, drawn once. The magnetization stays near zero at every temperature, while at low temperature the
     spins freeze in random directions and the energy per spin approaches the ground-state energy, about `-1.40 J` for
     `+J` and `-J` bonds. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`, the
-    couplings `spins.J_right` and `spins.J_down` of the bonds to the right and down, and the observable `magnetization`.
+    couplings `sampling.J_right` and `sampling.J_down` of the bonds to the right and down, and the observable
+    `magnetization`.
 
     Args:
         shape:
@@ -268,7 +285,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EdwardsAndersonSystem
-        >>> sorted(set(EdwardsAndersonSystem(shape=8).prepare().system_.elements[0].J_right.tolist()))
+        >>> sorted(set(EdwardsAndersonSystem(shape=8).prepare().system_.interactions[0].J_right.tolist()))
         [-1.0, 1.0]
     """
 
@@ -374,22 +391,14 @@ class EdwardsAndersonSystem(systems.BaseSystem):
             right, down = self.J * rng.standard_normal((2, *shape))
         spins = rng.choice([-1.0, 1.0], size=shape)
         bonds = {name: np.ravel(value) for name, value in EdwardsAndersonSystem._get_bond_states(right, down).items()}
-        group = BondSpinElement(
-            'spins',
-            spin=spins.ravel(),
-            space=LatticeSpace(shape),
-            **bonds,
-        )
-        return systems.System(
-            self.label,
-            elements=[group],
-            interactions=[BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature)],
-        )
+        group = BondSpinElement('spins', spin=spins.ravel(), space=LatticeSpace(shape))
+        sampling = BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature, **bonds)
+        return systems.System(self.label, elements=[group], interactions=[sampling])
 
 
 def _get_overlap(member: SimpleNamespace) -> Expression:
     """Return the overlap of a spin with its quenched pattern."""
-    return member.spin * member.pattern
+    return member.spin * member.sampling.pattern
 
 
 class MattisSpinGlassSystem(systems.BaseSystem):
@@ -400,7 +409,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     The gauge change `sigma_i = xi_i s_i` maps the system at `h = 0` to the Ising system, so the overlap `m_xi = sum_i
     xi_i s_i / N` orders below the Ising critical temperature `2 J / ln(1 + sqrt 2)` while the magnetization averages to
     zero over the disorder. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`,
-    the pattern `spins.pattern`, and the observables `magnetization` and `overlap`.
+    the pattern `sampling.pattern`, and the observables `magnetization` and `overlap`.
 
     Args:
         shape:
@@ -454,9 +463,9 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     Examples:
         >>> import numpy as np
         >>> from skcomplex.systems.physics.statistical_mechanics import MattisSpinGlassSystem
-        >>> spins = MattisSpinGlassSystem(shape=8).prepare().system_.elements[0]
-        >>> pattern = spins.pattern.reshape(8, 8)
-        >>> bool(np.array_equal(spins.J_right.reshape(8, 8), pattern * np.roll(pattern, -1, axis=1)))
+        >>> sampling = MattisSpinGlassSystem(shape=8).prepare().system_.interactions[0]
+        >>> pattern = sampling.pattern.reshape(8, 8)
+        >>> bool(np.array_equal(sampling.J_right.reshape(8, 8), pattern * np.roll(pattern, -1, axis=1)))
         True
     """
 
@@ -509,15 +518,13 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         down = self.J * pattern * np.roll(pattern, -1, axis=0)
         spins = rng.choice([-1.0, 1.0], size=shape)
         bonds = {name: np.ravel(value) for name, value in EdwardsAndersonSystem._get_bond_states(right, down).items()}
-        group = MattisSpinElement(
-            'spins',
-            spin=spins.ravel(),
+        group = MattisSpinElement('spins', spin=spins.ravel(), space=LatticeSpace(shape))
+        sampling = MattisSamplingInteraction(
+            'sampling',
+            target='spins',
+            h=self.h,
+            temperature=self.temperature,
             pattern=pattern.ravel(),
-            space=LatticeSpace(shape),
             **bonds,
         )
-        return systems.System(
-            self.label,
-            elements=[group],
-            interactions=[BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature)],
-        )
+        return systems.System(self.label, elements=[group], interactions=[sampling])

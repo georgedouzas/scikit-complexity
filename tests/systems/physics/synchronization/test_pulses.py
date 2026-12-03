@@ -16,7 +16,7 @@ def test_winfree_mean_influence():
     assert len(system.interactions) == 1
     assert system.interactions[0].along is None
     problem, theta, rates = _random_drift(system)
-    omega = problem.parameters.read(problem.initial_parameters, 'oscillators.omega')
+    omega = problem.parameters.read(problem.initial_parameters, 'coupling.omega')
     np.testing.assert_allclose(rates, omega - np.sin(theta) * 0.5 / 50 * (1 + np.cos(theta)).sum(), atol=1e-12)
 
 

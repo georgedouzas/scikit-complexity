@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
@@ -18,7 +19,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 
 class BoltzmannAverageElement(Element):
@@ -57,29 +58,25 @@ class BoltzmannAverageElement(Element):
 
 
 class EnergyLevelElement(Element):
-    """Energy level of a configuration, held fixed.
+    """Energy level of a configuration, whose fixed energy a `BoltzmannSumInteraction` holds.
 
     Args:
         label:
             The label of the level or the group.
-
-        energy:
-            The energy of the level.
 
         n_members:
             The number of levels, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import EnergyLevelElement
-        >>> EnergyLevelElement('level', energy=-1.5).energy
-        -1.5
+        >>> EnergyLevelElement('levels', n_members=4).n_members
+        4
     """
 
     _visual = ('histograms', {'color_by': 'energy'})
 
-    def __init__(self, label: str, energy: object = 0.0, *, n_members: int | None = None) -> None:
+    def __init__(self, label: str, *, n_members: int | None = None) -> None:
         super().__init__(label, n_members=n_members)
-        self.energy = energy
 
 
 class BoltzmannSumInteraction(Interaction):
@@ -107,6 +104,9 @@ class BoltzmannSumInteraction(Interaction):
         n_spins:
             The number of spins the entropy is divided by.
 
+        energy:
+            The quenched energy `E_j` of every level, or one number for all.
+
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import BoltzmannSumInteraction
         >>> BoltzmannSumInteraction('sums', target='ensemble', levels='levels', temperature=0.5).temperature
@@ -123,12 +123,14 @@ class BoltzmannSumInteraction(Interaction):
         levels: Role,
         temperature: Annotated[float, RealSet.open(0, oo)] = 1.0,
         n_spins: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        energy: Annotated[npt.ArrayLike, PerMember('levels')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.levels = levels
         self.temperature = temperature
         self.n_spins = n_spins
+        self.energy = energy
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equations of the log partition function, the mean energy, and the entropy per spin.
@@ -139,9 +141,9 @@ class BoltzmannSumInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        weight = -s.levels.energy / s.temperature
+        weight = -s.energy / s.temperature
         log_partition = reduction(weight, kind='logsumexp', over=s.levels)
-        energy = reduction(s.levels.energy * exp(weight - log_partition), over=s.levels)
+        energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
         entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
         self.laws_ = [
             ConstraintLaw(s.target.log_partition == log_partition, target=s.target.log_partition),
@@ -247,12 +249,13 @@ class RandomEnergySystem(BaseSystem):
         """Return the quenched levels and the Boltzmann sums over them."""
         size = 2**self.n_spins
         energies = check_random_state(self.random_state).normal(0.0, np.sqrt(self.n_spins / 2), size)
-        levels = EnergyLevelElement('levels', energy=energies, n_members=size)
+        levels = EnergyLevelElement('levels', n_members=size)
         sums = BoltzmannSumInteraction(
             'sums',
             target='ensemble',
             levels='levels',
             temperature=self.temperature,
             n_spins=float(self.n_spins),
+            energy=energies,
         )
         return System(self.label, elements=[levels, BoltzmannAverageElement('ensemble')], interactions=[sums])

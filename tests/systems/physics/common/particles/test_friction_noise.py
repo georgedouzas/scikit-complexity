@@ -12,8 +12,8 @@ from skcomplex.systems.physics.common.particles import FrictionNoiseInteraction
 
 def test_friction_noise_diffuses_every_axis_with_temperature_over_friction():
     """Test that beads in a plane spread with the variance `2 temperature t / gamma` along each axis."""
-    beads = Element('beads', values={'x': np.zeros((4000, 2)), 'gamma': 4.0}, n_members=4000)
-    bath = FrictionNoiseInteraction('bath', target='beads', temperature=2.0)
+    beads = Element('beads', values={'x': np.zeros((4000, 2))}, n_members=4000)
+    bath = FrictionNoiseInteraction('bath', target='beads', temperature=2.0, gamma=4.0)
     solver = SDESolver(dt=0.05)
     system = System(
         elements=[beads],

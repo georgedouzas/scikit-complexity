@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, exp, oo, sin, sqrt, vector
 from sage.sets.real_set import RealSet
 
@@ -23,14 +24,15 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
+from ...general.elements import PointElement
 from ..common.particles import (
     POINTS,
     DoubleWellElement,
     DoubleWellInteraction,
     FrictionNoiseInteraction,
+    InertiaInteraction,
     LangevinThermostatInteraction,
-    MassPointElement,
 )
 
 BROWNIAN_MOTION_SOLVER = SDESolver(dt=0.005)
@@ -216,14 +218,14 @@ class OpticalTrapInteraction(Interaction):
 
     The center oscillates as `c(t) = amplitude sin(2 pi frequency t)`, and a blinking trap is on for the first
     `duty` fraction of every `blink_period` and off for the rest. The force divides by the friction `gamma` of the
-    target.
+    particles, which the interaction `friction` holds, such as a `FrictionNoiseInteraction`.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The path of the particles, whose positions are `x` and friction `gamma`.
+            The path of the particles, whose positions are `x`.
 
         k:
             The stiffness along every axis.
@@ -239,6 +241,9 @@ class OpticalTrapInteraction(Interaction):
 
         duty:
             The fraction of every blinking period during which the trap is on.
+
+        friction:
+            The label of the interaction that holds the friction `gamma` of the particles.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import OpticalTrapInteraction
@@ -258,6 +263,7 @@ class OpticalTrapInteraction(Interaction):
         frequency: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         blink_period: float | None = None,
         duty: float = 0.5,
+        friction: str = 'bath',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -266,6 +272,7 @@ class OpticalTrapInteraction(Interaction):
         self.frequency = frequency
         self.blink_period = blink_period
         self.duty = duty
+        self.friction = friction
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the positions of the target towards the center of the trap.
@@ -276,11 +283,11 @@ class OpticalTrapInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        x = s.target.x
+        x, gamma = s.target.x, getattr(s, self.friction).gamma
         wave = sin(2 * math.pi * s.frequency * t)
         on = 1 if self.blink_period is None else pulse_train(t, self.blink_period, self.duty * self.blink_period)
         rates = [
-            -on * stiffness * (item - shift * wave) / s.target.gamma
+            -on * stiffness * (item - shift * wave) / gamma
             for stiffness, item, shift in zip(self.k, x, self.amplitude, strict=True)
         ]
         self.laws_ = [RateLaw(x, vector(SR, rates))]
@@ -356,22 +363,22 @@ class SpeckleFieldInteraction(Interaction):
         self.laws_ = [RateLaw(x, context.strength * gradient)]
 
 
-class BeadElement(MassPointElement):
-    """Point mass drawn as a point at its position.
+class BeadElement(PointElement):
+    """Bead drawn as a point at its position.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BeadElement
-        >>> BeadElement('bead', m=2.0).m
-        2.0
+        >>> BeadElement('bead', x=[0.0, 1.0]).x
+        [0.0, 1.0]
     """
 
     _visual = POINTS
 
 
 class BrownianParticleElement(Element):
-    """Overdamped Brownian particle at the position `x`, with the friction `gamma`.
+    """Overdamped Brownian particle at the position `x`.
 
-    A `ThermalNoiseInteraction` at the thermal energy `temperature` makes it diffuse as
+    A `ThermalNoiseInteraction` at the thermal energy `temperature` and the friction `gamma` makes it diffuse as
     `dx = sqrt(2 temperature / gamma) dW`.
 
     Args:
@@ -381,9 +388,6 @@ class BrownianParticleElement(Element):
         x:
             The initial position.
 
-        gamma:
-            The friction coefficient.
-
         n_members:
             The number of particles, or `None` for one.
 
@@ -392,8 +396,8 @@ class BrownianParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BrownianParticleElement
-        >>> BrownianParticleElement('bead', gamma=2.0).gamma
-        2.0
+        >>> BrownianParticleElement('bead', x=1.0).x
+        1.0
     """
 
     _visual = POINTS
@@ -403,19 +407,17 @@ class BrownianParticleElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.x = x
-        self.gamma = gamma
 
 
 class ThermalNoiseInteraction(Interaction):
     """Thermal noise of overdamped particles, the random force `sqrt(2 gamma temperature) dW` over `gamma`.
 
-    The friction `gamma` is a value of the target and the thermal energy `temperature` belongs to the bath, so every
+    The friction `gamma` of every particle and the thermal energy `temperature` belong to the bath, so every
     component of the position diffuses with the coefficient `temperature / gamma`. It is a bead in water, a protein in a
     cell, or a pollen grain under a microscope.
 
@@ -432,6 +434,9 @@ class ThermalNoiseInteraction(Interaction):
         temperature:
             The thermal energy of the bath.
 
+        gamma:
+            The friction of every particle, or one number for all.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ThermalNoiseInteraction
         >>> ThermalNoiseInteraction('bath', target='beads', temperature=2.0).temperature
@@ -447,11 +452,13 @@ class ThermalNoiseInteraction(Interaction):
         target: Role,
         state: str = 'x',
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        gamma: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
         self.temperature = temperature
+        self.gamma = gamma
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of the position of the target.
@@ -461,9 +468,8 @@ class ThermalNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        target = context.target
-        amplitude = sqrt(2 * target.gamma * context.temperature) / target.gamma
-        self.laws_ = [NoiseLaw(getattr(target, self.state), amplitude)]
+        amplitude = sqrt(2 * context.gamma * context.temperature) / context.gamma
+        self.laws_ = [NoiseLaw(getattr(context.target, self.state), amplitude)]
 
 
 class BrownianMotionSystem(BaseSystem):
@@ -586,11 +592,10 @@ class BrownianMotionSystem(BaseSystem):
             beads = BrownianParticleElement(
                 'beads',
                 x=start,
-                gamma=self.gamma,
                 n_members=self.n_particles,
                 space=space,
             )
-            bath = ThermalNoiseInteraction('bath', target='beads', temperature=self.kT)
+            bath = ThermalNoiseInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
             return System(self.label, elements=[beads], interactions=[bath], space=space)
         velocities = check_random_state(self.random_state).normal(
             0.0,
@@ -600,13 +605,13 @@ class BrownianMotionSystem(BaseSystem):
         beads = BeadElement(
             'beads',
             x=start,
-            m=self.m,
             values={"x'": velocities},
             n_members=self.n_particles,
             space=space,
         )
+        inertia = InertiaInteraction('inertia', target='beads', mass=self.m)
         bath = LangevinThermostatInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
-        return System(self.label, elements=[beads], interactions=[bath], space=space)
+        return System(self.label, elements=[beads], interactions=[inertia, bath], space=space)
 
 
 class OpticalTrapSystem(BaseSystem):
@@ -735,7 +740,7 @@ class OpticalTrapSystem(BaseSystem):
         n_dim = len(self.k)
         beads = Element(
             'beads',
-            values={'x': np.zeros((self.n_particles, n_dim)), 'gamma': self.gamma},
+            values={'x': np.zeros((self.n_particles, n_dim))},
             n_members=self.n_particles,
         )
         trap = OpticalTrapInteraction(
@@ -747,7 +752,7 @@ class OpticalTrapSystem(BaseSystem):
             blink_period=self.blink_period,
             duty=self.duty,
         )
-        bath = FrictionNoiseInteraction('bath', target='beads', temperature=self.kT)
+        bath = FrictionNoiseInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
             elements=[beads],
@@ -1220,7 +1225,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
             lengths=tuple(float(item) for item in lengths),
         )
         positions = rng.uniform(self.size / 4, 3 * self.size / 4, (self.n_particles, 2))
-        beads = Element('beads', values={'x': positions, 'gamma': 1.0}, n_members=self.n_particles)
+        beads = Element('beads', values={'x': positions}, n_members=self.n_particles)
         return System(
             self.label,
             elements=[beads],

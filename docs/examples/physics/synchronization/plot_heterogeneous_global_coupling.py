@@ -48,7 +48,7 @@ trajectory = system.prepare().simulate(
 # `beta max(tau)` of a single system.
 
 beta, gamma = 0.1, 2.0
-sigma = float(np.std(system.prepare().system_.elements[0].values['tau']))
+sigma = float(np.std(system.prepare().system_.interactions[0].tau))
 nu = complex(beta, gamma)
 grid = np.linspace(0.01, 16.0, 400)
 leading = [max((nu - k / 2 + sign * np.sqrt(k**2 / 4 + sigma**2 * nu**2)).real for sign in (1, -1)) for k in grid]

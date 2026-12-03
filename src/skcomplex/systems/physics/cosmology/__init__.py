@@ -6,6 +6,7 @@ The package covers the expansion of a homogeneous universe and the gravitational
 from ._expansion import FriedmannAccelerationInteraction, FriedmannExpansionSystem, ScaleFactorElement
 from ._metric_cosmologies import (
     DustShellElement,
+    DustShellsInteraction,
     EinsteinFieldEquationsInteraction,
     FLRWCosmologySystem,
     HomogeneousUniverseElement,
@@ -16,6 +17,7 @@ from ._metric_cosmologies import (
 
 __all__: list[str] = [
     'DustShellElement',
+    'DustShellsInteraction',
     'EinsteinFieldEquationsInteraction',
     'FLRWCosmologySystem',
     'FriedmannAccelerationInteraction',

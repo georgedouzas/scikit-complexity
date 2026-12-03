@@ -17,6 +17,7 @@ from skcomplex.systems.physics.celestial_mechanics import (
     TwoBodyOrbitSystem,
 )
 from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
+from skcomplex.systems.physics.common.particles import InertiaInteraction
 
 from ..conftest import _relative_spread, _run, _series, _upward_crossings
 
@@ -25,10 +26,16 @@ def test_gravity_keeps_circular_orbit():
     """Test that a light body on a circular orbit keeps its radius."""
     system = System(
         elements=[
-            Element('sun', values={'x': [0.0, 0.0], 'm': 1000.0}),
-            Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0], 'm': 1e-6}),
+            Element('sun', values={'x': [0.0, 0.0]}),
+            Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0]}),
         ],
-        interactions=[GravityInteraction('gravity', first='sun', second='planet', G=1.0)],
+        interactions=[
+            InertiaInteraction('sun_inertia', target='sun', mass=1000.0),
+            InertiaInteraction('planet_inertia', target='planet', mass=1e-6),
+            GravityInteraction(
+                'gravity', first='sun', second='planet', G=1.0, masses=('sun_inertia', 'planet_inertia'),
+            ),
+        ],
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
