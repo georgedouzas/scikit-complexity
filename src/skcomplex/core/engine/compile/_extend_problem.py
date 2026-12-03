@@ -5,6 +5,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
@@ -24,6 +25,7 @@ from ._check_fractional_noise import CheckFractionalNoisePass
 from ._compilation import Compilation
 from ._field_lowering import FieldLowering
 from ._fractional_form import FractionalFormPass, _FractionalState
+from ._observer import Observer
 
 FORMS = ('encounters', 'fields', 'flows', 'fractional', 'topology')
 
@@ -92,21 +94,25 @@ class ExtendProblemPass(BasePass):
         scope: KernelScope,
         path: str,
         observable: Observable,
+        holder: str,
     ) -> LawKernel | None:
         """Return the kernel of an observable of a field.
 
-        It is `None` when its expression applies no field operator.
+        It is `None` when its expression applies no field operator. The expression reads the values of the field and
+        the namespace of the system `holder` beside them, such as the parameter `s.flow.eta` of an interaction, so a
+        value of the field hides a component of the same name.
         """
-        expression = (
-            observable.expression(scope.namespace) if callable(observable.expression) else observable.expression
-        )
+        declarations = Compilation._get_required(compilation.layout, 'layout')
+        system, shared = Observer(declarations, {})._get_scalars(holder)
+        namespace = SimpleNamespace(**{**vars(system), **vars(scope.namespace)})
+        expression = observable.expression(namespace) if callable(observable.expression) else observable.expression
         if not isinstance(expression, Expression) or not FieldLowering._has_operators(expression):
             return None
-        observed = replace(scope, owner=f'observable {path}')
+        references = {**shared, **scope.references}
+        observed = replace(scope, owner=f'observable {path}', namespace=namespace, references=references)
         lowering = FieldLowering(observed).prepare(compilation)
         lowered = lowering._lower(expression)
         _, added = lowering.added_.get(id(observed), (observed, {}))
-        declarations = Compilation._get_required(compilation.layout, 'layout')
         return LawKernel(
             path,
             declarations.time,
@@ -134,7 +140,7 @@ class ExtendProblemPass(BasePass):
             group = f'{holder}/{observable.group}' if holder else observable.group
             scope = scopes.get(group or '')
             if scope is not None:
-                kernel = ExtendProblemPass._get_observed_kernel(compilation, scope, path, observable)
+                kernel = ExtendProblemPass._get_observed_kernel(compilation, scope, path, observable, holder)
                 if kernel is not None:
                     kernels[path] = kernel
         return kernels

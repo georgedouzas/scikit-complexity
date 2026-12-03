@@ -378,6 +378,29 @@ def test_observable_evaluator_lowers_field_operators():
     np.testing.assert_allclose(stencil, values, atol=1e-12)
 
 
+def _scaled_streamfunction(s):
+    """Return the streamfunction of a site times the parameter `k` of the interaction `scale`."""
+    return s.scale.k * inverse_helmholtz(s.u, 0, ('fixed', 0))
+
+
+def test_field_observable_with_an_operator_reads_the_parameters_of_an_interaction():
+    """Test that an observable of a field that applies an operator reads `s.scale.k` and follows `set_params`."""
+    values = np.sin(np.pi * np.arange(1, 9) / 9)
+    field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
+    scale = Interaction(
+        'scale',
+        roles={'target': 'field'},
+        params={'k': 2.0},
+        laws=lambda s: [RateLaw(s.target.u, 0 * s.k)],
+    )
+    observable = Observable('psi', _scaled_streamfunction, group='field', kind=_field_values)
+    system = System(elements=[field], interactions=[scale], observables=[observable])
+    for k in (2.0, 3.0):
+        psi = system.set_params(scale__k=k).prepare().simulate(until=0).get_values('psi')[0]
+        stencil = np.diff(np.concatenate([[0.0], psi, [0.0]]), 2)
+        np.testing.assert_allclose(stencil, k * values, atol=1e-12)
+
+
 def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
     problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).apply().problem_
@@ -586,7 +609,7 @@ def test_laws_read_a_reduction_of_the_derivatives_of_members():
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_parameters
-    x[problem.states.get_entry("system/masses.x_d1").start :][:3] = [1.0, -2.0, 0.5]
+    x[problem.states.get_entry('system/masses.x_d1').start :][:3] = [1.0, -2.0, 0.5]
     rates = reading.drift(0.0, x, p)
     recorded = ObservableEvaluator(problem).prepare().evaluate(0.0, x, p, agents_of=lambda group: [])
     assert recorded['system/speed'] == pytest.approx(3.5 / 3, rel=1e-12)
