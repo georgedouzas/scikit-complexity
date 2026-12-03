@@ -225,7 +225,7 @@ class Element(BaseElement):
         """
         if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Parameter):
             return
-        on = getattr(self, 'on', None)
+        on = self.on
         if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
             return
         error_msg = (

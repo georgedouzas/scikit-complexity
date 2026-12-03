@@ -272,7 +272,7 @@ def _get_network_space(problem: BaseProblem) -> NetworkSpace | None:
     if isinstance(problem.agent_space, NetworkSpace):
         return problem.agent_space
     for element in problem.elements:
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if isinstance(space, NetworkSpace):
             return space
     return None
@@ -514,7 +514,7 @@ def _read_particle_snapshots(trajectory: TrajectoryResult, group: str) -> _Snaps
     """
     element = next(item for item in trajectory.problem.elements if item.path == group)
     system = trajectory.problem.system
-    space = getattr(element.element, 'space', None) or (system.space if system is not None else None)
+    space = element.element.space or (system.space if system is not None else None)
     periodic = isinstance(space, ContinuousSpace) and space.periodic_
     box = np.asarray(space.extent_, dtype=np.float64) if isinstance(space, ContinuousSpace) and periodic else None
     located = _get_role_states(element, 'position')

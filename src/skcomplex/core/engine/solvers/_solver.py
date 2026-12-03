@@ -403,7 +403,7 @@ class Solver(BaseSolver[Problem]):
             recorder.prepare()
         self.renewals_ = _RenewalClock(problem, self.random_state_, self.locator_) if problem.renewals else None
         self.history_: _History | None = None
-        step = getattr(self, 'dt', None)
+        step = self.get_params(deep=False).get('dt')
         limit = problem.stable_step
         held = self.get_tags().solver_tags
         implicit = held is not None and held.implicit

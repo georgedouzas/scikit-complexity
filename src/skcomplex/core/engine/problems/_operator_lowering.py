@@ -414,7 +414,7 @@ class _OperatorView:
             ValidationError:
                 The initial state names no basis state, or is a vector of the wrong size or norm.
         """
-        given = getattr(self.element, 'values', None) or {}
+        given = self.element.values or {}
         initial = given[self.state] if self.state in given else getattr(self.element, self.state)
         if isinstance(initial, str | int | np.integer):
             vector = np.zeros(self.dimension, dtype=complex)

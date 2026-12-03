@@ -225,7 +225,9 @@ class Simulation(BaseConfig[None, float]):
 
         It is validated for the problem's form first.
         """
-        partitions = [item for item in self._partition_problems(problem) if not getattr(item, 'programs', ())]
+        partitions = [
+            item for item in self._partition_problems(problem) if not (isinstance(item, Problem) and item.programs)
+        ]
         forms = {problem.form, *(item.form for item in partitions)}
         stepwise = any(self._is_stepwise_form(form) for form in forms) or self._is_stepwise(self.stepper_)
         default = 1.0 if stepwise else self._get_default_dt(until)
@@ -458,7 +460,7 @@ class Simulation(BaseConfig[None, float]):
         if tree is None:
             raise error
         observables = self.observables or tuple(item for path, item in self.problem_.observables if not path)
-        attached = {item.label for item in getattr(tree, 'observables', ())}
+        attached = {item.label for item in tree.observables}
         observables = tuple(item for item in observables if item.label not in attached)
         compiler = self._get_compiler().set_params(observables=observables).prepare(tree)
         problem = dataclasses.replace(
@@ -642,7 +644,7 @@ class Simulation(BaseConfig[None, float]):
         source = self.system.system if isinstance(self.system, BaseProblem) else self.system
         declared = source.get_tags().system_tags if isinstance(source, CompositeSystem) else None
         held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
-        compilation = getattr(compiler, 'compilation_', None)
+        compilation = compiler.compilation_ if isinstance(compiler, PassCompiler) else None
         if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:
             learned = PassCompiler._get_learned_tags(compilation)
             randomness = 'stochastic' if 'stochastic' in (learned.randomness, held.randomness) else learned.randomness
@@ -678,7 +680,7 @@ class Simulation(BaseConfig[None, float]):
 
     def _get_solver_advice(self, compiler: BaseCompiler) -> str:
         """Return the solvers of the library whose tags fit the tags of the laws."""
-        compilation = getattr(compiler, 'compilation_', None)
+        compilation = compiler.compilation_ if isinstance(compiler, PassCompiler) else None
         if not isinstance(compilation, Compilation) or compilation.census is None:
             return ''
         learned = Tags('system', system_tags=PassCompiler._get_learned_tags(compilation))
@@ -829,7 +831,7 @@ class Simulation(BaseConfig[None, float]):
             error_msg = 'The simulation does not record frames. Create it with `record=True`.'
             raise SimulationError(error_msg)
         trajectory = self.recorder_.trajectory_
-        recorder = getattr(self, 'draw_recorder_', None)
+        recorder = self.draw_recorder_
         if recorder is None:
             return trajectory
         return TrajectoryResult(

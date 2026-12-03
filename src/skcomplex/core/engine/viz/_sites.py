@@ -152,7 +152,7 @@ class SiteVisual(BaseVisual):
             frame:
                 The frame.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         for state, name in element.states.items():
             if self.states is not None and state not in self.states:
                 continue
@@ -216,7 +216,7 @@ class SiteVisual(BaseVisual):
         """
         if not isinstance(element, CompiledElement):
             return []
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         states = [state for state in element.states if self.states is None or state in self.states]
         if self._changes_topology(element, problem):
             reach = CHANGING_REACH * float(np.sqrt(element.members or 1))

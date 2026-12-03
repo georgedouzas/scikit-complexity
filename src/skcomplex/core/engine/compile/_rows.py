@@ -117,7 +117,7 @@ class RowsPass(BasePass):
             space
             for path in targets
             if path in declarations.blocks
-            and isinstance(space := getattr(declarations.blocks[path].node.component, 'space', None), PhaseSpace)
+            and isinstance(space := declarations.blocks[path].node.get_own_space(), PhaseSpace)
         ]
         if not phases:
             return scope
@@ -128,10 +128,7 @@ class RowsPass(BasePass):
             block = declarations.blocks.get(owner)
             if reference.source is not ReadKind.MEMBER or owner in targets or block is None:
                 continue
-            if (
-                isinstance(getattr(block.node.component, 'space', None), PhaseSpace)
-                or block.rows != phase.position_size_
-            ):
+            if isinstance(block.node.get_own_space(), PhaseSpace) or block.rows != phase.position_size_:
                 continue
             table = np.repeat(np.arange(block.rows), phase.size_ // phase.position_size_)
             read = _NeighborRead(table, None, None, None, 0)

@@ -58,7 +58,7 @@ class TowardsPass(BasePass):
     def _get_node_block(space: object, declarations: _Declarations) -> _Block:
         """Return the first variable group on the nodes of a network."""
         for block in declarations.capacity.values():
-            if getattr(block.node.component, 'on', None) == 'sites' and block.node.space is space:
+            if block.node.get_placement() == 'sites' and block.node.space is space:
                 return block
         error_msg = 'A topology request changes a network without a variable group on its nodes. Add one.'
         raise ValidationError(error_msg)

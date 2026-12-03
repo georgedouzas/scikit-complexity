@@ -237,7 +237,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         )
 
     def _get_rates(self) -> Equations:
-        """Return the local rate of every state, with the sum of its coupling over the neighbours of a node."""
+        """Return the local rate of every state, with its coupling to the neighbours."""
         rates = dict(super()._get_rates())
         for state, coupling in self._get_coupling().items():
             rates[state] = self._get_coupled(rates.get(state), coupling)
@@ -248,7 +248,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         rate: Callable[[SimpleNamespace], object] | None,
         coupling: Callable[[SimpleNamespace], object],
     ) -> Callable[[SimpleNamespace], object]:
-        """Return the rate of a state with its coupling summed over the neighbours of a node.
+        """Return the rate of a state with its coupling summed over the neighbours.
 
         The coupling reads the namespace of the rate with the node as `member` and a neighbour as `other`, so it reads
         the time and the model parameters by name.

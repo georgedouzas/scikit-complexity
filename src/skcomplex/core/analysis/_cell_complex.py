@@ -160,7 +160,7 @@ def _space_of(trajectory: TrajectoryResult, variables: str | None) -> CellComple
     """Return the complex of the group of the state a trajectory holds."""
     owner = str(variables).rpartition('.')[0]
     for element in trajectory.problem.elements:
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if element.path.replace('/', '.') == owner and isinstance(space, CellComplexSpace):
             return space
     return None

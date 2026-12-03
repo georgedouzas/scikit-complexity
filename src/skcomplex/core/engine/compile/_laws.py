@@ -908,7 +908,11 @@ class LocalRuleLaw(BaseLaw):
         table = self._get_table(space, states[0])
         columns = []
         for values in states:
-            fill = np.full((*values.shape[:-1], 1), getattr(space, 'fill', 0), dtype=values.dtype)
+            fill = np.full(
+                (*values.shape[:-1], 1),
+                space.fill,
+                dtype=values.dtype,
+            )
             padded = np.concatenate([values, fill], axis=-1)
             if table.ndim == TABLE_AXES:
                 columns.append(padded[..., table])

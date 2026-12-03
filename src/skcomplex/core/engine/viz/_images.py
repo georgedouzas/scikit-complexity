@@ -115,7 +115,7 @@ class ImageVisual(BaseVisual):
 
         It raises an error for a group on another space.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if not isinstance(space, PhaseSpace):
             error_msg = f'ImageVisual logs slices and moments of a phase space, but {element.path} lives on {space!r}.'
             raise ValidationError(error_msg)

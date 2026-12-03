@@ -467,7 +467,7 @@ class SystemView:
             return int(np.ravel_multi_index(tuple(int(item) for item in np.atleast_1d(np.asarray(cell))), shape))
         owner = name.rpartition('.')[0]
         element = next(item for item in problem.elements if item.path == owner)
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if space is None or not hasattr(space, 'graph'):
             error_msg = f'{name} is not a state of a field on a lattice or a network.'
             raise KeyError(error_msg)
@@ -916,7 +916,8 @@ class AgentView:
                 for agent in stepper._get_delaunay_neighbors(self._agent, triangulated, over)
             ]
         if layer is not None:
-            graph = getattr(stepper.problem_.agent_space, 'graphs_', {})[layer]
+            space = stepper.problem_.agent_space
+            graph = (space.graphs_ if isinstance(space, NetworkSpace) else {})[layer]
             cells = stepper._get_cells()
             agents = [
                 agent
@@ -1297,7 +1298,7 @@ class MesaSolver(ExternalSolver):
             for compiled in problem.agents
         ]
         for path, component in owners:
-            for name in getattr(component, '_reports', ()):
+            for name in component._reports:
                 self.reports_[f'{path}.{name}'] = math.nan
         for compiled in problem.agents:
             self._populate(compiled)
@@ -1866,9 +1867,7 @@ class MesaSolver(ExternalSolver):
         declaring = element.get_declaring_element() if isinstance(element, GroupElement) else element
         states = declarations_of(declaring, VariableKind.STATE)
         placed = [
-            name
-            for name in axes
-            if getattr(states.get(name), 'role', None) == 'position' and not getattr(states.get(name), 'vector', False)
+            name for name in axes if name in states and states[name].role == 'position' and not states[name].vector
         ]
         return tuple(axes) if len(placed) == len(axes) else ()
 

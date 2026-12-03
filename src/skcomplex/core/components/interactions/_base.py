@@ -507,7 +507,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             )
             raise ValidationError(error_msg)
         energy = SR(law.value)
-        position = getattr(self, 'position', 'x')
+        position = str(self._get_argument('position') or 'x')
         forces: list[BaseLaw] = []
         for role in (self._get_role('first'), self._get_role('second')):
             member = getattr(namespace, role)

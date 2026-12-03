@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import ClassVar, Self
 
@@ -47,6 +48,9 @@ class BaseElement(BaseComponent[BaseSpace]):
 
     _visual: ClassVar[Visual] = ('scalars', {})
 
+    values: Mapping[str, object] | None = None
+    """The values given as data by name, or `None` for an element that declares its values."""
+
     def _prepare(self, context: BaseSpace | None = None) -> None:
         """Set `default_visual_`, the drawing of the element its class gives.
 
@@ -67,7 +71,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         compiler of operator dynamics, also when it is given in `values`. A subclass may name one itself, as a word
         that rewrites does.
         """
-        given = getattr(self, 'values', None)
+        given = self.values
         for value in [*self.get_params(deep=False).values(), *(given.values() if isinstance(given, dict) else ())]:
             named = getattr(value, '_get_compiler', None)
             if callable(named) and not isinstance(value, type):

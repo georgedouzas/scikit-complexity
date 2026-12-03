@@ -466,7 +466,7 @@ class FunctionsPass(BasePass):
         The phases of a solver, such as `MesaSolver(phases={'count': {}, 'copy': {}})`, come first, the solver of the
         compilation for the root and the solver of each nested system for its own. The first of every name is kept.
         """
-        owner = solver or getattr(system, 'solver', None)
+        owner = solver or system.solver
         phases = _Phase._get_phases_of(type(owner).__name__, getattr(owner, 'phases', None))
         for nested in system.systems:
             phases += FunctionsPass._get_declared_phases(nested)

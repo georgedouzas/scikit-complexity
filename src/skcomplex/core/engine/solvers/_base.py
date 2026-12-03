@@ -496,8 +496,8 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
 
     def get_method_params(self) -> dict[str, object]:
         """Return the settings of the method, the defaults updated by `method_params`."""
-        method = str(getattr(self, 'method', ''))
-        return {**self._methods.get(method, {}), **(getattr(self, 'method_params', None) or {})}
+        params = self.get_params(deep=False)
+        return {**self._methods.get(str(params.get('method', '')), {}), **(params.get('method_params') or {})}
 
     def _check(self) -> None:
         """Raise an error for an unknown method or an unknown setting of the method.
@@ -512,11 +512,11 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         super()._check()
         if not self._methods:
             return
-        name, method = type(self).__name__, getattr(self, 'method', None)
+        name, method = type(self).__name__, self.get_params(deep=False).get('method')
         if method not in self._methods:
             error_msg = f'The method of {name} is {method!r}. Use one of {", ".join(map(repr, self._methods))}.'
             raise ValidationError(error_msg)
-        params = getattr(self, 'method_params', None)
+        params = self.get_params(deep=False).get('method_params')
         if params is None:
             return
         if not isinstance(params, Mapping):

@@ -336,7 +336,9 @@ class _ModuleWriter:
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
-        """Return the functions of the flow amounts and the source of the interaction of the flows, labelled `flows`.
+        """Return the functions of the flow amounts and the source of their interaction.
+
+        The interaction is labelled `flows`.
 
         There is no interaction without flows.
         """

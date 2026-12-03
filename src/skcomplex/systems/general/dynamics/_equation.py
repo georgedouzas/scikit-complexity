@@ -17,7 +17,7 @@ PRIME = "'"
 
 
 class EquationInteraction(Interaction):
-    """An interaction that gives the states of an element their rates or their next values.
+    """An interaction that gives the states of an element their rates or next values.
 
     In continuous time the equation of a state is its rate, or the rate of its derivative of order `k` when the state is
     named with `k` primes, such as `"x''"` for an acceleration, and a noise amplitude adds a noise in the Itô or
@@ -91,7 +91,7 @@ class EquationInteraction(Interaction):
         self.time = time
 
     def _get_tags(self) -> Tags:
-        """Return the tags of the updates, or of the rates and the noises the equations have."""
+        """Return the tags of the updates, or of the rates and noises of the equations."""
         if self.time == 'discrete':
             return self._get_variant_tags((UpdateLaw,))
         classes = (RateLaw,) if self.equations else ()

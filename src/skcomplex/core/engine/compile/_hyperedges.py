@@ -109,7 +109,7 @@ class HyperedgeTables:
             RoleError:
                 The first two members of a hyperedge are joined by no edge of the layer.
         """
-        layer = getattr(edges.node.component, 'layer', None)
+        layer = edges.node.get_layer()
         sources, targets = space.edges_[layer]
         directed = space.graphs_[layer].is_directed()
         index = {
@@ -247,7 +247,7 @@ class HyperedgeTables:
                 The groups do not fit the network or its hyperedges.
         """
         space = HyperedgeTables._get_space(node, nodes, second)
-        part = getattr(second.node.component, 'on', None) if second is not None else None
+        part = second.node.get_placement() if second is not None else None
         if second is not None and part == 'hyperedges' and second.rows != len(space.hyperedges_):
             error_msg = (
                 f'Hyperedge interaction {node.path} binds {second.node.path} of {second.rows} members to a network of '
@@ -306,7 +306,7 @@ class HyperedgeTables:
                 the interaction runs on another size than the hyperedges of the group.
         """
         size = growing.entries[MEMBERS].columns
-        if getattr(growing.node.component, 'rank', None) is not None:
+        if growing.node.get_rank() is not None:
             error_msg = (
                 f'Hyperedge interaction {node.path} runs on {growing.node.path}, whose hyperedges have every size up '
                 'to its rank. Laws per hyperedge run on a variable group of one size, without a rank.'

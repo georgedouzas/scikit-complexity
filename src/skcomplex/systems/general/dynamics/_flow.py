@@ -17,7 +17,7 @@ from .types import FlowTable
 
 
 class FlowInteraction(Interaction):
-    """An interaction that moves amounts between the stocks of an element, one named flow at a time.
+    """An interaction that moves amounts between the stocks of an element.
 
     Every flow `f` takes `f` from the stock it leaves and gives `f` to the stock it enters, as the rate law
     `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so the total of the stocks is kept and the trajectory records

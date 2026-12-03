@@ -260,7 +260,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
         return Element(self._get_element_label(), values=dict(self._get_states()), space=self._get_space())
 
     def _get_rates(self) -> Equations:
-        """Return the local kinetics of every field, with the rate `D laplacian(u)` of every field that diffuses."""
+        """Return the kinetics of every field, with `D laplacian(u)` where it diffuses."""
         rates = dict(super()._get_rates())
         for state, diffusivity in self._get_diffusivities().items():
             rates[state] = self._get_diffused(rates.get(state), state, diffusivity)
@@ -272,7 +272,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
         state: str,
         diffusivity: Callable[[SimpleNamespace], object] | float,
     ) -> Callable[[SimpleNamespace], object]:
-        """Return the rate of a field with its diffusion `D laplacian(u)` added, as a function of the namespace."""
+        """Return the rate of a field with its diffusion `D laplacian(u)` added."""
 
         def diffused(s: SimpleNamespace) -> object:
             coefficient = diffusivity(s) if callable(diffusivity) else diffusivity

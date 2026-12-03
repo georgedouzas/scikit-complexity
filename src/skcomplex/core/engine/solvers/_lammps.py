@@ -22,6 +22,7 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ..._tags import SolverTags, Tags
+from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws import ObjectiveLaw
 from ...components.spaces import BaseSpace, ContinuousSpace, Neighborhood
@@ -736,7 +737,7 @@ class LammpsSolver(ExternalSolver):
         elements = [
             (
                 clone(element).set_params(space=LammpsSolver._get_unbounded(element.space))
-                if isinstance(getattr(element, 'space', None), ContinuousSpace)
+                if isinstance(element, Element | GroupElement) and isinstance(element.space, ContinuousSpace)
                 else element
             )
             for element in system.elements
@@ -794,7 +795,7 @@ class LammpsSolver(ExternalSolver):
 
         The box has walls or joined sides, else `None` is returned.
         """
-        space = getattr(problem.system, 'space', None)
+        space = problem.system.space if problem.system is not None else None
         return space if isinstance(space, ContinuousSpace) and space.boundary != 'open' else None
 
     @staticmethod

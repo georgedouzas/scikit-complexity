@@ -1091,7 +1091,7 @@ class PassCompiler(BaseCompiler):
         The network of the interaction does not have the layer it names.
         """
         layer = node.component._get_layer() if isinstance(node.component, BaseInteraction) else None
-        labels = tuple(getattr(space, 'graphs_', (None,)))
+        labels = tuple(space.graphs_) if isinstance(space, NetworkSpace) else (None,)
         if layer is None or layer in labels:
             return []
         known = ', '.join(repr(label) for label in labels)
@@ -1132,7 +1132,7 @@ class PassCompiler(BaseCompiler):
             return [Issue('binding', node.path, message, fix)]
         if edges is None:
             return []
-        layer = getattr(edges.component, 'layer', None)
+        layer = edges.get_layer()
         graph = space.graphs_.get(layer)
         if graph is None:
             return []
@@ -1176,13 +1176,13 @@ class PassCompiler(BaseCompiler):
                 if value is not None
                 for label in (value if isinstance(value, list | tuple) else [value])
             ]
-            members = [item for item in bound if item is not None and getattr(item.component, 'on', None) != 'edges']
+            members = [item for item in bound if item is not None and item.get_placement() != 'edges']
             target = next(iter(members), None)
             space = target.space if target is not None else node.space
             offered = (
                 isinstance(space, BaseSpace) and space._has_sites()
                 if over == 'neighbors'
-                else bool(getattr(space, 'hyperedges_', ()))
+                else isinstance(space, NetworkSpace) and bool(space.hyperedges_)
             )
             if not offered and over == 'neighbors' and len(members) == len(bound):
                 continue
@@ -1317,7 +1317,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         spaces: dict[int, tuple[str, BaseSpace]] = {}
         for node in nodes:
-            space = getattr(node.component, 'space', None) or node.space
+            space = node.get_own_space() or node.space
             if space is not None:
                 spaces.setdefault(id(space), (node.path, space))
         if system.space is not None:
@@ -1603,7 +1603,7 @@ class PassCompiler(BaseCompiler):
             values = record.law._get_values(include=include)
             reductions = {str(item.call): item for value in values for item in _HyperedgeReduction._get_all_in(value)}
             space = record.space
-            sizes = sorted({len(item) for item in getattr(space, 'hyperedges_', ())})
+            sizes = sorted({len(item) for item in space.hyperedges_}) if isinstance(space, NetworkSpace) else []
             for reduction in reductions.values():
                 if reduction.over is not None:
                     issue = PassCompiler._get_neighbor_set_issue(name, record, reduction.over, backend)
@@ -1639,7 +1639,7 @@ class PassCompiler(BaseCompiler):
         numbers: dict[str, float] = {}
         for node in nodes:
             component = node.component
-            label = getattr(component, 'label', '')
+            label = component.label
             if isinstance(component, FieldElement):
                 for name in declarations_of(node.component_type, VariableKind.STATE):
                     fields[f'{name}_{label}'] = component
@@ -1791,7 +1791,7 @@ class PassCompiler(BaseCompiler):
                 for label in bound_labels(binding_of(node.component, role))
             ]
             found = [nodes.get(f'{node.scope}{label}'.partition('[')[0]) for label in labels]
-            spaces += [getattr(item.component, 'space', None) for item in found if item is not None]
+            spaces += [item.get_own_space() for item in found if item is not None]
         axes = [name for space in spaces if isinstance(space, PhaseSpace) for name, *_ in space.axes]
         return list(dict.fromkeys(axes))
 
@@ -1956,7 +1956,7 @@ class PassCompiler(BaseCompiler):
                 NeighborhoodKernel._get_cone_direction(
                     over,
                     states,
-                    getattr(record.space, 'n_dim_', 0),
+                    record.space.n_dim_ if isinstance(record.space, ContinuousSpace) else 0,
                     declarations_of(node.component_type, VariableKind.PARAMETER),
                 )
             except ValidationError as error:

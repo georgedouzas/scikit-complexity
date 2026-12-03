@@ -121,7 +121,7 @@ class FlattenPass(BasePass):
     def _check_group(group: GroupElement, scope: str) -> None:
         """Raise an error for a group with an element type or size that is not valid."""
         where = f'Group {group.label!r} in {scope or "the root system"}'
-        space = getattr(group, 'space', None)
+        space = group.space
         if isinstance(space, NetworkSpace) and not group.variable and group.on in {None, 'sites'}:
             FlattenPass._check_network_lattice(space, group.n_members, where)
         if group.n_members is None:
@@ -417,7 +417,8 @@ class FlattenPass(BasePass):
                 continue
             space = FlattenPass._get_canonical(spaces[node.scope], seen)
             for element in declared[node.path]:
-                place = FlattenPass._get_canonical(getattr(element, 'space', None) or space, seen)
+                own = element.space if isinstance(element, Element | GroupElement) else None
+                place = FlattenPass._get_canonical(own or space, seen)
                 FlattenPass._check_child(element, (Element, GroupElement), node.scope, place)
                 replaced.append(FlattenPass._get_element_node(element, node.scope, space, place))
         labels: dict[str, set[str]] = {scope: set() for scope in spaces}
@@ -439,7 +440,11 @@ class FlattenPass(BasePass):
         seen = [] if seen is None else seen
         space = FlattenPass._get_canonical(system.space if system.space is not None else space, seen)
         places = [
-            FlattenPass._get_canonical(getattr(element, 'space', None) or space, seen) for element in system.elements
+            FlattenPass._get_canonical(
+                (element.space if isinstance(element, Element | GroupElement) else None) or space,
+                seen,
+            )
+            for element in system.elements
         ]
         FlattenPass._check_children(
             system,

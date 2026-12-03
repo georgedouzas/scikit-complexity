@@ -597,7 +597,7 @@ class LayoutPass(BasePass):
                 hyperedge holds more members than the rank.
         """
         sizes = sorted({len(hyperedge) for hyperedge in space.hyperedges_})
-        rank = getattr(node.component, 'rank', None)
+        rank = node.get_rank()
         if rank is None and len(sizes) != 1:
             error_msg = (
                 f'The variable group {node.path} lies on the hyperedges of a network whose hyperedges have the sizes '
@@ -659,7 +659,7 @@ class LayoutPass(BasePass):
         if declaration is not None and (declaration.domain is None or declaration.domain is object):
             return value
         shape = np.shape(np.asarray(value))
-        space = getattr(component, 'space', None)
+        space = component.space
         if isinstance(space, LatticeSpace) and shape == space.shape_:
             return np.ravel(np.asarray(value))
         if node.active is not None and shape and shape[0] == node.active and (node.members or 0) > node.active:

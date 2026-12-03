@@ -303,14 +303,14 @@ class DynamicalSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _get_rates(self) -> Equations:
-        """Return the rate or the next value of every state by name, from all the terms the system writes.
+        """Return the rate or the next value of every state by name, with every term.
 
         They are the equations here. The subclasses that place the states add their couplings or their diffusion.
         """
         return self._get_equations()
 
     def _get_equation_interactions(self) -> list[BaseInteraction]:
-        """Return the interactions that a subclass writes for the local kinetics in place of equations.
+        """Return the interactions a subclass writes in place of equations.
 
         There are none here. A subclass whose kinetics are reactions returns them, each with the rates it reads.
         """
