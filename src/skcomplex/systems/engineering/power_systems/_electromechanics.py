@@ -251,7 +251,7 @@ class RegenerativeBrakingSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import RegenerativeBrakingSystem
-        >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.get_params()['Vs_rate__C']
+        >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.get_params()['equations__C']
         100.0
     """
 
@@ -419,7 +419,7 @@ class FaradayDiskSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.power_systems import FaradayDiskSystem
-        >>> FaradayDiskSystem(M=6.0).prepare().system_.get_params()['omega_rate__M']
+        >>> FaradayDiskSystem(M=6.0).prepare().system_.get_params()['equations__M']
         6.0
     """
 

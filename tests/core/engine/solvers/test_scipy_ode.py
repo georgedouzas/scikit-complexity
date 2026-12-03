@@ -577,7 +577,7 @@ def test_exact_jacobian_follows_parameter_changes():
         stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
         x = stepper.apply(Step(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
-        changed[problem.parameters.get_entry('line.D').indices] = 3.0
+        changed[problem.parameters.get_entry('equations.D').indices] = 3.0
         states[option] = stepper.apply(Step(0.5, x, changed, 1.0)).state_
         if option == 'exact':
             jacobian = stepper._solver.jac(0.5, x).toarray()

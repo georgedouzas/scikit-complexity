@@ -90,7 +90,7 @@ class DroopCellQuotaSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import DroopCellQuotaSystem
-        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.get_params()['Q_rate__R']
+        >>> DroopCellQuotaSystem(R=4.0).prepare().system_.get_params()['equations__R']
         4.0
     """
 

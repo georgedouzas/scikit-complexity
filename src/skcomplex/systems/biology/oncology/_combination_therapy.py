@@ -1741,7 +1741,7 @@ class HER2TargetedTherapySystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import HER2TargetedTherapySystem
-        >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.get_params()['A_rate__sigma']
+        >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.get_params()['equations__sigma']
         1.5
     """
 

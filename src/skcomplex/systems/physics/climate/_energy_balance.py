@@ -542,8 +542,8 @@ class BudykoSellersSystem(BaseSystem):
 
 
 def _get_daisyworld_temperature(s: SimpleNamespace) -> Expression:
-    """Return the effective temperature of Daisyworld, from the areas and the parameters of the white daisies."""
-    return _daisyworld_emission(s.planet, s.white_rate) ** (1 / 4)
+    """Return the effective temperature of Daisyworld, from the areas and the parameters of the equations."""
+    return _daisyworld_emission(s.planet, s.equations) ** (1 / 4)
 
 
 def _daisyworld_emission(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
@@ -612,7 +612,7 @@ class DaisyworldSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import DaisyworldSystem
-        >>> DaisyworldSystem(L=1.2).prepare().system_.get_params()['white_rate__L']
+        >>> DaisyworldSystem(L=1.2).prepare().system_.get_params()['equations__L']
         1.2
     """
 

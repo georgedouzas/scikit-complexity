@@ -76,7 +76,7 @@ class CapitalStockSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import CapitalStockSystem
-        >>> CapitalStockSystem(lifetime=20.0).prepare().system_.get_params()['K_rate__lifetime']
+        >>> CapitalStockSystem(lifetime=20.0).prepare().system_.get_params()['equations__lifetime']
         20.0
     """
 

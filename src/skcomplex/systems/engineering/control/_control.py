@@ -351,7 +351,7 @@ class ThermostatSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import ThermostatSystem
-        >>> ThermostatSystem(leak=0.3).prepare().system_.get_params()['T_rate__leak']
+        >>> ThermostatSystem(leak=0.3).prepare().system_.get_params()['equations__leak']
         0.3
     """
 
@@ -512,7 +512,7 @@ class PidLoopSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PidLoopSystem
-        >>> PidLoopSystem(Ki=0.0).prepare().system_.get_params()['y_rate__Ki']
+        >>> PidLoopSystem(Ki=0.0).prepare().system_.get_params()['equations__Ki']
         0.0
     """
 
@@ -684,7 +684,7 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import PendulumSwingUpSystem
-        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.get_params()['theta_rate__mu']
+        >>> PendulumSwingUpSystem(mu=0.2).prepare().system_.get_params()['equations__mu']
         0.2
     """
 
@@ -782,8 +782,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
 
 def _get_energy_of_satellite(s: SimpleNamespace) -> Expression:
-    """Return the total effective energy of the satellite of the system, with the momentum of the rate of its angle."""
-    satellite, momentum = s.satellite, s.theta_rate.Lz
+    """Return the total effective energy of the satellite of the system, with the momentum of the equations."""
+    satellite, momentum = s.satellite, s.equations.Lz
     return satellite.s.diff(s.t) ** 2 / 2 + momentum**2 / (2 * satellite.s**2) - 1 / satellite.s
 
 
@@ -856,7 +856,7 @@ class SatelliteTransferSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.engineering.control import SatelliteTransferSystem
-        >>> SatelliteTransferSystem().prepare().system_.get_params()['theta_rate__Lz']
+        >>> SatelliteTransferSystem().prepare().system_.get_params()['equations__Lz']
         0.7
     """
 

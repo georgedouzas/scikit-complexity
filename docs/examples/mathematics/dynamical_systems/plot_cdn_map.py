@@ -59,7 +59,7 @@ sample = np.linspace(-1.0, 0.0, 101)
 exponents = [
     lyapunov(
         CDNMapSystem(),
-        kind_params={'until': 3000, 'parameters': {'x_map.beta': beta}},
+        kind_params={'until': 3000, 'parameters': {'equations.beta': beta}},
     ).exponents[0]
     for beta in sample
 ]

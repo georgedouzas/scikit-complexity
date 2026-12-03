@@ -21,8 +21,8 @@ from ...general.dynamics.types import Equations
 
 
 def _get_share(s: SimpleNamespace) -> Expression:
-    """Return the share of fundamentalists `n = k / N` of the market, with the number of traders of the recruitment."""
-    return s.market.k / s.k_map.n_traders
+    """Return the share of fundamentalists `n = k / N` of the market, with the number of traders of the equations."""
+    return s.market.k / s.equations.n_traders
 
 
 OBSERVABLES = (Observable('fundamentalists', _get_share),)
@@ -113,7 +113,7 @@ class KirmanExchangeRateSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KirmanExchangeRateSystem
-        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.get_params()['x_map__g']
+        >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.get_params()['equations__g']
         1.2
     """
 

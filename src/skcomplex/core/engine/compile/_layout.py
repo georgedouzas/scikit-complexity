@@ -68,7 +68,7 @@ class LayoutPass(BasePass):
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
         >>> [entry.name for entry in compilation.layout.parameters]
-        ['growth.r', 'predation.a', 'predation.b', 'death.d']
+        ['growth.r', 'growth.K', 'growth.p', 'growth.h', 'growth.tau', 'predation.a', 'predation.b', 'death.d']
     """
 
     def _get_reads(self) -> tuple[str, ...]:

@@ -330,7 +330,8 @@ class SwarmtaxisInteraction(Interaction):
         """Return whether a neighbour lies in the cone from the robot towards the beacon."""
         x, y = SwarmtaxisInteraction._get_position(agent)
         bearing = SwarmtaxisInteraction._get_bearing(
-            system.get_parameter('beacon_x') - x, system.get_parameter('beacon_y') - y,
+            system.get_parameter('beacon_x') - x,
+            system.get_parameter('beacon_y') - y,
         )
         return any(
             SwarmtaxisInteraction._get_angle_between(

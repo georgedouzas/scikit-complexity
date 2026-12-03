@@ -469,7 +469,7 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
 
     Examples:
         >>> from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
-        >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.get_params()['v_diffusion__Dv']
+        >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.get_params()['equations__Dv']
         40.0
     """
 

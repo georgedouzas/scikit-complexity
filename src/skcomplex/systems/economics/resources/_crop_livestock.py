@@ -48,28 +48,28 @@ def _get_purchase(household: SimpleNamespace, rates: SimpleNamespace) -> Express
 
 
 def _observe_crop_production(s: SimpleNamespace) -> Expression:
-    """Return the crop production of the household, with the parameters of its wealth map."""
-    return _get_crop_production(s.household, s.wealth_map)
+    """Return the crop production of the household, with the parameters of its equations."""
+    return _get_crop_production(s.household, s.equations)
 
 
 def _observe_income_from_crop(s: SimpleNamespace) -> Expression:
-    """Return the income from the crop of the household, with the parameters of its wealth map."""
-    return _get_income_from_crop(s.household, s.wealth_map)
+    """Return the income from the crop of the household, with the parameters of its equations."""
+    return _get_income_from_crop(s.household, s.equations)
 
 
 def _observe_income_from_livestock(s: SimpleNamespace) -> Expression:
-    """Return the income from the livestock of the household, with the parameters of its wealth map."""
-    return _get_income_from_livestock(s.household, s.wealth_map)
+    """Return the income from the livestock of the household, with the parameters of its equations."""
+    return _get_income_from_livestock(s.household, s.equations)
 
 
 def _observe_sale(s: SimpleNamespace) -> Expression:
-    """Return the animals the household sells, with the parameters of its wealth map."""
-    return _get_sale(s.household, s.wealth_map)
+    """Return the animals the household sells, with the parameters of its equations."""
+    return _get_sale(s.household, s.equations)
 
 
 def _observe_purchase(s: SimpleNamespace) -> Expression:
-    """Return the animals the household buys, with the parameters of its wealth map."""
-    return _get_purchase(s.household, s.wealth_map)
+    """Return the animals the household buys, with the parameters of its equations."""
+    return _get_purchase(s.household, s.equations)
 
 
 OBSERVABLES = (
@@ -165,7 +165,7 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import CropLivestockHouseholdSystem
-        >>> CropLivestockHouseholdSystem(price=10.0).prepare().system_.get_params()['wealth_map__price']
+        >>> CropLivestockHouseholdSystem(price=10.0).prepare().system_.get_params()['equations__price']
         10.0
     """
 

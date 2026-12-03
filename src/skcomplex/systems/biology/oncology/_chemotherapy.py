@@ -755,7 +755,7 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.oncology import DrugResistanceSwitchingSystem
-        >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.get_params()['S_rate__alpha_m']
+        >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.get_params()['equations__alpha_m']
         0.0
     """
 

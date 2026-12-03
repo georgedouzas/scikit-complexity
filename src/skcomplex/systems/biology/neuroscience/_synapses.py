@@ -88,7 +88,7 @@ class AdaptrodeSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
-        >>> AdaptrodeSystem(stop=50.0).prepare().system_.get_params()['w0_map__stop']
+        >>> AdaptrodeSystem(stop=50.0).prepare().system_.get_params()['equations__stop']
         50.0
     """
 

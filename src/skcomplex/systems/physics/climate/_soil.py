@@ -74,7 +74,7 @@ class SoilTemperatureSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.climate import SoilTemperatureSystem
-        >>> SoilTemperatureSystem(r=2.5).prepare().system_.get_params()['x_map__r']
+        >>> SoilTemperatureSystem(r=2.5).prepare().system_.get_params()['equations__r']
         2.5
     """
 

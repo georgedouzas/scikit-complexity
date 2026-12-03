@@ -535,7 +535,7 @@ class CircleMapSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
-        >>> CircleMapSystem(K=1.0).prepare().system_.get_params()['theta_map__K']
+        >>> CircleMapSystem(K=1.0).prepare().system_.get_params()['equations__K']
         1.0
     """
 
@@ -651,7 +651,7 @@ class TentMapSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import TentMapSystem
-        >>> TentMapSystem(mu=1.5).prepare().system_.get_params()['x_map__mu']
+        >>> TentMapSystem(mu=1.5).prepare().system_.get_params()['equations__mu']
         1.5
     """
 
@@ -2044,7 +2044,7 @@ class CDNMapSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import CDNMapSystem
-        >>> CDNMapSystem(beta=-0.3).prepare().system_.get_params()['x_map__beta']
+        >>> CDNMapSystem(beta=-0.3).prepare().system_.get_params()['equations__beta']
         -0.3
     """
 

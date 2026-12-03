@@ -241,6 +241,7 @@ class SpacetimeSpace(ContinuousSpace):
         n_dim = len(self.coordinates_)
         self.extent_ = ()
         self.n_dim_ = n_dim
+        self.axes_: tuple[str, ...] = ()
         self.size_ = None
         self.shape_ = ()
         self.positions_ = np.zeros((0, n_dim))

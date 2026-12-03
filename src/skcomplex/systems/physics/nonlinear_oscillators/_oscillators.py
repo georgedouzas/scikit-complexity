@@ -326,7 +326,7 @@ class DuffingSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
-        >>> DuffingSystem(gamma=0.3).prepare().system_.get_params()['x_rate__gamma']
+        >>> DuffingSystem(gamma=0.3).prepare().system_.get_params()['equations__gamma']
         0.3
     """
 

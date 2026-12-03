@@ -151,7 +151,7 @@ class OilEconomySystem(StockFlowSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import OilEconomySystem
-        >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['investment__price']
+        >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['flows__price']
         4.0
     """
 

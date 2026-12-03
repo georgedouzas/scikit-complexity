@@ -83,7 +83,7 @@ class RiccatiPricesSystem(DynamicalSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import RiccatiPricesSystem
-        >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.get_params()['P_rate__gamma']
+        >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.get_params()['equations__gamma']
         -0.2
     """
 
