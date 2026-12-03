@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
@@ -21,7 +22,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 PAIR = 2
 
@@ -30,13 +31,13 @@ class RadicalView(AgentViewProtocol, Protocol):
     """View of an agent of the echo chamber system, with its states as attributes."""
 
     opinion: float
-    activity: float
 
 
 class RadicalElement(Element):
-    """Agent with an unbounded opinion and an activity.
+    """Agent with an unbounded opinion.
 
-    The sign of the opinion is its stance and its size is its conviction.
+    The sign of the opinion is its stance and its size is its conviction. The radicalization holds the activity of every
+    agent.
 
     Args:
         label:
@@ -45,16 +46,13 @@ class RadicalElement(Element):
         opinion:
             The opinion `x`.
 
-        activity:
-            The probability `a` that the agent contacts others in an integration step.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import RadicalElement
-        >>> RadicalElement('agent', activity=0.1).activity
-        0.1
+        >>> RadicalElement('agent', opinion=0.5).opinion
+        0.5
     """
 
     _visual = ('agents', {'color_by': 'opinion', 'color_range': (-3.0, 3.0)})
@@ -64,12 +62,10 @@ class RadicalElement(Element):
         label: str,
         *,
         opinion: object = 0.0,
-        activity: Annotated[object, RealSet.closed(0, 1)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.activity = activity
 
 
 class RadicalizationInteraction(Interaction):
@@ -110,6 +106,9 @@ class RadicalizationInteraction(Interaction):
         substeps:
             The number of Euler steps per step of the system.
 
+        activity:
+            The probability `a` that every agent contacts others in an integration step.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import RadicalizationInteraction
         >>> RadicalizationInteraction('influence', target='agents').contacts
@@ -132,6 +131,7 @@ class RadicalizationInteraction(Interaction):
         reciprocity: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         dt: Annotated[float, RealSet.open(0, oo)] = 0.01,
         substeps: Annotated[int, NN] = 10,
+        activity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed(0, 1)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -142,6 +142,7 @@ class RadicalizationInteraction(Interaction):
         self.reciprocity = reciprocity
         self.dt = dt
         self.substeps = substeps
+        self.activity = activity
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the opinion rule.
@@ -184,7 +185,7 @@ class RadicalizationInteraction(Interaction):
         if len(agents) < PAIR:
             return
         opinions = np.array([agent.opinion for agent in agents])
-        activities = np.array([agent.activity for agent in agents])
+        activities = np.array([system.get_parameter('activity', agent) for agent in agents])
         for _ in range(int(self.substeps)):
             inputs = self._get_inputs(opinions, activities, system.random_state)
             opinions = opinions + self.dt * (-opinions + self.strength * inputs)
@@ -327,7 +328,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         agents = RadicalElement(
             'agents',
             opinion=np.linspace(-1.0, 1.0, self.n_agents),
-            activity=activities,
             n_members=self.n_agents,
         )
         influence = RadicalizationInteraction(
@@ -338,5 +338,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
             homophily=self.homophily,
             contacts=self.contacts,
             reciprocity=self.reciprocity,
+            activity=activities,
         )
         return System(self.label, elements=[agents], interactions=[influence])

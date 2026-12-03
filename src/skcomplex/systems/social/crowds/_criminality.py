@@ -19,55 +19,15 @@ from sage.sets.real_set import RealSet
 from ....core.components.interactions import Interaction
 from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import moment
-from ....core.components.spaces import BaseSpace, LatticeSpace
+from ....core.components.spaces import LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ...general.kinetics import EncounterInteraction
 from ..common.kinetics import ActivityDensityElement
 
 CRIMINAL_THRESHOLD = 0.5
-
-
-class SecurityAgentsElement(ActivityDensityElement):
-    """Density of security agents at one efficacy class.
-
-    It holds the share of new recruits that join the class.
-
-    Args:
-        label:
-            The label of the distribution.
-
-        x:
-            The initial density.
-
-        share:
-            The share of new recruits that join the efficacy class.
-
-        n_members:
-            The number of classes, or `None` for one or one per site of the space.
-
-        space:
-            The lattice whose sites are the efficacy classes, or `None` for none.
-
-    Examples:
-        >>> from skcomplex.systems.social.crowds import SecurityAgentsElement
-        >>> SecurityAgentsElement('security', share=[0.5, 0.3, 0.2], n_members=3).n_members
-        3
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        x: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        share: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        n_members: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, x=x, n_members=n_members, space=space)
-        self.share = share
 
 
 def contagion_table(classes: int, attraction: object, redemption: object) -> npt.NDArray[np.object_]:
@@ -282,7 +242,8 @@ class RecruitmentInteraction(Interaction):
 
     It is a macro-scale external action, a rate of the density `x` of the security forces that reads the citizens. The
     security forces grow at the rate `recruitment m share_k` in efficacy class `k`, where `m` is the mean criminality of
-    the citizens, a moment of their distribution, and retire at the rate `retirement`.
+    the citizens, a moment of their distribution, and `share_k` the share of new recruits that join the class, and
+    retire at the rate `retirement`.
 
     Args:
         label:
@@ -303,6 +264,9 @@ class RecruitmentInteraction(Interaction):
         retirement:
             The retirement rate.
 
+        share:
+            The share of new recruits that join every efficacy class.
+
     Examples:
         >>> from skcomplex.systems.social.crowds import RecruitmentInteraction
         >>> RecruitmentInteraction('recruitment', target='security', citizens='citizens').retirement
@@ -318,6 +282,7 @@ class RecruitmentInteraction(Interaction):
         classes: Annotated[int, RealSet.open(0, oo)] = 5,
         recruitment: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         retirement: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        share: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -325,6 +290,7 @@ class RecruitmentInteraction(Interaction):
         self.classes = classes
         self.recruitment = recruitment
         self.retirement = retirement
+        self.share = share
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the recruitment less the retirement of the security forces as the rate of their density.
@@ -343,7 +309,7 @@ class RecruitmentInteraction(Interaction):
         """
         security, citizens = s.target, s.citizens
         criminality = moment(citizens.x, 1, criminality_grid(int(self.classes)), normalized=True)
-        return s.recruitment * criminality * security.share - s.retirement * security.x
+        return s.recruitment * criminality * s.share - s.retirement * security.x
 
 
 def mean_criminality(s: SimpleNamespace, criminality: npt.NDArray[np.float64]) -> Expression:
@@ -571,10 +537,9 @@ class CriminalitySystem(BaseSystem):
             self.label,
             elements=[
                 ActivityDensityElement('citizens', x=citizens, space=LatticeSpace(self.classes, boundary='fixed')),
-                SecurityAgentsElement(
+                ActivityDensityElement(
                     'security',
                     x=np.full(self.forces, self.security / self.forces),
-                    share=np.full(self.forces, 1.0 / self.forces),
                     space=LatticeSpace(self.forces, boundary='fixed'),
                 ),
             ],
@@ -602,6 +567,7 @@ class CriminalitySystem(BaseSystem):
                     classes=self.classes,
                     recruitment=self.recruitment,
                     retirement=self.retirement,
+                    share=np.full(self.forces, 1.0 / self.forces),
                 ),
             ],
             space=LatticeSpace(self.classes, boundary='fixed'),
