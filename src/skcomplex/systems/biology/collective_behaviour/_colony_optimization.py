@@ -204,28 +204,37 @@ class ColonySearchInteraction(Interaction):
             is_open = self._disrupt(is_open, best)
             tau[~is_open] = 0.0
             system.storage['cut'] = True
-        paths = [self._walk(tau, is_open, system.random_state) for _ in range(self.ants)]
+        weights = system.get_parameter('alpha'), system.get_parameter('beta')
+        paths = [self._walk(tau, is_open, system.random_state, weights) for _ in range(self.ants)]
         found = [path for path in paths if path]
         lengths = np.asarray(self.lengths, dtype=float)
         deposit = np.zeros_like(tau)
         shortest = np.inf
         for path in found:
             total = float(lengths[path].sum())
-            deposit[path] += self.Q / total
+            deposit[path] += system.get_parameter('Q') / total
             if total < shortest:
                 shortest = total
                 system.storage['best'] = path
-        tau = ((1 - self.rho) * tau + deposit) * is_open
+        tau = ((1 - system.get_parameter('rho')) * tau + deposit) * is_open
         for item, level, state in zip(segments, tau, is_open, strict=True):
             item.tau = float(level)
             item.passable = float(state)
         system.report('shortest', shortest if np.isfinite(shortest) else float('nan'))
 
-    def _walk(self, tau: Array, is_open: npt.NDArray[np.bool_], rng: np.random.Generator) -> list[int]:
+    def _walk(
+        self,
+        tau: Array,
+        is_open: npt.NDArray[np.bool_],
+        rng: np.random.Generator,
+        weights: tuple[float, float],
+    ) -> list[int]:
         """Return the segments of the loop-free path of one ant to the target.
 
-        The path has no segment if the ant does not arrive.
+        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The path has no
+        segment if the ant does not arrive.
         """
+        alpha, beta = weights
         neighbours = self._get_neighbours()
         lengths = np.asarray(self.lengths, dtype=float)
         vertex, visited = self.start, [self.start]
@@ -234,7 +243,7 @@ class ColonySearchInteraction(Interaction):
             if not options:
                 return []
             edges = np.array([edge for _, edge in options])
-            scores = tau[edges] ** self.alpha * (1 / lengths[edges]) ** self.beta + 1e-12
+            scores = tau[edges] ** alpha * (1 / lengths[edges]) ** beta + 1e-12
             vertex = options[int(rng.choice(len(options), p=scores / scores.sum()))][0]
             if vertex in visited:
                 visited = visited[: visited.index(vertex) + 1]

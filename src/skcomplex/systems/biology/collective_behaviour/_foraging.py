@@ -275,12 +275,11 @@ class PheromoneForagingSystem(BaseSystem):
 
         Such an ant searches.
         """
-        del system
         if not isinstance(ant, AntView) or ant.carrying:
             return False
         x, y = cast('tuple[int, int]', ant.location)
         food = self._get_food()
-        return bool(np.hypot(x - food[0], y - food[1]) > self.food_radius)
+        return bool(np.hypot(x - food[0], y - food[1]) > system.get_parameter('food_radius'))
 
     def _get_home_step(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return the cell one step straight toward the nest."""
@@ -304,8 +303,8 @@ class PheromoneForagingSystem(BaseSystem):
         distance = np.hypot(x - nest[0], y - nest[1])
         weights = np.asarray(
             [
-                (1.0 + self.attraction * system.get_field(PHEROMONE, cell))
-                * np.exp(self.outward * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
+                (1.0 + system.get_parameter('attraction') * system.get_field(PHEROMONE, cell))
+                * np.exp(system.get_parameter('outward') * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
                 for cell in cells
             ],
         )
@@ -427,6 +426,7 @@ class PheromoneForagingSystem(BaseSystem):
                     step=self._get_search_step,
                     condition=self._searches,
                     schedule='member',
+                    params={'attraction': self.attraction, 'outward': self.outward, 'food_radius': self.food_radius},
                 ),
                 Interaction(
                     'carrying',
@@ -437,6 +437,7 @@ class PheromoneForagingSystem(BaseSystem):
                     'arrival',
                     roles={'target': 'colony/ants'},
                     laws=lambda s: [UpdateLaw(s.target, self._arrive)],
+                    params={'food_radius': self.food_radius},
                 ),
             ],
         )

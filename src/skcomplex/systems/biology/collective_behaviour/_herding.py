@@ -236,14 +236,15 @@ class ShepherdingInteraction(Interaction):
         sheep = np.array([np.asarray(item.location, dtype=float) for item in flock])
         shepherds = np.array([np.asarray(item.location, dtype=float) for item in dogs])
         headings = np.array([[item.hx, item.hy] for item in flock])
-        moved, headings = self._move_sheep(sheep, shepherds, headings, system.random_state)
-        targets, driving = self._get_targets(sheep, shepherds)
+        ra = system.get_parameter('ra')
+        moved, headings = self._move_sheep(sheep, shepherds, headings, system)
+        targets, driving = self._get_targets(sheep, shepherds, ra)
         steps = self._get_unit(targets - shepherds) + 0.3 * self._get_unit(
             system.random_state.normal(size=shepherds.shape),
         )
         distances = np.linalg.norm(sheep[None, :, :] - shepherds[:, None, :], axis=2)
-        blocked = distances.min(axis=1) < 3 * self.ra
-        shepherds = shepherds + np.where(blocked[:, None], 0.0, self.delta_s * self._get_unit(steps))
+        blocked = distances.min(axis=1) < 3 * ra
+        shepherds = shepherds + np.where(blocked[:, None], 0.0, system.get_parameter('delta_s') * self._get_unit(steps))
         width, height = system.dimensions or (np.inf, np.inf)
         for sheep_view, position, heading in zip(flock, moved, headings, strict=True):
             sheep_view.move_to(self._get_inside(position, width, height))
@@ -257,36 +258,37 @@ class ShepherdingInteraction(Interaction):
         sheep: Array,
         shepherds: Array,
         headings: Array,
-        rng: np.random.Generator,
+        system: SystemView,
     ) -> tuple[Array, Array]:
-        """Return the new positions and headings of the sheep."""
+        """Return the new positions and headings of the sheep, with the parameters of the interaction."""
         h, c, rho_a, rho_s, e = self.weights
+        rng = system.random_state
         offsets = sheep[:, None, :] - sheep[None, :, :]
         distances = np.linalg.norm(offsets, axis=2)
         np.fill_diagonal(distances, np.inf)
-        close = distances < self.ra
+        close = distances < system.get_parameter('ra')
         repulsion = self._get_unit((offsets * close[:, :, None] / np.maximum(distances, 1e-9)[:, :, None]).sum(axis=1))
         nearest = np.argsort(distances, axis=1)[:, : self.n]
         attraction = self._get_unit(sheep[nearest].mean(axis=1) - sheep)
         dog_offsets = sheep[:, None, :] - shepherds[None, :, :]
         dog_distances = np.linalg.norm(dog_offsets, axis=2)
-        alert = dog_distances.min(axis=1) < self.rs
+        alert = dog_distances.min(axis=1) < system.get_parameter('rs')
         fear = self._get_unit((dog_offsets / np.maximum(dog_distances, 1e-9)[:, :, None]).sum(axis=1))
         noise = self._get_unit(rng.normal(size=sheep.shape))
         herded = h * self._get_unit(headings) + c * attraction + rho_a * repulsion + rho_s * fear + e * noise
-        grazing = rho_a * repulsion + (rng.random(len(sheep)) < self.graze)[:, None] * noise
+        grazing = rho_a * repulsion + (rng.random(len(sheep)) < system.get_parameter('graze'))[:, None] * noise
         heading = np.where(alert[:, None], self._get_unit(herded), grazing)
-        return sheep + self.delta * heading, heading
+        return sheep + system.get_parameter('delta') * heading, heading
 
-    def _get_targets(self, sheep: Array, shepherds: Array) -> tuple[Array, Array]:
-        """Return the points the shepherds head to and whether each drives the flock."""
+    def _get_targets(self, sheep: Array, shepherds: Array, ra: float) -> tuple[Array, Array]:
+        """Return the points the shepherds head to and whether each drives the flock, with the radius `ra`."""
         centre, goal = sheep.mean(axis=0), np.asarray(self.goal, dtype=float)
         spread = np.linalg.norm(sheep - centre, axis=1)
         stray = int(np.argmax(spread))
-        if spread[stray] > self.ra * len(sheep) ** (2 / 3):
-            target = sheep[stray] + self.ra * self._get_unit((sheep[stray] - centre)[None, :])[0]
+        if spread[stray] > ra * len(sheep) ** (2 / 3):
+            target = sheep[stray] + ra * self._get_unit((sheep[stray] - centre)[None, :])[0]
             return np.broadcast_to(target, shepherds.shape), np.zeros(len(shepherds), dtype=bool)
-        target = centre + self.ra * np.sqrt(len(sheep)) * self._get_unit((centre - goal)[None, :])[0]
+        target = centre + ra * np.sqrt(len(sheep)) * self._get_unit((centre - goal)[None, :])[0]
         return np.broadcast_to(target, shepherds.shape), np.ones(len(shepherds), dtype=bool)
 
     def _get_unit(self, vectors: Array) -> Array:
