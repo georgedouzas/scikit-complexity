@@ -167,9 +167,8 @@ and a system SHALL list the entry as `<interaction label>__<name>` in `get_param
 
 ### Requirement: Model parameters live on interactions
 Every system of the library SHALL hold its model parameters on its interactions, as the `params` of a one-off
-interaction or the arguments of an interaction class, and its elements SHALL hold only states and values per member,
-as scikit-learn keeps the data apart from the parameters of an estimator. This SHALL hold for the systems built on the
-general recipes, for agent models and for parameters that observables read.
+interaction or the arguments of an interaction class, and its elements SHALL hold only states. This SHALL hold for
+the systems built on the general recipes, for agent models and for parameters that observables read.
 
 #### Scenario: Parameters of a recipe system
 - **WHEN** a user builds a system on `DynamicalSystem` with a model parameter `r`
@@ -184,6 +183,20 @@ general recipes, for agent models and for parameters that observables read.
 #### Scenario: Parameter read by an agent rule
 - **WHEN** a rule of an agent model reads a model parameter
 - **THEN** it reads it with `system.get_parameter(name)` from the interaction that holds it
+
+### Requirement: Values per member and shared values live on one interaction
+A fixed value per member, such as a mass or a natural frequency, SHALL be a `PerMember` parameter of an interaction.
+A value that several interactions read SHALL live on one of them, and the others SHALL read it as
+`s.<interaction>.<name>`.
+
+#### Scenario: Value per member
+- **WHEN** a system gives each oscillator its own natural frequency
+- **THEN** the frequencies are one `PerMember` parameter of an interaction, `set_params` changes them, and no element
+  holds them
+
+#### Scenario: Shared value
+- **WHEN** two interactions of a system read the same model parameter
+- **THEN** `get_params()` lists it once, and `set_params` on that name changes what both interactions read
 
 ### Requirement: Parameters are read through one route
 The library SHALL read the parameters of a component through `get_params` or its private engine counterpart, and SHALL
