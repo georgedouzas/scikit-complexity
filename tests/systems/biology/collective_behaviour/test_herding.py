@@ -17,3 +17,12 @@ def test_shepherd_brings_the_flock_to_the_goal():
         assert min(distances) < 5
         driving = [float(trajectory.get_agents('shepherds', frame).values['driving'][0]) for frame in range(1, 201)]
         assert np.mean(driving) > 0.5
+
+
+def test_sheep_read_the_weights_of_the_herding():
+    """Test that sheep with no weights and no grazing stand still once `set_params` gives them to the herding."""
+    system = ShepherdingSystem(random_state=0).prepare().system_
+    moving = system.prepare().simulate(until=5)
+    assert not np.allclose(moving.get_agents('sheep', 5).locations, moving.get_agents('sheep', 0).locations)
+    still = system.set_params(herding__weights=(0.0,) * 5, herding__graze=0.0).prepare().simulate(until=5)
+    np.testing.assert_allclose(still.get_agents('sheep', 5).locations, still.get_agents('sheep', 0).locations)

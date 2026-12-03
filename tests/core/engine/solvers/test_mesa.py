@@ -182,6 +182,35 @@ def _money_system():
     return System('economy', elements=[agents], interactions=[Give('give', target='agents')])
 
 
+class Pay(Interaction):
+    """Every agent pays the first entry of a tuple of fees that the system does not compile."""
+
+    def __init__(self, label: str, *, target: Role, fees: tuple[float, ...] = (0.25, 0.5)) -> None:
+        super().__init__(label)
+        self.target = target
+        self.fees = fees
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the paying rule of the agents."""
+        super()._prepare(context)
+        self.laws_ = [UpdateLaw(context.target, self.pay)]
+
+    def pay(self, agent, system):
+        """Pay the first fee."""
+        agent.wealth -= system.get_parameter('fees[0]')
+
+
+def test_get_parameter_reads_one_number_of_a_sequence_argument():
+    """Test that a rule reads one entry of a tuple of numbers of its interaction, before and after `set_params`."""
+    system = System(
+        elements=[Element('agents', values={'wealth': 1.0}, n_members=2)],
+        interactions=[Pay('pay', target='agents')],
+    )
+    assert system.prepare().simulate(until=1).get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.75]
+    system.set_params(pay__fees=(0.5, 0.25))
+    assert system.prepare().simulate(until=1).get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
+
+
 class Culler(Interaction):
     """System rule that removes the agent with the smallest id once."""
 
