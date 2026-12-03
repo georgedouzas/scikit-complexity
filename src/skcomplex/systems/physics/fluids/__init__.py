@@ -14,6 +14,7 @@ from ._flows import (
     ShallowWaterElement,
     ShallowWaterSystem,
     VorticityElement,
+    VorticityForcingInteraction,
     incompressible_flow,
 )
 from ._kinetic_equations import (
@@ -65,6 +66,7 @@ __all__: list[str] = [
     'ThermocapillaryInteraction',
     'VlasovEquationSystem',
     'VorticityElement',
+    'VorticityForcingInteraction',
     'WaveBreakingSystem',
     'WaveNumberElement',
     'incompressible_flow',

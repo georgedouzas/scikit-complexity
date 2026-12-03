@@ -8,6 +8,8 @@ The module covers incompressible flow, convection, turbulence, shocks, and shall
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
@@ -21,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
 KURAMOTO_SIVASHINSKY_SOLVER = SplitSolver(method='etdrk4', dt=0.25)
@@ -175,8 +177,8 @@ class VorticityElement(Element):
 
     The velocity comes from the streamfunction, the solution of a Poisson equation, so the flow is divergence free,
     and the advection is written in conservative form so that dealiasing applies to it. The advection, the viscosity,
-    and the forcing are interactions of the system. The viscosity holds the kinematic viscosity `nu`, and the forcing
-    reads the forcing `f` of the flow.
+    and the forcing are interactions of the system. The viscosity holds the kinematic viscosity `nu`, and
+    `VorticityForcingInteraction` the forcing `f`.
 
     Args:
         label:
@@ -185,29 +187,59 @@ class VorticityElement(Element):
         omega:
             The initial vorticity, one value per site or one for all.
 
-        f:
-            The forcing of the vorticity, one value per site or one for all.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import VorticityElement
-        >>> VorticityElement('site', f=0.5).f
+        >>> VorticityElement('site', omega=0.5).omega
         0.5
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        omega: object = 0.0,
-        f: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, omega: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.omega = omega
+
+
+class VorticityForcingInteraction(Interaction):
+    """Forcing `f` of the vorticity of a flow, one value per site.
+
+    The vorticity `omega` of every site of the target grows at the forcing of the site, `omega' = f`. It is the stirring
+    that keeps a turbulent flow going, such as the Kolmogorov forcing `sin(k y)` of a channel.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the flow.
+
+        f:
+            The forcing of the vorticity, one value per site of the target or one for all.
+
+    Examples:
+        >>> from skcomplex.systems.physics.fluids import VorticityForcingInteraction
+        >>> VorticityForcingInteraction('forcing', target='flow', f=0.5).f
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(self, label: str, *, target: Role, f: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
+        super().__init__(label)
+        self.target = target
         self.f = f
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate of the vorticity of the flow to the forcing.
+
+        Args:
+            context:
+                The namespace of the flow, the forcing, and the time `t`.
+        """
+        super()._prepare(context)
+        omega = context.target.omega
+        self.laws_ = [RateLaw(omega.diff(context.t), context.f)]
 
 
 class KuramotoSivashinskySystem(BaseSystem):
@@ -346,11 +378,15 @@ def _velocity(omega: Expression) -> tuple[Expression, Expression]:
     return slopes[1], -slopes[0]
 
 
-def _get_flow_interactions(nu: float, buoyancy: Mapping[str, float] | None) -> list[Interaction]:
+def _get_flow_interactions(
+    nu: float,
+    buoyancy: Mapping[str, float] | None,
+    forcing: npt.ArrayLike = 0.0,
+) -> list[Interaction]:
     """Return the advection and the viscosity of the vorticity.
 
-    The laws include its forcing, or the buoyancy and the heat at the Rayleigh number `Ra` and the Prandtl number `Pr`
-    of `buoyancy`.
+    The laws include its forcing `forcing`, or the buoyancy and the heat at the Rayleigh number `Ra` and the Prandtl
+    number `Pr` of `buoyancy`.
     """
     advection = AdvectionInteraction(
         'advection',
@@ -360,12 +396,7 @@ def _get_flow_interactions(nu: float, buoyancy: Mapping[str, float] | None) -> l
     )
     if buoyancy is None:
         viscosity = DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=nu)
-        forcing = Interaction(
-            'forcing',
-            roles={'target': 'flow'},
-            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), s.target.f)],
-        )
-        return [advection, viscosity, forcing]
+        return [advection, viscosity, VorticityForcingInteraction('forcing', target='flow', f=forcing)]
     Ra, Pr = (float(buoyancy[name]) for name in ('Ra', 'Pr'))
     return [
         advection,
@@ -460,13 +491,13 @@ def incompressible_flow(
     )
     omega = 0.0 if vorticity is None else np.asarray(vorticity, dtype=float).ravel()
     flow: Element
+    f = 0.0 if forcing is None else np.asarray(forcing, dtype=float).ravel()
     if buoyancy is None:
-        f = 0.0 if forcing is None else np.asarray(forcing, dtype=float).ravel()
-        flow = VorticityElement('flow', omega=omega, f=f, space=space)
+        flow = VorticityElement('flow', omega=omega, space=space)
     else:
         theta = 0.0 if temperature is None else np.asarray(temperature, dtype=float).ravel()
         flow = BoussinesqElement('flow', omega=omega, theta=theta, space=space)
-    interactions = _get_flow_interactions(nu, buoyancy)
+    interactions = _get_flow_interactions(nu, buoyancy, f)
     return System(label, elements=[flow], interactions=interactions, solver=solver, solver_params=solver_params)
 
 
