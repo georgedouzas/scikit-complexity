@@ -697,7 +697,10 @@ class ObservableEvaluator:
     def _get_reduction_getter(self, scope: str, path: str, observable: Observable) -> ObservableFunction:
         """Return the getter of a reduction over a group of elements or agents.
 
-        A group that grows reduces only the rows that hold a member, so a count over it counts its members.
+        A group that grows reduces only the rows that hold a member, so a count over it counts its members. The
+        expression of one member reads the values of the member by name, and the namespace of its system beside them,
+        such as the parameter `s.drag.k` of an interaction, so a value of the member hides a component of the same
+        name.
         """
         group = self._join(scope, observable.group or '')
         element = next((item for item in self.problem.elements if item.path == group), None)
@@ -733,8 +736,10 @@ class ObservableEvaluator:
                 indices = (entry.start + np.arange(size) * entry.columns + column).astype(np.intp)
                 members[item] = _Read(is_state, indices, entry, column, entry.columns)
         namespace = SimpleNamespace(
-            **{variable: self.problem.symbols[name] for variable, name in names.items()},
-            t=self.problem.time,
+            **{
+                **vars(self.problem.get_namespace(scope)),
+                **{variable: self.problem.symbols[name] for variable, name in names.items()},
+            },
         )
         expression = self._read_derivatives(path, observable.expression, namespace)
         scalars = {item: _Read(vector == 'x', index) for item, (vector, index) in self._scalars.items()}

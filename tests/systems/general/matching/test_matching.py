@@ -415,3 +415,21 @@ def test_queue_in_a_fixed_order_draws_no_random_numbers():
     assert fixed.get_tags().system_tags.randomness != 'stochastic'
     queue = MatchingInteraction('m', requesters='a', providers='b', rule='queue')
     assert queue.get_tags().system_tags.randomness == 'stochastic'
+
+
+def _count_fees(requester, provider, quantity, value, system):
+    """Add the fee of the matching to the unused cap of the requester of a match."""
+    requester.cap += system.get_parameter('fee')
+
+
+@pytest.mark.parametrize('fee', [1.0, 2.0])
+def test_match_functions_read_the_parameters_of_the_interaction(fee):
+    """Test that a function run after every match reads the fee of the matching, which `set_params` sets."""
+    _, _, system = _auction(20, np.random.default_rng(1))
+    system.elements[0].set_params(cap=np.zeros(20))
+    system.interactions[-1].set_params(on_match=_count_fees, params={'fee': 0.0})
+    trajectory = system.set_params(random_state=0, auction__fee=fee).prepare().simulate(until=5)
+    caps = trajectory.get_agents('buyers', 5).values['cap']
+    matches = np.nansum(trajectory.get_values('auction.volume'))
+    assert matches > 0
+    assert caps.sum() == pytest.approx(fee * matches)

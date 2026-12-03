@@ -131,6 +131,33 @@ round(float(order[0]), 3), round(float(order[-1]), 3)
 The oscillators start within one radian of each other and drift apart at their own frequencies, so the order falls
 from 0.958 to 0.12.
 
+The expression of one member reads the namespace of its system beside the values of the member, so it reads a
+parameter of an interaction as `member.<interaction>.<name>`, as an observable of the system does. Here the turn holds
+a speed that scales every frequency, and the mean angular velocity of the oscillators follows it.
+
+```python continuation
+def spin(s):
+    return [RateLaw(s.target.theta, s.speed * s.target.omega)]
+
+
+def angular_velocity(member):
+    return member.spin.speed * member.omega
+
+
+spun = System(
+    elements=[Element('phases', values=values, n_members=100)],
+    interactions=[Interaction('spin', roles={'target': 'phases'}, params={'speed': 2.0}, laws=spin)],
+    observables=[Observable('velocity', angular_velocity, group='phases')],
+    until=1,
+)
+slow = spun.prepare().simulate().get_values('velocity')
+fast = spun.set_params(spin__speed=3.0).prepare().simulate().get_values('velocity')
+round(float(slow[0]), 2), round(float(fast[0]), 2)
+```
+
+The mean angular velocity is 2.0 at a speed of 2, and 3.0 once `set_params` sets the speed to 3. A value of the member
+hides a component of the system of the same name.
+
 ### Laws that read observables
 
 A law may react to a quantity of the whole system, such as the mean field of all oscillators. It reads an observable
@@ -309,6 +336,12 @@ by a `PointsVisual` with the colours of its speed, and its 3D spatial view comes
 a compiled problem and sets its views in `views_`, and `apply(frame)` logs the element at one frame to the recording
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
 `_views`, and is given as the first item of the tuple of a visual, in place of a kind.
+
+A visual reads the parameters of the interactions that bind its element beside the values of the element, by their
+names, and lists the dotted name of each in `value_names_`. The positions a `BodiesVisual` computes, and an option
+written as an expression of parameters, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
+the radius of a disc from the interaction that holds it. A value of the element hides a parameter of the same name, and
+a name that two interactions of the element give to different parameters names neither.
 
 ### Layouts and blueprints
 

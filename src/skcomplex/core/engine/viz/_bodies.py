@@ -44,8 +44,9 @@ class BodiesVisual(BaseVisual):
 
     Args:
         positions:
-            A function of the parameters and states of the element by keyword that returns one row `(x, y)` per body,
-            or the names of the two states that hold the position of a single body.
+            A function of the parameters and states of the element, and of the parameters of the interactions that bind
+            it, by keyword, that returns one row `(x, y)` per body, or the names of the two states that hold the
+            position of a single body.
 
         pivot:
             The fixed point the rods start from, or `None` to start them at the first body.
@@ -229,7 +230,7 @@ class BodiesVisual(BaseVisual):
                 The positions are not pairs of coordinates.
         """
         path = element.path
-        values = self._get_values_of(element, frame.get_value)
+        values = self._get_values_of(frame.get_value)
         bodies = self._get_bodies(values)
         share = BaseVisual._get_radius_of(self._scale(bodies, values), len(bodies))
         radius = share if self.radius is None else float(self.radius)
@@ -276,7 +277,7 @@ class BodiesVisual(BaseVisual):
             )
             return layout.read(vector, name)
 
-        values = self._get_values_of(element, read)
+        values = self._get_values_of(read)
         bodies = self._get_bodies(values)
         path = element.path
         contents = [f'+ {BaseVisual._get_state_path(path, state)}/**' for state in element.states]
@@ -304,14 +305,13 @@ class BodiesVisual(BaseVisual):
             return rr.LineStrips3D(list(strips), radii=radius, colors=colors)
         return rr.LineStrips2D([BodiesVisual._get_shown(strip) for strip in strips], radii=radius, colors=colors)
 
-    @staticmethod
-    def _get_values_of(element: CompiledElement, read: Callable[[str], object]) -> dict[str, object]:
-        """Return the parameters and states of an element by their short names.
+    def _get_values_of(self, read: Callable[[str], object]) -> dict[str, object]:
+        """Return the values the visual reads by their short names.
 
-        They are read by dotted name.
+        They are the parameters of the interactions that bind the element and the parameters and states of the
+        element, read by dotted name.
         """
-        names = {**element.parameters, **element.states}
-        return {name: read(dotted) for name, dotted in names.items()}
+        return {name: read(dotted) for name, dotted in self.value_names_.items()}
 
     @staticmethod
     def _get_fading_segments(

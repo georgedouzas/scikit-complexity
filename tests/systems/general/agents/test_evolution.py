@@ -326,3 +326,25 @@ def test_value_reads_a_renamed_probability(replacement, name):
     renamed = AliasEvolutionInteraction('evolution', target='agents', renamed=name, alias=0.5, **arguments)
     first, second = (_strategies(_run_evolution(item, initial, 10, 3), 10) for item in (plain, renamed))
     np.testing.assert_array_equal(second, first)
+
+
+def _weighted_ones(strategies, system):
+    """Return the count of ones of every strategy times the weight of the evolution."""
+    return system.get_parameter('weight') * strategies.sum(axis=1)
+
+
+def test_evolution_interaction_evaluate_reads_the_parameters_of_the_interaction():
+    """Test that the evaluated fitness reads the weight of the evolution, after `set_params` too."""
+    evolution = EvolutionInteraction(
+        'evolution',
+        target='agents',
+        replacement='best-mutant',
+        evaluate=_weighted_ones,
+        mutation=0.0,
+        params={'weight': 1.0},
+    )
+    group = TypeElement('agents', strategy=np.ones((3, 4)), n_members=3)
+    system = System(elements=[group], interactions=[evolution], random_state=0)
+    assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [4.0] * 3
+    system.set_params(evolution__weight=2.0)
+    assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [8.0] * 3

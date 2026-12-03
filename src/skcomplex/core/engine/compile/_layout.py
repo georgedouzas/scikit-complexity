@@ -439,7 +439,8 @@ class LayoutPass(BasePass):
             given = entries.astype(float).reshape(shape)
         value = LayoutPass._coerce_value(name, given, shape, declaration.domain)
         is_state = declaration.adaptive
-        entry = Entry(name, declarations.ends[is_state], shape, declaration.domain)
+        members = shape[0] if len(shape) == 1 else None
+        entry = Entry(name, declarations.ends[is_state], shape, declaration.domain, members)
         handle = symbol(f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}', declaration.domain)
         block = replace(
             block,

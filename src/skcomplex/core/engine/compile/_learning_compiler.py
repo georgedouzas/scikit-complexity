@@ -397,7 +397,8 @@ class _LearningCompiler(BaseCompiler):
                 raise ValidationError(error_msg)
             member: object = problem.symbols[names[observable.variable]]
         else:
-            members = SimpleNamespace(**{key: problem.symbols[name] for key, name in names.items()}, t=problem.time)
+            own = {key: problem.symbols[name] for key, name in names.items()}
+            members = SimpleNamespace(**{**vars(problem.get_namespace()), **own})
             member = self._get_evaluated(observable, members)
         value, kind, size = (
             self._get_printed(observable.label, member, reads, problem.time),

@@ -116,6 +116,10 @@ class EvolutionInteraction(Interaction):
         phase:
             The phase of the step the generation runs in, or `None` for the default phase.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             A variant is unknown, a probability is outside `[0, 1]`, the mutation is neither a probability nor a
@@ -162,8 +166,9 @@ class EvolutionInteraction(Interaction):
         evaluate: Callable[[Array, SystemViewProtocol], Array] | None = None,
         reset: Mapping[str, float] | None = None,
         phase: str | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.strategy = strategy
         self.fitness = fitness

@@ -132,6 +132,10 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             A function run after the transfers of every match, with the keyword arguments `requester` and `provider`,
             their agent views, `quantity`, `value`, the value per unit, and `system`, the system view, or `None`.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             A transfer has a sign other than `-1` or `1`, the rule is unknown, or `rule_params` holds a key the rule
@@ -178,8 +182,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         transfers: Sequence[tuple[str, int]] = (),
         phase: str | None = None,
         on_match: Callable[..., None] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.requesters = requesters
         self.providers = providers
         self.rule = rule

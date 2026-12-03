@@ -8,7 +8,8 @@ that a noise role binds, such as `('market', 2, [[1.0, 0.5], [0.5, 1.0]])`, wher
 the identity, and interactions that bind the same label share the processes.
 
 The values users write in signatures and settings live here too. The markers `Member`, `Period`, `Quantity` and
-`Tensor` annotate a value of an element, such as `Annotated[float, Period(2 * pi)]` for an angle. The state domains
+`Tensor` annotate a value of an element, such as `Annotated[float, Period(2 * pi)]` for an angle, and `PerMember`
+annotates a parameter of an interaction with one value per member of a group. The state domains
 `MatrixGroup`, `PowerSeries` and `Subshift` give the values a state takes besides a Sage set. A `Call` stands for a
 Python function in a law, and an `Observable` names a number a run records. A `Step` is what a solver moves, and a
 `StructureState` holds the structures a solver keeps outside the state vector.
@@ -631,6 +632,49 @@ class Observable:
                     'function or a symbolic expression instead of a lambda or a local function.'
                 )
                 raise ValidationError(error_msg) from error
+
+
+@dataclass(frozen=True)
+class PerMember:
+    """A parameter of an interaction with one value per member of a group.
+
+    The group is the one a role binds.
+
+    It is written in `Annotated` beside the allowed values, such as `m: Annotated[npt.ArrayLike,
+    PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0` for the maintenance of every consumer species. A law that
+    runs over the members of that group reads `s.m` as the value of its own member, as it reads `s.consumers.N`, a
+    reduction over that group reads the value of every member it reduces, and a number stands for the same value for
+    every member. The system compiles the parameter once, with one entry per member, so `set_params` and a
+    calibration move it as one parameter. It holds the growth rate of every species, the mortality of every consumer,
+    and the threshold of every neuron.
+
+    Read more in the user guide, under Interactions.
+
+    Args:
+        role:
+            The name of the role that binds the group, such as `'consumers'`.
+
+    See Also:
+        Member: Marks a value that names a member of another group.
+
+    Examples:
+        >>> from skcomplex.core.types import PerMember
+        >>> PerMember('consumers').role
+        'consumers'
+    """
+
+    role: str
+
+    def _check(self) -> None:
+        """Raise an error for a role that is not a nonempty string.
+
+        Raises:
+            ValidationError:
+                The role is not a nonempty string.
+        """
+        if not isinstance(self.role, str) or not self.role:
+            error_msg = f"A parameter per member names a role, such as PerMember('target'), but it is {self.role!r}."
+            raise ValidationError(error_msg)
 
 
 @dataclass(frozen=True)

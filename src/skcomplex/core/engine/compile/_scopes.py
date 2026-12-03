@@ -126,6 +126,18 @@ class ScopesPass(BasePass):
         return ScopesPass._get_renamed_namespace(block, mapping), references
 
     @staticmethod
+    def _read_per_member(references: dict[Expression, Reference]) -> dict[Expression, Reference]:
+        """Return the references of the parameters of an interaction, read per member.
+
+        Only a parameter per member is read per member. A parameter per member, shaped by one role, is the only parameter of an interaction that has members, and every
+        member of the group the laws run over reads its own value.
+        """
+        return {
+            item: replace(reference, source=ReadKind.MEMBER) if reference.entry.members is not None else reference
+            for item, reference in references.items()
+        }
+
+    @staticmethod
     def _get_member_namespace(block: _Block, index: int) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
         """Return the namespace of one member of a group and its symbol references.
 
@@ -1352,6 +1364,7 @@ class ScopesPass(BasePass):
         scopes = []
         for index in range(next(iter(sizes), 1)):
             parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+            references = ScopesPass._read_per_member(references)
             namespaces: dict[str, SimpleNamespace | tuple[SimpleNamespace, ...]] = {}
             set_symbols: dict[Expression, _SetSymbol] = {}
             for role, members in sets.items():

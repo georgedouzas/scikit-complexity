@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -107,6 +107,10 @@ class MovementInteraction(Interaction):
             The cell the step `'best'` takes among cells of equal highest score, `'random'`, `'first'`, or `'nearest'`,
             or `None` for `'random'` without a vision and `'nearest'` with one.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             The step, the schedule, or the ties are unknown, the rate is not positive, a function is not callable, or
@@ -157,8 +161,9 @@ class MovementInteraction(Interaction):
         schedule: str = 'random-sequential',
         phase: str | None = None,
         ties: str | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.step = step
         self.probability = probability

@@ -401,3 +401,18 @@ def test_variant_refuses_an_unknown_value_and_lists_what_it_takes(arguments, mes
     """Test that a placement and a pick refuse a value that is no name, and list their names and functions."""
     with pytest.raises(ValidationError, match=message):
         BirthDeathInteraction('a', target='b', **arguments).prepare()
+
+
+def test_live_functions_read_the_parameters_of_the_interaction():
+    """Test that a death function reads a parameter of the interaction, which `set_params` changes."""
+    life = BirthDeathInteraction(
+        'life',
+        target='foragers',
+        death=lambda forager, system: forager.reserve < system.get_parameter('floor'),
+        params={'floor': 0.5},
+    )
+    space = LatticeSpace((1, 1))
+    foragers = _members('foragers', 2, space=space, places=(0, 0), reserve=1.0)
+    system = System(elements=[_resources(space, (0, 0), 0.0), foragers], interactions=[life], random_state=0)
+    assert _reserves(system.prepare().simulate(1), 1) == [1.0, 1.0]
+    assert _reserves(system.set_params(life__floor=2.0).prepare().simulate(1), 1) == []

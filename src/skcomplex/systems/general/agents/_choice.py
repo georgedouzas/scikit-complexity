@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -98,6 +98,10 @@ class ChoiceInteraction(Interaction):
             The option the rule `'best'` takes among options of equal largest utility, `'random'` for one drawn
             uniformly or `'first'` for the first in the order of the options.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             The rule, the schedule, the proposal, or the ties are unknown, there are fewer than two options, or the
@@ -149,8 +153,9 @@ class ChoiceInteraction(Interaction):
         phase: str | None = None,
         proposal: str = 'others',
         ties: str = 'random',
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.options = options

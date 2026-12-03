@@ -302,3 +302,18 @@ def test_step_refuses_an_unknown_value_and_lists_what_it_takes():
     """Test that a step refuses a value that is no name and no function, and lists its names and functions."""
     with pytest.raises(ValidationError, match=r'Unknown step .*a function'):
         MovementInteraction('a', target='b', step=object()).prepare()
+
+
+def test_move_functions_read_the_parameters_of_the_interaction():
+    """Test that a cost reads a parameter of the movement, which `set_params` changes."""
+
+    def pay(walker, system):
+        """Take the fare of the movement from the level of a walker."""
+        walker.level -= system.get_parameter('fare')
+
+    walk = MovementInteraction('walk', target='walkers', cost=pay, params={'fare': 1.5})
+    walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * 2)
+    system = System(elements=[walkers], interactions=[walk], random_state=0)
+    assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [7.0, 7.0]
+    system.set_params(walk__fare=0.5)
+    assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [9.0, 9.0]

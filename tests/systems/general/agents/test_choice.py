@@ -420,3 +420,25 @@ def test_choice_sequential_schedule_reads_the_choices_of_the_members_before():
         schedule='sequential',
     )
     assert _run_choice(choice, np.zeros(3), 1).get_agents('members', 1).values['option'].tolist() == [1.0, 0.0, 0.0]
+
+
+def _near_goal(agent: object, system: SystemView, option: float) -> float:
+    """Return a utility that falls with the distance of the option from the goal of the choice."""
+    return -abs(option - system.get_parameter('goal'))
+
+
+def test_choice_interaction_utility_reads_the_parameters_of_the_interaction():
+    """Test that agents under the best rule take the goal the choice holds, after `set_params` too."""
+    choice = ChoiceInteraction(
+        'choice',
+        target='members',
+        state='option',
+        options=(0, 1, 2),
+        utility=_near_goal,
+        rule='best',
+        schedule='synchronous',
+        params={'goal': 1.0},
+    )
+    assert _run_choice(choice, np.zeros(5), 1).get_agents('members', 1).values['option'].tolist() == [1.0] * 5
+    choice.set_params(goal=2.0)
+    assert _run_choice(choice, np.zeros(5), 1).get_agents('members', 1).values['option'].tolist() == [2.0] * 5

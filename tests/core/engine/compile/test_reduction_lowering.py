@@ -4,6 +4,7 @@
 # License: MIT
 
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.systems import System
+from skcomplex.core.types import PerMember, Role
 
 from ....conftest import _weighted
 
@@ -89,3 +91,37 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'm.u')
     extended = np.pad(field, 1, mode=padded, **({'constant_values': 0.5} if kind == 'fixed' else {})) ** 2
     assert np.abs(np.ravel(rate) - (extended[:-2] + extended[2:])).max() < 1e-12
+
+
+class IntakeInteraction(Interaction):
+    """Growth `N_i' = N_i sum_b w_b R_b` of every consumer on the energy `w_b` of every resource."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        consumers: Role,
+        resources: Role,
+        w: Annotated[object, PerMember('resources')] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.consumers = consumers
+        self.resources = resources
+        self.w = w
+
+    def _prepare(self, context):
+        """Set the growth of the consumers on the resources."""
+        super()._prepare(context)
+        N = context.consumers.N
+        self.laws_ = [RateLaw(N, N * reduction(context.w * context.resources.R, weights=np.ones((3, 2))))]
+
+
+def test_reduction_reads_a_parameter_per_member_of_the_group_it_reduces():
+    """Test that a reduction over the resources reads the energy of each resource, held by the interaction."""
+    consumers = Element('consumers', values={'N': np.ones(3)}, n_members=3)
+    resources = Element('resources', values={'R': [0.5, 0.5]}, n_members=2)
+    intake = IntakeInteraction('intake', consumers='consumers', resources='resources', w=[1.0, 3.0])
+    system = System(elements=[consumers, resources], interactions=[intake], until=1.0, dt=1.0)
+    np.testing.assert_allclose(system.prepare().simulate().get_values('consumers.N')[-1], np.exp(2.0), rtol=1e-4)
+    trajectory = system.set_params(intake__w=[1.0, 1.0]).prepare().simulate()
+    np.testing.assert_allclose(trajectory.get_values('consumers.N')[-1], np.exp(1.0), rtol=1e-4)

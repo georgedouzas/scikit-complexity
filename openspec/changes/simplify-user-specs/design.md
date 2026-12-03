@@ -2243,6 +2243,98 @@ future cases.
   Properties that read the learned attributes of `system_` would hide them from `vars`, which scikit-learn reads to
   tell a fitted object. So the copy stays in `prepare`, the one public method that `BaseSystem` writes over its base.
 
+### Parameters on interactions everywhere: core gaps (wave 4 phase 4)
+
+The field agents of phase 3 left model parameters on elements in five places where the core read element values
+alone. Each gap closes through the one route, the parameter symbols of the compiled problem and `get_parameter` of
+agent rules, with no wrapper.
+
+- **Visuals.** A visual reads the parameters of the interactions whose roles bind its element beside the values of
+  the element, by their short names. `BaseVisual._prepare` sets the learned attribute `value_names_`, the dotted name of
+  every value the visual reads, from `_get_parameter_names(element, problem)`: the parameters of every interaction of
+  `problem.interactions` whose `roles` bind the path of the element, then the parameters of the element, then its
+  states. A value of the element hides a parameter of the same name, and a name that two binding interactions give to
+  different parameters names neither. `BodiesVisual` passes these values by keyword to `positions`, `outline` and
+  `marks`, `PointsVisual` and `MatrixVisual` find their states through `value_names_`, and `RerunObserver` evaluates
+  an option written as an expression of parameters, such as `'R_0 / 2'`, over the same names. The attribute is not
+  `names_`, which `LinearProgramVisual` already sets to the variables it charts. The suggested
+  `s.<interaction>.<name>` would make the drawing name the label of an interaction, but the drawing is a class
+  attribute of the element and the label is chosen by the system that builds it, while the interactions that bind the
+  element are known when the problem compiles. Every visual function of the fields already takes `**_`, so the extra
+  keywords reach them unchanged. Tests draw a pendulum whose length a one-off swing holds and evaluate a radius option
+  from an interaction, each before and after `set_params`.
+- **Observables of a group.** The expression of one member reads the namespace of its system beside the values of the
+  member, so it reads a parameter of an interaction as `s.<interaction>.<name>`, as an observable of the system does.
+  `ObservableEvaluator._get_reduction_getter` and the measures of `LearningCompiler` merge
+  `problem.get_namespace(scope)` under the values of the member, and `Observer` merges its new
+  `_get_scalars(scope)`, the namespace of the single elements and interactions with the references of their symbols,
+  which `_get_system_value` now reads too, so a law that reads such an observable reads the parameter as well. A
+  value of the member hides a component of the same name. Tests record an observable of a group that reads
+  `s.drag.k`, after `set_params` too, and a law that reads it.
+- **`toward` weights.** `TowardsPass` lowers a weight in the scope of the nodes and now adds the single reads of the
+  scope of the law that holds the request, the parameters of its interaction and the single elements it binds, to the
+  references of that scope, so a weight that closes over `s.alpha` reads `alpha_graphlet` as the parameter of the
+  interaction. The reads of the nodes win a clash. A test grows a network whose weight reads `s.alpha` of its
+  interaction and moves the joined node after `set_params`.
+- **General agent interactions.** `MovementInteraction`, `BirthDeathInteraction`, `ChoiceInteraction`,
+  `EvolutionInteraction`, `ImitationInteraction` and `MatchingInteraction` take `params` last, passed to `Interaction`,
+  as `EquationInteraction` does. Their functions read an entry with `system.get_parameter(name)`, a symbolic utility of
+  the choice reads it as `s.<name>`, and `get_params` lists it, so a system names it `<label>__<name>`.
+  `MatchingInteraction` keeps `rule_params` for the settings of its rule, as `metric_params` of scikit-learn, beside
+  `params` for the model. `ImitationInteraction` runs no function of the user, so its `params` serves a subclass that
+  renames its probability through `_get_parameter`, and `RewritingInteraction`, whose laws read no parameter, takes
+  none. Tests run a cost of a movement, a death, a utility of a choice, an evaluation of an evolution and a function
+  run after every match, each reading a parameter of its interaction, before and after `set_params`.
+- **Parameters per member.** `PerMember(role)` of `skcomplex.core.types` marks in `Annotated`, beside the allowed
+  values, an argument of an interaction class that holds one value per member of the group the role binds, such as
+  `r: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0`.
+  `BaseComponent._get_annotated_declarations` turns it into the shaped parameter declaration the engine already had,
+  `shape=(role,)`, with the allowed values as its domain. A parameter shaped by one role gets an entry with one row per
+  member, `ScopesPass._read_per_member` reads it with `ReadKind.MEMBER` in the scopes of its interaction, and the
+  reduction lowering takes it for a member of the group its role binds. A law over the members of that group thus
+  reads `s.r` as the value of its own member, and a reduction over that group from another group, such as
+  `reduction(s.w * s.resources.R, weights=c)` of the consumers, reads the value of every member it reduces. The
+  parameter is compiled once, `parameters_` lists `growth.r[i]`, a number stands for every member, and the domain and
+  the shape are checked when the system prepares. Before this change a parameter shaped by one role read its first
+  entry, and nothing used one. A one-dimensional array is not detected as a parameter per member, as matrices are by
+  `_get_member_shaped`, because it already is a vector parameter of the dimension of the space, such as the stiffness
+  of a trap along each axis, and a length equal to the size of a group cannot tell the two apart. `params` of a one-off
+  `Interaction` holds no annotation, so a model with parameters per member writes its interaction class, as every such
+  model of the fields does. An agent rule reads one component of a vector parameter with
+  `system.get_parameter('r[3]')`, which needs no change. Tests run a growth at one rate per species, alone and beside a
+  reduction over resources, and a reduction that reads the energy of every resource, each before and after
+  `set_params`, and check the domain and the shape.
+- **For the next field round, the exact form of each gap.**
+  - A parameter a visual reads moves onto the interaction that binds the element, as an argument of its class or an
+    entry of `params`, under the same name, and the visual function and the options stay as they are:
+    `_get_cart_and_bob(y, theta, l, **_)` reads `l` of the cart pendulum interaction, `_get_double_bobs` reads `l1`
+    and `l2`, `_get_primaries(mu, **_)` reads `mu`, `_get_disc_wall(radius, **_)` and the walls of the billiards read
+    `radius`, `half_side` and `spacing`, and an option such as `'radius': 'radius'` reads the parameter of the
+    interaction. The interaction must bind the element through a role. A static element that no interaction binds,
+    such as the disks of `ContinuumPercolationSystem`, keeps its radius as a value per member.
+  - An observable of a group reads a moved constant as `s.<interaction>.<name>` beside the values of the member
+    `s.<value>`, such as `s.stress.zeta` for the constants of the active gels, `s.<interaction>.Rd` for the
+    quasi-geostrophic sites, and `s.<interaction>.temperature` for the customers of `PerishableGoodsDuopolySystem`,
+    where `<interaction>` is the label the system gives the interaction that holds it.
+  - A growth request whose weight reads a parameter is written in the laws of a function of the namespace, with the
+    parameter in `params` or an argument of the interaction: `Interaction('growth', params={'alpha': alpha}, laws=lambda
+    s: [UpdateLaw(None, 1, request='add-node', request_params={'edges': m, 'toward': lambda node: ... s.alpha
+    ...})])`, in place of a closure that captures the number, so `set_params(growth__alpha=...)` moves it without a
+    rebuild.
+  - An agent model gives its general agent interactions `params={'upkeep': ..., 'newborn': ...}` and its functions read
+    `system.get_parameter('upkeep')`, such as the herders of the tragedy of the commons, the steps and conditions of
+    the ants and the walkers (`attraction`, `outward`, `food_radius`), and the agent models of ecology, epidemiology,
+    evolution and oncology. A method of a ready-made system that served as a rule reads the parameter from the system
+    view in place of `self.<name>`.
+  - A parameter vector that laws read member by member is an argument of the interaction class annotated with
+    `PerMember('<role>')` and its allowed values, holding one value per member, and the laws read it as `s.<name>`:
+    `m` and `e` of `ConsumerGrowthInteraction` with `PerMember('consumers')`, `w` read in the reduction over the
+    resources with `PerMember('resources')`, `r`, `K`, `kappa` and `omega` of `ResourceTurnoverInteraction` with
+    `PerMember('resources')`, and `b` of `MicrobialGrowthInteraction` with `PerMember('target')`. The system passes
+    the vector it holds, and the element keeps only the states. An agent model gives the vector as a parameter of its
+    interaction and reads one component with `system.get_parameter(f'<name>[{index}]')`, where `index` is what the
+    vector follows, such as the species of the agent, since the ids of agents grow as agents are born.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

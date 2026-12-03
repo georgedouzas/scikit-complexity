@@ -24,6 +24,7 @@ from skcomplex.core.types import (
     Member,
     Observable,
     Period,
+    PerMember,
     PowerSeries,
     Preference,
     Quantity,
@@ -321,6 +322,13 @@ def test_member_rejects_a_group_that_is_not_a_nonempty_string(group):
     """Test that the check names the expected form of a member."""
     with pytest.raises(ValidationError, match=r"Member\('firms'\)"):
         Member(group)._check()
+
+
+@pytest.mark.parametrize('role', ['', 3, None])
+def test_per_member_rejects_a_role_that_is_not_a_nonempty_string(role):
+    """Test that the check names the expected form of a parameter per member."""
+    with pytest.raises(ValidationError, match=r"PerMember\('target'\)"):
+        PerMember(role)._check()
 
 
 @pytest.mark.parametrize('length', [2 * math.pi, 2 * pi, np.float64(1.5), 3])

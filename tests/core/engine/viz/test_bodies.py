@@ -5,9 +5,13 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.runtime import BaseObserver
 from skcomplex.core.engine.viz import BodiesVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import System
 from skcomplex.systems.physics.celestial_mechanics import StormerProblemSystem
 from skcomplex.systems.physics.mechanics import CircularBilliardSystem, DoublePendulumSystem
 
@@ -127,3 +131,26 @@ def test_bodies_visual_draws_a_path_in_three_dimensions():
     assert type(logs.of('charge/bodies')[-1]).__name__ == 'Points3D'
     assert type(logs.of('charge/trail')[-1]).__name__ == 'LineStrips3D'
     assert type(visual.views_[0]).__name__ == 'Spatial3DView'
+
+
+def _bob(theta, l, **_):
+    """Return the bob of a pendulum of length `l` hanging from the origin."""
+    return np.array([[l * np.sin(theta), -l * np.cos(theta)]])
+
+
+def test_bodies_visual_reads_the_parameters_of_the_interactions_that_bind_its_element():
+    """Test that the positions read the length `l` of the swing that binds the bob, after `set_params` too."""
+    swing = Interaction(
+        'swing',
+        roles={'target': 'bob'},
+        params={'l': 2.0},
+        laws=lambda s: [RateLaw(s.target.theta, 0 * s.l)],
+    )
+    system = System(elements=[Element('bob', values={'theta': np.pi / 2})], interactions=[swing])
+    for length in (2.0, 3.0):
+        problem, frames = _frames(system.set_params(swing__l=length).prepare(), steps=1, dt=0.1)
+        logs = Logs()
+        visual = BodiesVisual(_bob, path='bob', recording=logs).prepare(problem)
+        visual.apply(frames[-1])
+        assert visual.value_names_['l'] == 'swing.l'
+        np.testing.assert_allclose(_points(logs.of('bob/bodies')[-1], 'positions'), [[length, 0.0]], atol=1e-12)

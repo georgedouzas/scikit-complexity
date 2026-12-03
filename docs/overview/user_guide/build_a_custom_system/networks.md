@@ -690,6 +690,9 @@ After 50 steps the network holds 50 edges, and every one of them joins two nodes
 
 - The weight `toward` reads the node a new edge starts from as `node.source`, beside the candidate. That node is the new
   node of `'add-node'`, with the values it drew, the adding node of `'add-edge'`, and the kept end of `'rewire'`.
+- A weight written in the laws of an interaction reads the parameters of that interaction as `s.<name>`, such as
+  `laws=lambda s: [UpdateLaw(None, 1, request='add-node', request_params={'toward': lambda node: neighbors(1) +
+  s.offset})]` with `params={'offset': 1.0}`, so `set_params(growth__offset=2.0)` moves the weight.
 - An `'add-edge'` request fired for an edge starts its new edge at the end `keep` names, as `'rewire'` keeps it, so a
   link of a ring adds a shortcut from its lattice end.
 - `mark` names a variable of the member or edge a request fires for, which is set to 1 when it fires. A law that

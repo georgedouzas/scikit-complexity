@@ -110,6 +110,21 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
 
         Earlier observables are read by label.
         """
+        namespace, references = self._get_scalars(scope)
+        for other, (other_scope, earlier) in self.live.items():
+            if other == path:
+                break
+            if other_scope == scope:
+                value, other_references = self._get_value(other, other_scope, earlier)
+                setattr(namespace, earlier.label, value)
+                references.update(other_references)
+        return self._get_value_of(observable.expression, namespace, self.declarations.time), references
+
+    def _get_scalars(self, scope: str) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
+        """Return the namespace of the single elements and interactions of a system.
+
+        The references of its symbols come with it. The namespace nests them by their dotted names and holds the time `t`.
+        """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
         references: dict[Expression, Reference] = {}
@@ -123,15 +138,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                             for item in Problem.get_real_components_of(block.symbols[variable])
                         },
                     )
-        namespace = BaseProblem._get_tree(items, t=self.declarations.time)
-        for other, (other_scope, earlier) in self.live.items():
-            if other == path:
-                break
-            if other_scope == scope:
-                value, other_references = self._get_value(other, other_scope, earlier)
-                setattr(namespace, earlier.label, value)
-                references.update(other_references)
-        return self._get_value_of(observable.expression, namespace, self.declarations.time), references
+        return BaseProblem._get_tree(items, t=self.declarations.time), references
 
     def _get_value(
         self,
@@ -147,8 +154,10 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
             return self.values_[path]
         block = self.declarations.blocks[ObservableEvaluator._join(scope, observable.group)]
         source = self._get_source_of(block)
-        references = {item: replace(reference, source=source) for item, reference in block.references.items()}
-        self.values_[path] = (self._get_reduced_value(path, observable, block, self.declarations.time), references)
+        system, references = self._get_scalars(scope)
+        references.update({item: replace(reference, source=source) for item, reference in block.references.items()})
+        value = self._get_reduced_value(path, observable, block, system)
+        self.values_[path] = (value, references)
         return self.values_[path]
 
     @staticmethod
@@ -187,12 +196,14 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         return SimpleNamespace(**symbols)
 
     @staticmethod
-    def _get_reduced_value(path: str, observable: Observable, block: _Block, time: Expression) -> object:
+    def _get_reduced_value(path: str, observable: Observable, block: _Block, system: SimpleNamespace) -> object:
         """Return an observable that reduces a group over its member symbols.
 
-        The expression of one member reads its states as functions of the time `time`, so it may read their
-        derivatives, such as the mean of `x.diff(t)` over the agents.
+        The expression of one member reads its states as functions of the time `system.t`, so it may read their
+        derivatives, such as the mean of `x.diff(t)` over the agents. It reads the namespace `system` of the single
+        elements and interactions beside the values of the member, which hide a component of the same name.
         """
+        time = system.t
         namespace = Observer._get_namespace_of(block)
         if observable.kind == 'count':
             return reduction(1, kind='count', over=namespace)
@@ -207,7 +218,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
             error_msg = f'Observable {path} reduces {block.node.path} with {observable.kind!r} but names no variable.'
             raise ValidationError(error_msg)
         else:
-            member = SimpleNamespace(**{**vars(namespace), 't': time})
+            member = SimpleNamespace(**{**vars(system), **vars(namespace)})
             value = Observer._get_value_of(observable.expression, member, time)
         kind = str(observable.kind)
         if isinstance(value, FreeModuleElement):

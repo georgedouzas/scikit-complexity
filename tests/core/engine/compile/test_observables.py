@@ -619,3 +619,35 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     )
     for name in ('count', 'total', 'aged'):
         assert trajectory.get_values(name).tolist() == [3.0, 4.0, 5.0, 6.0, 7.0]
+
+
+def _dragged(s):
+    """Return the value of a member times the parameter `k` of the interaction `drag`."""
+    return s.x * s.drag.k
+
+
+def _drag_system(*interactions):
+    """Return a group of 3 members that a drag of rate `k = 2` slows, with the observable `dragged`."""
+    group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
+    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [RateLaw(s.target.x, 0 * s.k)])
+    observables = [Observable('dragged', _dragged, group='u', kind='sum')]
+    return System(
+        elements=[group, Element('probe', values={'y': 0.0})],
+        interactions=[drag, *interactions],
+        observables=observables,
+    )
+
+
+def test_group_observable_reads_the_parameters_of_an_interaction():
+    """Test that an observable of the members of a group reads `s.drag.k` beside their values, and follows it."""
+    system = _drag_system()
+    assert system.prepare().simulate(until=0).get_values('dragged').tolist() == [12.0]
+    assert system.set_params(drag__k=3.0).prepare().simulate(until=0).get_values('dragged').tolist() == [18.0]
+
+
+def test_law_reads_a_group_observable_of_the_parameters_of_an_interaction():
+    """Test that a law reads an observable of a group that reads a parameter of an interaction, as recorded."""
+    problem = _drag_system(ReadInteraction('read', probe='probe', source='dragged')).prepare().simulate(until=0).problem
+    x, p = problem.initial_state, problem.initial_parameters
+    reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
+    assert reading.drift(0.0, x, p)[problem.states.get_entry('probe.y').start] == pytest.approx(12.0)

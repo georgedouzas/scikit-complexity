@@ -122,6 +122,10 @@ class BirthDeathInteraction(Interaction):
         pick:
             Which member of `group` a removal takes among those it may remove, `'first'` or `'random'`.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             The placement, the schedule, or the pick is unknown, both a birth probability and a rate are given, a
@@ -189,8 +193,9 @@ class BirthDeathInteraction(Interaction):
         kin: Kinship | None = None,
         arrival: Arrival | None = None,
         pick: str = 'first',
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.birth = birth
         self.death = death

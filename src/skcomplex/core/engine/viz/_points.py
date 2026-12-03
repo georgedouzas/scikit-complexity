@@ -129,7 +129,7 @@ class PointsVisual(BaseVisual):
         """
         if self.color_by is None:
             return None
-        values = np.asarray(frame.get_value(self._get_path(element, self.color_by)), dtype=float).reshape(count, -1)
+        values = np.asarray(frame.get_value(self._get_path(self.color_by)), dtype=float).reshape(count, -1)
         magnitudes = np.linalg.norm(values, axis=1)
         if self.color_range is not None:
             return BaseVisual._get_colors_of(magnitudes, *self.color_range)
@@ -212,19 +212,17 @@ class PointsVisual(BaseVisual):
         kind = rr.LineStrips3D if points.shape[1] == MAX_POINT_DIMENSIONS else rr.LineStrips2D
         recording.log(f'{path}/strip', kind([points], radii=radius, colors=color))
 
-    @staticmethod
-    def _get_path(element: CompiledElement, name: str) -> str:
-        """Return the dotted name of a state or a parameter, such as the velocity `x'`."""
-        name = Layout.get_internal_name(name)
-        return element.states.get(name) or element.parameters[name]
+    def _get_path(self, name: str) -> str:
+        """Return the dotted name of a value the visual reads, such as the velocity `x'`."""
+        return self.value_names_[Layout.get_internal_name(name)]
 
     def _read_points(self, element: CompiledElement, frame: Frame) -> npt.NDArray[np.float64]:
         """Return the positions at a frame, one row per point."""
-        return np.atleast_2d(np.asarray(frame.get_value(self._get_path(element, self.position)), dtype=float))
+        return np.atleast_2d(np.asarray(frame.get_value(self._get_path(self.position)), dtype=float))
 
     def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the number of coordinates of a point."""
-        path = self._get_path(element, self.position)
+        path = self._get_path(self.position)
         layout = problem.states if problem.states.has(path) else problem.parameters
         return layout.locate(path)[0].shape[-1:] or (1,)
 

@@ -139,6 +139,45 @@ a function of the time `s.t`, so `s.target.x.diff(s.t, 2)` is the acceleration o
 `params` as a parameter, so `s.g` is the gravity. The system names it `gravity__g`, as it names the arguments of a
 subclass, so `set_params(gravity__g=1.62)` drops the ball on the Moon.
 
+**Parameters per member.** A model may give every member of a group its own value of a parameter, such as one growth
+rate per species. The interaction holds it as one array, and `PerMember` of `skcomplex.core.types`, written in
+`Annotated` beside the allowed values, names the role whose group it follows. A law that runs over the members of that
+group reads `s.r` as the rate of its own member, and a number gives every member the same rate.
+
+```python continuation
+from typing import Annotated
+
+import numpy as np
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
+
+from skcomplex.core.types import PerMember
+
+
+Rate = Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)]
+
+
+class SpeciesGrowthInteraction(Interaction):
+    def __init__(self, label, *, target: Role, r: Rate = 1.0):
+        super().__init__(label)
+        self.target = target
+        self.r = r
+
+    def _prepare(self, context):
+        super()._prepare(context)
+        self.laws_ = [RateLaw(context.target.x, context.r * context.target.x)]
+
+
+species = Element('species', values={'x': np.ones(3)}, n_members=3)
+growth = SpeciesGrowthInteraction('growth', target='species', r=[0.0, 0.5, 1.0])
+community = System(elements=[species], interactions=[growth], until=1.0, dt=1.0).prepare()
+community.simulate().get_values('species.x')[-1].round(2).tolist(), community.parameters_
+```
+
+After one unit of time the three species have grown to 1.0, 1.65 and 2.72, the exponentials of their rates. The
+system compiles the rates once, as `growth.r[i]`, so `set_params(growth__r=...)`, a sweep, or a calibration moves
+them together, and a rate below zero raises a `ValidationError`, as the allowed values say.
+
 **Random groups and neighbourhoods.** `along='partition'` with `along_params={'size': k}` binds random groups of `k`
 members drawn at every step, which [Random groups](#random-groups) shows. `along='neighborhoods'` gives every member of a group on a lattice or a
 network one group with the members around it, so a member belongs to its own group and to the groups of its neighbours,

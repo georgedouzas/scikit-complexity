@@ -716,6 +716,26 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
     assert visual.radius == pytest.approx(1.5)
 
 
+def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
+    """Test that a radius written as an expression of a parameter of an interaction of the element follows it."""
+
+    class CellElement(Element):
+        """Cell drawn with half the diameter the interaction `growth` holds as radius."""
+
+        _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
+
+        def __init__(self, label: str, x: object = 0.0, n_members: int | None = None) -> None:
+            super().__init__(label, n_members=n_members)
+            self.x = x
+
+    growth = Interaction('growth', roles={'target': 'cells'}, params={'R_0': 3.0}, laws=lambda s: [])
+    cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
+    system = System(elements=[cells], interactions=[growth], space=ContinuousSpace(n_dim=2))
+    for diameter in (3.0, 5.0):
+        problem = system.set_params(growth__R_0=diameter).prepare().simulate(until=0).problem
+        assert RerunObserver().prepare(problem).visuals_[0].radius == pytest.approx(diameter / 2)
+
+
 def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
     """Test that an expression of a parameter is evaluated for a listed numeric option and kept for the others."""
 

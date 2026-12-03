@@ -15,7 +15,7 @@ from skcomplex.core.components.laws.utils import reduction, where
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.core.types import PerMember, Role
 
 from .conftest import QuadraticElement, phase_system, quadratic_system
 
@@ -143,6 +143,62 @@ class Coupling(Interaction):
         super()._prepare(context)
         x = context.target.x
         self.laws_ = [UpdateLaw(x, reduction(x, weights=context.a))]
+
+
+class SpeciesGrowthInteraction(Interaction):
+    """Growth `x_i' = (r_i - sum_b R_b) x_i` of every species at its own rate, less what the resources take."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        resources: Role | None = None,
+        r: Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.resources = resources
+        self.r = r
+
+    def _prepare(self, context):
+        """Set the growth of every species at its own rate."""
+        super()._prepare(context)
+        x = context.target.x
+        taken = 0 if self.resources is None else reduction(context.resources.R, weights=np.ones((3, 2)))
+        self.laws_ = [RateLaw(x, (context.r - taken) * x)]
+
+
+def _species(**arguments):
+    """Return three species of unit size that grow by a growth of their own rates."""
+    species = Element('species', values={'x': np.ones(3)}, n_members=3)
+    resources = Element('resources', values={'R': [0.25, 0.25]}, n_members=2)
+    growth = SpeciesGrowthInteraction('growth', target='species', **arguments)
+    return System(elements=[species, resources], interactions=[growth])
+
+
+@pytest.mark.parametrize(('resources', 'taken'), [(None, 0.0), ('resources', 0.5)])
+def test_parameter_per_member_gives_every_member_its_own_value(resources, taken):
+    """Test that each species grows at its own rate, read from one parameter of the growth, after `set_params` too."""
+    system = _species(resources=resources, r=[0.5, 1.0, 1.5])
+    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    np.testing.assert_allclose(
+        trajectory.get_values('species.x')[-1], np.exp([0.5 - taken, 1 - taken, 1.5 - taken]), rtol=1e-4,
+    )
+    assert 'growth.r[i]' in system.parameters_
+    trajectory = system.set_params(growth__r=2.0).prepare().simulate(until=1.0, dt=1.0)
+    np.testing.assert_allclose(trajectory.get_values('species.x')[-1], np.exp(2.0 - taken), rtol=1e-4)
+    np.testing.assert_allclose(trajectory.get_values('growth.r')[-1], [2.0] * 3)
+
+
+@pytest.mark.parametrize(
+    ('r', 'message'),
+    [([0.5, -1.0, 1.0], r'growth.r = .* is not in its domain'), ([1.0, 1.0], r'has shape \(2,\)')],
+)
+def test_parameter_per_member_rejects_values_outside_its_domain_or_shape(r, message):
+    """Test that a rate per member below zero, or one rate too few, is rejected."""
+    with pytest.raises(ValidationError, match=message):
+        _species(r=r).prepare().simulate(until=1.0)
 
 
 @pytest.mark.parametrize('size', [3, 4])

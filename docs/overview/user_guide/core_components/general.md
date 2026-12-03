@@ -1141,6 +1141,29 @@ the order of `schedule`. The `step` chooses where an agent goes:
 An agent takes a step with the probability `probability` and then with the probability `accept(agent, destination,
 system)`. An exclusive movement never enters a cell held by another agent, and every step charges its `cost`.
 
+**Model parameters.** `params` holds the model parameters that the functions of the movement read with
+`system.get_parameter(name)`, as every general agent interaction does. Here every step costs the sheep the fare of
+the walk, and the system names the fare `walk__fare`, so `set_params` changes it.
+
+```python continuation
+from skcomplex.core.components.spaces import LatticeSpace
+
+
+def pay(agent, system):
+    agent.energy -= system.get_parameter('fare')
+
+
+pasture = LatticeSpace((5, 5), metric='manhattan')
+sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2], 'energy': 10.0}, n_members=2, space=pasture)
+walk = MovementInteraction('walk', target='sheep', cost=pay, params={'fare': 1.5})
+grazing = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0, until=2)
+spent = grazing.prepare().simulate().get_agents('sheep', 2).values['energy'].tolist()
+cheaper = grazing.set_params(walk__fare=0.5).prepare().simulate().get_agents('sheep', 2).values['energy'].tolist()
+spent, cheaper
+```
+
+After two steps each sheep holds 7.0 of its energy of 10, and 9.0 once the fare falls to 0.5.
+
 **How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a `ContinuousSpace` of
 two or three sides, and it changes where agents stand, while an `UpdateLaw` whose target is a kind of request, such as
 `'add-edge'`, changes the space itself. In three dimensions, placement, steps, radius queries, the minimum image of a
@@ -1314,7 +1337,8 @@ utility.
 
 **How it combines.** It writes a discrete state of the members of a group, in discrete time since its laws are
 updates, and the utility may read any state of the group, such as its mean, or of
-neighbours. Each member revises with the probability `activity`.
+neighbours. Each member revises with the probability `activity`. `params` holds the model parameters of the choice,
+which a symbolic utility reads as `s.<name>` and the utility of agents with `system.get_parameter(name)`.
 
 **Limits and errors.** A choice needs at least two options, and `prepare` raises a `ValidationError` otherwise.
 
@@ -1401,7 +1425,7 @@ own draws.
 
 **How it combines.** Its neighbours come from the space of the group, a `LatticeSpace` or a `NetworkSpace`, or from
 the `layer` of a network with several layers. The rules `'best'` and `'fermi'` read the payoff state, which another
-interaction, such as a game, writes.
+interaction, such as a game, writes. `params` holds model parameters, as for the other agent interactions.
 
 **Limits and errors.** It copies one discrete value, while a rate law along the edges, such as
 `RateLaw(s.target.x.diff(s.t), s.source.x - s.target.x)`, averages numeric states. The rule `'better'` runs with a
@@ -1499,7 +1523,7 @@ member at a time by the process of Moran, or by death and birth, truncation, or 
 **How it combines.** The strategies and the fitness are values of the members of a group. An agent rule, a game, or
 the function `evaluate` writes the fitness, and the phases of
 [`MesaSolver`](../build_a_custom_system/agent_based_systems.md#activation-and-phases) order the scoring before the
-breeding.
+breeding. `params` holds the model parameters that `evaluate` reads with `system.get_parameter(name)`.
 
 **Limits and errors.** It replaces strategies across the whole group, while `ImitationInteraction` copies neighbours.
 The counts must be valid, and `prepare` raises a `ValidationError` for a negative elite.
@@ -1581,7 +1605,8 @@ of `values`, share the states of `split` with the parent, and may then mutate.
 **How it combines.** Its group grows and shrinks as members come and go, with no setting. Further options reset or
 replace the parent, renew a dying agent in place, cull a member of a kin group, and add arrivals without a parent. A
 [`JumpLaw`](laws.md#jumplaw) changes numeric states of a fixed set of members, while this interaction adds and removes
-the members themselves.
+the members themselves. `params` holds the model parameters that the functions of births and deaths read with
+`system.get_parameter(name)`, such as the upkeep below which an agent dies.
 
 **Limits and errors.** Births come by a probability or by a rate, not both, and `prepare` raises a
 `ValidationError` when both are given.
@@ -1667,7 +1692,9 @@ the same. `on_match` adds any other effect.
 pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, random_state, capacity)` that
 returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid', 'ask')`,
 names the state of the requesters and of the providers. A labelled [`RateLaw`](laws.md#ratelaw) flow map moves amounts
-between given stocks, while this interaction forms the pairs first.
+between given stocks, while this interaction forms the pairs first. `params` holds the model parameters that
+`on_match` and the rules of the agents read with `system.get_parameter(name)`, while `rule_params` holds the settings
+of the rule.
 
 **Limits and errors.** A transfer moves value with the sign -1 or quantity with the sign 1, and `prepare` raises a
 `ValidationError` for another sign.

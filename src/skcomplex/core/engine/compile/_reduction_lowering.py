@@ -222,7 +222,8 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
     def _get_group_of(self, item: Expression, scope: KernelScope) -> str | None:
         """Return the group, element set, or element a reduction symbol stands for.
 
-        The symbol stands for its members.
+        The symbol stands for its members. A parameter per member of an interaction stands for the members of the group
+        its role binds.
         """
         if item in scope.sets:
             return scope.sets[item].label
@@ -231,8 +232,14 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.OTHER}:
             return None
-        owner = reference.entry.name.rpartition('.')[0]
-        return owner if owner in self.declarations_.blocks else None
+        owner, _, variable = reference.entry.name.rpartition('.')
+        block = self.declarations_.blocks.get(owner)
+        if block is not None and block.node.interaction and reference.entry.members is not None:
+            declaration = declarations_of(block.node.component, VariableKind.PARAMETER).get(variable)
+            role = declaration.shape[0] if declaration is not None and declaration.shape else None
+            path = scope.roles.get(role) if role is not None else None
+            return path if isinstance(path, str) else None
+        return owner if block is not None else None
 
     def _get_group(self, reduction: _Reduction, scope: KernelScope, symbols: set[Expression]) -> str | None:
         """Return the one group a reduction reduces over.

@@ -4,7 +4,7 @@
 # License: MIT
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -100,6 +100,10 @@ class ImitationInteraction(Interaction):
         ties:
             The neighbour the rule `'best'` copies among ties with a schedule, `'first'` or `'random'`.
 
+        params:
+            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+            `None` for none.
+
     Raises:
         ValidationError:
             The rule, the schedule, or the ties are unknown, the rule `'better'` or ties other than `'first'` are given
@@ -146,8 +150,9 @@ class ImitationInteraction(Interaction):
         phase: str | None = None,
         schedule: str | None = None,
         ties: str = 'first',
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.payoff = payoff

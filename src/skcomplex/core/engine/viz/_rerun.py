@@ -276,7 +276,8 @@ class RerunObserver(BaseObserver):
         """Return the visual that the `visual` of an element names.
 
         It is built with the options the `visual` gives. An option the visual lists in `_numeric_options`, given as an
-        expression of the parameters of the element, such as `'R_0 / 2'`, takes its value at the start of the run.
+        expression of the parameters of the element or of the interactions that bind it, such as `'R_0 / 2'`, takes
+        its value at the start of the run.
         """
         kind, given = (self.visuals or {}).get(element.path, element.visual)
         visual: type[BaseVisual] = VISUALS[kind] if isinstance(kind, str) else kind
@@ -292,8 +293,11 @@ class RerunObserver(BaseObserver):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> object:
-        """Return an option, with an expression of parameters replaced by its value."""
-        names = element.parameters
+        """Return an option, with an expression of parameters replaced by its value.
+
+        The parameters are those of the element and of the interactions that bind it.
+        """
+        names = BaseVisual._get_parameter_names(element, problem)
         if not isinstance(value, str) or not names:
             return value
         try:

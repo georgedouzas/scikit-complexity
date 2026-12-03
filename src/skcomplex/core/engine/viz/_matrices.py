@@ -101,8 +101,7 @@ class MatrixVisual(BaseVisual):
         element = next((item for item in context.elements if item.path == self.path), None)
         if element is not None:
             super()._prepare(context)
-            names = {**element.states, **element.parameters}
-            self.name_ = names.get(self.variable, f'{self.path}.{self.variable}')
+            self.name_ = self.value_names_.get(self.variable, f'{self.path}.{self.variable}')
         else:
             self.name_ = f'{self.path}.{self.variable}'
             self.recording_ = self.recording if self.recording is not None else rr.get_data_recording()

@@ -22,7 +22,7 @@ from .._tags import SystemTags, Tags
 from ..base import _BaseEstimator
 from ..enums import ElementKind, SymmetryKind
 from ..errors import LabelError, ValidationError
-from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PowerSeries, Role, WienerProcess
+from ..types import TENSOR_DIMENSIONS, Declaration, MatrixGroup, PerMember, PowerSeries, Role, WienerProcess
 
 KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 MATRIX_AXES = 2
@@ -248,6 +248,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 for item in metadata:
                     if isinstance(item, _State | _Parameter | _RoleBinding):
                         declarations[name] = item
+                    elif isinstance(item, PerMember):
+                        item._check()
+                        declarations[name] = _Parameter(domain=cls._get_domain_in(metadata), shape=(item.role,))
                 hinted = None if metadata else cls._get_role_of(argument.annotation)
                 if hinted is not None:
                     declarations[name] = hinted
@@ -256,6 +259,17 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 if domains and isinstance(role, _RoleBinding) and role in metadata:
                     declarations[name] = replace(role, domains=(*role.domains, *domains))
         return {name: declarations[name] for name in inspect.signature(cls).parameters if name in declarations}
+
+    @staticmethod
+    def _get_domain_in(metadata: Sequence[object]) -> object:
+        """Return the allowed values `Annotated` gives beside a marker.
+
+        Without them, the values are the real numbers.
+        """
+        return next(
+            (item for item in metadata if hasattr(item, '__contains__') and not isinstance(item, str)),
+            RR,
+        )
 
     @staticmethod
     def _get_role_of(annotation: object) -> _RoleBinding | None:
