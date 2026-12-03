@@ -116,7 +116,8 @@ class RotatingFrameBodyElement(Element):
     The frame rotates with two primaries.
 
     The momenta are `px = x' - y` and `py = y' + x` for the unit angular velocity of the frame. The primaries of masses
-    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`.
+    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`, where `mu` is a parameter of
+    `RotatingFrameMotionInteraction`.
 
     Args:
         label:
@@ -134,12 +135,9 @@ class RotatingFrameBodyElement(Element):
         py:
             The initial second momentum.
 
-        mu:
-            The mass of the lighter primary, as a fraction of the total.
-
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RotatingFrameBodyElement
-        >>> RotatingFrameBodyElement('body', mu=0.1).mu
+        >>> RotatingFrameBodyElement('body', py=0.1).py
         0.1
     """
 
@@ -153,14 +151,12 @@ class RotatingFrameBodyElement(Element):
         y: float = 0.0,
         px: float = 0.0,
         py: float = 0.5,
-        mu: Annotated[float, RealSet.open(0, oo)] = 0.01215,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.y = y
         self.px = px
         self.py = py
-        self.mu = mu
 
 
 class SitnikovBodyElement(Element):
@@ -593,15 +589,21 @@ class NBodySystem(BaseSystem):
         self.system_ = System(self.label, elements=bodies, interactions=attractions, space=ContinuousSpace(n_dim=2))
 
 
-def _get_rotating_frame_energy(body: SimpleNamespace) -> Expression:
+def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -> Expression:
     """Return the Hamiltonian of a light body in the frame rotating with two primaries.
 
-    The frame rotates at unit angular velocity.
+    The frame rotates at unit angular velocity, and `motion` holds the mass fraction `mu` of the lighter primary.
     """
-    first = sqrt((body.x + body.mu) ** 2 + body.y**2)
-    second = sqrt((body.x - 1 + body.mu) ** 2 + body.y**2)
+    mu = motion.mu
+    first = sqrt((body.x + mu) ** 2 + body.y**2)
+    second = sqrt((body.x - 1 + mu) ** 2 + body.y**2)
     kinetic = (body.px**2 + body.py**2) / 2 + body.y * body.px - body.x * body.py
-    return kinetic - (1 - body.mu) / first - body.mu / second
+    return kinetic - (1 - mu) / first - mu / second
+
+
+def _get_body_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy of the light body of a system, from its state and the mass fraction of its motion."""
+    return _get_rotating_frame_energy(s.body, s.motion)
 
 
 class RotatingFrameMotionInteraction(Interaction):
@@ -609,7 +611,7 @@ class RotatingFrameMotionInteraction(Interaction):
 
     The coordinates `(x, y)` and the momenta `(px, py)` of the target follow Hamilton's equations `q' = dH/dp` and
     `p' = -dH/dq` of `H = (px² + py²) / 2 + y px - x py - (1 - mu) / r1 - mu / r2`, with the distances `r1` and `r2` to
-    the primaries at `(-mu, 0)` and `(1 - mu, 0)` and the mass fraction `mu` of the target.
+    the primaries at `(-mu, 0)` and `(1 - mu, 0)`.
 
     Args:
         label:
@@ -618,17 +620,21 @@ class RotatingFrameMotionInteraction(Interaction):
         target:
             The path of the light body.
 
+        mu:
+            The mass of the lighter primary, as a fraction of the total.
+
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RotatingFrameMotionInteraction
-        >>> RotatingFrameMotionInteraction('motion', target='body').target
-        'body'
+        >>> RotatingFrameMotionInteraction('motion', target='body', mu=0.1).mu
+        0.1
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, mu: Annotated[float, RealSet.open(0, oo)] = 0.01215) -> None:
         super().__init__(label)
         self.target = target
+        self.mu = mu
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the coordinates and the momenta of the light body.
@@ -644,7 +650,7 @@ class RotatingFrameMotionInteraction(Interaction):
         values = [getattr(body, name) for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         x, y, px, py = symbols
-        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py, mu=body.mu))
+        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py), context)
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(px), hamiltonian.diff(py), -hamiltonian.diff(x), -hamiltonian.diff(y)]
         self.laws_ = [RateLaw(value.diff(t), rate.subs(back)) for value, rate in zip(values, rates, strict=True)]
@@ -721,7 +727,7 @@ class RestrictedThreeBodySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.celestial_mechanics import RestrictedThreeBodySystem
-        >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.elements[0].mu
+        >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.interactions[0].mu
         0.1
     """
 
@@ -739,7 +745,7 @@ class RestrictedThreeBodySystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 20.0,
         dt: float | None = 0.02,
-        observables: Sequence[Observable] = (Observable('energy', _get_rotating_frame_energy, element='body'),),
+        observables: Sequence[Observable] = (Observable('body.energy', _get_body_energy),),
         invariants: Mapping[str, float] | None = {'body.energy': 1e-06},
         solver: BaseSolver | str = RESTRICTED_THREE_BODY_SOLVER,
         solver_params: Mapping[str, object] | None = None,
@@ -778,9 +784,8 @@ class RestrictedThreeBodySystem(BaseSystem):
             y=self.y,
             px=self.vx - self.y,
             py=self.vy + self.x,
-            mu=self.mu,
         )
-        motion = RotatingFrameMotionInteraction('motion', target='body')
+        motion = RotatingFrameMotionInteraction('motion', target='body', mu=self.mu)
         self.system_ = System(self.label, elements=[body], interactions=[motion])
 
 
