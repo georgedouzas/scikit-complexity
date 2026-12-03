@@ -64,6 +64,30 @@ class ReliefPipelineInteraction(Interaction):
         target:
             The path of the element that holds the stocks.
 
+        affected:
+            The number of people in need after the disaster.
+
+        ration:
+            The daily ration in tonnes per person.
+
+        onset:
+            The day of the disaster.
+
+        shipping_delay:
+            The average time from shipping to arrival, in days.
+
+        cover:
+            The desired warehouse stock in days of need.
+
+        stock_time:
+            The time to correct the warehouse stock, in days.
+
+        pipeline_time:
+            The time to correct the food in transit, in days.
+
+        distribution_time:
+            The time to distribute the food of the warehouse, in days.
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import ReliefPipelineInteraction
         >>> ReliefPipelineInteraction('flows', target='relief').target
@@ -184,6 +208,39 @@ class RiceMillInteraction(Interaction):
 
         target:
             The path of the element that holds the stocks.
+
+        harvest:
+            The mean paddy procurement in tonnes per month.
+
+        seasonality:
+            The relative amplitude of the yearly harvest cycle.
+
+        procurement_delay:
+            The average time for purchased paddy to reach the mill, in months.
+
+        milling_time:
+            The time to mill the paddy stock, in months, which gives the indicated milling.
+
+        outturn:
+            The fraction of the milled paddy that becomes rice.
+
+        husk_share:
+            The fraction of the milled paddy that becomes husk.
+
+        bran_share:
+            The fraction of the milled paddy that becomes bran.
+
+        dispatch_time:
+            The time the rice stays in the inventory before it is sold, in months.
+
+        by_product_time:
+            The time the husk and the bran stay in their inventories before they are sold, in months.
+
+        perception_time:
+            The time over which the mill smooths the indicated milling, in months.
+
+        expansion_time:
+            The time for the capacity to adjust to the perceived milling rate, in months.
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import RiceMillInteraction
@@ -318,6 +375,51 @@ class IrrigationSchemeInteraction(Interaction):
 
         target:
             The path of the element that holds the stocks.
+
+        river_inflow:
+            The mean river inflow to the reservoir, per day.
+
+        seasonality:
+            The relative amplitude of the yearly inflow cycle.
+
+        reservoir_capacity:
+            The capacity of the reservoir, above which it spills.
+
+        evaporation:
+            The fraction of the reservoir that evaporates per day.
+
+        spill_time:
+            The time over which the water above the capacity spills, in days.
+
+        release_time:
+            The time over which the reservoir can be emptied, which limits the release, in days.
+
+        canal_loss:
+            The fraction of the release lost from the canals to the aquifer.
+
+        potential_et:
+            The crop water requirement, the potential evapotranspiration of the irrigated area per day.
+
+        field_capacity:
+            The water the root zone holds at field capacity.
+
+        moisture_target:
+            The share of the field capacity the irrigation aims to keep in the root zone.
+
+        refill_time:
+            The time over which the irrigation refills the root zone to its target, in days.
+
+        percolation:
+            The fraction of the soil water that percolates to the aquifer per day.
+
+        pump_capacity:
+            The largest groundwater pumping per day.
+
+        pump_time:
+            The time over which the pumps can empty the aquifer, which limits the pumping, in days.
+
+        baseflow_time:
+            The average time the groundwater takes to leave the aquifer as baseflow, in days.
 
     Examples:
         >>> from skcomplex.systems.engineering.processes import IrrigationSchemeInteraction
@@ -474,8 +576,36 @@ class WasteSystemInteraction(Interaction):
         target:
             The path of the element that holds the stocks.
 
+        growth_rate:
+            The yearly growth rate of the population.
+
+        per_capita:
+            The waste generated per person, in tonnes per year.
+
+        collection_time:
+            The time to collect the uncollected waste, in years, which the collection capacity limits.
+
+        recycling_share:
+            The share of the collected waste that is recycled.
+
+        composting_share:
+            The share of the collected waste that is composted.
+
+        landfill_capacity:
+            The capacity of the landfill in tonnes.
+
+        recycling_time:
+            The time the recycled waste stays before it is sold, in years.
+
+        composting_time:
+            The time the compost stays before it is sold, in years.
+
+        capacity_time:
+            The time for the collection capacity to adjust to the generation, in years.
+
     Examples:
         >>> from skcomplex.systems.engineering.processes import WasteSystemInteraction
+
         >>> WasteSystemInteraction('flows', target='city').target
         'city'
     """

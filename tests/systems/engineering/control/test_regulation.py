@@ -41,7 +41,17 @@ def test_lqr_oscillator_is_controllable():
 
 def test_pendulum_without_control_falls():
     """Test that the pendulum without its controller falls away from upright."""
-    cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0, 'M': 1.0, 'm': 0.1, 'l': 0.5})
+    cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0})
     system = System(elements=[cart], interactions=[CartPendulumInteraction('motion', target='cart')])
     trajectory = system.prepare().simulate(until=1.0, dt=0.1)
     assert trajectory.get_values('cart.theta')[-1] > 0.5
+
+
+def test_regulated_plants_hold_their_parameters_on_the_motion():
+    """Test that the motions hold the length of the rod and the frequency, read by the energy after `set_params`."""
+    pendulum = PidInvertedPendulumSystem().prepare().system_
+    assert pendulum.get_params()['motion__l'] == 0.5
+    oscillator = LqrOscillatorSystem(r=1e6).prepare().system_
+    assert oscillator.get_params()['motion__omega'] == 1.0
+    energy = oscillator.set_params(motion__omega=2.0).prepare().simulate(until=0.0).get_values('energy')[0]
+    assert energy == pytest.approx(2.0)
