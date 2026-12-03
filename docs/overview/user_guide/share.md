@@ -7,14 +7,14 @@ follows its placement rule.
 
 ## The system class
 
-A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends
-in `System`. It takes its model parameters as arguments, stores each under its own name, and builds its components in
-`_prepare`, which sets `system_`, the [`System`][skcomplex.core.systems.System] of its components. Its field path,
-a field and a subfield of the catalog such as `'biology/ecology'`, is the package of its module, which `get_field()`
-returns. Its docstring ends with a References section, which lists the works the model comes from, each an
-author and a year. The private class variable `_topics` holds the words that `all_systems` filters by, such as
-`'predator-prey'`, and the parameters `until` and `dt` default to the tuned run settings, which `simulate` reads when a
-call leaves them out.
+A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends in `System`.
+It takes its model parameters as arguments, stores each under its own name, and builds its components in
+`_build_system`, which returns the [`System`][skcomplex.core.systems.System] of its components and which `prepare`
+prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
+of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
+model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
+filters by, such as `'predator-prey'`, and the parameters `until` and `dt` default to the tuned run settings, which
+`simulate` reads when a call leaves them out.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same core components. A class of the catalog would build it from the
@@ -130,8 +130,7 @@ class HareLynxSystem(BaseSystem):
         self.gamma = gamma
         self.delta = delta
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         alpha, beta, gamma, delta = self.alpha, self.beta, self.gamma, self.delta
 
         def predation(s):
@@ -144,7 +143,7 @@ class HareLynxSystem(BaseSystem):
             Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
             Interaction('deaths', roles={'target': 'lynx'}, laws=lambda s: [RateLaw(s.target.x, -gamma * s.target.x)]),
         ]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, elements=elements, interactions=interactions)
 
 HareLynxSystem().get_params()
 ```

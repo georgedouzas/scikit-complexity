@@ -50,7 +50,8 @@ two things.
 
 - Its `__init__` takes the parameters of the model and stores each under its own name, and nothing else, as in
   scikit-learn. So `get_params`, `set_params`, and `clone` work on them.
-- Its hook `_prepare` sets `system_`, the `System` of its components, written in terms of these parameters.
+- Its hook `_build_system` returns the `System` of its components, written in terms of these parameters, which
+  `prepare` prepares as `system_`.
 
 The example is a tank that drains at a rate proportional to its level, written with an
 [`Element`](core_components/elements.md#element) that holds the level and a one-off
@@ -95,8 +96,7 @@ class DrainingTankSystem(BaseSystem):
         self.level = level
         self.k = k
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         k = self.k
         tank = Element('tank', values={'level': self.level})
 
@@ -104,7 +104,7 @@ class DrainingTankSystem(BaseSystem):
             return [RateLaw(s.target.level, -k * s.target.level)]
 
         drain = Interaction('drain', roles={'target': 'tank'}, laws=outflow)
-        self.system_ = System(self.label, elements=[tank], interactions=[drain])
+        return System(self.label, elements=[tank], interactions=[drain])
 
 
 tank = DrainingTankSystem(k=0.2).prepare()

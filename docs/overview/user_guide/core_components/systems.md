@@ -68,8 +68,8 @@ savings.prepare().simulate().get_values('account.x').round(2).tolist()
 The withdrawals exceed the interest, so the balance falls to 602.36 after five years and to 91.79 after ten.
 
 **How the engine runs it.** `prepare` checks every component, binds the interactions to the elements their roles name,
-and compiles the laws of every component into one problem. The kinds of the laws choose the form of the problem and
-its default solver, and `prepare` sets the attributes it learns, such as `form_` and `solver_`.
+and compiles the laws of every component into one problem. The kinds of the laws choose the form of the problem and its
+default solver, and `prepare` sets the attributes it learns, such as `form_` and `solver_`.
 
 ```python continuation
 ecosystem.form_, type(ecosystem.solver_).__name__
@@ -117,17 +117,17 @@ message
 The message says that the interaction `interest` binds the role `target` to `acount`, which is not an element or
 group path of the system. The fix is the label of the element, `account`.
 
-**A field realization.** The catalog writes a system as a `BaseSystem` subclass whose `_prepare` sets the `System` of
-its components, as the next section shows.
+**A field realization.** The catalog writes a system as a `BaseSystem` subclass whose `_build_system` returns the
+`System` of its components, as the next section shows.
 
 See its [API entry][skcomplex.core.systems.System].
 
 ## BaseSystem
 
 A `BaseSystem` is the base of a system class with model parameters. The subclass takes the parameters as arguments of
-its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its `_prepare` sets
-`system_`, the `System` of its components. Its parameters `until` and `dt` default to its tuned run settings. Here an
-outbreak grows logistically in a town, at the rate `beta` among `population` people.
+its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its `_build_system` returns
+the `System` of its components, which `prepare` keeps as `system_`. Its parameters `until` and `dt` default to its tuned
+run settings. Here an outbreak grows logistically in a town, at the rate `beta` among `population` people.
 
 ```python
 from skcomplex.core.components.elements import Element
@@ -168,8 +168,7 @@ class OutbreakSystem(BaseSystem):
         self.beta = beta
         self.population = population
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         infected = Element('infected', values={'x': 10.0})
         growth = lambda s: self.beta * s.target.x * (1 - s.target.x / self.population)
         spread = Interaction(
@@ -177,7 +176,7 @@ class OutbreakSystem(BaseSystem):
             roles={'target': 'infected'},
             laws=lambda s: [RateLaw(s.target.x.diff(s.t), growth(s))],
         )
-        self.system_ = System(self.label, elements=[infected], interactions=[spread])
+        return System(self.label, elements=[infected], interactions=[spread])
 
 
 outbreak = OutbreakSystem()
@@ -223,8 +222,7 @@ class CoolingSystem(BaseSystem):
         self.k = k
         self.room = room
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         cup = Element('coffee', values={'T': 90.0})
         newton = lambda s: -self.k * (s.target.T - self.room)
         cooling = Interaction(
@@ -232,7 +230,7 @@ class CoolingSystem(BaseSystem):
             roles={'target': 'coffee'},
             laws=lambda s: [RateLaw(s.target.T.diff(s.t), newton(s))],
         )
-        self.system_ = System(self.label, elements=[cup], interactions=[cooling])
+        return System(self.label, elements=[cup], interactions=[cooling])
 
 
 cup = CoolingSystem()
@@ -244,9 +242,10 @@ before, after
 With `k = 0.1` the coffee falls from 90 to 45.8 and 29.5 degrees, and with `k = 0.05` it cools more slowly, to 62.5 and
 45.8 degrees.
 
-**How the engine runs it.** `prepare` calls `_prepare`, which builds the components from the current parameters, and
-prepares `system_`. A parameter set after `prepare` asks for `prepare` again before the next run, and `clone` copies
-the parameters, as for any scikit-learn estimator.
+**How the engine runs it.** `prepare` calls `_build_system`, which builds the components from the current parameters,
+applies the observables, the solver, and the backend of the system to them, and prepares them as `system_`. A parameter
+set after `prepare` asks for `prepare` again before the next run, and `clone` copies the parameters, as for any
+scikit-learn estimator.
 
 ```python continuation
 from sklearn.base import clone
@@ -332,8 +331,7 @@ class OutbreakSystem(BaseSystem):
         )
         self.beta = beta
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         infected = Element('infected', values={'x': 10.0})
         growth = lambda s: self.beta * s.target.x * (1 - s.target.x / 1000)
         spread = Interaction(
@@ -341,7 +339,7 @@ class OutbreakSystem(BaseSystem):
             roles={'target': 'infected'},
             laws=lambda s: [RateLaw(s.target.x.diff(s.t), growth(s))],
         )
-        self.system_ = System(self.label, elements=[infected], interactions=[spread])
+        return System(self.label, elements=[infected], interactions=[spread])
 
 
 outbreak = OutbreakSystem().prepare()
@@ -389,15 +387,14 @@ class PendulumSystem(BaseSystem):
         )
         self.length = length
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         bob = Element('bob', values={'theta': 0.1})
         gravity = Interaction(
             'gravity',
             roles={'target': 'bob'},
             laws=lambda s: [RateLaw(s.target.theta.diff(s.t, 2), -9.81 / self.length * s.target.theta)],
         )
-        self.system_ = System(self.label, elements=[bob], interactions=[gravity])
+        return System(self.label, elements=[bob], interactions=[gravity])
 
 
 pendulum = PendulumSystem().prepare()
@@ -407,8 +404,8 @@ type(pendulum.solver_).__name__, pendulum.simulate().get_values('bob.theta').rou
 The period of a pendulum of one metre is about two seconds, so the angle is -0.1 radians after three seconds, on the
 far side, and 0.1 again after six.
 
-**How the engine runs it.** `simulate` reads the settings once per call and uses each one only where the call gives
-no value, so an argument of the call wins over the parameter.
+**How the engine runs it.** `simulate` reads the settings once per call and uses each one only where the call gives no
+value, so an argument of the call wins over the parameter.
 
 ```python continuation
 outbreak.simulate(until=10).get_values('infected.x').round(1).tolist()
@@ -436,8 +433,8 @@ message
 The message says that the system has no tuned end time and asks to pass `until`. The fix is the parameter
 `until=30.0`.
 
-**A field realization.** A field gives the run settings the tuned defaults of its model, such as a season of an
-epidemic that lasts sixty days, in frames of twenty days.
+**A field realization.** A field gives the run settings the tuned defaults of its model, such as a season of an epidemic
+that lasts sixty days, in frames of twenty days.
 
 ```python continuation
 class SeasonSystem(OutbreakSystem):

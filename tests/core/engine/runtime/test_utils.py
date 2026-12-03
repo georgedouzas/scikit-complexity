@@ -51,12 +51,15 @@ class DecaySystem(BaseSystem):
         super().__init__(label, until=until, dt=dt, observables=observables)
         self.k = k
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of one decaying tank."""
+    def _build_system(self) -> System:
+        """Return the system of one decaying tank."""
+        tank = Element('tank', values={'x': 1.0})
+        return System(self.label, elements=[tank], interactions=[_decay(k=self.k)])
+
+    def _prepare(self, context=None):
+        """Prepare the tank and start it from a tuned level."""
         super()._prepare(context)
         self.initial_state_ = {'tank.x': 4.0}
-        tank = Element('tank', values={'x': 1.0})
-        self.system_ = System(self.label, elements=[tank], interactions=[_decay(k=self.k)])
 
 
 def _level(namespace):
@@ -82,15 +85,14 @@ class LeakySystem(BaseSystem):
     ) -> None:
         super().__init__(label, until=until, dt=dt, observables=observables, invariants=invariants)
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of one tank that leaks at the rate of its value `k`."""
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Return the system of one tank that leaks at the rate of its value `k`."""
         leak = Interaction(
             'leak',
             roles={'target': 'tank'},
             laws=lambda s: [RateLaw(s.target.x.diff(s.t), -s.target.k * s.target.x)],
         )
-        self.system_ = System(self.label, elements=[Element('tank', values={'x': 1.0, 'k': 1.0})], interactions=[leak])
+        return System(self.label, elements=[Element('tank', values={'x': 1.0, 'k': 1.0})], interactions=[leak])
 
 
 def _jump_system(solver: GillespieSolver | str = 'auto') -> System:
@@ -177,11 +179,10 @@ def test_prepare_rejects_a_tuned_backend_of_other_spaces():
     class CellsSystem(BaseSystem):
         """System of decaying cells on a lattice."""
 
-        def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-            """Set the system of the cells."""
-            super()._prepare(context)
+        def _build_system(self) -> System:
+            """Return the system of the cells."""
             cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
-            self.system_ = System(self.label, elements=[cells], interactions=[_decay(target='cells')])
+            return System(self.label, elements=[cells], interactions=[_decay(target='cells')])
 
     with pytest.raises(TagError, match='The backend JaxBackend does not fit the space lattice'):
         CellsSystem(backend=JaxBackend()).prepare()

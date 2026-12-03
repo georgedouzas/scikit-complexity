@@ -258,14 +258,8 @@ class StockFlowSystem(BaseSystem):
             params=dict(self._get_parameters()) or None,
         )
 
-    def _prepare(self, context: None = None) -> None:
-        """Check the flows and set `system_` to the stocks and their flows.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Check the flows and return the stocks and their flows."""
         self._check_flows()
         element = AnnotatedElement(
             self._get_element_label(),
@@ -273,7 +267,7 @@ class StockFlowSystem(BaseSystem):
             allowed=self._get_allowed(),
             quantities=self._get_quantities(),
         )
-        self.system_ = System(
+        return System(
             self.label,
             elements=[element],
             interactions=[self._get_flow_interaction()],

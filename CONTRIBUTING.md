@@ -118,7 +118,8 @@ of module functions that stay functions.
 
 This section adds a ready-made system to the catalog. A system of the catalog is a subclass of `BaseSystem` whose name
 ends in `System`. Its `__init__` takes the parameters of the model and stores each under its own name, and its hook
-`_prepare` sets `system_` to the `System` of its components. Its body sets these class variables:
+`_build_system` returns the `System` of its components, which `prepare` keeps as `system_`. Its body sets these class
+variables:
 
 - `field`, the field path of a field and a subfield, such as `'engineering/processes'`,
 - `topics`, the words that `all_systems` filters by,
@@ -157,11 +158,10 @@ class DrainingTankSystem(BaseSystem):
         self.level = level
         self.k = k
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         k = self.k
         drain = Interaction('drain', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.level, -k * s.target.level)])
-        self.system_ = System(self.label, elements=[TankElement('tank', level=self.level)], interactions=[drain])
+        return System(self.label, elements=[TankElement('tank', level=self.level)], interactions=[drain])
 
 
 DrainingTankSystem().get_params()

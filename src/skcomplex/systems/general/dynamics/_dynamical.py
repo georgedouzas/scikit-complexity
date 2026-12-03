@@ -346,16 +346,10 @@ class DynamicalSystem(BaseSystem):
         )
         return [*self._get_equation_interactions(), equations]
 
-    def _prepare(self, context: None = None) -> None:
-        """Check the equations and set `system_` to the element and its equations.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
+    def _build_system(self) -> System:
+        """Check the equations and return the element and its equations."""
         self._check_equations()
-        self.system_ = System(
+        return System(
             self.label,
             elements=[self._get_element()],
             interactions=self._get_interactions(),

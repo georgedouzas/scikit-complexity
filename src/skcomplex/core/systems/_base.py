@@ -8,7 +8,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
-from typing import ClassVar, Self
+from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -87,12 +87,12 @@ class BaseSystem(BaseComponent[None]):
     estimator. `simulate` then solves that problem from a starting point and returns its trajectory, as `predict` does,
     so one prepared system runs many times, such as `LotkaVolterraSystem(until=5.0).prepare().simulate()`. A ready-made
     system takes the parameters of its model as arguments of `__init__`, with `solver` and `backend`. Its `_check`
-    checks them first, with an error that names the system and the parameter, and then its `_prepare` builds
-    `system_`, the `System` of its components. The settings of its runs, the seed, the end time, the time between
-    frames, the observables, and the invariants, are parameters too, so `set_params` and `clone` see them. A solver or
-    a backend is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an object, as
-    `LogisticRegression` takes `solver`. It is the base of the ready-made systems of predators and prey, of reactions
-    in a cell, and of prices in a market.
+    checks them first, with an error that names the system and the parameter, and then its `_build_system` returns the
+    `System` of its components, which `prepare` prepares as `system_`. The settings of its runs, the seed, the end time,
+    the time between frames, the observables, and the invariants, are parameters too, so `set_params` and `clone` see
+    them. A solver or a backend is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an
+    object, as `LogisticRegression` takes `solver`. It is the base of the ready-made systems of predators and prey, of
+    reactions in a cell, and of prices in a market.
 
     Read more in the user guide, under Systems.
 
@@ -101,8 +101,8 @@ class BaseSystem(BaseComponent[None]):
             The prepared `System` of the components built from the parameters of the model.
 
         observables_:
-            The observables compiled with the problem, the parameter `observables` unless `_prepare` sets them from the
-            parameters of the model, such as the lowest energy found by an annealing.
+            The observables compiled with the problem, the parameter `observables` followed by those the built `System`
+            takes from the parameters of the model, such as the lowest energy found by an annealing.
 
         initial_state_:
             The starting values `simulate` uses when a call gives none, `None` for the values of the elements unless
@@ -282,9 +282,7 @@ class BaseSystem(BaseComponent[None]):
 
         A copy of the system builds the components, so reading the tags before `prepare` changes nothing.
         """
-        built = clone(self)
-        built._prepare(None)
-        return built.system_._get_composite()
+        return clone(self)._build_system()._get_composite()
 
     def _get_tags(self) -> Tags:
         """Return the tags of the system.
@@ -327,19 +325,41 @@ class BaseSystem(BaseComponent[None]):
             raise NotPreparedError(error_msg)
 
     @abstractmethod
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_`, the `System` of the components.
+    def _build_system(self) -> BaseSystem:
+        """Return the `System` of the components, built from the parameters of the model.
 
-        `_check` has checked the label and the model parameters before. A subclass starts with
-        `super()._prepare(context)`, which sets `observables_` to the observables of the system and `initial_state_` to
-        `None`. A subclass whose observables or starting values depend on its model parameters sets them after it.
+        `_check` has checked the label and the model parameters before. A system whose observables depend on its model
+        parameters, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow
+        the observables of the parameter `observables`.
+        """
+
+    def _prepare(self, context: None = None) -> None:
+        """Build the `System` of the components, apply the settings, and prepare it.
+
+        The observables, and the solver and the backend unless they are `'auto'`, replace those of the built `System`.
+        A subclass whose starting values depend on its model parameters sets `initial_state_` after
+        `super()._prepare(context)`.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
         """
-        self.observables_ = tuple(self.observables)
+        system = self._build_system()
+        self.observables_ = (*self.observables, *system.observables)
         self.initial_state_ = None
+        settings: dict[str, object] = {'observables': self.observables_}
+        if self.solver != AUTO:
+            settings.update(solver=self.solver, solver_params=self.solver_params)
+        if self.backend != AUTO:
+            settings.update(backend=self.backend, backend_params=self.backend_params)
+        self.system_ = system.set_params(**settings).prepare()
+        self.states_, self.parameters_, self.equations_ = (
+            self.system_.states_,
+            self.system_.parameters_,
+            self.system_.equations_,
+        )
+        self.form_, self.solver_, self.backend_ = self.system_.form_, self.system_.solver_, self.system_.backend_
+        self._prepared_from = self._get_values()
 
     @classmethod
     def get_field(cls) -> str:
@@ -362,34 +382,6 @@ class BaseSystem(BaseComponent[None]):
         if parts[: len(SYSTEMS_PACKAGE)] != list(SYSTEMS_PACKAGE):
             return ''
         return '/'.join(parts[len(SYSTEMS_PACKAGE) : -1])
-
-    def prepare(self, context: None = None) -> Self:
-        """Check the system, build its components, and compile them into a problem.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-
-        Returns:
-            self:
-                The prepared system.
-
-        Raises:
-            ValidationError:
-                A model parameter or a component is invalid, named in the message.
-        """
-        super().prepare(context)
-        if self.system_ is not self:
-            settings: dict[str, object] = {'observables': self.observables_}
-            if self.solver != AUTO:
-                settings.update(solver=self.solver, solver_params=self.solver_params)
-            if self.backend != AUTO:
-                settings.update(backend=self.backend, backend_params=self.backend_params)
-            built = self.system_.set_params(**settings).prepare()
-            self.states_, self.parameters_, self.equations_ = built.states_, built.parameters_, built.equations_
-            self.form_, self.solver_, self.backend_ = built.form_, built.solver_, built.backend_
-        self._prepared_from = self._get_values()
-        return self
 
     def _simulate(
         self,

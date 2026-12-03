@@ -82,6 +82,33 @@ of the method, and a `score_<name>` entry per metric of `scoring`.
 - **WHEN** a user calls `identify` on the series of a Lotka-Volterra run
 - **THEN** `result['system']` prepares and simulates like a hand-written system, and `result['score_r2']` is a number
 
+### Requirement: Ready-made systems are classes with model parameters
+Every ready-made system SHALL be a class deriving from `BaseSystem`, whose constructor only stores the model's own
+parameters, and whose private `_build_system` returns the `System` of its components. `BaseSystem._prepare` SHALL call
+`_build_system`, apply the observables, the solver, and the backend of the ready-made system to the built `System`,
+prepare it, and set `system_`, `states_`, `parameters_`, `equations_`, `form_`, `solver_`, and `backend_`, so no
+ready-made system writes `prepare` or sets `system_` itself. `get_params`, `set_params`, and `clone` SHALL work on the
+model parameters.
+
+#### Scenario: Changing a model parameter
+- **WHEN** a user calls `SIRSystem(beta=0.3).set_params(beta=0.5).prepare().simulate(until=10)`
+- **THEN** the run uses the infection rate 0.5, and `get_params()` returns `beta=0.5`
+
+#### Scenario: A user system class
+- **WHEN** a user writes a `BaseSystem` subclass whose `_build_system` returns `System(self.label, elements=[...],
+  interactions=[...])`, and prepares it with `solver='scipy_ode'`
+- **THEN** `system_` is the prepared `System`, its solver is the SciPy solver, and `states_` names the states of its
+  elements
+
+### Requirement: Public methods call the hooks subclasses implement
+A base SHALL define each public method once, and a subclass SHALL implement the private hook the method calls, as
+`BaseSearchCV.fit` calls `_run_search` in scikit-learn. An interaction SHALL implement `_prepare`, which sets `laws_`,
+and a ready-made system SHALL implement `_build_system`, which returns the `System` that `prepare` keeps as `system_`.
+
+#### Scenario: A user interaction
+- **WHEN** a user writes an interaction whose `_prepare` sets `laws_`
+- **THEN** preparing the interaction against a namespace sets `laws_`, and preparing a system with it compiles them
+
 ## ADDED Requirements
 
 ### Requirement: Public specs have behaviour

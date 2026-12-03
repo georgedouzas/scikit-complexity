@@ -43,10 +43,9 @@ class MeadowSystem(BaseSystem):
         )
         self.r = r
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the meadow."""
-        super()._prepare(context)
-        self.system_ = System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
+    def _build_system(self) -> System:
+        """Return the system of the meadow."""
+        return System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
 
 
 def test_simulate_returns_trajectory() -> None:
@@ -126,10 +125,9 @@ def test_prepare_passes_the_solver_and_the_backend_to_the_built_system() -> None
 class TunedMeadowSystem(MeadowSystem):
     """System of one meadow whose built system chooses its own solver."""
 
-    def _prepare(self, context: Sequence[Observable] | None = None) -> None:
-        """Set the system of the meadow with the RK4 solver."""
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the system of the meadow with the RK4 solver."""
+        return System(
             self.label,
             systems=[LotkaVolterraSystem(label='meadow', r=self.r)],
             solver=RungeKuttaSolver(dt=0.01),
@@ -281,10 +279,9 @@ class SettingsMeadowSystem(BaseSystem):
         )
         self.r = r
 
-    def _prepare(self, context: None = None) -> None:
-        """Set the system of the meadow."""
-        super()._prepare(context)
-        self.system_ = System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
+    def _build_system(self) -> System:
+        """Return the system of the meadow."""
+        return System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
 
 
 def test_run_settings_of_a_ready_made_system_are_parameters():

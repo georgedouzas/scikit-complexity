@@ -183,8 +183,8 @@ sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomne
 
 ## As a system class with model parameters
 
-A `BaseSystem` subclass builds its components in `_prepare` from its model parameters and keeps them as `system_`, so
-`set_params`, `clone`, and the experiments of the library change them by name.
+A `BaseSystem` subclass returns its components from `_build_system`, built from its model parameters, and `prepare`
+keeps them as `system_`, so `set_params`, `clone`, and the experiments of the library change them by name.
 
 ```python continuation
 from skcomplex.core.systems import BaseSystem
@@ -230,8 +230,7 @@ class PeltSystem(BaseSystem):
         self.gamma = gamma
         self.delta = delta
 
-    def _prepare(self, context=None):
-        super()._prepare(context)
+    def _build_system(self):
         predators = {'prey': 'hares', 'predator': 'lynx'}
         interactions = [
             Interaction('births', roles={'target': 'hares'}, params={'alpha': self.alpha}, laws=grow),
@@ -240,7 +239,7 @@ class PeltSystem(BaseSystem):
             Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': self.gamma}, laws=die),
         ]
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
-        self.system_ = System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, elements=elements, interactions=interactions)
 
 
 system = PeltSystem()

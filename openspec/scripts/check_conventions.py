@@ -2323,6 +2323,49 @@ def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
     ]
 
 
+def _system_builds(path: Path) -> list[tuple[int, str, str]]:
+    """Return every system class of a module that defines `prepare` or sets `system_`, with its line and the fault.
+
+    A system class returns the `System` it builds from `_build_system`, which `BaseSystem._prepare` prepares and keeps
+    as `system_`, so it neither writes `prepare` nor sets `system_` itself.
+    """
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if not isinstance(item, ast.FunctionDef):
+                continue
+            if item.name == 'prepare':
+                found.append((item.lineno, node.name, 'defines prepare'))
+            found += [
+                (target.lineno, node.name, f'sets system_ in {item.name}')
+                for statement in ast.walk(item)
+                if isinstance(statement, ast.Assign | ast.AnnAssign | ast.AugAssign)
+                for target in (statement.targets if isinstance(statement, ast.Assign) else [statement.target])
+                if isinstance(target, ast.Attribute)
+                and target.attr == 'system_'
+                and isinstance(target.value, ast.Name)
+                and target.value.id == 'self'
+            ]
+    return found
+
+
+def check_systems_build_only_in_build_system(root: Path) -> list[str]:
+    """Return every system class outside the core that defines `prepare` or sets `system_` instead of returning it.
+
+    A ready-made system returns its `System` from `_build_system`, as the class rules of the systems say.
+    """
+    core = root / SOURCE / 'core'
+    paths = [path for folder in FOLDERS for path in sorted((root / folder).rglob('*.py'))]
+    return [
+        f'{path.relative_to(root)}:{line}: {name} {fault}, but a system returns its System from _build_system'
+        for path in paths
+        if not path.is_relative_to(core) and not path.is_relative_to(root / GENERATED)
+        for line, name, fault in _system_builds(path)
+    ]
+
+
 def _defines_system(path: Path) -> bool:
     """Return whether a module defines a system class."""
     return any(isinstance(node, ast.ClassDef) and _defines_topics(node) for node in ast.parse(path.read_text()).body)
@@ -2912,6 +2955,34 @@ def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
     return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
 
 
+def check_system_builds_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a system class that writes `prepare` or sets `system_` is named, and no other."""
+    path = _write_module(
+        folder,
+        'planted',
+        """
+        class TankSystem:
+            def prepare(self, context=None):
+                return self
+
+            def _prepare(self, context=None):
+                self.system_ = None
+
+
+        class PumpSystem:
+            def _build_system(self):
+                return None
+
+
+        class TankElement:
+            def prepare(self, context=None):
+                self.system_ = None
+        """,
+    )
+    expected = [(3, 'TankSystem', 'defines prepare'), (7, 'TankSystem', 'sets system_ in _prepare')]
+    return _expected('_system_builds', _system_builds(path), expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -2994,6 +3065,7 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
 SELF_CHECKS = (
     check_layout_faults_are_named,
     check_run_setting_attributes_are_named,
+    check_system_builds_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -3059,6 +3131,7 @@ CHECKS = (
     check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
     check_systems_take_run_settings_as_parameters,
+    check_systems_build_only_in_build_system,
 )
 
 

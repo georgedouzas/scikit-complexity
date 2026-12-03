@@ -91,15 +91,9 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         )
 {assignments}
 
-    def _prepare(self, context: None = None) -> None:
-        """Set `system_` to the element of the stocks and the constants and the interactions of the flows and rates.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
-        super()._prepare(context)
-        self.system_ = System(
+    def _build_system(self) -> System:
+        """Return the element of the stocks and the constants and the interactions of the flows and rates."""
+        return System(
             self.label,
             elements=[
 {element}

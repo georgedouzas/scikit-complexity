@@ -332,6 +332,10 @@ class System(BaseSystem):
         self.equations_.update(self._get_readable_rules(problem, state_entries))
         self.form_ = form
 
+    def _build_system(self) -> System:
+        """Return the system itself, since it holds its components."""
+        return self
+
     def _prepare(self, context: None = None) -> None:
         """Check the components, compile the problem, and choose the solver and backend.
 
@@ -339,7 +343,8 @@ class System(BaseSystem):
             context:
                 Nothing: a system prepares on its own components.
         """
-        super()._prepare(context)
+        self.observables_ = tuple(self.observables)
+        self.initial_state_ = None
         self._composite = self._get_composite()
         self._backend = self._get_chosen_backend()
         self._problem, self.solver_, self._tags = compile_problem(
@@ -350,6 +355,7 @@ class System(BaseSystem):
         self.backend_ = self._backend or self._get_backend_of(self._problem)
         self._set_learned(self._problem)
         self.system_ = self
+        self._prepared_from = self._get_values()
 
     def get_params(self, deep: bool = True) -> dict[str, object]:
         """Return the parameters of the system and of its components by nested names.
