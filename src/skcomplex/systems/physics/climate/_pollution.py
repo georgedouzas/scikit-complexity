@@ -33,8 +33,8 @@ LIFE_FROM_POLLUTION = ((0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0), (1.05, 0.85, 0
 
 
 def _get_food_per_capita(s: SimpleNamespace) -> Expression:
-    """Return the food per capita, from the stocks of the region and the parameters of the population flow."""
-    return _get_food(s.region, s.population_rate, s.t)
+    """Return the food per capita, from the stocks of the region and the parameters of the equations."""
+    return _get_food(s.region, s.equations, s.t)
 
 
 def _get_quality_of_life(s: SimpleNamespace) -> Expression:
@@ -42,8 +42,8 @@ def _get_quality_of_life(s: SimpleNamespace) -> Expression:
 
     It is the product of the table multipliers of the food and the pollution ratios.
     """
-    food_ratio = _get_food_per_capita(s) / s.population_rate.subsistence_food
-    ratio = _get_pollution_ratio(s.region, s.population_rate)
+    food_ratio = _get_food_per_capita(s) / s.equations.subsistence_food
+    ratio = _get_pollution_ratio(s.region, s.equations)
     return series(food_ratio, *LIFE_FROM_FOOD) * series(ratio, *LIFE_FROM_POLLUTION)
 
 
@@ -134,7 +134,7 @@ class PopulationPollutionSystem(DynamicalSystem):
     Examples:
         >>> from skcomplex.systems.physics.climate import PopulationPollutionSystem
         >>> system = PopulationPollutionSystem(pollution_normal=0.5).prepare().system_
-        >>> system.get_params()['pollution_rate__pollution_normal']
+        >>> system.get_params()['equations__pollution_normal']
         0.5
     """
 
