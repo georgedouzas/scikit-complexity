@@ -103,7 +103,7 @@ class ExtendProblemPass(BasePass):
         value of the field hides a component of the same name.
         """
         declarations = Compilation._get_required(compilation.layout, 'layout')
-        system, shared = Observer(declarations, {})._get_scalars(holder)
+        system, shared = Observer(declarations, {})._get_scalars(holder, scope.owner)
         namespace = SimpleNamespace(**{**vars(system), **vars(scope.namespace)})
         expression = observable.expression(namespace) if callable(observable.expression) else observable.expression
         if not isinstance(expression, Expression) or not FieldLowering._has_operators(expression):

@@ -231,16 +231,20 @@ class BaseProblem:
         """
         return {}
 
-    def get_namespace(self, scope: str = '') -> SimpleNamespace:
+    def get_namespace(self, scope: str = '', group: str | None = None) -> SimpleNamespace:
         """Return the namespace of the symbols that observables read.
 
         The symbols are those of the states and parameters of its single elements and interactions. The namespace nests
         them by their dotted names, so `s.plant.x` is the state `plant.x`, and `s.forest.foxes.n` the state
-        `forest/foxes.n`. It also holds the time `s.t`.
+        `forest/foxes.n`. It also holds the time `s.t`. For the observable of a group it also holds the parameters per
+        member of the interactions whose role binds the group, so `s.growth.r` of one member is its own rate.
 
         Args:
             scope:
                 The path of the nested system whose symbols the namespace holds, empty for the root.
+
+            group:
+                The path of the group whose members read the namespace, or `None` for the system.
 
         Returns:
             namespace:
@@ -248,12 +252,28 @@ class BaseProblem:
         """
         prefix = f'{scope}/' if scope else ''
         entries = {entry.name: entry for layout in (self.states, self.parameters) for entry in layout.entries}
+        names = [name for name in self.symbols if name in entries and entries[name].members is None]
+        names.extend(self._get_member_parameters(group) if group is not None else ())
         items: dict[str, object] = {
-            name[len(prefix) :]: self.symbols[name]
-            for name in self.symbols
-            if name.startswith(prefix) and name in entries and entries[name].members is None
+            name[len(prefix) :]: self.symbols[name] for name in names if name.startswith(prefix)
         }
         return self._get_tree(items, t=self.time)
+
+    def _get_member_parameters(self, group: str) -> tuple[str, ...]:
+        """Return the dotted names of the parameters per member read by a group.
+
+        They are the parameters shaped by one role, such as `growth.r` of `PerMember('target')`, of the interactions
+        whose role binds the group.
+        """
+        names = []
+        for record in self.interactions:
+            for name, fields in record.interaction.get_declarations().items():
+                shape = fields.get('shape')
+                if fields['kind'] == 'parameter' and shape and len(shape) == 1:
+                    dotted = f'{record.path}.{name}'
+                    if record.roles.get(str(shape[0])) == group and dotted in self.symbols:
+                        names.append(dotted)
+        return tuple(names)
 
     @staticmethod
     def _get_tree(items: Mapping[str, object], **root: object) -> SimpleNamespace:

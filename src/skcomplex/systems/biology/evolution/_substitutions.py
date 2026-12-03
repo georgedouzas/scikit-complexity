@@ -249,9 +249,9 @@ class OriginFixationWalkSystem(BaseSystem):
     _topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
 
     @staticmethod
-    def _get_field_share(alleles: Array, fields: Array) -> float:
-        """Return the share `sum_i h_i s_i` of the fields in the fitness of the genome."""
-        return float(alleles @ fields)
+    def _get_field_share(s: SimpleNamespace) -> Expression:
+        """Return the share `h_i s_i` of one locus in the fitness, with the field `h_i` of the substitution."""
+        return s.s * s.substitution.h
 
     @staticmethod
     def _get_coupling_share(alleles: Array, couplings: Array) -> float:
@@ -270,20 +270,14 @@ class OriginFixationWalkSystem(BaseSystem):
         return s.substitution.F0 + s.field_share + s.coupling_share
 
     @staticmethod
-    def _walk_observables(fields: Array, couplings: Array | None) -> list[Observable]:
+    def _walk_observables(loci: int, couplings: Array | None) -> list[Observable]:
         """Return the shares of the fields and the couplings, and the genome fitness.
 
-        The shares are those in the fitness of the genome.
+        The shares are those in the fitness of the genome, and the fields are those of the substitution.
         """
-        loci = len(fields)
         matrix = np.zeros((loci, loci)) if couplings is None else np.asarray(couplings)
         return [
-            Observable(
-                'field_share',
-                group='genome',
-                variable='s',
-                kind=partial(OriginFixationWalkSystem._get_field_share, fields=np.asarray(fields)),
-            ),
+            Observable('field_share', OriginFixationWalkSystem._get_field_share, group='genome', kind='sum'),
             Observable(
                 'coupling_share',
                 group='genome',
@@ -361,4 +355,4 @@ class OriginFixationWalkSystem(BaseSystem):
                 ),
             ],
         )
-        self.observables_ = tuple(OriginFixationWalkSystem._walk_observables(fields, couplings))
+        self.observables_ = tuple(OriginFixationWalkSystem._walk_observables(self.loci, couplings))

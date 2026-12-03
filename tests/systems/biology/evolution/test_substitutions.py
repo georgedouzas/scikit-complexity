@@ -29,3 +29,12 @@ def test_origin_fixation_walk_climbs_the_landscape():
     fields = system.system_.get_params()['substitution__h']
     assert trajectory.get_values('fitness')[-1] == pytest.approx(1.0 + np.abs(fields).sum(), abs=0.02)
     assert trajectory.get_values('fitness')[-1] > trajectory.get_values('fitness')[0]
+
+
+def test_origin_fixation_walk_field_share_reads_the_fields_of_the_substitution():
+    """Test that the share of the fields reads the fields of the substitution, before and after `set_params`."""
+    system = OriginFixationWalkSystem(loci=6, random_state=0).prepare().system_
+    fields = system.get_params()['substitution__h']
+    assert system.prepare().simulate(until=0).get_values('field_share')[0] == pytest.approx(-fields.sum())
+    trajectory = system.set_params(substitution__h=2 * fields).prepare().simulate(until=0)
+    assert trajectory.get_values('field_share')[0] == pytest.approx(-2 * fields.sum())

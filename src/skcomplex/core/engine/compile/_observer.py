@@ -14,7 +14,7 @@ from ...components.interactions import BaseInteraction
 from ...components.laws.utils import reduction
 from ...errors import ValidationError
 from ...types import Observable
-from .._utils import vector
+from .._utils import binding_of, vector
 from ..enums import ReadKind
 from ..problems import BaseProblem, Problem
 from ..problems._reference import Reference
@@ -120,26 +120,54 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
                 references.update(other_references)
         return self._get_value_of(observable.expression, namespace, self.declarations.time), references
 
-    def _get_scalars(self, scope: str) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
+    def _get_scalars(self, scope: str, group: str | None = None) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
         """Return the namespace of the single elements and interactions of a system.
 
         The references of its symbols come with it. The namespace nests them by their dotted names and holds the time
-        `t`.
+        `t`. For the members of a group it also holds the parameters per member of the interactions whose role binds
+        the group, read per member, so `s.growth.r` of one member is its own rate.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
         references: dict[Expression, Reference] = {}
         for block in self.declarations.blocks.values():
+            per_member = self._get_member_parameters(block, group) if group is not None else ()
             for variable, entry in block.entries.items():
-                if entry.members is None and entry.name.startswith(prefix):
+                if (entry.members is None or variable in per_member) and entry.name.startswith(prefix):
                     items[entry.name[len(prefix) :]] = block.symbols[variable]
+                    source = ReadKind.MEMBER if variable in per_member else None
                     references.update(
                         {
-                            item: block.references[item]
+                            item: (
+                                block.references[item]
+                                if source is None
+                                else replace(block.references[item], source=source)
+                            )
                             for item in Problem.get_real_components_of(block.symbols[variable])
                         },
                     )
         return BaseProblem._get_tree(items, t=self.declarations.time), references
+
+    @staticmethod
+    def _get_member_parameters(block: _Block, group: str) -> tuple[str, ...]:
+        """Return the parameters per member of an interaction whose role binds a group.
+
+        They are the parameters shaped by one role, such as `r` of `PerMember('target')`, whose role binds the group.
+        """
+        component = block.node.component
+        if not isinstance(component, BaseInteraction):
+            return ()
+        names = []
+        for name, fields in component.get_declarations().items():
+            shape = fields.get('shape') or ()
+            role = str(shape[0]) if fields['kind'] == 'parameter' and len(shape) == 1 else None
+            if (
+                role is not None
+                and name in block.entries
+                and f'{block.node.scope}{binding_of(component, role)}' == group
+            ):
+                names.append(name)
+        return tuple(names)
 
     def _get_value(
         self,
@@ -155,7 +183,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
             return self.values_[path]
         block = self.declarations.blocks[ObservableEvaluator._join(scope, observable.group)]
         source = self._get_source_of(block)
-        system, references = self._get_scalars(scope)
+        system, references = self._get_scalars(scope, block.node.path)
         references.update({item: replace(reference, source=source) for item, reference in block.references.items()})
         value = self._get_reduced_value(path, observable, block, system)
         self.values_[path] = (value, references)
