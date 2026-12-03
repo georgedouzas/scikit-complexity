@@ -60,7 +60,7 @@ class QuasiGeostrophicSiteElement(Element):
         self.zeta = zeta
 
 
-def _get_inversion(zeta: Expression, Rd: object) -> Expression:
+def _get_inversion(zeta: Expression, Rd: Expression) -> Expression:
     """Return the streamfunction of the relative potential vorticity `zeta`, inverted with walls at rest."""
     streamfunction: Expression = inverse_helmholtz(zeta, 1 / Rd, ('fixed', 0))
     return streamfunction

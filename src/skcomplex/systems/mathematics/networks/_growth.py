@@ -12,7 +12,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
-from sage.all__sagemath_symbolics import exp, ln, oo, pi, sin
+from sage.all__sagemath_symbolics import Expression, exp, ln, oo, pi, sin
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -746,8 +746,8 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         arrivals: int,
         *,
         edges: int,
-        fading: object,
-        temperature: object,
+        fading: Expression,
+        temperature: Expression,
     ) -> object:
         """Return the Fermi-Dirac probability of a candidate node's hyperbolic distance.
 

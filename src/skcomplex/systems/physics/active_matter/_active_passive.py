@@ -130,7 +130,7 @@ class SoftRepulsionInteraction(Interaction):
         self.radius = radius
 
     @staticmethod
-    def _get_energy(r: Expression, *, epsilon: object, radius: object, exponent: object) -> Expression:
+    def _get_energy(r: Expression, *, epsilon: Expression, radius: Expression, exponent: Expression) -> Expression:
         """Return the energy of the soft repulsion between two agents at the distance `r`."""
         overlap = 1 - r / (2 * radius)
         return epsilon * 2 * radius * overlap ** (exponent + 1) / (exponent + 1)
