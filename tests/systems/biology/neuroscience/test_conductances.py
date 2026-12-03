@@ -68,6 +68,15 @@ def test_fitzhugh_nagumo_spiral_keeps_medium_active():
     assert excitations >= 3
 
 
+def test_fitzhugh_nagumo_medium_reads_the_diffusion_of_its_interaction():
+    """Test that the diffusion of the medium is a parameter of its interaction that `set_params` changes."""
+    system = FitzhughNagumoSystem(shape=(8, 8), D=1.0).prepare()
+    assert 'v_diffusion.D' in system.parameters_
+    spread = system.simulate(dt=1, until=5).get_lattice('medium.v')[-1]
+    still = system.set_params(D=0.0).prepare().simulate(dt=1, until=5).get_lattice('medium.v')[-1]
+    assert not np.allclose(spread, still)
+
+
 class MembraneElement(Element):
     """Membrane with a potential `u` and a recovery `r`."""
 
