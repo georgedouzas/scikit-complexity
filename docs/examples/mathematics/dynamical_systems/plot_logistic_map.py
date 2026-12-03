@@ -9,8 +9,8 @@ such as the period-3 window near `r = 3.83`.
 # %%
 # The map runs at the chaotic rate `r = 3.7`, and the system logs `x` as a time series. The orbit diagram, the values
 # that `x` visits after a transient of 500 steps at 400 values of `r`, is logged once as points, and the blueprint puts
-# it first, as the primary view. The dotted path `map.r` sets the rate of every run on one prepared copy of the system,
-# so the map is compiled once for all 400 rates.
+# it first, as the primary view. The dotted path `logistic.r` sets the rate of every run on one prepared copy of the
+# system, so the map is compiled once for all 400 rates.
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -45,7 +45,7 @@ blueprint = rrb.Blueprint(
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = LogisticMapSystem(r=3.7).prepare().simulate(observers=[observer])
 rates = np.linspace(2.8, 4.0, 400)
-diagram = orbit_diagram(LogisticMapSystem(), 'map.r', rates, 'map.x', transient=500, keep=100, dt=1)
+diagram = orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', transient=500, keep=100, dt=1)
 points = np.array(
     [(100 * r, -100 * x) for r, values in zip(rates, diagram.points, strict=True) for x in values],
 )
@@ -62,7 +62,7 @@ sample = np.linspace(2.8, 4.0, 41)
 exponents = [
     lyapunov(
         LogisticMapSystem(r=3.7),
-        kind_params={'until': 1000, 'parameters': {'map.r': r}},
+        kind_params={'until': 1000, 'parameters': {'logistic.r': r}},
     ).exponents[0]
     for r in sample
 ]

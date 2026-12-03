@@ -10,6 +10,7 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from ..components.elements import BaseElement, Element
+from ..components.interactions import BaseInteraction
 from ..engine._utils import declared_variables
 from ..engine.problems import DeclaredElement, GroupElement
 from ..engine.runtime import TrajectoryResult
@@ -96,11 +97,25 @@ def _get_members(element: Element, size: int, values: Mapping[str, object]) -> B
     return members
 
 
+def _get_member_parameters(interaction: BaseInteraction) -> set[str]:
+    """Return the names of the parameters per member of an interaction.
+
+    They are the parameters shaped by one role, such as `r` of `PerMember('target')`, which hold the one value of a
+    single element and one value per member of a group.
+    """
+    return {
+        name
+        for name, fields in interaction.get_declarations().items()
+        if fields['kind'] == 'parameter' and len(fields.get('shape') or ()) == 1
+    }
+
+
 def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.ArrayLike] | None = None) -> System:
     """Return a system whose single elements become elements of many members.
 
     Every element of the `System` takes `size` members, which start from the values of the element, except the dotted
-    paths given in `values`, which take one value per member.
+    paths given in `values`, which take one value per member. A path may also name a parameter per member of an
+    interaction, such as `logistic.r` of a map, which then holds one value per member of the group its role binds.
 
     Args:
         system:
@@ -110,8 +125,8 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
             The number of members of every element.
 
         values:
-            A mapping from dotted path of a value of an element, or of its starting derivative such as `"ball.x'"`,
-            to its per-member values, one row per member.
+            A mapping from dotted path of a value of an element, of its starting derivative such as `"ball.x'"`, or of
+            a parameter per member of an interaction, to its per-member values, one row per member.
 
     Returns:
         system:
@@ -133,12 +148,16 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
         )
         raise ValidationError(error_msg)
     names = {element.label: _get_value_names(element) for element in system.elements}
+    names.update({interaction.label: _get_member_parameters(interaction) for interaction in system.interactions})
     by_label: dict[str, dict[str, object]] = {label: {} for label in names}
     for path, value in (values or {}).items():
         label, _, name = path.partition('.')
         if label not in names or name.rstrip("'") not in names[label]:
             available = ', '.join(f'{item}.{field}' for item, fields in names.items() for field in sorted(fields))
-            error_msg = f'{path} is not a value of an element of the system. Available paths are: {available}.'
+            error_msg = (
+                f'{path} is not a value of an element or a parameter per member of an interaction of the system. '
+                f'Available paths are: {available}.'
+            )
             raise ValidationError(error_msg)
         array = np.asarray(value)
         if array.ndim == 0 or array.shape[0] != size:
@@ -149,7 +168,9 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
     return System(
         system.label,
         elements=elements,
-        interactions=[clone(interaction) for interaction in system.interactions],
+        interactions=[
+            clone(interaction).set_params(**by_label[interaction.label]) for interaction in system.interactions
+        ],
         space=system.space,
         solver=system.solver,
         solver_params=system.solver_params,

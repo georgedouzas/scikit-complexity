@@ -638,13 +638,15 @@ class Observable:
 class PerMember:
     """A parameter of an interaction with one value per member of a group.
 
-    The group is the one a role binds. It is written in `Annotated` beside the allowed values, such as `m: Annotated[npt.ArrayLike,
-    PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0` for the maintenance of every consumer species. A law that
-    runs over the members of that group reads `s.m` as the value of its own member, as it reads `s.consumers.N`, a
-    reduction over that group reads the value of every member it reduces, and a number stands for the same value for
-    every member. The system compiles the parameter once, with one entry per member, so `set_params` and a
-    calibration move it as one parameter. It holds the growth rate of every species, the mortality of every consumer,
-    and the threshold of every neuron.
+    The group is the one a role binds. It is written in `Annotated` beside the allowed values, such as
+    `m: Annotated[npt.ArrayLike, PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0` for the maintenance of every
+    consumer species. A law that runs over the members of that group reads `s.m` as the value of its own member, as it
+    reads `s.consumers.N`, a reduction over that group reads the value of every member it reduces, and a number stands
+    for the same value for every member. An observable of the group reads it as `s.<interaction>.m`. The system compiles
+    the parameter once, with one entry per member, so `set_params` and a calibration move it as one parameter. A role
+    that binds a single element makes it a plain parameter of one value, so `replicate` can give every replica its own
+    value. The allowed values may be complex, `CC`, such as the constant `c` of `z**2 + c` at every point of a plane.
+    It holds the growth rate of every species, the mortality of every consumer, and the threshold of every neuron.
 
     Read more in the user guide, under Interactions.
 

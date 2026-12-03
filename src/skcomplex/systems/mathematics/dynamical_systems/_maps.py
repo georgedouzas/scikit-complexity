@@ -6,6 +6,7 @@
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
@@ -18,7 +19,7 @@ from ....core.components.laws.utils import mod, where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ...general.dynamics import DynamicalSystem
 from ...general.dynamics.types import Equations
 
@@ -28,26 +29,37 @@ GOLDEN_MEAN = (math.sqrt(5) - 1) / 2
 class LogisticMapInteraction(Interaction):
     """The law of the logistic map `x' = r x (1 - x)`.
 
-    The growth rate `r` is a value of the element, so a group of maps can give every member a rate of its own.
+    The growth rate `r` holds one value per member, so a group of maps can give every member a rate of its own, and
+    `replicate` gives every replica of one map its own rate as `logistic.r`.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The element whose state `x` the map moves, with the growth rate `r` among its values.
+            The element or group whose state `x` the map moves.
+
+        r:
+            The growth rate, one value or one value per member of the target.
 
     Examples:
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapInteraction
-        >>> LogisticMapInteraction('logistic', target='map').target
-        'map'
+        >>> LogisticMapInteraction('logistic', target='map', r=3.2).r
+        3.2
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'map') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'map',
+        r: Annotated[npt.ArrayLike, PerMember('target')] = 3.7,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next value of the state as the law.
@@ -57,7 +69,7 @@ class LogisticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, r = context.target.x, context.target.r
+        x, r = context.target.x, context.r
         self.laws_: list[BaseLaw] = [UpdateLaw(x, r * x * (1 - x))]
 
 
@@ -66,7 +78,7 @@ class LogisticMapSystem(BaseSystem):
 
     The map reaches chaos through period doubling as `r` grows.
 
-    The system has the state `map.x` and the parameter `map.r`. An array of initial values gives an ensemble of
+    The system has the state `map.x` and the parameter `logistic.r`. An array of initial values gives an ensemble of
     maps iterated together, with one entry of `map.x` per map.
 
     Args:
@@ -160,8 +172,8 @@ class LogisticMapSystem(BaseSystem):
         size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
         self.system_ = System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'r': self.r}, n_members=size)],
-            interactions=[LogisticMapInteraction('logistic', target='map')],
+            elements=[Element('map', values={'x': self.x}, n_members=size)],
+            interactions=[LogisticMapInteraction('logistic', target='map', r=self.r)],
         )
 
 

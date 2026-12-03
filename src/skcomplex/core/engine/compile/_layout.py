@@ -68,7 +68,7 @@ class LayoutPass(BasePass):
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
         >>> [entry.name for entry in compilation.layout.parameters]
-        ['growth.r', 'growth.K', 'growth.p', 'growth.h', 'growth.tau', 'predation.a', 'predation.b', 'death.d']
+        ['growth.r', 'predation.a', 'predation.b', 'death.d']
     """
 
     def _get_reads(self) -> tuple[str, ...]:
@@ -205,7 +205,11 @@ class LayoutPass(BasePass):
             if declaration.shape is None:
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=False)
         for variable, declaration in {**states, **parameters}.items():
-            if declaration.shape is not None:
+            if declaration.shape is not None and LayoutPass._binds_one(node, declaration, groups):
+                plain = replace(declaration, shape=None)
+                is_state = variable in states
+                declarations, block = LayoutPass._declare(declarations, block, variable, plain, is_state=is_state)
+            elif declaration.shape is not None:
                 shape = LayoutPass._get_role_shape(node, variable, declaration, groups)
                 declarations, block = LayoutPass._declare_shaped(declarations, block, variable, shape, declaration)
         if node.is_agent:
@@ -336,6 +340,21 @@ class LayoutPass(BasePass):
         return LayoutPass._copy_with_entry(declarations, entry, value, is_state), block
 
     @staticmethod
+    def _binds_one(node: _Node, declaration: _Variable, groups: Mapping[str, int]) -> bool:
+        """Return whether a parameter per member has a role that binds one element.
+
+        Such a parameter holds the one value of that element, as a plain parameter does, so a system of single elements
+        and the same system replicated into groups take the same interaction, such as the rate of a map that
+        `replicate` gives every member of its own.
+        """
+        shape = declaration.shape or ()
+        roles = declarations_of(node.component_type, VariableKind.ROLE)
+        if len(shape) != 1 or shape[0] not in roles:
+            return False
+        label = binding_of(node.component, shape[0])
+        return isinstance(label, str) and f'{node.scope}{label}' not in groups
+
+    @staticmethod
     def _get_role_shape(
         node: _Node,
         variable: str,
@@ -402,7 +421,7 @@ class LayoutPass(BasePass):
         }
         allowed = component._get_allowed()
         shaped = {}
-        for name, value in component._get_law_params().items():
+        for name, value in component._get_compiled_params().items():
             if name in roles or not isinstance(value, list | np.ndarray):
                 continue
             try:
@@ -429,7 +448,9 @@ class LayoutPass(BasePass):
 
         The parameter is one of a component. The parameter takes one block of the vector in row-major order, which laws
         read as `s.<variable>`, one symbol that the reductions taking it lower to the reshaped block. A matrix given as
-        its entries row after row takes its shape back.
+        its entries row after row takes its shape back. A complex parameter per member, such as the constant `c` of
+        `z**2 + c` at every point of a plane, holds the real and imaginary part of every member in a row, and laws read
+        it as `c_re + I*c_im`, as a complex value of an element.
         """
         node = block.node
         name = f'{node.path}.{variable}'
@@ -440,13 +461,21 @@ class LayoutPass(BasePass):
         value = LayoutPass._coerce_value(name, given, shape, declaration.domain)
         is_state = declaration.adaptive
         members = shape[0] if len(shape) == 1 else None
-        entry = Entry(name, declarations.ends[is_state], shape, declaration.domain, members)
-        handle = symbol(f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}', declaration.domain)
+        is_complex = declaration.domain is CC and members is not None
+        entry = Entry(name, declarations.ends[is_state], shape, declaration.domain, members, is_complex)
+        base = f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}'
+        if is_complex:
+            parts = [symbol(f'{base}_{part}', RR) for part in ('re', 'im')]
+            handle = parts[0] + I * parts[1]
+            references = {item: Reference(entry, is_state, column) for column, item in enumerate(parts)}
+        else:
+            handle = symbol(base, declaration.domain)
+            references = {handle: Reference(entry, is_state, 0)}
         block = replace(
             block,
             symbols={**block.symbols, variable: handle},
             entries={**block.entries, variable: entry},
-            references={**block.references, handle: Reference(entry, is_state, 0)},
+            references={**block.references, **references},
         )
         return LayoutPass._copy_with_entry(declarations, entry, value, is_state), block
 

@@ -1272,7 +1272,10 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_shape_issues(nodes: list[_Node]) -> list[Issue]:
-        """Return the shaped parameters whose roles are not bound to groups."""
+        """Return the shaped parameters whose roles are not bound to groups.
+
+        A parameter per member whose role binds a single element holds its one value, so it raises no issue.
+        """
         groups = LayoutPass._get_group_sizes(nodes)
         issues = []
         for node in nodes:
@@ -1281,7 +1284,7 @@ class PassCompiler(BaseCompiler):
                 **declarations_of(node.component_type, VariableKind.PARAMETER),
             }
             for name, declaration in declarations.items():
-                if declaration.shape is None:
+                if declaration.shape is None or LayoutPass._binds_one(node, declaration, groups):
                     continue
                 try:
                     LayoutPass._get_role_shape(node, name, declaration, groups)
