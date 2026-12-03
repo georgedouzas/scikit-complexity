@@ -36,3 +36,13 @@ def test_double_gyre_inverts_its_vorticity_once_per_rate(monkeypatch):
     problem = DoubleGyreSystem(n_sites=16, backend=NumpyBackend()).prepare().system_._problem
     problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     assert len(solves) == 1
+
+
+def test_double_gyre_wind_drives_the_vorticity_at_its_curl_per_site_after_set_params():
+    """Test that the vorticity at rest grows at the curl of the wind, one value per site, set after the build."""
+    built = DoubleGyreSystem(n_sites=4, backend=NumpyBackend()).prepare().system_
+    curl = np.arange(16.0)
+    problem = built.set_params(wind__curl=curl).prepare()._problem
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    entry = problem.states.get_entry('basin.zeta')
+    np.testing.assert_allclose(rates[entry.start : entry.start + 16], curl, atol=1e-12)

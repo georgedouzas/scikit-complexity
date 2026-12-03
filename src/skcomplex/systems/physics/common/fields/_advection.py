@@ -6,7 +6,7 @@ Advection carries a state of a field by a drift, the conservation law whose flux
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import cast
 
@@ -46,6 +46,10 @@ class AdvectionInteraction(Interaction):
         source:
             A function of the namespace that returns the source, or `None` for none.
 
+        params:
+            The model parameters the drift and the source read as `s.<name>`, such as `{'beta': 1.0}`, or `None` for
+            none.
+
     Raises:
         ValidationError:
             The state is not a name, or a function is not callable.
@@ -74,8 +78,9 @@ class AdvectionInteraction(Interaction):
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.state = state
         self.drift = drift

@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import Expression, oo
-from sage.sets.real_set import RealSet
+import numpy.typing as npt
+from sage.all__sagemath_symbolics import Expression
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -21,8 +21,9 @@ from ....core.components.laws.utils import inverse_helmholtz, partial
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, RungeKuttaSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ..common.fields import AdvectionInteraction, DiffusivityInteraction
 
 DOUBLE_GYRE_SOLVER = RungeKuttaSolver(dt=0.4)
@@ -34,9 +35,9 @@ class QuasiGeostrophicSiteElement(Element):
     Every site holds the relative potential vorticity of the water column at one position.
 
     A site holds the relative potential vorticity `zeta = laplacian(psi) - psi / Rd**2`, the potential vorticity
-    without the planetary part `beta y`, with the deformation radius `Rd` of the stratified water, which turns it into
-    the streamfunction `psi`, and the curl of the wind stress `curl` at the site. The interactions of the system hold
-    the planetary vorticity gradient `beta` and the viscosity `nu`.
+    without the planetary part `beta y`, which the deformation radius `Rd` of the stratified water turns into the
+    streamfunction `psi`. The interactions of the system hold the deformation radius, the planetary vorticity gradient
+    `beta`, the curl of the wind stress, and the viscosity `nu`.
 
     Args:
         label:
@@ -45,43 +46,29 @@ class QuasiGeostrophicSiteElement(Element):
         zeta:
             The initial relative potential vorticity, one value or one per site.
 
-        Rd:
-            The deformation radius.
-
-        curl:
-            The curl of the wind stress, one value or one per site.
-
         space:
             The lattice of the sites, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.oceanography import QuasiGeostrophicSiteElement
-        >>> QuasiGeostrophicSiteElement('site').Rd
-        1.0
+        >>> QuasiGeostrophicSiteElement('site', zeta=0.5).zeta
+        0.5
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        zeta: object = 0.0,
-        Rd: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        curl: object = 0.0,
-        space: BaseSpace | None = None,
-    ) -> None:
+    def __init__(self, label: str, *, zeta: object = 0.0, space: BaseSpace | None = None) -> None:
         super().__init__(label, space=space)
         self.zeta = zeta
-        self.Rd = Rd
-        self.curl = curl
+
+
+def _get_inversion(zeta: Expression, Rd: object) -> Expression:
+    """Return the streamfunction of the relative potential vorticity `zeta`, inverted with walls at rest."""
+    streamfunction: Expression = inverse_helmholtz(zeta, 1 / Rd, ('fixed', 0))
+    return streamfunction
 
 
 def _get_streamfunction(s: SimpleNamespace) -> Expression:
-    """Return the streamfunction of a site.
-
-    It is the inversion of its relative potential vorticity with walls at rest.
-    """
-    streamfunction: Expression = inverse_helmholtz(s.zeta, 1 / s.Rd, ('fixed', 0))
-    return streamfunction
+    """Return the streamfunction of a site, with the deformation radius of the interaction `transport`."""
+    return _get_inversion(s.zeta, s.transport.Rd)
 
 
 class WindStressInteraction(Interaction):
@@ -97,28 +84,32 @@ class WindStressInteraction(Interaction):
         target:
             The path of the basin.
 
+        curl:
+            The curl of the wind stress, one value per site of the target or one for all.
+
     Examples:
         >>> from skcomplex.systems.physics.oceanography import WindStressInteraction
-        >>> WindStressInteraction('wind', target='basin').target
-        'basin'
+        >>> WindStressInteraction('wind', target='basin', curl=0.5).curl
+        0.5
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, curl: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
         super().__init__(label)
         self.target = target
+        self.curl = curl
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the vorticity of the basin to the curl of the wind stress.
 
         Args:
             context:
-                The namespace of the basin and the time `t`.
+                The namespace of the basin, the curl, and the time `t`.
         """
         super()._prepare(context)
         zeta = context.target.zeta
-        self.laws_ = [RateLaw(zeta.diff(context.t), context.target.curl)]
+        self.laws_ = [RateLaw(zeta.diff(context.t), context.curl)]
 
 
 def _get_sites(values: np.ndarray) -> np.ndarray:
@@ -196,13 +187,17 @@ class DoubleGyreSystem(BaseSystem):
         backend_params:
             The arguments of the backend a name gives, or `None` for its defaults.
 
+    Raises:
+        ValidationError:
+            The deformation radius is not positive.
+
     References:
         - Munk 1950
         - arXiv:1910.00583
 
     Examples:
         >>> from skcomplex.systems.physics.oceanography import DoubleGyreSystem
-        >>> DoubleGyreSystem(n_sites=16).prepare().system_.elements[0].Rd
+        >>> DoubleGyreSystem(n_sites=16).prepare().system_.get_params()['transport__Rd']
         1.0
     """
 
@@ -247,15 +242,28 @@ class DoubleGyreSystem(BaseSystem):
         self.nu = nu
         self.tau0 = tau0
 
+    def _check(self) -> None:
+        """Raise an error for a model parameter the system cannot take.
+
+        Raises:
+            ValidationError:
+                The deformation radius is not positive.
+        """
+        super()._check()
+        if not self.Rd > 0:
+            error_msg = f'The deformation radius Rd of {self._get_owner()} is {self.Rd}. Use a positive number.'
+            raise ValidationError(error_msg)
+
     @staticmethod
     def _get_velocity(s: SimpleNamespace) -> list[Expression]:
         """Return the geostrophic velocity of a site, `(-psi_y, psi_x)`."""
-        streamfunction = _get_streamfunction(s.target)
+        streamfunction = _get_inversion(s.target.zeta, s.Rd)
         return [-partial(streamfunction, 1), partial(streamfunction, 0)]
 
-    def _get_beta_drift(self, s: SimpleNamespace) -> Expression:
+    @staticmethod
+    def _get_beta_drift(s: SimpleNamespace) -> Expression:
         """Return the advection of the planetary vorticity, `-beta psi_x`."""
-        drift: Expression = -self.beta * partial(_get_streamfunction(s.target), 0)
+        drift: Expression = -s.beta * partial(_get_inversion(s.target.zeta, s.Rd), 0)
         return drift
 
     def _prepare(self, context: None = None) -> None:
@@ -272,8 +280,6 @@ class DoubleGyreSystem(BaseSystem):
         basin = QuasiGeostrophicSiteElement(
             'basin',
             zeta=np.zeros(self.n_sites**2),
-            Rd=self.Rd,
-            curl=np.broadcast_to(curl, (self.n_sites, self.n_sites)).ravel(),
             space=LatticeSpace((self.n_sites, self.n_sites), spacing=spacing, boundary='fixed'),
         )
         transport = AdvectionInteraction(
@@ -282,8 +288,13 @@ class DoubleGyreSystem(BaseSystem):
             state='zeta',
             drift=self._get_velocity,
             source=self._get_beta_drift,
+            params={'Rd': self.Rd, 'beta': self.beta},
         )
-        wind = WindStressInteraction('wind', target='basin')
+        wind = WindStressInteraction(
+            'wind',
+            target='basin',
+            curl=np.broadcast_to(curl, (self.n_sites, self.n_sites)).ravel(),
+        )
         viscosity = DiffusivityInteraction('viscosity', target='basin', state='zeta', coefficient=self.nu)
         self.system_ = System(
             self.label,
