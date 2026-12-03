@@ -180,7 +180,9 @@ class ActiveCurrentInteraction(Interaction):
 
 
 class PolarGelSiteElement(Element):
-    """Sites of an active polar gel, with a polarisation and the constants of the gel.
+    """Sites of an active polar gel, with a polarisation.
+
+    The constants of the gel are parameters of `PolarGelFlowInteraction`.
 
     Args:
         label:
@@ -188,6 +190,36 @@ class PolarGelSiteElement(Element):
 
         p:
             The initial polarisation, or one polarisation per site.
+
+        space:
+            The lattice of the sites, or `None` for one site.
+
+    Examples:
+        >>> from skcomplex.systems.physics.active_matter import PolarGelSiteElement
+        >>> PolarGelSiteElement('site', p=(1.0, 0.0)).p
+        (1.0, 0.0)
+    """
+
+    def __init__(self, label: str, *, p: object = 0.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.p = p
+
+
+class PolarGelFlowInteraction(Interaction):
+    """Transport and relaxation of the polarisation of an active polar gel in the Stokes flow of its stresses.
+
+    The polarisation follows `p_t = -C(p, u, xi) + h / gamma`, with the corotational transport `C` of Beris and
+    Edwards and the molecular field `h = -a p - c |p|^2 p + K laplacian(p)`. The velocity solves
+    `eta laplacian(u) - grad(P) + div(sigma) = 0`, `div(u) = 0`, with the stress
+    `sigma = -xi (p h + h p) / 2 + (p h - h p) / 2 - zeta p p`, as in Kruse et al. It is the flow of the actin cortex
+    of a cell, of a layer of motile bacteria, or of a film of microtubules and motors.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the gel, whose value is the polarisation `p`.
 
         a:
             The coefficient of `|p|^2 / 2` of the energy, negative in the polar phase.
@@ -210,20 +242,17 @@ class PolarGelSiteElement(Element):
         zeta:
             The activity.
 
-        space:
-            The lattice of the sites, or `None` for one site.
-
     Examples:
-        >>> from skcomplex.systems.physics.active_matter import PolarGelSiteElement
-        >>> PolarGelSiteElement('site').xi
-        0.0
+        >>> from skcomplex.systems.physics.active_matter import PolarGelFlowInteraction
+        >>> PolarGelFlowInteraction('flow', target='gel').zeta
+        -0.5
     """
 
     def __init__(
         self,
         label: str,
         *,
-        p: object = 0.0,
+        target: Role,
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 1.0,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -231,10 +260,9 @@ class PolarGelSiteElement(Element):
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         eta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         zeta: float = -0.5,
-        space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space)
-        self.p = p
+        super().__init__(label)
+        self.target = target
         self.a = a
         self.c = c
         self.K = K
@@ -243,47 +271,20 @@ class PolarGelSiteElement(Element):
         self.eta = eta
         self.zeta = zeta
 
-
-class PolarGelFlowInteraction(Interaction):
-    """Transport and relaxation of the polarisation of an active polar gel in the Stokes flow of its stresses.
-
-    The polarisation follows `p_t = -C(p, u, xi) + h / gamma`, with the corotational transport `C` of Beris and
-    Edwards and the molecular field `h = -a p - c |p|^2 p + K laplacian(p)`. The velocity solves
-    `eta laplacian(u) - grad(P) + div(sigma) = 0`, `div(u) = 0`, with the stress
-    `sigma = -xi (p h + h p) / 2 + (p h - h p) / 2 - zeta p p`, as in Kruse et al. It is the flow of the actin cortex
-    of a cell, of a layer of motile bacteria, or of a film of microtubules and motors.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the gel, whose values are the polarisation `p` and the constants of the gel.
-
-    Examples:
-        >>> from skcomplex.systems.physics.active_matter import PolarGelFlowInteraction
-        >>> PolarGelFlowInteraction('flow', target='gel').target
-        'gel'
-    """
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
+    @staticmethod
+    def _get_molecular_field(p: FreeModuleElement, flow: SimpleNamespace) -> FreeModuleElement:
+        """Return the molecular field of the polarisation `p` at a site, with the constants of the flow."""
+        return -flow.a * p - flow.c * p.dot_product(p) * p + flow.K * p.apply_map(laplacian)
 
     @staticmethod
-    def _get_molecular_field(s: SimpleNamespace) -> FreeModuleElement:
-        """Return the molecular field of the polarisation at a site."""
-        return -s.a * s.p - s.c * s.p.dot_product(s.p) * s.p + s.K * s.p.apply_map(laplacian)
-
-    @staticmethod
-    def _get_velocity(s: SimpleNamespace) -> FreeModuleElement:
+    def _get_velocity(p: FreeModuleElement, flow: SimpleNamespace) -> FreeModuleElement:
         """Return the velocity of the Stokes flow of the elastic and active stresses at a site."""
-        field = PolarGelFlowInteraction._get_molecular_field(s)
-        outer = s.p.outer_product(field)
-        stress = -s.xi * (outer + outer.transpose()) / 2 + (outer - outer.transpose()) / 2
-        stress -= s.zeta * s.p.outer_product(s.p)
+        field = PolarGelFlowInteraction._get_molecular_field(p, flow)
+        outer = p.outer_product(field)
+        stress = -flow.xi * (outer + outer.transpose()) / 2 + (outer - outer.transpose()) / 2
+        stress -= flow.zeta * p.outer_product(p)
         force = tensor_divergence(stress)
-        return leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item / s.eta)))
+        return leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item / flow.eta)))
 
     @staticmethod
     def _check_matrix(utility: str, value: object) -> Matrix:
@@ -351,13 +352,15 @@ class PolarGelFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        transport = self._get_corotational_transport(s.p, self._get_velocity(s), s.xi)
-        self.laws_ = [RateLaw(s.p, -transport + self._get_molecular_field(s) / s.gamma)]
+        p = context.target.p
+        transport = self._get_corotational_transport(p, self._get_velocity(p, context), context.xi)
+        self.laws_ = [RateLaw(p, -transport + self._get_molecular_field(p, context) / context.gamma)]
 
 
 class NematicGelSiteElement(Element):
-    """Sites of an active nematic gel, with a symmetric traceless tensor and the constants of the gel.
+    """Sites of an active nematic gel, with a symmetric traceless tensor.
+
+    The constants of the gel are parameters of `NematicGelFlowInteraction`.
 
     Args:
         label:
@@ -365,6 +368,42 @@ class NematicGelSiteElement(Element):
 
         Q:
             The initial tensor, its independent components `Q_xx` and `Q_xy`, or one tensor per site.
+
+        space:
+            The lattice of the sites, or `None` for one site.
+
+    Examples:
+        >>> from skcomplex.systems.physics.active_matter import NematicGelSiteElement
+        >>> NematicGelSiteElement('site', Q=(0.5, 0.0)).Q
+        (0.5, 0.0)
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.Q = Q
+
+
+class NematicGelFlowInteraction(Interaction):
+    """Transport and relaxation of the tensor of an active nematic gel in the Stokes flow of its stresses.
+
+    The tensor follows `Q_t = -C(Q, u, xi) + H / gamma`, with the corotational transport `C` of Beris and Edwards
+    and the molecular field `H` of the Landau-de Gennes energy. The velocity solves
+    `eta laplacian(u) - grad(P) + div(sigma) = 0`, `div(u) = 0`, with the stress `sigma = -xi H + Q H - H Q - zeta Q`.
+    An activity `zeta > 0` is extensile and an activity `zeta < 0` contractile. It is the active turbulence of
+    microtubule bundles, of dense bacteria, or of a monolayer of cells.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the gel, whose value is the tensor `Q`.
 
         a:
             The coefficient of `tr(Q^2) / 2` of the energy, negative in the ordered phase.
@@ -387,12 +426,9 @@ class NematicGelSiteElement(Element):
         zeta:
             The activity.
 
-        space:
-            The lattice of the sites, or `None` for one site.
-
     Examples:
-        >>> from skcomplex.systems.physics.active_matter import NematicGelSiteElement
-        >>> NematicGelSiteElement('site').zeta
+        >>> from skcomplex.systems.physics.active_matter import NematicGelFlowInteraction
+        >>> NematicGelFlowInteraction('flow', target='gel').zeta
         0.5
     """
 
@@ -400,7 +436,7 @@ class NematicGelSiteElement(Element):
         self,
         label: str,
         *,
-        Q: Annotated[object, Tensor('traceless')] = 0.0,
+        target: Role,
         a: float = -1.0,
         c: Annotated[float, RealSet.open(0, oo)] = 2.0,
         K: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -408,10 +444,9 @@ class NematicGelSiteElement(Element):
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         eta: Annotated[float, RealSet.open(0, oo)] = 1.0,
         zeta: float = 0.5,
-        space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space)
-        self.Q = Q
+        super().__init__(label)
+        self.target = target
         self.a = a
         self.c = c
         self.K = K
@@ -420,40 +455,13 @@ class NematicGelSiteElement(Element):
         self.eta = eta
         self.zeta = zeta
 
-
-class NematicGelFlowInteraction(Interaction):
-    """Transport and relaxation of the tensor of an active nematic gel in the Stokes flow of its stresses.
-
-    The tensor follows `Q_t = -C(Q, u, xi) + H / gamma`, with the corotational transport `C` of Beris and Edwards
-    and the molecular field `H` of the Landau-de Gennes energy. The velocity solves
-    `eta laplacian(u) - grad(P) + div(sigma) = 0`, `div(u) = 0`, with the stress `sigma = -xi H + Q H - H Q - zeta Q`.
-    An activity `zeta > 0` is extensile and an activity `zeta < 0` contractile. It is the active turbulence of
-    microtubule bundles, of dense bacteria, or of a monolayer of cells.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the gel, whose values are the tensor `Q` and the constants of the gel.
-
-    Examples:
-        >>> from skcomplex.systems.physics.active_matter import NematicGelFlowInteraction
-        >>> NematicGelFlowInteraction('flow', target='gel').target
-        'gel'
-    """
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
-
     @staticmethod
-    def _get_velocity(s: SimpleNamespace) -> FreeModuleElement:
+    def _get_velocity(tensor: Matrix, flow: SimpleNamespace) -> FreeModuleElement:
         """Return the velocity of the Stokes flow of the elastic and active stresses at a site."""
-        field = LandauDeGennesEnergyInteraction._get_molecular_field(s.Q, s.a, s.c, s.K)
-        stress = -s.xi * field + s.Q * field - field * s.Q - s.zeta * s.Q
+        field = LandauDeGennesEnergyInteraction._get_molecular_field(tensor, flow.a, flow.c, flow.K)
+        stress = -flow.xi * field + tensor * field - field * tensor - flow.zeta * tensor
         force = tensor_divergence(stress)
-        return leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item / s.eta)))
+        return leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item / flow.eta)))
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the tensor, its transport in the flow and its relaxation.
@@ -463,10 +471,11 @@ class NematicGelFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        s = context.target
-        field = LandauDeGennesEnergyInteraction._get_molecular_field(s.Q, s.a, s.c, s.K)
-        transport = PolarGelFlowInteraction._get_corotational_transport(s.Q, self._get_velocity(s), s.xi)
-        self.laws_ = [RateLaw(s.Q, -transport + field / s.gamma)]
+        tensor = context.target.Q
+        field = LandauDeGennesEnergyInteraction._get_molecular_field(tensor, context.a, context.c, context.K)
+        velocity = self._get_velocity(tensor, context)
+        transport = PolarGelFlowInteraction._get_corotational_transport(tensor, velocity, context.xi)
+        self.laws_ = [RateLaw(tensor, -transport + field / context.gamma)]
 
 
 class LandauDeGennesEnergyInteraction(GradientInteraction):
@@ -753,8 +762,13 @@ def _get_sites(values: np.ndarray) -> np.ndarray:
 
 
 def _get_gel_velocity(s: SimpleNamespace) -> FreeModuleElement:
-    """Return the velocity of the flow of a gel at a site, by the order the namespace holds."""
-    return PolarGelFlowInteraction._get_velocity(s) if hasattr(s, 'p') else NematicGelFlowInteraction._get_velocity(s)
+    """Return the velocity of the flow of a gel at a site, by the order the namespace holds.
+
+    The constants of the gel are the parameters of the interaction `flow`.
+    """
+    if hasattr(s, 'p'):
+        return PolarGelFlowInteraction._get_velocity(s.p, s.flow)
+    return NematicGelFlowInteraction._get_velocity(s.Q, s.flow)
 
 
 class ActiveGelsSystem(BaseSystem):
@@ -868,7 +882,7 @@ class ActiveGelsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import ActiveGelsSystem
-        >>> ActiveGelsSystem(shape=(8, 8), order='polar').prepare().system_.elements[0].zeta
+        >>> ActiveGelsSystem(shape=(8, 8), order='polar').prepare().system_.interactions[0].zeta
         -0.5
         >>> ActiveGelsSystem(order='polar').prepare().system_.elements[0].space.shape
         (32, 32)
@@ -930,16 +944,27 @@ class ActiveGelsSystem(BaseSystem):
         self.film = film
         self.perturbation = perturbation
 
+    def _get_constants(self) -> dict[str, float]:
+        """Return the constants of the gel, with the defaults of its order for those left `None`."""
+        polar = self.order == 'polar'
+        return {
+            'a': (-1.0 if polar else (NEMATIC_CRITICAL_DENSITY - NEMATIC_DENSITY) / 2) if self.a is None else self.a,
+            'c': (1.0 if polar else NEMATIC_DENSITY) if self.c is None else self.c,
+            'K': self.K,
+            'xi': (0.0 if polar else NEMATIC_XI) if self.xi is None else self.xi,
+            'gamma': self.gamma,
+            'eta': self.eta,
+            'zeta': (-0.5 if polar else NEMATIC_ACTIVITY * NEMATIC_DENSITY**2) if self.zeta is None else self.zeta,
+        }
+
     def _get_gel(self) -> Element:
         """Return the gel on its spectral lattice, from the tensor or the polarisation along the first axis."""
         polar = self.order == 'polar'
         shape = ((32, 32) if polar else (128, 128)) if self.shape is None else tuple(self.shape)
         sites = int(np.prod(shape))
         rng = check_random_state(self.random_state)
-        quadratic = (-1.0 if polar else (NEMATIC_CRITICAL_DENSITY - NEMATIC_DENSITY) / 2) if self.a is None else self.a
-        cubic = (1.0 if polar else NEMATIC_DENSITY) if self.c is None else self.c
-        activity = (-0.5 if polar else NEMATIC_ACTIVITY * NEMATIC_DENSITY**2) if self.zeta is None else self.zeta
-        alignment = (0.0 if polar else NEMATIC_XI) if self.xi is None else self.xi
+        constants = self._get_constants()
+        quadratic, cubic = constants['a'], constants['c']
         distance = (1.0 if polar else NEMATIC_BOX / shape[0]) if self.spacing is None else self.spacing
         amplitude = (0.01 if polar else 0.1) if self.perturbation is None else self.perturbation
         noise = amplitude * rng.standard_normal((sites, 2))
@@ -947,18 +972,9 @@ class ActiveGelsSystem(BaseSystem):
         start = np.column_stack([np.full(sites, size), np.zeros(sites)]) + noise if quadratic < 0 else noise
         symmetry = {'p': ((None, 'even'), (None, 'odd'))} if self.film else None
         space = LatticeSpace(shape, spacing=distance, discretization='spectral', symmetry=symmetry)
-        constants = {
-            'a': quadratic,
-            'c': cubic,
-            'K': self.K,
-            'xi': alignment,
-            'gamma': self.gamma,
-            'eta': self.eta,
-            'zeta': activity,
-        }
         if polar:
-            return PolarGelSiteElement('gel', p=start, space=space, **constants)
-        return NematicGelSiteElement('gel', Q=start, space=space, **constants)
+            return PolarGelSiteElement('gel', p=start, space=space)
+        return NematicGelSiteElement('gel', Q=start, space=space)
 
     def _check(self) -> None:
         """Raise an error for a model parameter the system cannot take.
@@ -984,8 +1000,11 @@ class ActiveGelsSystem(BaseSystem):
         """
         super()._prepare(context)
         polar = self.order == 'polar'
+        constants = self._get_constants()
         flow = (
-            PolarGelFlowInteraction('flow', target='gel') if polar else NematicGelFlowInteraction('flow', target='gel')
+            PolarGelFlowInteraction('flow', target='gel', **constants)
+            if polar
+            else NematicGelFlowInteraction('flow', target='gel', **constants)
         )
         self.system_ = System(
             self.label,

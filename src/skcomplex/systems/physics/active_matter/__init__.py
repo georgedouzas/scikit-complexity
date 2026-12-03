@@ -6,6 +6,7 @@ The package covers self-propelled particles, flocking, polar fluids, chemotaxis,
 from ._active_passive import (
     ActivePassiveFlockingSystem,
     FlockingAgentElement,
+    SoftRepulsionInteraction,
     TargetSpeedInteraction,
     VelocityFlockingInteraction,
 )
@@ -146,6 +147,7 @@ __all__: list[str] = [
     'RunAndTumbleInteraction',
     'RunAndTumbleSystem',
     'ShapeVelocityCouplingInteraction',
+    'SoftRepulsionInteraction',
     'SquirmerElement',
     'SquirmerSlipInteraction',
     'SquirmersSystem',

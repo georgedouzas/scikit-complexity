@@ -19,7 +19,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
+from ....core.components.laws import NoiseLaw, RateLaw
 from ....core.components.laws.utils import neighbors
 from ....core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ....core.engine.backends import BaseBackend, NumbaBackend
@@ -48,9 +48,6 @@ class FlockingAgentElement(PointElement):
         active:
             The mark, 1 for an active agent or 0 for a passive one.
 
-        radius:
-            The radius `r_0` of the agent, which it is drawn with.
-
         values:
             Further values by name, such as the starting velocity `"x'"`.
 
@@ -77,14 +74,87 @@ class FlockingAgentElement(PointElement):
         x: npt.ArrayLike = 0.0,
         *,
         active: Annotated[object, FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = ACTIVE_AGENT,
-        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, x=x, values=values, n_members=n_members, space=space)
         self.active = active
+
+
+class SoftRepulsionInteraction(Interaction):
+    """Soft repulsion of agents of radius `radius` that overlap.
+
+    Two agents closer than `2 radius` push each other apart along their line of centres with the force
+    `epsilon (1 - r / (2 radius))^exponent`, the slope of the energy `epsilon 2 radius (1 - r / (2 radius))^(exponent +
+    1) / (exponent + 1)`. It is the contact of soft discs, of cells in a tissue, or of people in a dense crowd, and the
+    radius is the one the agents are drawn with.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the agents, whose value is `x`.
+
+        epsilon:
+            The strength of the repulsion.
+
+        exponent:
+            The exponent of the overlap.
+
+        radius:
+            The radius of an agent.
+
+    Examples:
+        >>> from skcomplex.systems.physics.active_matter import SoftRepulsionInteraction
+        >>> SoftRepulsionInteraction('repulsion', target='agents', radius=0.5).radius
+        0.5
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 100.0,
+        exponent: Annotated[float, RealSet.closed_open(0, oo)] = 2.5,
+        radius: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.epsilon = epsilon
+        self.exponent = exponent
         self.radius = radius
+
+    @staticmethod
+    def _get_energy(r: Expression, *, epsilon: object, radius: object, exponent: object) -> Expression:
+        """Return the energy of the soft repulsion between two agents at the distance `r`."""
+        overlap = 1 - r / (2 * radius)
+        return epsilon * 2 * radius * overlap ** (exponent + 1) / (exponent + 1)
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the push of every agent by the agents that overlap it.
+
+        The push of one agent is minus the slope of the energy along the line of centres, summed over the agents
+        within two radii.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        s = context
+        x = s.target.x
+        separation = x - s.target.other.x
+        r = sqrt(separation.dot_product(separation))
+        distance = SR.var('r', domain='positive')
+        energy = self._get_energy(distance, epsilon=s.epsilon, radius=s.radius, exponent=s.exponent)
+        slope = SR(energy).diff(distance).subs({distance: r})
+        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
+        self.laws_ = [RateLaw(x.diff(s.t, 2), push)]
 
 
 class TargetSpeedInteraction(Interaction):
@@ -385,44 +455,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         self.initial_speed = initial_speed
 
     @staticmethod
-    def _get_repulsion_energy(
-        s: SimpleNamespace,
-        r: Expression,
-        *,
-        epsilon: Expression,
-        radius: float,
-        exponent: Expression,
-    ) -> Expression:
-        """Return the energy of the soft repulsion between agents.
-
-        Its force at the distance `r` is the repulsion `epsilon (1 - r / (2 r_0))^exponent`.
-        """
-        del s
-        overlap = 1 - r / (2 * radius)
-        return epsilon * 2 * radius * overlap ** (exponent + 1) / (exponent + 1)
-
-    def _get_repulsion_laws(self, s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the push of every agent by the agents that overlap it.
-
-        The push of one agent is minus the slope of the repulsion energy along the line of centres, summed over the
-        agents within two radii.
-        """
-        x = s.target.x
-        separation = x - s.target.other.x
-        r = sqrt(separation.dot_product(separation))
-        distance = SR.var('r', domain='positive')
-        energy = self._get_repulsion_energy(
-            s,
-            distance,
-            epsilon=s.epsilon,
-            radius=self.radius,
-            exponent=s.exponent,
-        )
-        slope = SR(energy).diff(distance).subs({distance: r})
-        push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
-        return [RateLaw(x.diff(s.t, 2), push)]
-
-    @staticmethod
     def _get_observables(system: System) -> list[Observable]:
         """Return the observables of the agents.
 
@@ -486,17 +518,17 @@ class ActivePassiveFlockingSystem(BaseSystem):
             'agents',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
             active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
-            radius=self.radius,
             values={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
             n_members=self.n_agents,
             space=box,
         )
         interactions = [
-            Interaction(
+            SoftRepulsionInteraction(
                 'repulsion',
-                roles={'target': 'agents'},
-                params={'epsilon': self.epsilon, 'exponent': self.exponent},
-                laws=self._get_repulsion_laws,
+                target='agents',
+                epsilon=self.epsilon,
+                exponent=self.exponent,
+                radius=self.radius,
             ),
             TargetSpeedInteraction(
                 'propulsion',

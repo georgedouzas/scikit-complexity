@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I, atan2, cos, exp, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 
@@ -27,7 +28,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role, check_random_state
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 from ..common.particles import PropulsionStepInteraction
 
 CLOSE = 0.2
@@ -174,11 +175,12 @@ class CohesiveAlignmentInteraction(Interaction):
 
 
 class NematicParticleElement(Element):
-    """Polar particles with the positions `x`, the headings `theta`, and the noise amplitudes `eta`.
+    """Polar particles with the positions `x` and the headings `theta`.
 
     `HeadingAlignmentInteraction` with `nematic=True` sets the new heading to the circular mean of the headings within
     the unit distance, itself included, each flipped to the side nearer the particle's own heading, plus a uniform
-    angle in `[-eta pi, eta pi]`. A propulsion step moves the particle along its heading.
+    angle in `[-eta pi, eta pi]` with the noise `eta` of the interaction. A propulsion step moves the particle along
+    its heading.
 
     Args:
         label:
@@ -190,9 +192,6 @@ class NematicParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        eta:
-            The amplitude of the noise, as a fraction of `pi`.
-
         n_members:
             The number of particles, or `None` for one.
 
@@ -201,7 +200,7 @@ class NematicParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import NematicParticleElement
-        >>> NematicParticleElement('rod', eta=0.2).eta
+        >>> NematicParticleElement('rod', theta=0.2).theta
         0.2
     """
 
@@ -213,21 +212,20 @@ class NematicParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        eta: object = 0.1,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
-        self.eta = eta
 
 
 class VicsekParticleElement(Element):
-    """Particles of a Vicsek flock with the positions `x`, the headings `theta`, and the noise amplitudes `eta`.
+    """Particles of a Vicsek flock with the positions `x` and the headings `theta`.
 
     `HeadingAlignmentInteraction` sets the new heading to the circular mean of the headings within the unit distance,
-    itself included, plus a uniform angle in `[-eta pi, eta pi]`. A propulsion step moves the particle along its
+    itself included, plus a uniform angle in `[-eta pi, eta pi]` with the noise `eta` of the interaction. A propulsion
+    step moves the particle along its
     heading, which wraps around the circle. A delayed alignment reads past headings, which hold the initial heading
     before the start.
 
@@ -241,9 +239,6 @@ class VicsekParticleElement(Element):
         theta:
             The initial headings, one per particle or shared.
 
-        eta:
-            The amplitude of the noise, as a fraction of `pi`.
-
         n_members:
             The number of particles, or `None` for one.
 
@@ -252,7 +247,7 @@ class VicsekParticleElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekParticleElement
-        >>> VicsekParticleElement('bird').eta
+        >>> VicsekParticleElement('bird', theta=0.1).theta
         0.1
     """
 
@@ -264,14 +259,12 @@ class VicsekParticleElement(Element):
         *,
         x: object = (0.0, 0.0),
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
-        eta: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.x = x
         self.theta = theta
-        self.eta = eta
 
 
 class HeadingAlignmentInteraction(Interaction):
@@ -280,7 +273,8 @@ class HeadingAlignmentInteraction(Interaction):
     Every particle turns to the circular mean heading of its neighbours plus noise.
 
     Every step the heading `theta` of every particle becomes the circular mean of the headings within the unit
-    distance, itself included, plus a uniform angle in `[-eta pi, eta pi]` with the parameter `eta` of the particle.
+    distance, itself included, plus a uniform angle in `[-eta pi, eta pi]`, with one noise `eta` for every particle or
+    one per particle.
     With `nematic`, every heading is flipped to the side nearer the particle's own heading first, as for particles
     with an axis rather than a direction. Another neighbourhood, such as the `k` nearest particles or a vision cone,
     replaces the unit disk.
@@ -309,6 +303,9 @@ class HeadingAlignmentInteraction(Interaction):
         memory:
             The number of past headings a prediction fits, at least 2.
 
+        eta:
+            The amplitude of the noise, as a fraction of `pi`, one value or one per particle.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import HeadingAlignmentInteraction
         >>> HeadingAlignmentInteraction('alignment', target='flock', nematic=True).nematic
@@ -327,6 +324,7 @@ class HeadingAlignmentInteraction(Interaction):
         neighborhood: BaseNeighborhood | None = None,
         latency: int = 0,
         memory: int = 5,
+        eta: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -334,6 +332,7 @@ class HeadingAlignmentInteraction(Interaction):
         self.neighborhood = neighborhood
         self.latency = latency
         self.memory = memory
+        self.eta = eta
 
     def _get_heading(self, heading: Expression, t: Expression) -> Expression:
         """Return the heading of a neighbour, delayed or predicted."""
@@ -369,8 +368,8 @@ class HeadingAlignmentInteraction(Interaction):
         noise = draw(
             'noise',
             'uniform',
-            loc=-member.eta * math.pi,
-            scale=member.eta * math.pi - (-member.eta * math.pi),
+            loc=-context.eta * math.pi,
+            scale=context.eta * math.pi - (-context.eta * math.pi),
         )
         self.laws_ = [UpdateLaw(member.theta, mean + noise)]
 
@@ -605,7 +604,6 @@ class VicsekSystem(BaseSystem):
             'flock',
             x=rng.uniform(0.0, self.size, (self.n_particles, 2)),
             theta=rng.uniform(-math.pi, math.pi, self.n_particles),
-            eta=self.eta,
             n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
@@ -615,6 +613,7 @@ class VicsekSystem(BaseSystem):
             neighborhood=neighborhood,
             latency=self.delay,
             memory=self.memory,
+            eta=self.eta,
         )
         self.system_ = System(
             self.label,
@@ -837,7 +836,7 @@ class GinelliNematicsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import GinelliNematicsSystem
-        >>> GinelliNematicsSystem(n_particles=10).prepare().system_.elements[0].eta
+        >>> GinelliNematicsSystem(n_particles=10).prepare().system_.get_params()['alignment__eta']
         0.08
     """
 
@@ -891,7 +890,6 @@ class GinelliNematicsSystem(BaseSystem):
             'flock',
             x=x,
             theta=theta,
-            eta=self.eta,
             n_members=self.n_particles,
             space=ContinuousSpace(extent=(self.size, self.size), boundary='periodic'),
         )
@@ -900,6 +898,6 @@ class GinelliNematicsSystem(BaseSystem):
             elements=[flock],
             interactions=[
                 PropulsionStepInteraction('propulsion', target='flock', speed=self.v0),
-                HeadingAlignmentInteraction('alignment', target='flock', nematic=True),
+                HeadingAlignmentInteraction('alignment', target='flock', nematic=True, eta=self.eta),
             ],
         )

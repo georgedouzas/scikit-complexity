@@ -23,8 +23,8 @@ def test_heading_alignment_takes_the_circular_mean_within_the_unit_distance(nema
     x = np.array([[1.0, 1.0], [1.5, 1.0], [1.2, 1.6], [4.0, 4.0]])
     theta = np.array([0.1, 2.9, -0.4, 1.0])
     space = ContinuousSpace(extent=(5.0, 5.0), boundary='periodic')
-    flock = VicsekParticleElement('flock', x=x, theta=theta, eta=0.0, n_members=4, space=space)
-    alignment = HeadingAlignmentInteraction('alignment', target='flock', nematic=nematic)
+    flock = VicsekParticleElement('flock', x=x, theta=theta, n_members=4, space=space)
+    alignment = HeadingAlignmentInteraction('alignment', target='flock', nematic=nematic, eta=0.0)
     system = System(elements=[flock], interactions=[alignment], random_state=0).prepare()
     values = system.simulate(until=1).get_values('flock.theta')[-1]
     close = np.linalg.norm(x[None, :, :] - x[:, None, :], axis=2) <= 1.0
