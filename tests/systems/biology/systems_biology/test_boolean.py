@@ -89,10 +89,18 @@ def test_random_boolean_network_reaches_a_cycle():
 def test_random_boolean_network_takes_eight_inputs():
     """Test that every node reads eight distinct nodes through a table of 256 entries, and the network runs."""
     system = RandomBooleanNetworkSystem(n_nodes=12, k=8, random_state=0).prepare().system_
-    nodes = system.elements[0]
-    assert all(len(set(row)) == 8 for row in nodes.inputs.tolist())
-    assert nodes.table.shape == (12, 256)
+    params = system.get_params()
+    assert all(len(set(row)) == 8 for row in params['functions__inputs'])
+    assert np.shape(params['functions__table']) == (12, 256)
     assert len(system.prepare().simulate(dt=1, until=50).times) == 51
+
+
+def test_random_boolean_network_follows_a_table_set_after_the_build():
+    """Test that a quenched network whose tables are set to all ones turns every node on in one step."""
+    system = RandomBooleanNetworkSystem(n_nodes=6, k=2, random_state=0).prepare().system_
+    system.set_params(functions__table=((1, 1, 1, 1),) * 6)
+    states = system.prepare().simulate(dt=1, until=1).states
+    assert states[-1].tolist() == [1.0] * 6
 
 
 def test_random_boolean_network_runs_a_large_network_in_seconds():
@@ -106,23 +114,26 @@ def test_random_boolean_network_runs_a_large_network_in_seconds():
 def test_random_boolean_network_follows_its_tables():
     """Test that every synchronous step sets each node to the entry of its table at the pattern of its inputs."""
     system = RandomBooleanNetworkSystem(n_nodes=50, k=3, random_state=1).prepare().system_
-    nodes = system.elements[0]
+    inputs, table = np.asarray(system.get_params()['functions__inputs']), np.asarray(
+        system.get_params()['functions__table'],
+    )
     values = system.prepare().simulate(until=5, dt=1).get_values('nodes.x').astype(int)
-    codes = values[:-1][:, nodes.inputs] @ np.array([4, 2, 1])
-    np.testing.assert_array_equal(values[1:], nodes.table[np.arange(50), codes])
+    codes = values[:-1][:, inputs] @ np.array([4, 2, 1])
+    np.testing.assert_array_equal(values[1:], table[np.arange(50), codes])
 
 
 def test_asynchronous_update_sets_one_random_node_at_a_time():
     """Test that n single updates of negating nodes flip the nodes drawn an odd number of times, near 43 percent."""
     size = 20_000
-    nodes = RandomBooleanNodeElement(
-        'nodes',
-        x=0,
-        inputs=np.arange(size)[:, None],
-        table=np.tile([1, 0], (size, 1)),
-        n_members=size,
+    nodes = RandomBooleanNodeElement('nodes', x=0, n_members=size)
+    interaction = TruthTablesInteraction(
+        'functions',
+        target='nodes',
+        k=1,
+        update='asynchronous',
+        inputs=tuple((index,) for index in range(size)),
+        table=((1, 0),) * size,
     )
-    interaction = TruthTablesInteraction('functions', target='nodes', k=1, update='asynchronous')
     system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend(), random_state=0)
     values = system.prepare().simulate(until=1, dt=1).get_values('nodes.x')
     assert np.mean(values[-1]) == pytest.approx((1 - np.exp(-2)) / 2, abs=0.01)

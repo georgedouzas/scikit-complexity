@@ -21,7 +21,6 @@ from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
-from ...general.reactions import ReactionInteraction
 from ..common.kinetics import MichaelisMentenInteraction, RepressionInteraction, SpeciesElement
 
 CONCENTRATIONS = MappingProxyType(
@@ -506,7 +505,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import PhosphorylationOscillatorSystem
-        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.get_params()['b_conversion__km']
+        >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.get_params()['a_restoration__km']
         0.1
     """
 
@@ -589,7 +588,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 reactants={'A': 1},
                 substrate='A',
                 vmax=self.kd1,
-                km=self.K,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'C': 1},
             ),
             MichaelisMentenInteraction(
@@ -599,7 +598,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 substrate=lambda s: s.B_T - s.target.B,
                 params={'B_T': self.B_T},
                 vmax=self.kp2,
-                km=self.K,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'A': 1},
             ),
             MichaelisMentenInteraction(
@@ -608,7 +607,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 reactants={'B': 1},
                 substrate='B',
                 vmax=self.kd2,
-                km=self.K,
+                km=lambda s: s.a_restoration.km,
             ),
             MichaelisMentenInteraction(
                 'c_conversion',
@@ -617,7 +616,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 substrate=lambda s: s.C_T - s.target.C,
                 params={'C_T': self.C_T},
                 vmax=self.kp3,
-                km=self.K,
+                km=lambda s: s.a_restoration.km,
                 modifiers={'B': 1},
             ),
             MichaelisMentenInteraction(
@@ -626,7 +625,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 reactants={'C': 1},
                 substrate='C',
                 vmax=self.kd3,
-                km=self.K,
+                km=lambda s: s.a_restoration.km,
             ),
         ]
         return System(self.label, elements=[loop], interactions=reactions)
@@ -948,7 +947,11 @@ class GoodwinOscillatorSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the Goodwin oscillator."""
+        """Return the system of the Goodwin oscillator.
+
+        One synthesis holds the rate `k` of every stage after the first, and one degradation the rate `b` of every
+        stage.
+        """
         initial = [0.1 * index for index in range(1, self.n_stages + 1)] if self.x is None else list(self.x)
         labels = [f'x{index}' for index in range(1, self.n_stages + 1)]
         stages = [SpeciesElement(label, x=float(value)) for label, value in zip(labels, initial, strict=True)]
@@ -960,19 +963,21 @@ class GoodwinOscillatorSystem(BaseSystem):
             K=self.K,
             n=self.n,
         )
-        syntheses = [
-            ReactionInteraction(
-                f'synthesis_{target}',
-                products={(target, 'x'): 1},
-                modifiers={(source, 'x'): 1},
-                k=self.k,
-            )
-            for source, target in itertools.pairwise(labels)
-        ]
-        degradations = [
-            ReactionInteraction(f'degradation_{label}', reactants={(label, 'x'): 1}, k=self.b) for label in labels
-        ]
-        return System(self.label, elements=stages, interactions=[repression, *syntheses, *degradations])
+        synthesis = Interaction(
+            'synthesis',
+            roles={label: label for label in labels},
+            params={'k': self.k},
+            laws=lambda s: [
+                RateLaw(vars(s)[target].x, s.k * vars(s)[source].x) for source, target in itertools.pairwise(labels)
+            ],
+        )
+        degradation = Interaction(
+            'degradation',
+            roles={label: label for label in labels},
+            params={'b': self.b},
+            laws=lambda s: [RateLaw(vars(s)[label].x, -s.b * vars(s)[label].x) for label in labels],
+        )
+        return System(self.label, elements=stages, interactions=[repression, synthesis, degradation])
 
 
 class GlycolysisOscillationsSystem(BaseSystem):
