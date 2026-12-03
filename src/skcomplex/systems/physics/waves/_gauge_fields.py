@@ -127,17 +127,21 @@ class MaxwellInteraction(Interaction):
         target:
             The path of the links with the potential `A`.
 
+        charges:
+            The static charge of every site, whose codifferential the electric field keeps, or `()` for none.
+
     Examples:
         >>> from skcomplex.systems.physics.waves import MaxwellInteraction
-        >>> MaxwellInteraction('maxwell', target='links').target
-        'links'
+        >>> MaxwellInteraction('maxwell', target='links', charges=[1.0, -1.0]).charges
+        [1.0, -1.0]
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(self, label: str, *, target: Role, charges: Sequence[float] = ()) -> None:
         super().__init__(label)
         self.target = target
+        self.charges = charges
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the potential.
@@ -345,7 +349,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             on='edges',
             values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
-        maxwell = MaxwellInteraction('maxwell', target='links')
+        maxwell = MaxwellInteraction('maxwell', target='links', charges=tuple(self._get_density(space)))
         return System(self.label, elements=[links], interactions=[maxwell], solver=MAXWELL_SOLVER)
 
     def _get_monte_carlo_system(self, space: CellComplexSpace) -> System:
@@ -376,10 +380,11 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         """Return the static charge of every site, zero without charges."""
         return np.zeros(space.size_) if self.charges is None else np.asarray(self.charges, dtype=float)
 
-    def _get_gauge_observables(self, space: CellComplexSpace) -> list[Observable]:
+    def _get_gauge_observables(self, space: CellComplexSpace, system: System) -> list[Observable]:
         """Return the observables of the dynamics.
 
-        They are the mean plaquette of a sampled system, or the Gauss residual and the field energy of a Maxwell one.
+        They are the mean plaquette of a sampled system, or the Gauss residual and the field energy of a Maxwell one,
+        whose charges the residual reads from the Maxwell interaction.
         """
         if self.dynamics != 'hamiltonian':
             return [
@@ -394,7 +399,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
                 function=partial(
                     LatticeGaugeFieldsSystem._get_gauss_residual,
                     space.incidences_[0],
-                    self._get_density(space),
+                    np.asarray(system.get_params()['maxwell__charges'], dtype=float),
                 ),
             ),
             Observable(
@@ -429,7 +434,9 @@ class LatticeGaugeFieldsSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the link variables on the cell complex of a periodic lattice, sampled or evolved in real time."""
         space = CellComplexSpace(LatticeSpace((self.shape,) * self.dimension)).prepare()
-        observables = () if self.observables else tuple(self._get_gauge_observables(space))
         if self.dynamics == 'hamiltonian':
-            return self._get_maxwell_system(space).set_params(observables=observables)
-        return self._get_monte_carlo_system(space).set_params(observables=observables)
+            system = self._get_maxwell_system(space)
+        else:
+            system = self._get_monte_carlo_system(space)
+        observables = () if self.observables else tuple(self._get_gauge_observables(space, system))
+        return system.set_params(observables=observables)

@@ -2813,8 +2813,8 @@ build was read with the values they pass.
   `LatitudeEnergyBalanceInteraction` the sine of the latitude of every band. `EinsteinFieldEquationsInteraction` now
   resolves a function of the ansatz against a state of the target and then a parameter of the interaction.
 - **Static charges.** No law read the charges of `LatticeGaugeFieldsSystem`, only the Gauss residual, so
-  `StaticChargeElement` is gone and the observable takes the charges of the system as an argument, as it takes the
-  incidence.
+  `StaticChargeElement` is gone. The charges are the parameter `charges` of `MaxwellInteraction`, one value per site,
+  and the residual reads them from it through `get_params` (answer of the user, 2026-12-03).
 - **Weights of links.** The weights `w` of the Kuramoto links were always 1, and a weighted graph would give them, so
   the network Kuramoto system has no group on its edges and `EdgeCouplingInteraction` reads no weight.
   `LinkElement` then served only the group of the triangles of the topological Kuramoto system, whose order

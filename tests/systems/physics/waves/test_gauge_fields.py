@@ -72,6 +72,15 @@ def test_maxwell_dynamics_conserve_the_gauss_law_and_the_energy():
     assert np.ptp(trajectory.get_values('links.A')[-1]) > 0
 
 
+def test_maxwell_interaction_holds_the_charges():
+    """Test that the charges are a parameter of the Maxwell interaction and of no element."""
+    charges = np.zeros(16)
+    charges[0], charges[5] = 1.0, -1.0
+    system = LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian', charges=charges).prepare().system_
+    np.testing.assert_array_equal(system.get_params()['maxwell__charges'], charges)
+    assert [element.label for element in system.elements] == ['links']
+
+
 @pytest.mark.parametrize('charges', [np.ones(16), np.zeros(5)])
 def test_maxwell_dynamics_reject_charges_that_a_periodic_lattice_cannot_hold(charges):
     """Test that charges of a total other than 0, or not one per site, raise an error."""
