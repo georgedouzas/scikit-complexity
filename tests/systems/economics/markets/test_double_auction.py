@@ -34,3 +34,12 @@ def test_double_auction_rejects_unknown_protocol():
 def test_maximum_surplus():
     """The maximum surplus pairs the highest values with the lowest costs."""
     assert maximum_surplus(np.array([10.0, 6.0, 2.0]), np.array([1.0, 4.0, 8.0])) == 11.0
+
+
+def test_double_auction_quotes_hold_the_constraint():
+    """Test that the quotes hold the constraint, and lifting it on the built system loses surplus."""
+    system = DoubleAuctionSystem(n_buyers=30, n_sellers=30, random_state=0).prepare().system_
+    assert system.get_params()['quotes__constrained'] == 1.0
+    constrained = _run_observed(system, 10).get_values('ledger.efficiency')[1:]
+    unconstrained = _run_observed(system.set_params(quotes__constrained=0.0).prepare(), 10)
+    assert unconstrained.get_values('ledger.efficiency')[1:].mean() < constrained.mean() - 0.1

@@ -33,15 +33,13 @@ PROTOCOLS = ('order_book', 'call_auction')
 class ZeroIntelligenceBuyerView(AgentViewProtocol, Protocol):
     """Zero-intelligence buyer as the rules see it.
 
-    It reads its `value`, `bid`, `demand`, and `profit`, the price `ceiling`, and whether it is `constrained`.
+    It reads its `value`, `bid`, `demand`, and `profit`.
     """
 
     value: float
     bid: float
     demand: float
     profit: float
-    ceiling: float
-    constrained: float
 
 
 class ZeroIntelligenceBuyerElement(Element):
@@ -49,7 +47,7 @@ class ZeroIntelligenceBuyerElement(Element):
 
     Under the budget constraint, the bid is below its value. In every round of a trading period, a buyer that has not
     bought yet bids a price drawn uniformly from 0 to its value, or to the price ceiling without the constraint, the
-    zero-intelligence traders of Gode and Sunder (1993).
+    zero-intelligence traders of Gode and Sunder (1993). The quotes hold the ceiling and the constraint.
 
     Args:
         label:
@@ -66,12 +64,6 @@ class ZeroIntelligenceBuyerElement(Element):
 
         profit:
             The accumulated surplus of the buyer's trades.
-
-        ceiling:
-            The highest price of the market.
-
-        constrained:
-            One when the buyer never bids above its value, zero otherwise.
 
         n_members:
             The number of members, or `None` for one.
@@ -90,8 +82,6 @@ class ZeroIntelligenceBuyerElement(Element):
         bid: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         demand: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         profit: object = 0.0,
-        ceiling: Annotated[object, RealSet.open(0, oo)] = 200.0,
-        constrained: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -99,30 +89,27 @@ class ZeroIntelligenceBuyerElement(Element):
         self.bid = bid
         self.demand = demand
         self.profit = profit
-        self.ceiling = ceiling
-        self.constrained = constrained
 
 
 @runtime_checkable
 class ZeroIntelligenceSellerView(AgentViewProtocol, Protocol):
     """Zero-intelligence seller as the rules see it.
 
-    It reads its cost `value`, `ask`, `supply`, and `profit`, the price `ceiling`, and whether it is `constrained`.
+    It reads its cost `value`, `ask`, `supply`, and `profit`.
     """
 
     value: float
     ask: float
     supply: float
     profit: float
-    ceiling: float
-    constrained: float
 
 
 class ZeroIntelligenceSellerElement(Element):
     """Seller of one unit per trading period who asks a random price.
 
     Under the budget constraint, the ask is above its cost. In every round of a trading period, a seller that has not
-    sold yet asks a price drawn uniformly from its cost, or from 0 without the constraint, to the price ceiling.
+    sold yet asks a price drawn uniformly from its cost, or from 0 without the constraint, to the price ceiling. The
+    quotes hold the ceiling and the constraint.
 
     Args:
         label:
@@ -139,12 +126,6 @@ class ZeroIntelligenceSellerElement(Element):
 
         profit:
             The accumulated surplus of the seller's trades.
-
-        ceiling:
-            The highest price of the market.
-
-        constrained:
-            One when the seller never asks below its cost, zero otherwise.
 
         n_members:
             The number of members, or `None` for one.
@@ -163,8 +144,6 @@ class ZeroIntelligenceSellerElement(Element):
         ask: Annotated[object, RealSet.closed_open(0, oo)] = 200.0,
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         profit: object = 0.0,
-        ceiling: Annotated[object, RealSet.open(0, oo)] = 200.0,
-        constrained: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -172,8 +151,6 @@ class ZeroIntelligenceSellerElement(Element):
         self.ask = ask
         self.supply = supply
         self.profit = profit
-        self.ceiling = ceiling
-        self.constrained = constrained
 
 
 def maximum_surplus(values: np.ndarray, costs: np.ndarray) -> float:
@@ -219,6 +196,12 @@ class QuotingInteraction(Interaction):
         sellers:
             The path of the group of sellers.
 
+        ceiling:
+            The highest price of the market.
+
+        constrained:
+            One when the traders never bid above their value or ask below their cost, zero otherwise.
+
         phase:
             The phase the traders quote in.
 
@@ -230,10 +213,21 @@ class QuotingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, buyers: Role, sellers: Role, phase: str | None = 'trade') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        buyers: Role,
+        sellers: Role,
+        ceiling: Annotated[float, RealSet.open(0, oo)] = 200.0,
+        constrained: Annotated[float, RealSet.closed(0, 1)] = 1.0,
+        phase: str | None = 'trade',
+    ) -> None:
         super().__init__(label)
         self.buyers = buyers
         self.sellers = sellers
+        self.ceiling = ceiling
+        self.constrained = constrained
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -253,11 +247,12 @@ class QuotingInteraction(Interaction):
             system:
                 The system view of the quotes.
         """
+        ceiling, constrained = system.get_parameter('ceiling'), system.get_parameter('constrained')
         for buyer in cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers')):
-            buyer.bid = float(system.random_state.uniform(0.0, buyer.value if buyer.constrained else buyer.ceiling))
+            buyer.bid = float(system.random_state.uniform(0.0, buyer.value if constrained else ceiling))
         for seller in cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers')):
-            bottom = seller.value if seller.constrained else 0.0
-            seller.ask = float(system.random_state.uniform(bottom, max(bottom, seller.ceiling)))
+            bottom = seller.value if constrained else 0.0
+            seller.ask = float(system.random_state.uniform(bottom, max(bottom, ceiling)))
 
 
 class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
@@ -452,20 +447,14 @@ class DoubleAuctionSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
-        limit = float(self.constrained)
-        buyers = ZeroIntelligenceBuyerElement(
-            'buyers',
-            value=values,
+        buyers = ZeroIntelligenceBuyerElement('buyers', value=values, n_members=self.n_buyers)
+        sellers = ZeroIntelligenceSellerElement('sellers', value=costs, n_members=self.n_sellers)
+        quotes = QuotingInteraction(
+            'quotes',
+            buyers='buyers',
+            sellers='sellers',
             ceiling=self.ceiling,
-            constrained=limit,
-            n_members=self.n_buyers,
-        )
-        sellers = ZeroIntelligenceSellerElement(
-            'sellers',
-            value=costs,
-            ceiling=self.ceiling,
-            constrained=limit,
-            n_members=self.n_sellers,
+            constrained=float(self.constrained),
         )
         market = MatchingInteraction[SystemView](
             'auction',
@@ -481,7 +470,7 @@ class DoubleAuctionSystem(BaseSystem):
             self.label,
             elements=[buyers, sellers],
             interactions=[
-                QuotingInteraction('quotes', buyers='buyers', sellers='sellers'),
+                quotes,
                 market,
                 AuctionLedgerInteraction('ledger', phase='close'),
             ],

@@ -34,9 +34,8 @@ PAIR = 2
 class ConfidentElement(Element):
     """Agent of the Hegselmann-Krause system.
 
-    It holds an opinion and the confidence within which it trusts neighbours. `ConfidenceCouplingInteraction` moves
-    every agent each step to the mean opinion of the neighbours, itself included, whose opinions differ from its own by
-    less than `confidence`.
+    It holds an opinion. `ConfidenceCouplingInteraction` moves every agent each step to the mean opinion of the
+    neighbours, itself included, whose opinions differ from its own by less than the confidence it holds.
 
     Args:
         label:
@@ -45,15 +44,12 @@ class ConfidentElement(Element):
         opinion:
             The opinion, between 0 and 1.
 
-        confidence:
-            The largest opinion difference of a neighbour an agent still listens to.
-
         space:
             The space with one member per site, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ConfidentElement
-        >>> ConfidentElement('people', confidence=0.1).confidence
+        >>> ConfidentElement('people', opinion=0.1).opinion
         0.1
     """
 
@@ -64,27 +60,22 @@ class ConfidentElement(Element):
         label: str,
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        confidence: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.opinion = opinion
-        self.confidence = confidence
 
 
 class DiscussantView(AgentViewProtocol, Protocol):
-    """View of an agent of the Deffuant bounded confidence system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the Deffuant bounded confidence system, with its `opinion`."""
 
     opinion: float
-    confidence: float
-    convergence: float
 
 
 class DiscussantElement(Element):
-    """Agent of the Deffuant system, with a continuous opinion and a confidence bound.
+    """Agent of the Deffuant system, with a continuous opinion.
+
+    The encounters hold the confidence bound and the convergence.
 
     Args:
         label:
@@ -92,12 +83,6 @@ class DiscussantElement(Element):
 
         opinion:
             The initial opinion, between 0 and 1.
-
-        confidence:
-            The largest opinion difference at which two agents still compromise.
-
-        convergence:
-            The fraction of the opinion difference by which each agent of a compromising pair moves.
 
         n_members:
             The number of members, or `None` for one.
@@ -116,21 +101,17 @@ class DiscussantElement(Element):
         label: str,
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        confidence: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
-        convergence: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.opinion = opinion
-        self.confidence = confidence
-        self.convergence = convergence
 
 
 class ConfidenceCouplingInteraction(Interaction):
     """Hegselmann-Krause coupling of the opinions of agents.
 
     Every step every agent takes at once the mean opinion of its neighbours, itself included, whose opinions differ from
-    its own by less than its parameter `confidence`. It is the map form of coupling with the normalized mean over the
+    its own by less than the parameter `confidence`. It is the map form of coupling with the normalized mean over the
     neighbours of the network weighted by the indicator of the confidence.
 
     Args:
@@ -143,6 +124,9 @@ class ConfidenceCouplingInteraction(Interaction):
         state:
             The name of the state that holds the opinions.
 
+        confidence:
+            The largest opinion difference of a neighbour an agent still listens to.
+
     Examples:
         >>> import networkx as nx
         >>> import numpy as np
@@ -150,8 +134,8 @@ class ConfidenceCouplingInteraction(Interaction):
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.social.opinion_dynamics import ConfidenceCouplingInteraction, ConfidentElement
         >>> network = NetworkSpace(nx.complete_graph(3))
-        >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], confidence=0.2, space=network)
-        >>> coupling = ConfidenceCouplingInteraction('compromise', target='people')
+        >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], space=network)
+        >>> coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)
         >>> system = System(elements=[people], interactions=[coupling], until=1)
         >>> opinions = system.prepare().simulate().get_values('people.opinion')
         >>> np.round(opinions[-1], 6).tolist()
@@ -160,10 +144,18 @@ class ConfidenceCouplingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, state: str = 'opinion') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        state: str = 'opinion',
+        confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.confidence = confidence
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next opinion, the mean of the trusted opinions of the agent and its neighbours, as the law.
@@ -175,7 +167,7 @@ class ConfidenceCouplingInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         opinion, other = getattr(member, self.state), getattr(member.other, self.state)
-        trust = where(abs(other - opinion) < member.confidence, 1, 0)
+        trust = where(abs(other - opinion) < context.confidence, 1, 0)
         mean = neighbors(
             other,
             kind='normalized-mean',
@@ -207,6 +199,12 @@ class EncountersInteraction(RandomPairsInteraction):
         steepness:
             The steepness `rho` of the probability of a compromise, or `None` for the deterministic threshold.
 
+        confidence:
+            The largest opinion difference at which two agents still compromise.
+
+        convergence:
+            The fraction of the opinion difference by which each agent of a compromising pair moves.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import EncountersInteraction
         >>> EncountersInteraction('meetings', target='people', steepness=20.0).steepness
@@ -220,9 +218,13 @@ class EncountersInteraction(RandomPairsInteraction):
         target: Role,
         phase: str | None = None,
         steepness: float | None = None,
+        confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
+        convergence: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
         self.steepness = steepness
+        self.confidence = confidence
+        self.convergence = convergence
 
     def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Move the opinions of a pair towards each other when their drawn outcome is 1.
@@ -236,11 +238,12 @@ class EncountersInteraction(RandomPairsInteraction):
         """
         first, second = cast(list[DiscussantView], members)
         difference = second.opinion - first.opinion
-        gap = first.confidence - abs(difference)
+        gap = system.get_parameter('confidence') - abs(difference)
         probability = float(gap > 0) if self.steepness is None else float(expit(self.steepness * gap))
         if system.draw('outcome', 'bernoulli', p=probability):
-            first.opinion += first.convergence * difference
-            second.opinion -= first.convergence * difference
+            convergence = system.get_parameter('convergence')
+            first.opinion += convergence * difference
+            second.opinion -= convergence * difference
 
 
 class DeffuantSystem(BaseSystem):
@@ -347,14 +350,14 @@ class DeffuantSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         opinions = check_random_state(self.random_state).random(self.n_agents)
-        people = DiscussantElement(
-            'people',
-            opinion=opinions,
+        people = DiscussantElement('people', opinion=opinions, n_members=self.n_agents)
+        encounters = EncountersInteraction(
+            'meetings',
+            target='people',
+            steepness=self.steepness,
             confidence=self.confidence,
             convergence=self.convergence,
-            n_members=self.n_agents,
         )
-        encounters = EncountersInteraction('meetings', target='people', steepness=self.steepness)
         self.system_ = System(self.label, elements=[people], interactions=[encounters])
 
 
@@ -462,6 +465,7 @@ class HegselmannKrauseSystem(BaseSystem):
         super()._prepare(context)
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()
         opinions = check_random_state(self.random_state).random(space.size_)
-        people = ConfidentElement('people', opinion=opinions, confidence=self.confidence, space=space)
-        coupling = ConfidenceCouplingInteraction('compromise', target='people')
+        people = ConfidentElement('people', opinion=opinions, space=space)
+        coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=self.confidence)
+
         self.system_ = System(self.label, elements=[people], interactions=[coupling])

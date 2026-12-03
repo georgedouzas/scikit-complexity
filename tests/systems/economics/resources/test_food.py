@@ -64,3 +64,13 @@ def test_food_security_holds_its_policy_on_the_interactions():
     params = FoodSecuritySystem(research=1.0, training_target=0.8).prepare().system_.get_params()
     assert (params['sector__research'], params['training__goal'], params['cropping_intensity__goal']) == (1.0, 0.8, 1.0)
     assert 'rice__research' not in params
+
+
+def test_food_security_observes_the_parameters_of_the_sector():
+    """Test that the sector holds the consumption that the requirement reads, after `set_params` too."""
+    built = FoodSecuritySystem().prepare().system_
+    assert built.get_params()['sector__consumption'] == 80.0
+    requirement = _run_monitored(built, 0.25, 0.25, FoodSecuritySystem()).get_values('rice.requirement')[0]
+    built.set_params(sector__consumption=160.0).prepare()
+    doubled = _run_monitored(built, 0.25, 0.25, FoodSecuritySystem()).get_values('rice.requirement')[0]
+    assert doubled == pytest.approx(2 * requirement)

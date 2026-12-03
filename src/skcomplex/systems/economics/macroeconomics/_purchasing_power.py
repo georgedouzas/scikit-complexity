@@ -6,7 +6,7 @@ It runs under sector policies, decoupled by feedback.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
 
@@ -34,12 +34,12 @@ class PurchasingPowerInteraction(Interaction):
 
     It follows `z' = A z + B u` and `y = C z + D u`. The state `z_i` of the economy is the gap between the demand and
     the supply of money of sector `i`, the basic, the desired, and the luxurious living conditions, the output `y_i` is
-    the index of the sector, and the policy `x_i` of a sector is a step of size `policy_i` at the time `policy_time_i`,
-    values of the economy. Without feedback the economy takes the policies as its inputs, `u = x`. With feedback, the
-    market reactions of Forrest's feedback component set `u` so that every sector responds to its own policy only, as
-    the decoupled systems `w_i' = A w_i + B_i x_i` and `y_i = C_i w_i + D_i x_i`, whose states `w_ik` the economy holds.
-    The feedback component holds a copy of `z` that equals `z` from the common zero start, so `u = D^-1 (y - C z)` with
-    the decoupled outputs `y`.
+    the index of the sector, and the policy `x_i` of a sector is a step of size `policy<i>` at the time
+    `policy_time<i>`, entries of `params`. Without feedback the economy takes the policies as its inputs, `u = x`.
+    With feedback, the market reactions of Forrest's feedback component set `u` so that every sector responds to its
+    own policy only, as the decoupled systems `w_i' = A w_i + B_i x_i` and `y_i = C_i w_i + D_i x_i`, whose states
+    `w_ik` the economy holds. The feedback component holds a copy of `z` that equals `z` from the common zero start, so
+    `u = D^-1 (y - C z)` with the decoupled outputs `y`.
 
     Args:
         label:
@@ -63,6 +63,10 @@ class PurchasingPowerInteraction(Interaction):
         feedback:
             Whether the feedback component decouples the sectors.
 
+        params:
+            The size `policy<i>` and the time `policy_time<i>` of the step policy of every sector `i` from 1, such as
+            `{'policy3': 1.0, 'policy_time3': 1.0}`, or `None` for none. A missing entry is zero.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import PurchasingPowerInteraction
         >>> PurchasingPowerInteraction('dynamics', target='economy', feedback=True).feedback
@@ -81,8 +85,9 @@ class PurchasingPowerInteraction(Interaction):
         C: Sequence[Sequence[float]] = C_MATRIX,
         D: Sequence[Sequence[float]] = D_MATRIX,
         feedback: bool = False,
+        params: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, params=params)
         self.target = target
         self.A = A
         self.B = B
@@ -90,33 +95,20 @@ class PurchasingPowerInteraction(Interaction):
         self.D = D
         self.feedback = feedback
 
-    def _get_values(self, policy: Sequence[float], policy_time: Sequence[float]) -> dict[str, float]:
-        """Return the values of the economy: the states `z_i`, with feedback `w_ik`, at zero, then the policies.
-
-        Args:
-            policy:
-                The size of the step policy of every sector.
-
-            policy_time:
-                The time of the step policy of every sector.
-
-        Returns:
-            values:
-                The value of every state and parameter of the economy by name.
-        """
+    def _get_values(self) -> dict[str, float]:
+        """Return the states of the economy, `z_i` and with feedback `w_ik`, at zero."""
         states = [f'z{i}' for i in range(1, SECTORS + 1)]
         if self.feedback:
             states += [f'w{i}{k}' for i in range(1, SECTORS + 1) for k in range(1, SECTORS + 1)]
-        values = dict.fromkeys(states, 0.0)
-        for i in range(SECTORS):
-            values[f'policy{i + 1}'] = float(policy[i])
-            values[f'policy_time{i + 1}'] = float(policy_time[i])
-        return values
+        return dict.fromkeys(states, 0.0)
 
     @staticmethod
     def _get_policies(s: SimpleNamespace) -> list[Expression]:
         """Return the policies of the sectors, steps of their sizes at their times."""
-        return [step(s.t, getattr(s, f'policy_time{i}'), getattr(s, f'policy{i}')) for i in range(1, SECTORS + 1)]
+        return [
+            step(s.t, vars(s).get(f'policy_time{i}', 0.0), vars(s).get(f'policy{i}', 0.0))
+            for i in range(1, SECTORS + 1)
+        ]
 
     def _get_outputs(self, s: SimpleNamespace) -> list[Expression]:
         """Return the indices `y` of the sectors.
@@ -166,7 +158,7 @@ class PurchasingPowerInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s = SimpleNamespace(t=context.t, **vars(context.target))
+        s = SimpleNamespace(**{**vars(context), **vars(context.target)})
         A, B = np.asarray(self.A), np.asarray(self.B)
         z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
         laws: list[BaseLaw] = [
@@ -267,12 +259,11 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
     @staticmethod
     def _get_sector_value(
         s: SimpleNamespace,
-        dynamics: PurchasingPowerInteraction,
-        method: str,
+        read: Callable[[SimpleNamespace], list[Expression]],
         index: int,
     ) -> Expression:
-        """Return the index or the input of one sector of the economy."""
-        values: list[Expression] = getattr(dynamics, method)(s)
+        """Return the index or the input of one sector, from the states of the economy and the policies it holds."""
+        values = read(SimpleNamespace(**vars(s.dynamics), **vars(s.economy), t=s.t))
         return values[index]
 
     @staticmethod
@@ -283,11 +274,10 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
             return []
         return [
             Observable(
-                f'{name}{i + 1}',
-                partial(CategorizedPurchasingPowerSystem._get_sector_value, dynamics=dynamics, method=method, index=i),
-                element='economy',
+                f'economy.{name}{i + 1}',
+                partial(CategorizedPurchasingPowerSystem._get_sector_value, read=read, index=i),
             )
-            for name, method in (('y', '_get_outputs'), ('u', '_get_inputs'))
+            for name, read in (('y', dynamics._get_outputs), ('u', dynamics._get_inputs))
             for i in range(SECTORS)
         ]
 
@@ -335,6 +325,8 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
+        policies = {f'policy{i + 1}': float(size) for i, size in enumerate(self.policy)}
+        times = {f'policy_time{i + 1}': float(time) for i, time in enumerate(self.policy_time)}
         dynamics = PurchasingPowerInteraction(
             'dynamics',
             target='economy',
@@ -343,7 +335,9 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
             C=self.C,
             D=self.D,
             feedback=self.feedback,
+            params={**policies, **times},
         )
-        economy = Element('economy', values=dynamics._get_values(self.policy, self.policy_time))
+        economy = Element('economy', values=dynamics._get_values())
+
         self.system_ = System(self.label, elements=[economy], interactions=[dynamics])
         self.observables_ = tuple(CategorizedPurchasingPowerSystem._get_observables(self.system_))

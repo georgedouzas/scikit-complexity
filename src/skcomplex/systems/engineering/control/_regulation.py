@@ -38,7 +38,8 @@ class CartPendulumInteraction(Interaction):
     length `l`, at the angle `theta` from upright, positive towards negative `x`. The equations of motion are
     `(M + m) x'' - m l theta'' cos(theta) + m l theta'^2 sin(theta) = force` and
     `l theta'' - x'' cos(theta) = g sin(theta)`, so upright is unstable and a positive force tilts the pendulum back
-    from a positive angle. The cart holds `x`, `theta`, the control input `force`, and its masses and length.
+    from a positive angle. The cart holds `x`, `theta`, and the control input `force`, and the motion holds the masses
+    and the length.
 
     Args:
         label:
@@ -50,11 +51,20 @@ class CartPendulumInteraction(Interaction):
         g:
             The acceleration of gravity.
 
+        M:
+            The mass of the cart.
+
+        m:
+            The mass at the end of the rod.
+
+        l:
+            The length of the rod.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.control import CartPendulumInteraction
-        >>> cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0, 'M': 1.0, 'm': 0.1, 'l': 0.5})
+        >>> cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0})
         >>> System(elements=[cart], interactions=[CartPendulumInteraction('motion', target='cart')]).prepare().states_
         ('cart.x', "cart.x'", 'cart.theta', "cart.theta'")
     """
@@ -67,10 +77,16 @@ class CartPendulumInteraction(Interaction):
         *,
         target: Role,
         g: Annotated[float, RealSet.open(0, oo)] = GRAVITY,
+        M: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        m: Annotated[float, RealSet.open(0, oo)] = 0.1,
+        l: Annotated[float, RealSet.open(0, oo)] = 0.5,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.g = g
+        self.M = M
+        self.m = m
+        self.l = l
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equations of motion of the cart and the pendulum.
@@ -80,27 +96,25 @@ class CartPendulumInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        cart, t = context.target, context.t
+        s, cart, t = context, context.target, context.t
         x_acceleration, theta_acceleration = cart.x.diff(t, 2), cart.theta.diff(t, 2)
         spin = cart.theta.diff(t)
         self.laws_: list[BaseLaw] = [
             ConstraintLaw(
-                (cart.M + cart.m) * x_acceleration
-                - cart.m * cart.l * theta_acceleration * cos(cart.theta)
-                + cart.m * cart.l * spin**2 * sin(cart.theta)
+                (s.M + s.m) * x_acceleration
+                - s.m * s.l * theta_acceleration * cos(cart.theta)
+                + s.m * s.l * spin**2 * sin(cart.theta)
                 == cart.force,
             ),
-            ConstraintLaw(
-                cart.l * theta_acceleration - x_acceleration * cos(cart.theta) == context.g * sin(cart.theta),
-            ),
+            ConstraintLaw(s.l * theta_acceleration - x_acceleration * cos(cart.theta) == s.g * sin(cart.theta)),
         ]
 
 
 class DrivenOscillatorInteraction(Interaction):
     """Motion of a damped harmonic oscillator that a force per unit mass drives.
 
-    It follows `x'' = -omega^2 x - 2 zeta omega x' + force`, with the natural frequency `omega`, the damping ratio
-    `zeta`, and the control input `force` of the element it binds. A controller that sets `force`, such as
+    It follows `x'' = -omega^2 x - 2 zeta omega x' + force`, with the natural frequency `omega` and the damping ratio
+    `zeta` it holds, and the control input `force` of the element it binds. A controller that sets `force`, such as
     `StateFeedbackInteraction`, closes the loop, and without one `force` is a parameter that `linearization` takes as a
     control.
 
@@ -109,21 +123,36 @@ class DrivenOscillatorInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the oscillator, with the values `x`, `force`, `omega`, and `zeta`.
+            The path of the oscillator, with the values `x` and `force`.
+
+        omega:
+            The natural frequency.
+
+        zeta:
+            The damping ratio.
 
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.control import DrivenOscillatorInteraction
-        >>> oscillator = Element('oscillator', values={'x': 1.0, 'force': 0.0, 'omega': 1.0, 'zeta': 0.0})
-        >>> motion = DrivenOscillatorInteraction('motion', target='oscillator')
+        >>> oscillator = Element('oscillator', values={'x': 1.0, 'force': 0.0})
+        >>> motion = DrivenOscillatorInteraction('motion', target='oscillator', zeta=0.0)
         >>> System(elements=[oscillator], interactions=[motion]).prepare().states_
         ('oscillator.x', "oscillator.x'")
     """
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        omega: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        zeta: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.omega = omega
+        self.zeta = zeta
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the oscillator.
@@ -134,8 +163,8 @@ class DrivenOscillatorInteraction(Interaction):
         """
         super()._prepare(context)
         oscillator, t = context.target, context.t
-        x, omega = oscillator.x, oscillator.omega
-        acceleration = -(omega**2) * x - 2 * oscillator.zeta * omega * x.diff(t) + oscillator.force
+        x, omega = oscillator.x, context.omega
+        acceleration = -(omega**2) * x - 2 * context.zeta * omega * x.diff(t) + oscillator.force
         self.laws_: list[BaseLaw] = [RateLaw(x.diff(t, 2), acceleration)]
 
 
@@ -425,7 +454,7 @@ class PidInvertedPendulumSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        values = {'x': 0.0, 'theta': self.theta, 'force': 0.0, 'M': self.M, 'm': self.m, 'l': self.l}
+        values = {'x': 0.0, 'theta': self.theta, 'force': 0.0}
         controller = PIDInteraction(
             'pid',
             plant='cart',
@@ -440,14 +469,14 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[Element('cart', values=values), Element('memory', values={'value': 0.0})],
-            interactions=[controller, CartPendulumInteraction('motion', target='cart')],
+            interactions=[controller, CartPendulumInteraction('motion', target='cart', M=self.M, m=self.m, l=self.l)],
         )
 
 
 def _get_oscillator_energy(s: SimpleNamespace) -> Expression:
-    """Return the energy per unit mass of the oscillator, `(x'^2 + omega^2 x^2) / 2`."""
+    """Return the energy per unit mass of the oscillator, `(x'^2 + omega^2 x^2) / 2`, at the frequency of `motion`."""
     oscillator = s.oscillator
-    energy: Expression = (oscillator.x.diff(s.t) ** 2 + oscillator.omega**2 * oscillator.x**2) / 2
+    energy: Expression = (oscillator.x.diff(s.t) ** 2 + s.motion.omega**2 * oscillator.x**2) / 2
     return energy
 
 
@@ -559,9 +588,9 @@ class LqrOscillatorSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set `system_` to the components of the system built from its model parameters."""
         super()._prepare(context)
-        values = {'x': self.x, 'force': 0.0, 'omega': self.omega, 'zeta': self.zeta}
-        oscillator = Element('oscillator', values=values)
-        motion = DrivenOscillatorInteraction('motion', target='oscillator')
+        oscillator = Element('oscillator', values={'x': self.x, 'force': 0.0})
+        motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
+
         linear = linearization(
             System(elements=[oscillator], interactions=[motion]),
             controls=['oscillator.force'],

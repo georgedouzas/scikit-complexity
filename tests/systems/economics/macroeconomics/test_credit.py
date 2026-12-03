@@ -33,3 +33,12 @@ def test_credit_net_worth_moves_between_firms_and_banks():
     total = trajectory.get_values('bank_equity') + trajectory.get_values('firm_worth')
     changes = trajectory.get_values('returns')[1:] + trajectory.get_values('injected')[1:]
     np.testing.assert_allclose(np.diff(total), changes, rtol=1e-6, atol=1e-6)
+
+
+def test_balance_sheets_hold_the_parameters_of_firms_and_banks():
+    """Test that the balance sheets hold the leverage and the return, and that without leverage no firm borrows."""
+    system = CreditNetworksSystem(n_firms=20, n_banks=4, random_state=0).prepare().system_
+    assert system.get_params()['sheets__leverage'] == 1.0
+    system.set_params(sheets__leverage=0.0)
+    trajectory = _run_observed(system, 5, observables=CreditNetworksSystem().prepare().observables_)
+    assert trajectory.get_agents('firms', 5).values['loan'].sum() == 0.0

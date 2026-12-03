@@ -97,21 +97,20 @@ class BallElement(Element):
 class UrnView(AgentViewProtocol, Protocol):
     """Urn as its rules see it.
 
-    It holds its `novelties`, the `color` of its last draw, whether that draw was `novel`, and its `rho` and `nu`.
+    It holds its `novelties`, the `color` of its last draw, and whether that draw was `novel`.
     """
 
     novelties: float
     color: float
     novel: float
-    rho: float
-    nu: float
 
 
 class UrnElement(Element):
     """Urn with triggering on a node of a network.
 
-    It draws from its own balls and those of its neighbours by `TriggeringInteraction`. The urn of the interacting
-    discovery processes of Iacopini et al. (2020). The urn of a node is the set of ball agents on its node.
+    It draws from its own balls and those of its neighbours by `TriggeringInteraction`, which holds the reinforcement
+    and the triggering. The urn of the interacting discovery processes of Iacopini et al. (2020). The urn of a node is
+    the set of ball agents on its node.
 
     Args:
         label:
@@ -126,12 +125,6 @@ class UrnElement(Element):
         novel:
             1 when the last draw was a novelty, and 0 when it was not.
 
-        rho:
-            The reinforcement, the balls of the drawn colour added after every draw.
-
-        nu:
-            The triggering, one less than the colours added after a novelty.
-
         values:
             Further values by name, such as the node `node` of each member on the network.
 
@@ -143,7 +136,7 @@ class UrnElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import UrnElement
-        >>> UrnElement('urns', rho=4, nu=2).nu
+        >>> UrnElement('urns', novelties=2).novelties
         2
     """
 
@@ -154,8 +147,6 @@ class UrnElement(Element):
         novelties: Annotated[object, NN] = 0,
         color: object = -1,
         novel: Annotated[object, NN] = 0,
-        rho: Annotated[object, NN] = 4,
-        nu: Annotated[object, NN] = 1,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -164,8 +155,6 @@ class UrnElement(Element):
         self.novelties = novelties
         self.color = color
         self.novel = novel
-        self.rho = rho
-        self.nu = nu
 
 
 class TriggeringInteraction(Interaction):
@@ -186,20 +175,36 @@ class TriggeringInteraction(Interaction):
         balls:
             The balls of every urn.
 
+        rho:
+            The reinforcement, the balls of the drawn colour added after every draw.
+
+        nu:
+            The triggering, one less than the colours added after a novelty.
+
     Examples:
         >>> from skcomplex.systems.economics.innovation import TriggeringInteraction
-        >>> TriggeringInteraction('triggering').balls
-        'balls'
+        >>> TriggeringInteraction('triggering', nu=2).nu
+        2
     """
 
     _draws = True
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'urns', balls: Role = BALLS) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'urns',
+        balls: Role = BALLS,
+        rho: Annotated[int, NN] = 4,
+        nu: Annotated[int, NN] = 1,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.balls = balls
+        self.rho = rho
+        self.nu = nu
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw and the growth of every urn, each in its phase.
@@ -252,7 +257,7 @@ class TriggeringInteraction(Interaction):
         """
         if agent.color < 0:
             return
-        rho, nu = agent.rho, agent.nu
+        rho, nu = int(system.get_parameter('rho')), int(system.get_parameter('nu'))
         own = [ball for ball in agent.get_agents_here(BALLS) if isinstance(ball, BallView)]
         ball = next((ball for ball in own if ball.color == agent.color), None)
         if ball is None:
@@ -269,9 +274,9 @@ class TriggeringInteraction(Interaction):
             if isinstance(stored, int)
             else int(max(item.color for item in cast(list[BallView], system.get_agents(BALLS)))) + 1
         )
-        for color in range(first, first + int(nu) + 1):
+        for color in range(first, first + nu + 1):
             agent.create(BALLS, color=color, count=1, drawn=0)
-        system.storage['colors'] = first + int(nu) + 1
+        system.storage['colors'] = first + nu + 1
 
 
 class InteractingUrnsNetworkSystem(BaseSystem):
@@ -397,15 +402,13 @@ class InteractingUrnsNetworkSystem(BaseSystem):
             elements=[
                 UrnElement(
                     'urns',
-                    rho=self.rho,
-                    nu=self.nu,
                     values={'node': nodes},
                     n_members=len(nodes),
                     space=space,
                 ),
                 BallElement(BALLS, color=colors, values={'node': places}, n_members=len(places), space=space),
             ],
-            interactions=[TriggeringInteraction('triggering')],
+            interactions=[TriggeringInteraction('triggering', rho=self.rho, nu=self.nu)],
             space=space,
             solver=MesaSolver(phases={DRAW: {'activation': 'synchronous'}, GROW: {}}),
         )

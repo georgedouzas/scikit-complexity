@@ -20,6 +20,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import where
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 
@@ -27,9 +28,10 @@ from ....core.types import Observable, Quantity
 class RiceBalanceElement(Element):
     """Rice land and population of a region.
 
-    It holds the yield of rice and the rice each person needs, which the observables read. The area cultivated grows
-    towards the land available over a planning time and loses a fraction to housing, roads, and industry, and the
-    population grows by births and falls by deaths, through labelled flows of the system, which hold the rates.
+    The area cultivated grows towards the land available over a planning time and loses a fraction to housing, roads,
+    and industry, and the population grows by births and falls by deaths, through labelled flows of the system, which
+    hold the rates. The flows of the land hold the yield of rice and those of the people the rice each person needs,
+    which the observables read.
 
     Args:
         label:
@@ -41,16 +43,10 @@ class RiceBalanceElement(Element):
         population:
             The population.
 
-        crop_yield:
-            The yield of rice, in tonnes per hectare.
-
-        food_per_capita:
-            The rice each person needs, in tonnes per year.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceBalanceElement
-        >>> RiceBalanceElement('region', crop_yield=4.0).crop_yield
-        4.0
+        >>> RiceBalanceElement('region', population=1e6).population
+        1000000.0
     """
 
     def __init__(
@@ -59,24 +55,20 @@ class RiceBalanceElement(Element):
         *,
         area_cultivated: Annotated[float, RealSet.closed_open(0, oo), Quantity('land')] = 68000.0,
         population: Annotated[float, RealSet.closed_open(0, oo), Quantity('people')] = 2800000.0,
-        crop_yield: Annotated[float, RealSet.closed_open(0, oo)] = 3.2,
-        food_per_capita: Annotated[float, RealSet.open(0, oo)] = 0.18,
     ) -> None:
         super().__init__(label)
         self.area_cultivated = area_cultivated
         self.population = population
-        self.crop_yield = crop_yield
-        self.food_per_capita = food_per_capita
 
 
 def _get_food_available(s: SimpleNamespace) -> Expression:
-    """Return the rice available, the area cultivated times the yield."""
-    return s.area_cultivated * s.crop_yield
+    """Return the rice available, the area cultivated times the yield of the flows of the land."""
+    return s.region.area_cultivated * s.land.crop_yield
 
 
 def _get_food_required(s: SimpleNamespace) -> Expression:
-    """Return the rice required, the population times the rice per capita."""
-    return s.population * s.food_per_capita
+    """Return the rice required, the population times the rice per capita of the flows of the people."""
+    return s.region.population * s.people.food_per_capita
 
 
 def _get_food_security(s: SimpleNamespace) -> Expression:
@@ -86,7 +78,7 @@ def _get_food_security(s: SimpleNamespace) -> Expression:
 
 OBSERVABLES = tuple(
     [
-        Observable(name, expression, element='region')
+        Observable(f'region.{name}', expression)
         for name, expression in (
             ('food_available', _get_food_available),
             ('food_required', _get_food_required),
@@ -228,6 +220,23 @@ class RiceFoodBalanceSystem(BaseSystem):
         self.life_expectancy = life_expectancy
         self.food_per_capita = food_per_capita
 
+    def _check(self) -> None:
+        """Raise an error for a negative yield or a rice per capita that is not positive.
+
+        Raises:
+            ValidationError:
+                The yield is negative or the rice per capita is not positive, named in the message.
+        """
+        super()._check()
+        if self.crop_yield < 0:
+            error_msg = f'The crop_yield of the system {self.label!r} must not be negative, not {self.crop_yield!r}.'
+            raise ValidationError(error_msg)
+        if self.food_per_capita <= 0:
+            error_msg = (
+                f'The food_per_capita of the system {self.label!r} must be positive, not {self.food_per_capita!r}.'
+            )
+            raise ValidationError(error_msg)
+
     @staticmethod
     def _get_area_increase(s: SimpleNamespace) -> Expression:
         """Return the area increase rate.
@@ -258,13 +267,7 @@ class RiceFoodBalanceSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        region = RiceBalanceElement(
-            'region',
-            area_cultivated=self.area_cultivated,
-            population=self.population,
-            crop_yield=self.crop_yield,
-            food_per_capita=self.food_per_capita,
-        )
+        region = RiceBalanceElement('region', area_cultivated=self.area_cultivated, population=self.population)
         land = Interaction(
             'land',
             roles={'target': 'region'},
@@ -272,13 +275,19 @@ class RiceFoodBalanceSystem(BaseSystem):
                 'total_land_available': self.total_land_available,
                 'planning_time': self.planning_time,
                 'land_fraction_lost': self.land_fraction_lost,
+                'crop_yield': self.crop_yield,
             },
             laws=self._get_land_flows,
         )
         people = Interaction(
             'people',
             roles={'target': 'region'},
-            params={'birth_fraction': self.birth_fraction, 'life_expectancy': self.life_expectancy},
+            params={
+                'birth_fraction': self.birth_fraction,
+                'life_expectancy': self.life_expectancy,
+                'food_per_capita': self.food_per_capita,
+            },
             laws=self._get_people_flows,
         )
+
         self.system_ = System(self.label, elements=[region], interactions=[land, people])

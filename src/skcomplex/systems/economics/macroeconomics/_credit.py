@@ -31,8 +31,7 @@ from ...general.matching.types import Match
 class FirmView(AgentViewProtocol, Protocol):
     """Firm as the rules see it.
 
-    It reads its `net_worth`, `demand`, `loan`, `rate`, `partner`, `gross_return`, `injected`, and `defaulted`, and the
-    parameters `leverage`, `mean_return`, `volatility`, and `entry`.
+    It reads its `net_worth`, `demand`, `loan`, `rate`, `partner`, `gross_return`, `injected`, and `defaulted`.
     """
 
     net_worth: float
@@ -43,10 +42,6 @@ class FirmView(AgentViewProtocol, Protocol):
     gross_return: float
     injected: float
     defaulted: float
-    leverage: float
-    mean_return: float
-    volatility: float
-    entry: float
 
 
 class FirmElement(Element):
@@ -55,7 +50,8 @@ class FirmElement(Element):
     It invests at a random return, and defaults on negative worth. Every step the firm asks for `leverage` times its net
     worth from its bank, invests its net worth and the loan at the return `mean_return + volatility * z`, and pays the
     interest. When its net worth becomes negative it repays what it can, the bank writes off the rest, and a new firm
-    with the net worth `entry` replaces it.
+    with the net worth `entry` replaces it. The balance sheets hold `leverage`, `mean_return`, `volatility`, and
+    `entry`.
 
     Args:
         label:
@@ -88,18 +84,6 @@ class FirmElement(Element):
         defaulted:
             Whether the firm defaulted in the last step.
 
-        leverage:
-            The ratio of the loan wanted to the net worth.
-
-        mean_return:
-            The mean return on capital.
-
-        volatility:
-            The standard deviation of the return on capital.
-
-        entry:
-            The net worth of an entrant.
-
         n_members:
             The number of firms, or `None` for one.
 
@@ -122,10 +106,6 @@ class FirmElement(Element):
         gross_return: object = 0.0,
         injected: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         defaulted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
-        leverage: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        mean_return: object = 0.03,
-        volatility: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        entry: Annotated[object, RealSet.open(0, oo)] = 10.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -138,17 +118,13 @@ class FirmElement(Element):
         self.gross_return = gross_return
         self.injected = injected
         self.defaulted = defaulted
-        self.leverage = leverage
-        self.mean_return = mean_return
-        self.volatility = volatility
-        self.entry = entry
 
 
 @runtime_checkable
 class LenderView(AgentViewProtocol, Protocol):
     """Lender as the rules see it.
 
-    It holds its `equity`, `ask`, `supply`, `lent`, `losses`, `alpha`, and `capital_ratio`.
+    It holds its `equity`, `ask`, `supply`, `lent`, and `losses`.
     """
 
     equity: float
@@ -156,8 +132,6 @@ class LenderView(AgentViewProtocol, Protocol):
     supply: float
     lent: float
     losses: float
-    alpha: float
-    capital_ratio: float
 
 
 class LenderElement(Element):
@@ -187,12 +161,6 @@ class LenderElement(Element):
         losses:
             The loans written off in the current step.
 
-        alpha:
-            The elasticity of the interest rate to the equity.
-
-        capital_ratio:
-            The smallest ratio of equity to loans.
-
         n_members:
             The number of banks, or `None` for one.
 
@@ -211,8 +179,6 @@ class LenderElement(Element):
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         lent: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         losses: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        alpha: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        capital_ratio: Annotated[object, RealSet.open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
@@ -221,8 +187,6 @@ class LenderElement(Element):
         self.supply = supply
         self.lent = lent
         self.losses = losses
-        self.alpha = alpha
-        self.capital_ratio = capital_ratio
 
 
 class BalanceSheetsInteraction(Interaction):
@@ -244,19 +208,55 @@ class BalanceSheetsInteraction(Interaction):
         banks:
             The path of the group of banks.
 
+        leverage:
+            The ratio of the loan a firm wants to its net worth.
+
+        mean_return:
+            The mean return on capital.
+
+        volatility:
+            The standard deviation of the return on capital.
+
+        entry:
+            The net worth of an entrant.
+
+        alpha:
+            The elasticity of the interest rate of a bank to its equity.
+
+        capital_ratio:
+            The smallest ratio of equity to loans of a bank.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import BalanceSheetsInteraction
-        >>> BalanceSheetsInteraction('sheets', firms='firms', banks='banks').banks
-        'banks'
+        >>> BalanceSheetsInteraction('sheets', firms='firms', banks='banks', leverage=2.0).leverage
+        2.0
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, firms: Role, banks: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        firms: Role,
+        banks: Role,
+        leverage: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        mean_return: float = 0.03,
+        volatility: Annotated[float, RealSet.closed_open(0, oo)] = 0.3,
+        entry: Annotated[float, RealSet.open(0, oo)] = 10.0,
+        alpha: Annotated[float, RealSet.open(0, oo)] = 0.1,
+        capital_ratio: Annotated[float, RealSet.open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.firms = firms
         self.banks = banks
+        self.leverage = leverage
+        self.mean_return = mean_return
+        self.volatility = volatility
+        self.entry = entry
+        self.alpha = alpha
+        self.capital_ratio = capital_ratio
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the plan and the settlement of every step as the rules of the system, in the phases of their names.
@@ -283,12 +283,13 @@ class BalanceSheetsInteraction(Interaction):
             system:
                 The system view of the plan.
         """
+        leverage, alpha = system.get_parameter('leverage'), system.get_parameter('alpha')
         for firm in cast(list[FirmView], system.get_agents('firms')):
-            firm.demand = firm.leverage * firm.net_worth
+            firm.demand = leverage * firm.net_worth
             firm.loan = firm.rate = firm.defaulted = firm.injected = 0.0
         for bank in cast(list[LenderView], system.get_agents('banks')):
-            bank.ask = bank.alpha * max(bank.equity, 1e-6) ** -bank.alpha
-            bank.supply = max(bank.equity, 0.0) / bank.capital_ratio
+            bank.ask = alpha * max(bank.equity, 1e-6) ** -alpha
+            bank.supply = max(bank.equity, 0.0) / system.get_parameter('capital_ratio')
             bank.lent = bank.losses = 0.0
 
     def _settle(self, system: SystemView) -> None:
@@ -299,8 +300,9 @@ class BalanceSheetsInteraction(Interaction):
                 The system view of the settlement.
         """
         firms = cast(list[FirmView], system.get_agents('firms'))
+        mean_return, volatility = system.get_parameter('mean_return'), system.get_parameter('volatility')
         for firm in firms:
-            draw = firm.mean_return + firm.volatility * system.random_state.standard_normal()
+            draw = mean_return + volatility * system.random_state.standard_normal()
             firm.gross_return = (firm.net_worth + firm.loan) * max(draw, -1.0)
         borrowers: dict[int, list[FirmView]] = {}
         for firm in firms:
@@ -313,10 +315,11 @@ class BalanceSheetsInteraction(Interaction):
             bank.equity += sum(firm.loan * firm.rate + min(self._get_worth(firm), 0.0) for firm in owed)
         for bank in banks:
             bank.losses += sum(max(-self._get_worth(firm), 0.0) for firm in borrowers.get(bank.id, []))
+        entry = system.get_parameter('entry')
         for firm in firms:
             worth = self._get_worth(firm)
             if worth < 0:
-                firm.injected, firm.defaulted, firm.partner, firm.net_worth = firm.entry, 1.0, -1.0, firm.entry
+                firm.injected, firm.defaulted, firm.partner, firm.net_worth = entry, 1.0, -1.0, entry
             else:
                 firm.net_worth = worth
 
@@ -584,18 +587,19 @@ class CreditNetworksSystem(BaseSystem):
         lenders = LenderElement(
             'banks',
             equity=self.equity * rng.uniform(0.5, 1.5, self.n_banks),
-            alpha=self.alpha,
-            capital_ratio=self.capital_ratio,
             n_members=self.n_banks,
         )
-        borrowers = FirmElement(
-            'firms',
-            net_worth=self.net_worth,
+        borrowers = FirmElement('firms', net_worth=self.net_worth, n_members=self.n_firms)
+        sheets = BalanceSheetsInteraction(
+            'sheets',
+            firms='firms',
+            banks='banks',
             leverage=self.leverage,
             mean_return=self.mean_return,
             volatility=self.volatility,
             entry=self.net_worth,
-            n_members=self.n_firms,
+            alpha=self.alpha,
+            capital_ratio=self.capital_ratio,
         )
         market = CreditMarketInteraction(
             'credit',
@@ -611,6 +615,6 @@ class CreditNetworksSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[borrowers, lenders],
-            interactions=[BalanceSheetsInteraction('sheets', firms='firms', banks='banks'), market],
+            interactions=[sheets, market],
             solver=MesaSolver(phases={'plan': {}, 'credit': {}, 'settle': {}}),
         )

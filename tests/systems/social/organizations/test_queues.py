@@ -32,3 +32,11 @@ def test_priority_queue_reports_every_wait():
     """Test that the execution reports the wait of every executed task as a series of the trajectory."""
     trajectory = _run(PriorityQueuesSystem(random_state=0), 500)
     np.testing.assert_array_equal(trajectory.get_values('execution.wait')[1:], _waits(trajectory, 500))
+
+
+def test_priority_queue_execution_holds_the_greed():
+    """Test that the execution holds the greed, and random execution after `set_params` gives a mean wait of two."""
+    system = PriorityQueuesSystem(random_state=0).prepare().system_
+    assert system.get_params()['execution__greed'] == 0.99999
+    random = _waits(_run(system.set_params(execution__greed=0.0), 2000), 2000)
+    assert random.mean() == pytest.approx(2.0, rel=0.1)

@@ -28,19 +28,15 @@ UPDATES = ('random-sequential', 'synchronous')
 
 
 class ThresholdNodeView(AgentViewProtocol, Protocol):
-    """View of a node of the Watts cascade system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a node of the Watts cascade system, with whether it is `active`."""
 
     active: float
-    threshold: float
 
 
 class ThresholdActivationInteraction(Interaction):
     """Activation of the Watts cascade system.
 
-    A node becomes active for good once the share of active nodes among its neighbouring nodes reaches its threshold.
+    A node becomes active for good once the share of active nodes among its neighbouring nodes reaches the threshold.
     Under the update `'random-sequential'` the nodes update one after the other in a new random order every step, each
     reading the activations the nodes before it set, so a cascade can cross several nodes in one step. Under
     `'synchronous'` every node reads the activations at the start of the step, so a cascade moves one neighbour per
@@ -56,6 +52,9 @@ class ThresholdActivationInteraction(Interaction):
         update:
             `'random-sequential'` for one node after the other, or `'synchronous'` for every node at once.
 
+        threshold:
+            The share of active neighbours at which a node becomes active.
+
     Raises:
         ValidationError:
             The update is unknown.
@@ -69,10 +68,18 @@ class ThresholdActivationInteraction(Interaction):
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role, update: str = 'random-sequential') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        update: str = 'random-sequential',
+        threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.18,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.update = update
+        self.threshold = threshold
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the activation of the nodes, by the update, as the rule of the system.
@@ -105,7 +112,9 @@ class ThresholdActivationInteraction(Interaction):
         neighbors = cast(list[ThresholdNodeView], [item for item in node.get_neighbors() if item.group == node.group])
         if node.active or not neighbors:
             return float(node.active)
-        return float(sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= node.threshold)
+        return float(
+            sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= system.get_parameter('threshold'),
+        )
 
     @staticmethod
     def _set_active(agent: AgentViewProtocol, active: float) -> None:
@@ -116,7 +125,7 @@ class ThresholdActivationInteraction(Interaction):
 class ThresholdNodeElement(Element):
     """Node of the Watts cascade system.
 
-    The activation turns it active once enough of its neighbours are active.
+    The activation turns it active once the share of its active neighbours reaches the threshold the activation holds.
 
     Args:
         label:
@@ -125,17 +134,14 @@ class ThresholdNodeElement(Element):
         active:
             Whether the node starts active, one per node or shared.
 
-        threshold:
-            The share of active neighbours at which the node becomes active, one per node or shared.
-
         n_members:
             The number of nodes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.spreading import ThresholdNodeElement
-        >>> group = ThresholdNodeElement('nodes', threshold=0.18, n_members=10)
-        >>> group.label, group.threshold, group.n_members
-        ('nodes', 0.18, 10)
+        >>> group = ThresholdNodeElement('nodes', active=1.0, n_members=10)
+        >>> group.label, group.active, group.n_members
+        ('nodes', 1.0, 10)
     """
 
     _visual = ('agents', {'color_by': 'active', 'color_range': (0.0, 1.0)})
@@ -145,12 +151,10 @@ class ThresholdNodeElement(Element):
         label: str,
         *,
         active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        threshold: Annotated[object, RealSet.closed_open(0, oo)] = 0.18,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.active = active
-        self.threshold = threshold
 
 
 class WattsCascadesSystem(BaseSystem):
@@ -266,10 +270,16 @@ class WattsCascadesSystem(BaseSystem):
         size = nx.number_of_nodes(graph)
         active = np.zeros(size)
         active[rng.choice(size, self.seeds, replace=False)] = 1.0
-        nodes = ThresholdNodeElement('nodes', active=active, threshold=self.threshold, n_members=size)
+        nodes = ThresholdNodeElement('nodes', active=active, n_members=size)
+        activation = ThresholdActivationInteraction(
+            'activation',
+            target='nodes',
+            update=self.update,
+            threshold=self.threshold,
+        )
         self.system_ = System(
             self.label,
             elements=[nodes],
-            interactions=[ThresholdActivationInteraction('activation', target='nodes', update=self.update)],
+            interactions=[activation],
             space=NetworkSpace(graph),
         )

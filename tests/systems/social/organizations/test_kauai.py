@@ -71,12 +71,14 @@ def _pair(first, second, **parameters):
         sentiment=np.array([first, second]),
         weights=np.array([[1.0, 0.0], [0.0, 1.0]]),
         home=np.full((2, 2), np.nan),
-        **parameters,
         values={'x': [500.0, 500.0], 'y': [500.0, 500.0]},
         n_members=2,
         space=space,
     )
-    return System(elements=[residents], interactions=[SentimentInteraction('sentiment', target='residents')])
+    return System(
+        elements=[residents],
+        interactions=[SentimentInteraction('sentiment', target='residents', **parameters)],
+    )
 
 
 def test_kauai_event_follows_equation_five_of_the_chapter():
@@ -85,7 +87,6 @@ def test_kauai_event_follows_equation_five_of_the_chapter():
         'residents',
         sentiment=np.array([-0.3]),
         weights=np.array([[0.5, 0.1, 0.0, 0.2]]),
-        event_rate=0.05,
         home=np.full((1, 2), np.nan),
         values={'x': [500.0], 'y': [500.0]},
         n_members=1,
@@ -94,7 +95,7 @@ def test_kauai_event_follows_equation_five_of_the_chapter():
     event = [(1, 0, 0.8), (1, 1, -0.1), (1, 2, 0.4), (1, 3, 0.1)]
     system = System(
         elements=[residents],
-        interactions=[SentimentInteraction('sentiment', target='residents', events=event)],
+        interactions=[SentimentInteraction('sentiment', target='residents', events=event, event_rate=0.05)],
     )
     sentiment = _run(system, 1).get_agents('residents', 1).values['sentiment']
     assert sentiment[0] == pytest.approx(-0.3 + 0.0275 + 0.001 + 0.0 + 0.004)
@@ -177,3 +178,11 @@ def test_kauai_sentiment_stays_between_the_bounds():
         sentiment = trajectory.get_agents('residents', frame).values['sentiment']
         assert sentiment.min() >= -1.0
         assert sentiment.max() <= 1.0
+
+
+def test_kauai_sentiment_holds_the_convergence():
+    """Test that the sentiment holds `CR`, and the undecided resident no longer takes the strong sentiment at `CR` 0."""
+    system = _pair(1.0, 0.0, convergence=1.0)
+    assert system.get_params()['sentiment__convergence'] == 1.0
+    end = _run(system.set_params(sentiment__convergence=0.0), 1).get_agents('residents', 1).values['sentiment']
+    assert not np.allclose(end, [1.0, 1.0])

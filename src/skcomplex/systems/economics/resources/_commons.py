@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from ....core.errors import SimulationError
+from ....core.errors import SimulationError, ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Member, Observable, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
@@ -40,15 +40,10 @@ OBSERVABLES = (
 
 @runtime_checkable
 class HerderView(AgentViewProtocol, Protocol):
-    """Herder as the rules see it, with its income, herd, and quota.
-
-    It reads its `income` and `herd` of the step, the `upkeep` and the `newborn` energy of a cow, and its `quota`.
-    """
+    """Herder as the rules see it, with its `income` and `herd` of the step and its `quota`."""
 
     income: float
     herd: float
-    upkeep: float
-    newborn: float
     quota: float
 
 
@@ -68,12 +63,6 @@ class HerderElement(Element):
 
         herd:
             The number of cows of the herder in the last step.
-
-        upkeep:
-            The cost of keeping a cow for a step.
-
-        newborn:
-            The energy of a new cow.
 
         quota:
             The largest herd of a herder, which a regulator may change.
@@ -99,8 +88,6 @@ class HerderElement(Element):
         *,
         income: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         herd: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        upkeep: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        newborn: Annotated[object, RealSet.open(0, oo)] = 4.0,
         quota: Annotated[object, RealSet.open(0, oo)] = UNLIMITED,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
@@ -109,8 +96,6 @@ class HerderElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.income = income
         self.herd = herd
-        self.upkeep = upkeep
-        self.newborn = newborn
         self.quota = quota
 
 
@@ -534,6 +519,9 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         upkeep:
             The cost of keeping a cow for a step.
 
+        newborn:
+            The energy of a new cow.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
@@ -585,11 +573,11 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
         The herd must also be below quota.
         """
-        del system
         if not isinstance(herder, HerderView):
             return False
-        earning = herder.income / herder.herd if herder.herd else herder.upkeep + 1
-        return earning > herder.upkeep and herder.herd < herder.quota
+        upkeep = system.get_parameter('upkeep')
+        earning = herder.income / herder.herd if herder.herd else upkeep + 1
+        return earning > upkeep and herder.herd < herder.quota
 
     @staticmethod
     def _get_exceeds(herder: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -610,11 +598,10 @@ class TragedyOfTheCommonsSystem(BaseSystem):
 
     @staticmethod
     def _get_calf(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> dict[str, object]:
-        """Return the owner and the energy of a new cow of a herder."""
-        del system
+        """Return the owner and the energy `newborn` of a new cow of a herder."""
         if not isinstance(herder, HerderView):
             return {}
-        return {'owner': float(herder.id), 'energy': herder.newborn}
+        return {'owner': float(herder.id), 'energy': system.get_parameter('newborn')}
 
     @staticmethod
     def _get_cell(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> tuple[int, ...]:
@@ -639,6 +626,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         regrowth: float = 0.2,
         capacity: float = 2.0,
         upkeep: float = 0.3,
+        newborn: float = 4.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
         until: float | None = 100.0,
@@ -669,12 +657,28 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         self.regrowth = regrowth
         self.capacity = capacity
         self.upkeep = upkeep
+        self.newborn = newborn
 
-    @staticmethod
-    def _get_investment() -> list[BirthDeathInteraction | Interaction]:
+    def _check(self) -> None:
+        """Raise an error for a negative upkeep or a newborn energy that is not positive.
+
+        Raises:
+            ValidationError:
+                The upkeep is negative or the newborn energy is not positive, named in the message.
+        """
+        super()._check()
+        if self.upkeep < 0:
+            error_msg = f'The upkeep of the system {self.label!r} must not be negative, not {self.upkeep!r}.'
+            raise ValidationError(error_msg)
+        if self.newborn <= 0:
+            error_msg = f'The newborn energy of the system {self.label!r} must be positive, not {self.newborn!r}.'
+            raise ValidationError(error_msg)
+
+    def _get_investment(self) -> list[BirthDeathInteraction | Interaction]:
         """Return the member interactions of a herder.
 
-        They buy or sell a cow, then clear its income and herd, one herder after the other.
+        They buy or sell a cow, then clear its income and herd, one herder after the other. The purchase holds the
+        `upkeep` of a cow and the `newborn` energy of a new one.
         """
         return [
             BirthDeathInteraction(
@@ -688,6 +692,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
                 kin=TragedyOfTheCommonsSystem._get_owns,
                 schedule='member',
                 phase='herding',
+                params={'upkeep': self.upkeep, 'newborn': self.newborn},
             ),
             Interaction(
                 'clearing',
@@ -713,7 +718,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         )
         herders = HerderElement(
             'herders',
-            upkeep=self.upkeep,
             quota=UNLIMITED if self.quota is None else self.quota,
             values={'x': 0, 'y': 0},
             n_members=self.n_herders,

@@ -30,19 +30,16 @@ THRESHOLDS = ('uniform', 'normal')
 N_LEVELS = 4
 PASSIONATE = 3
 INNOVATORS = 0.025
+LEARNING = 1.0
 
 
 @runtime_checkable
 class BelieverView(AgentViewProtocol, Protocol):
-    """View of an agent of the influentials system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the influentials system, with its `belief`, `caring`, and `influence`."""
 
     belief: Array
     caring: float
     influence: float
-    learning: float
 
 
 class BelieverElement(Element):
@@ -50,8 +47,9 @@ class BelieverElement(Element):
 
     It holds the weights it gives to four levels of caring about an issue. The levels are not caring at all, caring
     less, caring a bit, and caring passionately. An agent cares at the level of its largest weight. In
-    `InfluentialsSystem`, an agent rule adds every step `learning` times the influence of every neighbour to the weight
-    of the level the neighbour cares at, a tie broken at random, and a second one sets the level of caring.
+    `InfluentialsSystem`, an agent rule adds every step the increment `learning` of the interaction `learning` times the
+    influence of every neighbour to the weight of the level the neighbour cares at, a tie broken at random, and a second
+    one sets the level of caring.
 
     Args:
         label:
@@ -65,9 +63,6 @@ class BelieverElement(Element):
 
         influence:
             The weight of the agent's own level in the beliefs of its neighbours.
-
-        learning:
-            The increment per neighbour and step.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -94,7 +89,6 @@ class BelieverElement(Element):
         belief: npt.ArrayLike = 0.0,
         caring: Annotated[object, NN] = 0.0,
         influence: Annotated[object, RealSet.open(0, oo)] = 1.0,
-        learning: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -103,23 +97,20 @@ class BelieverElement(Element):
         self.belief = belief
         self.caring = caring
         self.influence = influence
-        self.learning = learning
 
 
 @runtime_checkable
 class AdopterView(AgentViewProtocol, Protocol):
-    """View of an agent of the threshold adoption system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the threshold adoption system, with whether it `adopted` and its `threshold`."""
 
     adopted: float
     threshold: float
-    reach: float
 
 
 class AdopterElement(Element):
     """Agent of the threshold adoption system, who adopts an innovation for good.
+
+    The adoption holds the reach of the social circles.
 
     Args:
         label:
@@ -130,9 +121,6 @@ class AdopterElement(Element):
 
         threshold:
             The percentage of adopters in the agent's social circle above which it adopts under the rule `'influence'`.
-
-        reach:
-            The distance within which other agents form an agent's social circle.
 
         values:
             Further values by name, such as the position `x` and `y` of every member.
@@ -158,7 +146,6 @@ class AdopterElement(Element):
         *,
         adopted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         threshold: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
-        reach: Annotated[object, RealSet.open(0, oo)] = 15.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -166,7 +153,6 @@ class AdopterElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.adopted = adopted
         self.threshold = threshold
-        self.reach = reach
 
 
 class AdoptionInteraction(Interaction):
@@ -187,6 +173,9 @@ class AdoptionInteraction(Interaction):
         rule:
             `'infection'` or `'influence'`, the rule of adoption.
 
+        reach:
+            The distance within which other agents form an agent's social circle.
+
     Raises:
         ValidationError:
             The rule is unknown.
@@ -203,10 +192,12 @@ class AdoptionInteraction(Interaction):
         *,
         target: Role,
         rule: str = 'infection',
+        reach: Annotated[float, RealSet.open(0, oo)] = 15.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.rule = rule
+        self.reach = reach
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -247,7 +238,7 @@ class AdoptionInteraction(Interaction):
 
         Without a circle, the adopters are those in society.
         """
-        circle = [item for item in agent.get_neighbors(agent.reach) if isinstance(item, AdopterView)]
+        circle = [item for item in agent.get_neighbors(system.get_parameter('reach')) if isinstance(item, AdopterView)]
         adopters = sum(item.adopted for item in circle)
         if self.rule == 'infection':
             return adopters > 0
@@ -367,7 +358,9 @@ class InfluentialsSystem(BaseSystem):
         for neighbor in (item for item in agent.get_neighbors() if isinstance(item, BelieverView)):
             weights = np.asarray(neighbor.belief, dtype=np.float64)
             levels = np.flatnonzero(weights == weights.max())
-            belief[levels[int(system.random_state.integers(len(levels)))]] += agent.learning * neighbor.influence
+            belief[levels[int(system.random_state.integers(len(levels)))]] += (
+                system.get_parameter('learning') * neighbor.influence
+            )
         return belief
 
     @staticmethod
@@ -406,6 +399,7 @@ class InfluentialsSystem(BaseSystem):
         learning = Interaction(
             'learning',
             roles={'target': 'people'},
+            params={'learning': LEARNING},
             laws=lambda s: [UpdateLaw(s.target, self._update_belief)],
         )
         caring = Interaction(
@@ -566,7 +560,6 @@ class ThresholdAdoptionSystem(BaseSystem):
             'people',
             adopted=adopted,
             threshold=drawn,
-            reach=self.reach,
             values={'x': x, 'y': y},
             n_members=self.n_agents,
             space=space,
@@ -581,7 +574,7 @@ class ThresholdAdoptionSystem(BaseSystem):
                     step=lambda agent, system: self._shift(agent, system, self.size),
                     probability=self.shifting,
                 ),
-                AdoptionInteraction('adoption', target='people', rule=self.rule),
+                AdoptionInteraction('adoption', target='people', rule=self.rule, reach=self.reach),
             ],
             space=space,
         )

@@ -23,15 +23,10 @@ from ....core.types import Observable, Role
 
 
 class GibratFirmView(AgentViewProtocol, Protocol):
-    """Firm of Gibrat's process as the rules see it, with its size and growth factor.
-
-    It reads its size `x`, its `previous` size, and the mean `mu` and the deviation `sigma` of its growth factor.
-    """
+    """Firm of Gibrat's process as the rules see it, with its size `x` and its `previous` size."""
 
     x: float
     previous: float
-    mu: float
-    sigma: float
 
 
 class GibratFirmElement(Element):
@@ -49,18 +44,12 @@ class GibratFirmElement(Element):
         previous:
             The size before the last step.
 
-        mu:
-            The mean of the growth factor.
-
-        sigma:
-            The standard deviation of the growth factor.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import GibratFirmElement
-        >>> GibratFirmElement('firms', mu=1.0, n_members=10).n_members
+        >>> GibratFirmElement('firms', x=50.0, n_members=10).n_members
         10
     """
 
@@ -72,34 +61,23 @@ class GibratFirmElement(Element):
         *,
         x: object = 100.0,
         previous: object = 100.0,
-        mu: object = 1.02,
-        sigma: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
         self.previous = previous
-        self.mu = mu
-        self.sigma = sigma
 
 
 class KestenFirmView(AgentViewProtocol, Protocol):
-    """Firm of Kesten's process as its rule sees it.
-
-    It holds its size `x` and the bounds of its random factor and term.
-    """
+    """Firm of Kesten's process as its rule sees it, with its size `x`."""
 
     x: float
-    lambda_low: float
-    lambda_high: float
-    b_low: float
-    b_high: float
 
 
 class KestenFirmElement(Element):
     """Firm whose size follows Kesten's process, `x = lambda x + b`.
 
-    The `lambda` and `b` are uniform random.
+    The `lambda` and `b` are uniform random, between the bounds the growth holds.
 
     Args:
         label:
@@ -108,24 +86,12 @@ class KestenFirmElement(Element):
         x:
             The initial size.
 
-        lambda_low:
-            The lower bound of the multiplicative factor.
-
-        lambda_high:
-            The upper bound of the multiplicative factor.
-
-        b_low:
-            The lower bound of the additive term.
-
-        b_high:
-            The upper bound of the additive term.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenFirmElement
-        >>> KestenFirmElement('firms', b_high=2.0, n_members=10).n_members
+        >>> KestenFirmElement('firms', x=50.0, n_members=10).n_members
         10
     """
 
@@ -136,33 +102,31 @@ class KestenFirmElement(Element):
         label: str,
         *,
         x: Annotated[object, RealSet.closed_open(0, oo)] = 100.0,
-        lambda_low: Annotated[object, RealSet.closed_open(0, oo)] = 0.48,
-        lambda_high: Annotated[object, RealSet.closed_open(0, oo)] = 1.48,
-        b_low: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        b_high: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.lambda_low = lambda_low
-        self.lambda_high = lambda_high
-        self.b_low = b_low
-        self.b_high = b_high
 
 
 class GibratGrowthInteraction(Interaction):
     """Growth of the sizes of firms by independent random factors, `x = lambda x`.
 
     Every step every firm first keeps its size as `previous`, and then multiplies it by a factor drawn from a normal
-    distribution of mean `mu` and deviation `sigma`, both values of the firm. With `factors`, the factor is drawn from
-    them instead, each with its weight, and `mu` and `sigma` are unused.
+    distribution of mean `mu` and deviation `sigma`. With `factors`, the factor is drawn from them instead, each with
+    its weight, and `mu` and `sigma` are unused.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The firms, with their sizes `x` and `previous` and their `mu` and `sigma`.
+            The firms, with their sizes `x` and `previous`.
+
+        mu:
+            The mean of the normal growth factor.
+
+        sigma:
+            The standard deviation of the normal growth factor.
 
         factors:
             The values of a discrete law of the factor, or `None` for the normal law.
@@ -188,11 +152,15 @@ class GibratGrowthInteraction(Interaction):
         label: str,
         *,
         target: Role = 'firms',
+        mu: float = 1.02,
+        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
         factors: tuple[float, ...] | None = None,
         weights: tuple[float, ...] | None = None,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.mu = mu
+        self.sigma = sigma
         self.factors = factors
         self.weights = weights
 
@@ -233,7 +201,8 @@ class GibratGrowthInteraction(Interaction):
         """Multiply the size of every firm by a growth factor of the normal or the discrete law."""
         firms = cast(list[GibratFirmView], system.get_agents('target'))
         if self.factors is None:
-            factors = [float(system.random_state.normal(firm.mu, firm.sigma)) for firm in firms]
+            mu, sigma = system.get_parameter('mu'), system.get_parameter('sigma')
+            factors = [float(system.random_state.normal(mu, sigma)) for _ in firms]
         else:
             factors = system.random_state.choice(self.factors, size=len(firms), p=self.weights).tolist()
         sizes = [firm.x * factor for firm, factor in zip(firms, factors, strict=True)]
@@ -245,27 +214,69 @@ class KestenGrowthInteraction(Interaction):
     """Growth of the sizes of firms by Kesten's process, `x = lambda x + b`.
 
     Every step every firm multiplies its size by a factor drawn uniformly between `lambda_low` and `lambda_high` and
-    adds a term drawn uniformly between `b_low` and `b_high`, all values of the firm.
+    adds a term drawn uniformly between `b_low` and `b_high`.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The firms, with their sizes `x` and the bounds of their factors and terms.
+            The firms, with their sizes `x`.
+
+        lambda_low:
+            The lower bound of the multiplicative factor.
+
+        lambda_high:
+            The upper bound of the multiplicative factor.
+
+        b_low:
+            The lower bound of the additive term.
+
+        b_high:
+            The upper bound of the additive term.
+
+    Raises:
+        ValidationError:
+            A lower bound exceeds its upper bound.
 
     Examples:
         >>> from skcomplex.systems.economics.finance import KestenGrowthInteraction
-        >>> KestenGrowthInteraction('growth').target
-        'firms'
+        >>> KestenGrowthInteraction('growth', b_high=2.0).b_high
+        2.0
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'firms') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'firms',
+        lambda_low: Annotated[float, RealSet.closed_open(0, oo)] = 0.48,
+        lambda_high: Annotated[float, RealSet.closed_open(0, oo)] = 1.48,
+        b_low: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        b_high: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.lambda_low = lambda_low
+        self.lambda_high = lambda_high
+        self.b_low = b_low
+        self.b_high = b_high
+
+    def _check(self) -> None:
+        """Raise an error for a lower bound above its upper bound.
+
+        Raises:
+            ValidationError:
+                A lower bound exceeds its upper bound.
+        """
+        super()._check()
+        for low, high, name in ((self.lambda_low, self.lambda_high, 'lambda'), (self.b_low, self.b_high, 'b')):
+            if low > high:
+                error_msg = f'The bounds of `{name}` of {self.label!r} are {low!r} and {high!r}. Give low <= high.'
+                raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the sizes as the rule of the system.
@@ -281,9 +292,12 @@ class KestenGrowthInteraction(Interaction):
         """Multiply the size of every firm by a random factor and add a random term."""
         firms = cast(list[KestenFirmView], system.get_agents('target'))
         sizes = []
+        lambda_low, lambda_high = system.get_parameter('lambda_low'), system.get_parameter('lambda_high')
+        b_low, b_high = system.get_parameter('b_low'), system.get_parameter('b_high')
         for firm in firms:
-            factor = float(system.random_state.uniform(firm.lambda_low, firm.lambda_high))
-            sizes.append(factor * firm.x + float(system.random_state.uniform(firm.b_low, firm.b_high)))
+            factor = float(system.random_state.uniform(lambda_low, lambda_high))
+            sizes.append(factor * firm.x + float(system.random_state.uniform(b_low, b_high)))
+
         for firm, size in zip(firms, sizes, strict=True):
             firm.x = size
 
@@ -478,17 +492,12 @@ class GibratProcessSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = GibratFirmElement(
-            'firms',
-            x=self.x,
-            previous=self.x,
-            mu=self.mu,
-            sigma=self.sigma,
-            n_members=self.n_firms,
-        )
+        firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         growth = GibratGrowthInteraction(
             'growth',
             target='firms',
+            mu=self.mu,
+            sigma=self.sigma,
             factors=None if self.factors is None else tuple(float(factor) for factor in self.factors),
             weights=None if self.weights is None else tuple(float(weight) for weight in self.weights),
         )
@@ -603,19 +612,12 @@ class MultiplicativeProcessSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = GibratFirmElement(
-            'firms',
-            x=self.x,
-            previous=self.x,
-            mu=self.mu,
-            sigma=self.sigma,
-            n_members=self.n_firms,
-        )
+        firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         self.system_ = System(
             self.label,
             elements=[firms],
             interactions=[
-                GibratGrowthInteraction('growth', target='firms'),
+                GibratGrowthInteraction('growth', target='firms', mu=self.mu, sigma=self.sigma),
                 ReflectingFloorInteraction('floor', target='firms', c=self.c),
             ],
         )
@@ -734,14 +736,14 @@ class KestenProcessSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = KestenFirmElement(
-            'firms',
-            x=self.x,
+        firms = KestenFirmElement('firms', x=self.x, n_members=self.n_firms)
+        growth = KestenGrowthInteraction(
+            'growth',
+            target='firms',
             lambda_low=self.lambda_low,
             lambda_high=self.lambda_high,
             b_low=self.b_low,
             b_high=self.b_high,
-            n_members=self.n_firms,
         )
-        growth = KestenGrowthInteraction('growth', target='firms')
+
         self.system_ = System(self.label, elements=[firms], interactions=[growth])

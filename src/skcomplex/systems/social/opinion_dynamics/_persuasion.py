@@ -119,22 +119,18 @@ class CitizenElement(Element):
 
 @runtime_checkable
 class InfluenceeView(AgentViewProtocol, Protocol):
-    """View of an agent of the social impact system.
-
-    Its states and parameters are attributes.
-    """
+    """View of an agent of the social impact system, with its `opinion`, `persuasiveness`, and `supportiveness`."""
 
     opinion: float
     persuasiveness: float
     supportiveness: float
-    exponent: float
-    noise: float
 
 
 class InfluenceeElement(Element):
     """Agent of the social impact system.
 
-    It holds an opinion of -1 or 1, a persuasiveness, and a supportiveness.
+    It holds an opinion of -1 or 1, a persuasiveness, and a supportiveness. The impact holds the decay of the distance
+    and the noise.
 
     Args:
         label:
@@ -148,12 +144,6 @@ class InfluenceeElement(Element):
 
         supportiveness:
             The strength with which the agent supports agents of its opinion.
-
-        exponent:
-            The exponent of the distance by which impact decays.
-
-        noise:
-            The half-width of the uniform random field added to the impact on every agent and step.
 
         x:
             The column of the cell of the agent on a lattice, one per agent or shared.
@@ -183,8 +173,6 @@ class InfluenceeElement(Element):
         opinion: Annotated[object, ZZ] = 1.0,
         persuasiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         supportiveness: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        exponent: Annotated[object, RealSet.open(0, oo)] = 2.0,
-        noise: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         x: object = 0,
         y: object = 0,
         n_members: int | None = None,
@@ -194,8 +182,6 @@ class InfluenceeElement(Element):
         self.opinion = opinion
         self.persuasiveness = persuasiveness
         self.supportiveness = supportiveness
-        self.exponent = exponent
-        self.noise = noise
         self.x = x
         self.y = y
 
@@ -297,18 +283,33 @@ class SocialImpactInteraction(Interaction):
         target:
             The path of the group of agents.
 
+        exponent:
+            The exponent `a` of the distance by which impact decays.
+
+        noise:
+            The half-width of the uniform random field `h_i` added to the impact on every agent and step.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import SocialImpactInteraction
-        >>> SocialImpactInteraction('impact', target='people').target
-        'people'
+        >>> SocialImpactInteraction('impact', target='people', noise=0.5).noise
+        0.5
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        exponent: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.exponent = exponent
+        self.noise = noise
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of every opinion, from the opinions at the start of the step, as the rule of the system.
@@ -336,7 +337,7 @@ class SocialImpactInteraction(Interaction):
         locations = np.array([item.location for item in agents], dtype=float)
         distances = np.linalg.norm(locations - np.asarray(agent.location, dtype=float), axis=-1)
         distances[[item.id == agent.id for item in agents]] = 1.0
-        weights = distances**-agent.exponent
+        weights = distances ** -system.get_parameter('exponent')
         agreement = agent.opinion * np.array([item.opinion for item in agents], dtype=float)
         persuasion = np.array([item.persuasiveness for item in agents], dtype=float)
         support = np.array([item.supportiveness for item in agents], dtype=float)
@@ -347,7 +348,8 @@ class SocialImpactInteraction(Interaction):
 
         Otherwise it is its own.
         """
-        field = system.random_state.uniform(-agent.noise, agent.noise)
+        noise = system.get_parameter('noise')
+        field = system.random_state.uniform(-noise, noise)
         return -agent.opinion if self._get_impact(agent, system) + field > 0 else float(agent.opinion)
 
 
@@ -761,8 +763,6 @@ class SocialImpactSystem(BaseSystem):
             opinion=2 * SznajdSystem._get_shares(size, self.share, rng) - 1,
             persuasiveness=rng.random(size),
             supportiveness=rng.random(size),
-            exponent=self.exponent,
-            noise=self.noise,
             x=np.arange(size) // self.shape[1],
             y=np.arange(size) % self.shape[1],
             n_members=size,
@@ -771,5 +771,5 @@ class SocialImpactSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[people],
-            interactions=[SocialImpactInteraction('impact', target='people')],
+            interactions=[SocialImpactInteraction('impact', target='people', exponent=self.exponent, noise=self.noise)],
         )

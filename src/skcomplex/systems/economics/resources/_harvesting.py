@@ -25,9 +25,9 @@ from ....core.types import Observable, Role
 
 
 class StockElement(Element):
-    """Renewable stock `n` with the growth rate `r` and the carrying capacity `K`.
+    """Renewable stock `n`.
 
-    `StockGrowthInteraction` grows it logistically.
+    `StockGrowthInteraction` grows it logistically, with the growth rate `r` and the carrying capacity `K` it holds.
 
     Args:
         label:
@@ -36,36 +36,19 @@ class StockElement(Element):
         n:
             The initial stock.
 
-        r:
-            The intrinsic growth rate.
-
-        K:
-            The carrying capacity.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import StockElement
         >>> StockElement('stock', n=500.0).n
         500.0
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        n: Annotated[object, RealSet.closed_open(0, oo)] = 1000.0,
-        r: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        K: Annotated[object, RealSet.open(0, oo)] = 1000.0,
-    ) -> None:
+    def __init__(self, label: str, *, n: Annotated[object, RealSet.closed_open(0, oo)] = 1000.0) -> None:
         super().__init__(label)
         self.n = n
-        self.r = r
-        self.K = K
 
 
 class StockGrowthInteraction(Interaction):
     """Logistic growth of a renewable stock, `n' = r n (1 - n / K)`.
-
-    The rate `r` and the capacity `K` are the values of the stock.
 
     Args:
         label:
@@ -74,17 +57,32 @@ class StockGrowthInteraction(Interaction):
         target:
             The path of the stock.
 
+        r:
+            The intrinsic growth rate.
+
+        K:
+            The carrying capacity.
+
     Examples:
         >>> from skcomplex.systems.economics.resources import StockGrowthInteraction
-        >>> StockGrowthInteraction('growth', target='stock').target
-        'stock'
+        >>> StockGrowthInteraction('growth', target='stock', K=500.0).K
+        500.0
     """
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        r: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        K: Annotated[float, RealSet.open(0, oo)] = 1000.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
+        self.K = K
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the logistic growth of the stock.
@@ -95,7 +93,7 @@ class StockGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         stock = context.target
-        self.laws_: list[BaseLaw] = [RateLaw(stock.n, stock.r * stock.n * (1 - stock.n / stock.K))]
+        self.laws_: list[BaseLaw] = [RateLaw(stock.n, context.r * stock.n * (1 - stock.n / context.K))]
 
 
 class FarmerView(AgentViewProtocol, Protocol):
@@ -372,8 +370,8 @@ class HarvestingSystem(BaseSystem):
         super()._prepare(context)
         land = System(
             'land',
-            elements=[StockElement('stock', n=self.K, r=self.r, K=self.K)],
-            interactions=[StockGrowthInteraction('growth', target='stock')],
+            elements=[StockElement('stock', n=self.K)],
+            interactions=[StockGrowthInteraction('growth', target='stock', r=self.r, K=self.K)],
         )
         village = System(
             'village',

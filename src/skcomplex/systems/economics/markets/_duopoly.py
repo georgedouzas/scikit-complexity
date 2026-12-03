@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -21,22 +22,21 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 
 N_FIRMS = 2
 
 
 class DuopolistView(AgentViewProtocol, Protocol):
-    """Duopolist as the market rule sees it: its `output` and its marginal `cost`."""
+    """Duopolist as the market rule sees it, with its `output`."""
 
     output: float
-    cost: float
 
 
 class DuopolistElement(Element):
     """Firm of a Cournot duopoly.
 
-    It is described by its output and its constant marginal cost.
+    It is described by its output, and the market holds its constant marginal cost.
 
     Args:
         label:
@@ -44,9 +44,6 @@ class DuopolistElement(Element):
 
         output:
             The initial output.
-
-        cost:
-            The marginal cost.
 
         n_members:
             The number of members, or `None` for one.
@@ -62,12 +59,10 @@ class DuopolistElement(Element):
         label: str,
         *,
         output: Annotated[object, RealSet.closed_open(0, oo)] = 50.0,
-        cost: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.output = output
-        self.cost = cost
 
 
 class CournotAdjustmentInteraction(Interaction):
@@ -94,6 +89,9 @@ class CournotAdjustmentInteraction(Interaction):
         error:
             The largest relative error of a firm's belief about the rival's output.
 
+        cost:
+            The marginal cost `c_i` of every firm.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import CournotAdjustmentInteraction
         >>> CournotAdjustmentInteraction('market', target='firms', error=0.1).error
@@ -108,12 +106,14 @@ class CournotAdjustmentInteraction(Interaction):
         a: Annotated[float, RealSet.open(0, oo)] = 1500.0,
         b: Annotated[float, RealSet.open(0, oo)] = 10.0,
         error: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        cost: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.a = a
         self.b = b
         self.error = error
+        self.cost = cost
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the responses of the firms of every step as the rule of the system.
@@ -133,19 +133,19 @@ class CournotAdjustmentInteraction(Interaction):
                 The system view of the market.
         """
         firms = cast(list[DuopolistView], system.get_agents('target'))
-        responses = [self._get_response(firm, system) for firm in firms]
+        responses = [self._get_response(firm, index, system) for index, firm in enumerate(firms)]
         for firm, response in zip(firms, responses, strict=True):
             firm.output = response
 
-    def _get_response(self, agent: DuopolistView, system: SystemView) -> float:
-        """Return the best response of a firm to its belief.
+    def _get_response(self, agent: DuopolistView, index: int, system: SystemView) -> float:
+        """Return the best response of the firm of an index to its belief.
 
         The belief is about the last output of its rival.
         """
         a, b, error = (system.get_parameter(name) for name in ('a', 'b', 'error'))
         rival = next(firm for firm in cast(list[DuopolistView], system.get_agents('target')) if firm.id != agent.id)
         belief = rival.output * (1 + error * float(system.random_state.uniform(-1.0, 1.0)))
-        return max((a - agent.cost) / (2 * b) - belief / 2, 0.0)
+        return max((a - system.get_parameter(f'cost[{index}]')) / (2 * b) - belief / 2, 0.0)
 
 
 def _get_price(s: SimpleNamespace) -> Expression:
@@ -269,9 +269,18 @@ class CournotDuopolySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        firms = DuopolistElement('firms', output=list(self.outputs), cost=list(self.costs), n_members=N_FIRMS)
+        firms = DuopolistElement('firms', output=list(self.outputs), n_members=N_FIRMS)
         self.system_ = System(
             self.label,
             elements=[firms],
-            interactions=[CournotAdjustmentInteraction('market', target='firms', a=self.a, b=self.b, error=self.error)],
+            interactions=[
+                CournotAdjustmentInteraction(
+                    'market',
+                    target='firms',
+                    a=self.a,
+                    b=self.b,
+                    error=self.error,
+                    cost=list(self.costs),
+                ),
+            ],
         )

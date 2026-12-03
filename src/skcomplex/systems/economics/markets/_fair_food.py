@@ -20,6 +20,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
 from ...general.agents import ChoiceInteraction
@@ -31,26 +32,21 @@ OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
 class ConsumerView(AgentViewProtocol, Protocol):
     """Consumer as the shopping rule sees it.
 
-    It holds its choice `fair`, `ethics`, and `budget`, and its parameters. The parameters are the `premium` of fair
-    food and the weights `ethics_weight`, `price_weight`, and `social_weight` of the utility.
+    It holds its choice `fair`, `ethics`, and `budget`.
     """
 
     fair: float
     ethics: float
     budget: float
-    premium: float
-    ethics_weight: float
-    price_weight: float
-    social_weight: float
 
 
 class ConsumerElement(Element):
     """Consumer who buys fair-trade or regular food.
 
-    It holds an ethical concern, a budget, and the weights of its utility. The utility of fair food is
-    `ethics_weight * ethics - price_weight * premium / budget + social_weight * share`, where `share` is the share of
-    neighbours who bought fair food in the last step, and the utility of regular food is zero. A consumer whose budget
-    does not cover the price `1 + premium` of fair food buys regular food.
+    It holds an ethical concern and a budget, and the shopping holds the premium and the weights of the utility. The
+    utility of fair food is `ethics_weight * ethics - price_weight * premium / budget + social_weight * share`, where
+    `share` is the share of neighbours who bought fair food in the last step, and the utility of regular food is zero.
+    A consumer whose budget does not cover the price `1 + premium` of fair food buys regular food.
 
     Args:
         label:
@@ -64,18 +60,6 @@ class ConsumerElement(Element):
 
         budget:
             The money the consumer can spend on one unit of food, regular food costing one.
-
-        premium:
-            The extra price of fair food over regular food.
-
-        ethics_weight:
-            The weight of ethical concern in the utility of fair food.
-
-        price_weight:
-            The weight of the premium relative to the budget.
-
-        social_weight:
-            The weight of the share of neighbours who buy fair food.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -101,10 +85,6 @@ class ConsumerElement(Element):
         fair: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         ethics: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         budget: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        premium: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        ethics_weight: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        price_weight: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        social_weight: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -113,10 +93,6 @@ class ConsumerElement(Element):
         self.fair = fair
         self.ethics = ethics
         self.budget = budget
-        self.premium = premium
-        self.ethics_weight = ethics_weight
-        self.price_weight = price_weight
-        self.social_weight = social_weight
 
 
 class FairFoodSystem(BaseSystem):
@@ -242,6 +218,25 @@ class FairFoodSystem(BaseSystem):
         self.low_budget = low_budget
         self.high_budget = high_budget
 
+    def _check(self) -> None:
+        """Raise an error for a negative premium or weight.
+
+        Raises:
+            ValidationError:
+                The premium or a weight of the utility is negative, named in the message.
+        """
+        super()._check()
+        weights = (
+            ('premium', self.premium),
+            ('ethics_weight', self.ethics_weight),
+            ('price_weight', self.price_weight),
+            ('social_weight', self.social_weight),
+        )
+        for name, value in weights:
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
+
     @staticmethod
     def _get_utility(agent: ConsumerView, system: SystemView, option: float) -> float:
         """Return the utility of fair food, option 1, or regular food, option 0.
@@ -250,14 +245,15 @@ class FairFoodSystem(BaseSystem):
         """
         if option == 0:
             return 0.0
-        if agent.budget < 1 + agent.premium:
+        premium = system.get_parameter('premium')
+        if agent.budget < 1 + premium:
             return -math.inf
         neighbors = [neighbor for neighbor in agent.get_neighbors() if isinstance(neighbor, ConsumerView)]
         share = sum(neighbor.fair for neighbor in neighbors) / len(neighbors) if neighbors else 0.0
         return float(
-            agent.ethics_weight * agent.ethics
-            - agent.price_weight * agent.premium / agent.budget
-            + agent.social_weight * share,
+            system.get_parameter('ethics_weight') * agent.ethics
+            - system.get_parameter('price_weight') * premium / agent.budget
+            + system.get_parameter('social_weight') * share,
         )
 
     def _prepare(self, context: None = None) -> None:
@@ -271,10 +267,6 @@ class FairFoodSystem(BaseSystem):
             'consumers',
             ethics=rng.random(size),
             budget=rng.uniform(self.low_budget, self.high_budget, size),
-            premium=self.premium,
-            ethics_weight=self.ethics_weight,
-            price_weight=self.price_weight,
-            social_weight=self.social_weight,
             values={'x': x, 'y': y},
             n_members=size,
             space=space,
@@ -287,7 +279,14 @@ class FairFoodSystem(BaseSystem):
             utility=self._get_utility,
             intensity=self.intensity,
             schedule='synchronous',
+            params={
+                'premium': self.premium,
+                'ethics_weight': self.ethics_weight,
+                'price_weight': self.price_weight,
+                'social_weight': self.social_weight,
+            },
         )
+
         self.system_ = System(
             self.label,
             elements=[consumers],

@@ -18,3 +18,11 @@ def test_el_farol_attendance_near_capacity():
         )
     )
     assert abs(np.mean(attendance.get_values('attendance')[100:]) - 60) < 5
+
+
+def test_el_farol_choice_holds_the_capacity():
+    """Test that the choice holds the capacity, and that a bar of no capacity stays empty after `set_params`."""
+    system = ElFarolSystem(n_agents=50, random_state=0).prepare().system_
+    assert system.get_params()['choice__capacity'] == 60.0
+    trajectory = system.set_params(choice__capacity=-1.0, random_state=0).prepare().simulate(until=5)
+    assert trajectory.get_values('attendance')[1:].max() == 0

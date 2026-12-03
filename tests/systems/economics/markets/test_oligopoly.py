@@ -6,6 +6,8 @@ import pytest
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.economics.markets import OligopolyEquilibriaSystem
 
+from ...conftest import _run_seeded
+
 
 def _distribution(prices: np.ndarray, alpha: float, beta: float, n_firms: int) -> np.ndarray:
     """Return the equilibrium price distribution of Forrest (2018 Lemma 20.1)."""
@@ -56,3 +58,14 @@ def test_oligopoly_equilibria_unknown_dynamics() -> None:
         OligopolyEquilibriaSystem(dynamics='best-reply').prepare()
     with pytest.raises(ValidationError, match='dynamics'):
         OligopolyEquilibriaSystem(n_firms=3, alpha=0.2, dynamics='fictitious-play').prepare()
+
+
+def test_oligopoly_interactions_hold_the_demand_and_the_shares() -> None:
+    """Test that the best responses hold the demand and the profit reads the loyal share, after `set_params` too."""
+    system = OligopolyEquilibriaSystem().prepare().system_
+    params = system.get_params()
+    assert (params['best_responses__demand'], params['indifference__alpha']) == (10.0, 0.25)
+    system.set_params(best_responses__demand=13.0, indifference__alpha=0.2, indifference__beta=0.55)
+    trajectory = _run_seeded(system, 1.0, 1.0, OligopolyEquilibriaSystem())
+    assert trajectory.get_values('cournot.q_i')[0] == pytest.approx((13.0 - 2 * 1.0 + 2.0) / 3)
+    assert trajectory.get_values('lowest_profit')[0] == pytest.approx(0.2)

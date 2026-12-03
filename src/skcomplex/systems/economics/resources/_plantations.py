@@ -6,7 +6,8 @@ It expands with its profit and collapses with its pests.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -20,6 +21,7 @@ from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import clip, series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
+from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Quantity
 
@@ -44,6 +46,15 @@ INTENSIFICATION_EFFECT = (
     (1.04, 1.18, 1.24, 1.29, 1.34, 1.37, 1.41, 1.45, 1.46, 1.48, 1.48),
 )
 FULL_INDEX = 100.0
+LAND_USE = {
+    'yield_normal': 5.0,
+    'thinning_cost': 20.0,
+    'adjustment_time': 3.0,
+    'abandon_time': 4.0,
+    'conversion_time': 3.0,
+    'palm_margin': 0.4,
+}
+FARMING = {'thinning_time': 8.0, 'insect_control': 0.3}
 
 
 class PlantationElement(Element):
@@ -53,7 +64,9 @@ class PlantationElement(Element):
     profitability of cocoa, abandon plantations whose yield and profit fall, and leave abandoned land to the forest or
     convert it to oil palm when cocoa pays less than palm. Removing shade raises the yield and lets the insects grow
     logistically, and the subsidy keeps the shade and controls the insects. The land flows are transfers within the
-    plantation of the system, and the farming holds the growth of the insects and the subsidy.
+    plantation of the system, which hold the price, the costs, the yield, and the times of the land use that the
+    observables read, and the farming holds the growth and the control of the insects, the thinning time, and the
+    subsidy.
 
     Args:
         label:
@@ -74,40 +87,10 @@ class PlantationElement(Element):
         insects:
             The initial index of insect attack, from 0 to 100.
 
-        yield_normal:
-            The yield per area without insects or thinning.
-
-        price:
-            The farm price of cocoa.
-
-        cost:
-            The operating cost per area.
-
-        thinning_cost:
-            The cost per area of removing all shade.
-
-        adjustment_time:
-            The time to plant towards the desired area.
-
-        abandon_time:
-            The average time before a plantation is abandoned.
-
-        conversion_time:
-            The time abandoned land stays before it returns to forest or turns to oil palm.
-
-        palm_margin:
-            The profitability of oil palm, against which abandoned land converts.
-
-        thinning_time:
-            The time to remove the shade.
-
-        insect_control:
-            The rate at which the subsidy controls the insects.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import PlantationElement
-        >>> PlantationElement('cocoa', price=50.0).price
-        50.0
+        >>> PlantationElement('cocoa', area=20.0).area
+        20.0
     """
 
     def __init__(
@@ -119,16 +102,6 @@ class PlantationElement(Element):
         abandoned: Annotated[object, RealSet.closed_open(0, oo), Quantity('land')] = 0.0,
         shade_removal: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         insects: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        yield_normal: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        price: Annotated[object, RealSet.closed_open(0, oo)] = 40.0,
-        cost: Annotated[object, RealSet.closed_open(0, oo)] = 100.0,
-        thinning_cost: Annotated[object, RealSet.closed_open(0, oo)] = 20.0,
-        adjustment_time: Annotated[object, RealSet.open(0, oo)] = 3.0,
-        abandon_time: Annotated[object, RealSet.open(0, oo)] = 4.0,
-        conversion_time: Annotated[object, RealSet.open(0, oo)] = 3.0,
-        palm_margin: Annotated[object, RealSet.open(0, oo)] = 0.4,
-        thinning_time: Annotated[object, RealSet.open(0, oo)] = 8.0,
-        insect_control: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
     ) -> None:
         super().__init__(label)
         self.forest = forest
@@ -136,16 +109,6 @@ class PlantationElement(Element):
         self.abandoned = abandoned
         self.shade_removal = shade_removal
         self.insects = insects
-        self.yield_normal = yield_normal
-        self.price = price
-        self.cost = cost
-        self.thinning_cost = thinning_cost
-        self.adjustment_time = adjustment_time
-        self.abandon_time = abandon_time
-        self.conversion_time = conversion_time
-        self.palm_margin = palm_margin
-        self.thinning_time = thinning_time
-        self.insect_control = insect_control
 
 
 def _get_cocoa_yield(s: SimpleNamespace) -> Expression:
@@ -166,10 +129,15 @@ def _get_profitability(s: SimpleNamespace) -> Expression:
     return clip(_get_profit_per_area(s), 0) / (s.price * _get_cocoa_yield(s))
 
 
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the land of the plantation and of the parameters of its land use."""
+    return function(SimpleNamespace(**vars(s.land_use), **vars(s.cocoa)))
+
+
 OBSERVABLES = (
-    Observable('cocoa_yield', _get_cocoa_yield, element='cocoa'),
-    Observable('profit_per_area', _get_profit_per_area, element='cocoa'),
-    Observable('profitability', _get_profitability, element='cocoa'),
+    Observable('cocoa.cocoa_yield', partial(_observe, _get_cocoa_yield)),
+    Observable('cocoa.profit_per_area', partial(_observe, _get_profit_per_area)),
+    Observable('cocoa.profitability', partial(_observe, _get_profitability)),
 )
 
 
@@ -257,7 +225,7 @@ class CocoaSystem(BaseSystem):
         land = s.target
         unprotected = 1 - s.subsidy
         return [
-            RateLaw(land.shade_removal, unprotected * (FULL_INDEX - land.shade_removal) / land.thinning_time),
+            RateLaw(land.shade_removal, unprotected * (FULL_INDEX - land.shade_removal) / s.thinning_time),
             RateLaw(
                 land.insects,
                 s.insect_growth
@@ -266,7 +234,7 @@ class CocoaSystem(BaseSystem):
                 / FULL_INDEX
                 * land.insects
                 * (1 - land.insects / FULL_INDEX)
-                - land.insect_control * s.subsidy * land.insects,
+                - s.insect_control * s.subsidy * land.insects,
             ),
         ]
 
@@ -276,14 +244,14 @@ class CocoaSystem(BaseSystem):
 
         The desired area grows with the profitability.
         """
-        land = s.target
+        land = CocoaSystem._get_land(s)
         desired = land.area * series(_get_profitability(land), *PROFITABILITY_EFFECT)
         return clip(desired - land.area, 0) / land.adjustment_time * land.forest / (land.forest + land.area)
 
     @staticmethod
     def _get_abandonment(s: SimpleNamespace) -> Expression:
         """Return the abandonment of plantations whose yield and profit fall."""
-        land = s.target
+        land = CocoaSystem._get_land(s)
         effects = series(_get_cocoa_yield(land), *YIELD_EFFECT) * series(_get_profit_per_area(land), *PROFIT_EFFECT)
         return land.area * effects / land.abandon_time
 
@@ -332,10 +300,28 @@ class CocoaSystem(BaseSystem):
         self.insect_growth = insect_growth
         self.subsidy = subsidy
 
+    def _check(self) -> None:
+        """Raise an error for a negative price or cost.
+
+        Raises:
+            ValidationError:
+                The price or the cost is negative, named in the message.
+        """
+        super()._check()
+        for name, value in (('price', self.price), ('cost', self.cost)):
+            if value < 0:
+                error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
+                raise ValidationError(error_msg)
+
+    @staticmethod
+    def _get_land(s: SimpleNamespace) -> SimpleNamespace:
+        """Return the land of the plantation the land use binds, with the parameters of the land use."""
+        return SimpleNamespace(**{**vars(s), **vars(s.target)})
+
     @staticmethod
     def _get_land_use(s: SimpleNamespace) -> list[BaseLaw]:
         """Return the planting, abandonment, fallow, and conversion of cocoa land, reported under the plantation."""
-        land = s.target
+        land = CocoaSystem._get_land(s)
         conversion = CocoaSystem._get_conversion(land)
         return [
             RateLaw({land.forest: -1, land.area: +1}, CocoaSystem._get_planting(s), label='planting'),
@@ -351,12 +337,7 @@ class CocoaSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        plantation = PlantationElement(
-            'cocoa',
-            area=self.area,
-            price=self.price,
-            cost=self.cost,
-        )
+        plantation = PlantationElement('cocoa', area=self.area)
         self.system_ = System(
             self.label,
             elements=[plantation],
@@ -364,9 +345,14 @@ class CocoaSystem(BaseSystem):
                 Interaction(
                     'farming',
                     roles={'target': 'cocoa'},
-                    params={'insect_growth': self.insect_growth, 'subsidy': self.subsidy},
+                    params={'insect_growth': self.insect_growth, 'subsidy': self.subsidy, **FARMING},
                     laws=self._get_cocoa_laws,
                 ),
-                Interaction('land_use', roles={'target': 'cocoa'}, laws=self._get_land_use),
+                Interaction(
+                    'land_use',
+                    roles={'target': 'cocoa'},
+                    params={'price': self.price, 'cost': self.cost, **LAND_USE},
+                    laws=self._get_land_use,
+                ),
             ],
         )

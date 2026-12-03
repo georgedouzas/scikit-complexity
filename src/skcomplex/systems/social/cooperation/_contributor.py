@@ -8,9 +8,7 @@ It is a cooperator at 1 and a defector at 0, with its payoff.
 
 from typing import Annotated
 
-from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
-from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace
@@ -21,7 +19,8 @@ class ContributorElement(Element):
 
     It is a cooperator at 1 and a defector at 0. The play is a `PublicGoodsInteraction` of the lattice or a
     `HyperedgeGoodsInteraction` of a hypergraph, and the imitation an `ImitationInteraction` that reads the payoffs of
-    the same step, which `PublicGoodsGameSystem` and `HypergraphPublicGoodsSystem` add.
+    the same step, which `PublicGoodsGameSystem` and `HypergraphPublicGoodsSystem` add. The play holds the synergy and
+    the imitation the intensity of its choice, the inverse of the noise.
 
     Args:
         label:
@@ -33,19 +32,13 @@ class ContributorElement(Element):
         payoff:
             The payoff of the last play, the sum of the shares of its groups minus its contributions.
 
-        synergy:
-            The factor that multiplies the contributions of a group.
-
-        noise:
-            The noise of the Fermi imitation.
-
         space:
             The lattice or network with one player per site, or `None` for one player.
 
     Examples:
         >>> from skcomplex.systems.social.cooperation import ContributorElement
-        >>> ContributorElement('player').synergy
-        4.5
+        >>> ContributorElement('player', strategy=0.0).strategy
+        0.0
     """
 
     def __init__(
@@ -54,12 +47,8 @@ class ContributorElement(Element):
         *,
         strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
         payoff: object = 0.0,
-        synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.5,
-        noise: Annotated[float, RealSet.open(0, oo)] = 0.5,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.strategy = strategy
         self.payoff = payoff
-        self.synergy = synergy
-        self.noise = noise

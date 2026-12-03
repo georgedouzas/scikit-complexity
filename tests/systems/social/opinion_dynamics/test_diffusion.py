@@ -34,3 +34,16 @@ def test_threshold_adoption_rejects_unknown_rule():
     """Test that an unknown adoption rule raises a validation error when the system compiles."""
     with pytest.raises(ValidationError, match='Unknown adoption rule'):
         _run(ThresholdAdoptionSystem(n_agents=40, size=60.0, rule='contagion', random_state=0), 1)
+
+
+def test_diffusion_interactions_hold_the_learning_and_the_reach():
+    """Test that the learning holds its increment and the adoption its reach, both followed after `set_params`."""
+    plain = InfluentialsSystem(n_influentials=0, random_state=0).prepare().system_
+    assert plain.get_params()['learning__learning'] == 1.0
+    trajectory = _run(plain.set_params(learning__learning=2.0), 1)
+    total = [_values(trajectory, 'people', 'belief', frame).sum() for frame in (0, 1)]
+    assert total[1] - total[0] == 2 * 8 * 400
+    adoption = ThresholdAdoptionSystem(random_state=0).prepare().system_
+    assert adoption.get_params()['adoption__reach'] == 15.0
+    trajectory = _run(adoption.set_params(adoption__reach=1e-6, shift__probability=0.0), 5)
+    assert _values(trajectory, 'people', 'adopted').mean() == _values(trajectory, 'people', 'adopted', 0).mean()

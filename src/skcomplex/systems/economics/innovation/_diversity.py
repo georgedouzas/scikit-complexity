@@ -39,13 +39,10 @@ class AdjacentPossibleElement(Element):
         d:
             The share of new entities, the adjacent possible.
 
-        r:
-            The rule density, the number of productive pairs per entity.
-
     Examples:
         >>> from skcomplex.systems.economics.innovation import AdjacentPossibleElement
-        >>> AdjacentPossibleElement('system', r=2.0).r
-        2.0
+        >>> AdjacentPossibleElement('system', d=0.2).d
+        0.2
     """
 
     def __init__(
@@ -54,12 +51,10 @@ class AdjacentPossibleElement(Element):
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         d: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        r: float = 5.0,
     ) -> None:
         super().__init__(label)
         self.x = x
         self.d = d
-        self.r = r
 
 
 class CombinationInteraction(Interaction):
@@ -67,26 +62,30 @@ class CombinationInteraction(Interaction):
 
     The share of existing entities grows by the adjacent possible, `x' = x + d`, and the new pairs of existing entities
     produce the next adjacent possible, `d' = r (1 - x') (x'^2 - x^2)`, at most the share `1 - x'` that does not exist
-    yet. The rule density `r` is a value of the system, the number of productive pairs per entity.
+    yet. The rule density `r` is the number of productive pairs per entity.
 
     Args:
         label:
             The label of the interaction.
 
         target:
-            The combinatorial system, with the diversity `x`, the adjacent possible `d`, and the rule density `r`.
+            The combinatorial system, with the diversity `x` and the adjacent possible `d`.
+
+        r:
+            The rule density, the number of productive pairs per entity.
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CombinationInteraction
-        >>> CombinationInteraction('combination').target
-        'system'
+        >>> CombinationInteraction('combination', r=2.0).r
+        2.0
     """
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'system') -> None:
+    def __init__(self, label: str, *, target: Role = 'system', r: float = 5.0) -> None:
         super().__init__(label)
         self.target = target
+        self.r = r
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the diversity and the next adjacent possible as the laws.
@@ -96,7 +95,7 @@ class CombinationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, d, r = context.target.x, context.target.d, context.target.r
+        x, d, r = context.target.x, context.target.d, context.r
         current = x + d
         produced = r * (1 - current) * (current**2 - x**2)
         self.laws_: list[BaseLaw] = [
@@ -160,7 +159,7 @@ class CreativePhaseTransitionSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.innovation import CreativePhaseTransitionSystem
-        >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.elements[0].r
+        >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.get_params()['combination__r']
         2.0
     """
 
@@ -202,6 +201,6 @@ class CreativePhaseTransitionSystem(BaseSystem):
         super()._prepare(context)
         self.system_ = System(
             self.label,
-            elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x), r=self.r)],
-            interactions=[CombinationInteraction('combination', target='system')],
+            elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x))],
+            interactions=[CombinationInteraction('combination', target='system', r=self.r)],
         )

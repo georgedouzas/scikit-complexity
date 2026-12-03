@@ -39,3 +39,12 @@ def test_exchange_rates_hold_the_rise_and_the_elasticities_on_the_adjustments():
     assert 'home__inflation' not in params
     steady = built.set_params(PH_adjustment__inflation=0.0).prepare().simulate(until=2.0).get_values('home.PH')
     assert steady[-1] == pytest.approx(steady[0])
+
+
+def test_exchange_rates_observe_the_spending():
+    """Test that the output reads the demand and the government spending of the spending, after `set_params` too."""
+    built = ExchangeRatesSystem().prepare().system_
+    assert built.get_params()['spending__government'] == 50.0
+    output = built.prepare().simulate(until=0.0).get_values('output')[0]
+    raised = built.set_params(spending__government=60.0).prepare().simulate(until=0.0).get_values('output')[0]
+    assert raised == pytest.approx(output + 10.0)

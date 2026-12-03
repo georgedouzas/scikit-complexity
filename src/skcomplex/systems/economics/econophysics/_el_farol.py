@@ -33,13 +33,12 @@ OBSERVABLES = (Observable('attendance', group='patrons', variable='attends', kin
 class PatronView(AgentViewProtocol, Protocol):
     """Patron as the rules of the bar see it.
 
-    It reads the bit mask of its `predictors`, its `forecast`, whether it `attends`, and the `capacity` of the bar.
+    It reads the bit mask of its `predictors`, its `forecast`, and whether it `attends`.
     """
 
     predictors: float
     forecast: float
     attends: float
-    capacity: float
 
 
 class PredictorPoolView(AgentViewProtocol, Protocol):
@@ -239,7 +238,7 @@ class PatronElement(Element):
 
     It forecasts the attendance with its most accurate predictor, by the rule of `PredictingInteraction`. Every patron
     holds a few predictors of the pool, the set bits of `predictors`. A choice then sends the patron to the bar when the
-    forecast is below the capacity.
+    forecast is below the capacity, which the choice holds.
 
     Args:
         label:
@@ -253,9 +252,6 @@ class PatronElement(Element):
 
         attends:
             Whether the patron went to the bar this week, 1 or 0.
-
-        capacity:
-            The attendance above which the bar is too crowded to enjoy.
 
         n_members:
             The number of members, or `None` for one.
@@ -273,14 +269,12 @@ class PatronElement(Element):
         predictors: Annotated[object, NN] = 1,
         forecast: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         attends: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        capacity: Annotated[object, RealSet.closed_open(0, oo)] = 60.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.predictors = predictors
         self.forecast = forecast
         self.attends = attends
-        self.capacity = capacity
 
 
 class PredictingInteraction(Interaction):
@@ -448,6 +442,11 @@ class ElFarolSystem(BaseSystem):
         self.n_predictors = n_predictors
         self.discount = discount
 
+    @staticmethod
+    def _get_utility(agent: PatronView, system: SystemView, option: float) -> float:
+        """Return the utility of going, positive when the forecast is below the `capacity` of the choice."""
+        return option if agent.forecast < system.get_parameter('capacity') else -option
+
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
@@ -456,7 +455,7 @@ class ElFarolSystem(BaseSystem):
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
             for _ in range(self.n_agents)
         ]
-        patrons = PatronElement('patrons', predictors=masks, capacity=self.capacity, n_members=self.n_agents)
+        patrons = PatronElement('patrons', predictors=masks, n_members=self.n_agents)
         pool = PredictorPoolElement(
             'pool',
             forecasts=np.zeros((1, len(PREDICTORS))),
@@ -477,11 +476,13 @@ class ElFarolSystem(BaseSystem):
             target='patrons',
             state='attends',
             options=(0.0, 1.0),
-            utility=lambda agent, system, option: option if agent.forecast < agent.capacity else -option,
+            utility=self._get_utility,
             rule='best',
             schedule='synchronous',
             phase='decide',
+            params={'capacity': self.capacity},
         )
+
         self.system_ = System(
             self.label,
             elements=[patrons, pool],

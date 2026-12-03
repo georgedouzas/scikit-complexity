@@ -30,7 +30,6 @@ class TaskView(AgentViewProtocol, Protocol):
     priority: float
     age: float
     wait: float
-    greed: float
 
 
 class TaskElement(Element):
@@ -51,9 +50,6 @@ class TaskElement(Element):
         wait:
             The waiting time of the last task executed from this slot of the list.
 
-        greed:
-            The probability that the highest priority task is executed rather than a random one.
-
         n_members:
             The number of members, or `None` for one.
 
@@ -73,14 +69,12 @@ class TaskElement(Element):
         priority: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         age: Annotated[object, NN] = 0.0,
         wait: Annotated[object, NN] = 0.0,
-        greed: Annotated[object, RealSet.closed_open(0, oo)] = 0.99999,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.priority = priority
         self.age = age
         self.wait = wait
-        self.greed = greed
 
 
 class ExecutionInteraction(Interaction):
@@ -97,10 +91,13 @@ class ExecutionInteraction(Interaction):
         target:
             The path of the group of tasks.
 
+        greed:
+            The probability that the highest priority task is executed rather than a random one.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import ExecutionInteraction
-        >>> ExecutionInteraction('execution', target='tasks').target
-        'tasks'
+        >>> ExecutionInteraction('execution', target='tasks', greed=0.5).greed
+        0.5
     """
 
     _draws = True
@@ -114,9 +111,11 @@ class ExecutionInteraction(Interaction):
         label: str,
         *,
         target: Role,
+        greed: Annotated[float, RealSet.closed(0, 1)] = 0.99999,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.greed = greed
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the execution rule.
@@ -139,7 +138,7 @@ class ExecutionInteraction(Interaction):
         if not tasks:
             return
         priorities = [task.priority for task in tasks]
-        greedy = system.random_state.random() < tasks[0].greed
+        greedy = system.random_state.random() < system.get_parameter('greed')
         chosen = int(np.argmax(priorities)) if greedy else int(system.random_state.integers(len(tasks)))
         for index, task in enumerate(tasks):
             task.age += 1
@@ -240,9 +239,9 @@ class PriorityQueuesSystem(BaseSystem):
         """Set `system_` to the components built from the model parameters."""
         super()._prepare(context)
         priorities = check_random_state(self.random_state).random(self.n_tasks)
-        tasks = TaskElement('tasks', priority=priorities, greed=self.greed, n_members=self.n_tasks)
+        tasks = TaskElement('tasks', priority=priorities, n_members=self.n_tasks)
         self.system_ = System(
             self.label,
             elements=[tasks],
-            interactions=[ExecutionInteraction('execution', target='tasks')],
+            interactions=[ExecutionInteraction('execution', target='tasks', greed=self.greed)],
         )

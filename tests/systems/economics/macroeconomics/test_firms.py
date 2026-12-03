@@ -21,3 +21,11 @@ def test_toy_firm_investment_keeps_its_accounting_identities():
         assert np.all(firms['A'] >= 0)
         assert np.all(firms['B'] >= 0)
         assert trajectory.get_values('production')[frame] == pytest.approx(firms['Y'].sum())
+
+
+def test_investment_holds_the_productivity():
+    """Test that the investment holds `phi`, and production follows it after `set_params`."""
+    system = ToyFirmInvestmentSystem(n_firms=10, random_state=0).prepare().system_
+    assert system.get_params()['investment__phi'] == 0.1
+    firms = _agents(_run(system.set_params(investment__phi=0.3), 3), 'firms', 3)
+    assert np.allclose(firms['Y'], 0.3 * firms['K'])

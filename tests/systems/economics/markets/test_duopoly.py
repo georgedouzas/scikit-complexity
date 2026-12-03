@@ -27,3 +27,11 @@ def test_cournot_duopoly_converges_to_the_nash_equilibrium():
     ).get_values('total')[10:]
     assert noisy.std() > 0.5
     assert np.all(np.abs(noisy - 100.0) < 25.0)
+
+
+def test_cournot_market_holds_one_cost_per_firm():
+    """Test that the market holds the cost of every firm, and the cheaper firm produces more after `set_params`."""
+    system = CournotDuopolySystem().prepare().system_
+    assert np.asarray(system.get_params()['market__cost']).tolist() == [0.0, 0.0]
+    outputs = _agents(_run(system.set_params(market__cost=[0.0, 300.0]), 30), 'firms', 30)['output']
+    assert outputs == pytest.approx([60.0, 30.0], abs=1e-3)

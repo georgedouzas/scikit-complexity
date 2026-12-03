@@ -39,8 +39,8 @@ class FisheryElement(Element):
 
     Its price rises as the yield falls. The resource regenerates at a rate per unit of stock that is a hump-shaped table
     of the stock, zero when it is empty or full. The harvest is the capital times the yield per unit of capital, a table
-    of the stock. The fishery holds the stocks and the tables, and transfers within it of the system move the resource
-    and the capital and hold the cost, the growth goal, and the lifetime of the capital.
+    of the stock. The fishery holds the stocks, and transfers within it of the system move the resource and the
+    capital, read the tables, and hold the cost, the growth goal, and the lifetime of the capital.
 
     Args:
         label:
@@ -51,15 +51,6 @@ class FisheryElement(Element):
 
         capital:
             The initial capital.
-
-        yield_table:
-            The yield per unit of capital at the resource levels 0, 100, ..., 1000.
-
-        regeneration_table:
-            The regeneration rate at the resource levels 0, 100, ..., 1000.
-
-        price_table:
-            The price at the yields 0, 0.1, 0.2, 0.4, 0.6, 0.8, and 1.
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FisheryElement
@@ -73,16 +64,10 @@ class FisheryElement(Element):
         *,
         resource: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 1000.0,
         capital: Annotated[float, RealSet.closed_open(0, oo), Quantity('capital')] = 5.0,
-        yield_table: Sequence[float] = FISH_YIELD,
-        regeneration_table: Sequence[float] = REGENERATION,
-        price_table: Sequence[float] = PRICE_BY_YIELD,
     ) -> None:
         super().__init__(label)
         self.resource = resource
         self.capital = capital
-        self.yield_table = yield_table
-        self.regeneration_table = regeneration_table
-        self.price_table = price_table
 
 
 class OilEconomySystem(StockFlowSystem):
@@ -417,13 +402,9 @@ class FisheryCapitalSystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        fishery = FisheryElement(
-            'fishery',
-            resource=self.resource,
-            capital=self.capital,
-            yield_table=tuple(float(value) for value in self.yield_table),
-        )
-        yields, regenerations, prices = fishery.yield_table, fishery.regeneration_table, fishery.price_table
+        fishery = FisheryElement('fishery', resource=self.resource, capital=self.capital)
+        yields, regenerations, prices = tuple(float(value) for value in self.yield_table), REGENERATION, PRICE_BY_YIELD
+
         fish = Interaction(
             'fish',
             roles={'target': 'fishery'},

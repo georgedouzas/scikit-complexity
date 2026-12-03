@@ -29,3 +29,13 @@ def test_categorized_purchasing_power_without_feedback_spills_over():
     basic, desired, _ = _indices(feedback=False)
     assert np.abs(basic).max() > 0.1
     assert np.abs(desired).max() > 0.1
+
+
+def test_categorized_purchasing_power_holds_the_policies_on_the_dynamics():
+    """Test that the dynamics hold the policies, and moving the luxury policy to the basic sector moves its index."""
+    system = CategorizedPurchasingPowerSystem().prepare()
+    assert system.system_.get_params()['dynamics__policy3'] == 1.0
+    system.system_.set_params(dynamics__policy1=1.0, dynamics__policy3=0.0)
+    trajectory = _run(system.system_, 5.0, 0.05, observables=system.observables_)
+    assert np.abs(trajectory.get_values('economy.y1')).max() > 0.1
+    assert np.abs(trajectory.get_values('economy.y3')).max() < 1e-8

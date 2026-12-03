@@ -21,3 +21,11 @@ def test_watchmakers_without_interruptions_finish_in_their_number_of_actions():
     """Test that without interruptions Tempus takes 1000 actions per watch and Hora 1110."""
     trajectory = _run(WatchmakersSystem(interruption=0.0), 5550)
     np.testing.assert_array_equal(_values(trajectory, 'watchmakers', 'watches'), [5.0, 5.0])
+
+
+def test_assembly_holds_the_tasks_of_every_watchmaker():
+    """Test that the assembly holds one task size per watchmaker, and a smaller one finishes watches faster."""
+    system = WatchmakersSystem(interruption=0.0).prepare().system_
+    assert np.asarray(system.get_params()['assembly__task_size']).tolist() == [10.0, 1000.0]
+    trajectory = _run(system.set_params(assembly__task_size=[10.0, 500.0]), 1000)
+    np.testing.assert_array_equal(_values(trajectory, 'watchmakers', 'watches'), [0.0, 2.0])
