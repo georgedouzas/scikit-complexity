@@ -1,6 +1,7 @@
 """Test the `_fisheries` module of `skcomplex.systems.economics.resources`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.economics.resources import (
     HilsaFisherySystem,
@@ -29,3 +30,14 @@ def test_hilsa_fishery_holds_the_shares_on_the_stages():
     assert (params['young_entering_ocean__juvenile_harvest'], params['egg_deposition__eggs_per_nest']) == (0.3, 1e5)
     assert (params['hatching__egg_loss'], params['adults_leaving__migration_loss']) == (0.99, 0.25)
     assert 'hilsa__juvenile_harvest' not in params
+
+
+def test_hilsa_fishery_holds_the_durations_and_the_weights_on_interactions():
+    """Test that the stages hold their durations and the weighing the weights that the observables read."""
+    built = HilsaFisherySystem().prepare().system_
+    params = built.get_params()
+    assert (params['hatching__hatching_time'], params['weighing__weight_per_adult']) == (1.0, 0.82)
+    weight = _run_monitored(built, 0.5, 1, HilsaFisherySystem()).get_values('hilsa.adult_weight')[0]
+    built.set_params(weighing__weight_per_adult=1.64).prepare()
+    heavier = _run_monitored(built, 0.5, 1, HilsaFisherySystem()).get_values('hilsa.adult_weight')[0]
+    assert heavier == pytest.approx(2 * weight)

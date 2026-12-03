@@ -6,7 +6,8 @@ Natural losses and the catch deplete the stages.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -27,6 +28,8 @@ TONNES_PER_MILLION_KG = 1e3
 FEMALE_FRACTION = 0.5
 MAX_NESTS = 60.0
 SPAWNING_TIME = 1.0
+WEIGHT_PER_ADULT = 0.82
+WEIGHT_PER_JUVENILE = 0.09
 STAGES = (
     ('eggs', 'hatching_time', 1.0, 'egg_loss', 0.99),
     ('larvae', 'larval_time', 2.0, 'larval_loss', 0.8),
@@ -40,8 +43,9 @@ STAGES = (
 class HilsaElement(Element):
     """Life cycle of the hilsa, with one stock of fish per stage.
 
-    It holds the durations of the stages and the parameters of the spawning, which the observables read. The stages of
-    `HilsaFisherySystem` hold the shares of their losses and catch, and the egg deposition the eggs per nest.
+    It holds the fish of every stage. The stages of `HilsaFisherySystem` hold their durations and the shares of their
+    losses and catch, the egg deposition and the spawning the parameters of the spawning, and the weighing the
+    weights of the fish, which the observables read.
 
     Args:
         label:
@@ -68,41 +72,10 @@ class HilsaElement(Element):
         spawners:
             The adults about to spawn, in millions of fish.
 
-        female_fraction:
-            The fraction of the spawners that are female and build a nest.
-
-        max_nests:
-            The most nests the spawning grounds hold.
-
-        spawning_time:
-            The duration of the spawning, in months.
-
-        hatching_time:
-            The time the eggs take to hatch, in months.
-
-        larval_time:
-            The time the larvae take to become juveniles, in months.
-
-        river_time:
-            The time the juveniles stay in the rivers, in months.
-
-        ocean_time:
-            The time the fish spend in their first year in the ocean, in months.
-
-        adult_ocean_time:
-            The time the fish spend in their second year in the ocean, in months.
-
-        migration_time:
-            The time the migration back to the rivers takes, in months.
-
-        adult_harvest:
-            The fraction of the adults about to spawn that the fishery catches.
-
-        weight_per_adult:
-            The weight of an adult, in kilograms.
-
-        weight_per_juvenile:
-            The weight of a juvenile, in kilograms.
+    Examples:
+        >>> from skcomplex.systems.economics.resources import HilsaElement
+        >>> HilsaElement('hilsa', spawners=100.0).spawners
+        100.0
     """
 
     def __init__(
@@ -116,18 +89,6 @@ class HilsaElement(Element):
         adults: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
         migrants: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 0.0,
         spawners: Annotated[float, RealSet.closed_open(0, oo), Quantity('fish')] = 375.0,
-        female_fraction: Annotated[float, RealSet.closed_open(0, oo)] = FEMALE_FRACTION,
-        max_nests: Annotated[float, RealSet.closed_open(0, oo)] = MAX_NESTS,
-        spawning_time: Annotated[float, RealSet.open(0, oo)] = SPAWNING_TIME,
-        hatching_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        larval_time: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        river_time: Annotated[float, RealSet.open(0, oo)] = 8.0,
-        ocean_time: Annotated[float, RealSet.open(0, oo)] = 12.0,
-        adult_ocean_time: Annotated[float, RealSet.open(0, oo)] = 12.0,
-        migration_time: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        adult_harvest: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
-        weight_per_adult: Annotated[float, RealSet.closed_open(0, oo)] = 0.82,
-        weight_per_juvenile: Annotated[float, RealSet.closed_open(0, oo)] = 0.09,
     ) -> None:
         super().__init__(label)
         self.eggs = eggs
@@ -137,18 +98,6 @@ class HilsaElement(Element):
         self.adults = adults
         self.migrants = migrants
         self.spawners = spawners
-        self.female_fraction = female_fraction
-        self.max_nests = max_nests
-        self.spawning_time = spawning_time
-        self.hatching_time = hatching_time
-        self.larval_time = larval_time
-        self.river_time = river_time
-        self.ocean_time = ocean_time
-        self.adult_ocean_time = adult_ocean_time
-        self.migration_time = migration_time
-        self.adult_harvest = adult_harvest
-        self.weight_per_adult = weight_per_adult
-        self.weight_per_juvenile = weight_per_juvenile
 
 
 def _nests(s: SimpleNamespace) -> Expression:
@@ -166,10 +115,15 @@ def _get_juvenile_weight(s: SimpleNamespace) -> Expression:
     return s.weight_per_juvenile * s.juveniles * TONNES_PER_MILLION_KG
 
 
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the stages of the hilsa, of the parameters of the deposition, and of the weights."""
+    return function(SimpleNamespace(**vars(s.egg_deposition), **vars(s.weighing), **vars(s.hilsa)))
+
+
 OBSERVABLES = (
-    Observable('nests', _nests, element='hilsa'),
-    Observable('adult_weight', _get_adult_weight, element='hilsa'),
-    Observable('juvenile_weight', _get_juvenile_weight, element='hilsa'),
+    Observable('hilsa.nests', partial(_observe, _nests)),
+    Observable('hilsa.adult_weight', partial(_observe, _get_adult_weight)),
+    Observable('hilsa.juvenile_weight', partial(_observe, _get_juvenile_weight)),
 )
 
 
@@ -252,7 +206,7 @@ class HilsaFisherySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import HilsaFisherySystem
-        >>> HilsaFisherySystem(adult_harvest=0.5).prepare().system_.elements[0].adult_harvest
+        >>> HilsaFisherySystem(adult_harvest=0.5).prepare().system_.get_params()['spawning__adult_harvest']
         0.5
     """
 
@@ -268,9 +222,9 @@ class HilsaFisherySystem(BaseSystem):
     ) -> Interaction:
         """Return the flows that drain a stage over its duration.
 
-        A share goes to each loss and the rest to the next stage. The stage reads the duration `time` of the hilsa by
-        name and holds the share of every loss under its name, and reports the flow to the next stage as
-        `hilsa.<label>` and the flow to every loss as `hilsa.<label>_<loss>`.
+        A share goes to each loss and the rest to the next stage. The stage holds its duration `time` and the share of
+        every loss under their names, and reports the flow to the next stage as `hilsa.<label>` and the flow to every
+        loss as `hilsa.<label>_<loss>`.
         """
         shares = [share for share, _, _ in losses]
 
@@ -290,13 +244,14 @@ class HilsaFisherySystem(BaseSystem):
             ]
             return flows
 
-        params = {share: value for share, value, _ in losses}
+        durations = {name: duration for _, name, duration, _, _ in STAGES}
+        params = {time: durations[time], **{share: value for share, value, _ in losses}}
         return Interaction(label, roles={'target': 'hilsa'}, params=params, laws=drain)
 
     @staticmethod
     def _get_outflow(s: SimpleNamespace, stock: str, time: str) -> Expression:
-        """Return the outflow of a stage over its duration."""
-        return getattr(s.target, stock) / getattr(s.target, time)
+        """Return the outflow of a stage over the duration it holds."""
+        return getattr(s.target, stock) / getattr(s, time)
 
     @staticmethod
     def _get_survival(s: SimpleNamespace, stock: str, time: str, shares: list[str]) -> Expression:
@@ -356,13 +311,23 @@ class HilsaFisherySystem(BaseSystem):
         """
         mortality = 'mortality'
         shares = {name: share for _, _, _, name, share in STAGES}
+        spawning = {'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME}
         return [
             Interaction(
                 'egg_deposition',
                 roles={'target': 'hilsa'},
-                params={'eggs_per_nest': self.eggs_per_nest},
+                params={
+                    'eggs_per_nest': self.eggs_per_nest,
+                    'female_fraction': FEMALE_FRACTION,
+                    'max_nests': MAX_NESTS,
+                    **spawning,
+                },
                 laws=lambda s: [
-                    RateLaw({s.target.eggs: +1}, s.eggs_per_nest * _nests(s.target), label='egg_deposition'),
+                    RateLaw(
+                        {s.target.eggs: +1},
+                        s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s)),
+                        label='egg_deposition',
+                    ),
                 ],
             ),
             self._get_stage(
@@ -413,16 +378,27 @@ class HilsaFisherySystem(BaseSystem):
             Interaction(
                 'spawning',
                 roles={'target': 'hilsa'},
+                params=spawning,
                 laws=lambda s: [
-                    RateLaw({s.target.spawners: -1}, _get_spawning(s.target), label='spawning'),
+                    RateLaw({s.target.spawners: -1}, _get_spawning(HilsaFisherySystem._get_hilsa(s)), label='spawning'),
                     RateLaw(
                         {s.target.spawners: -1},
-                        s.target.adult_harvest * s.target.spawners / s.target.spawning_time,
+                        s.adult_harvest * s.target.spawners / s.spawning_time,
                         label='adult_catch',
                     ),
                 ],
             ),
+            Interaction(
+                'weighing',
+                roles={'target': 'hilsa'},
+                params={'weight_per_adult': WEIGHT_PER_ADULT, 'weight_per_juvenile': WEIGHT_PER_JUVENILE},
+            ),
         ]
+
+    @staticmethod
+    def _get_hilsa(s: SimpleNamespace) -> SimpleNamespace:
+        """Return the stages of the hilsa an interaction binds, with the parameters of the interaction."""
+        return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     @staticmethod
     def _get_filled_stages(
@@ -448,7 +424,7 @@ class HilsaFisherySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        hilsa = HilsaElement('hilsa', adult_harvest=self.adult_harvest)
+        hilsa = HilsaElement('hilsa')
         hilsa.set_params(
             **self._get_filled_stages(
                 self.spawners,

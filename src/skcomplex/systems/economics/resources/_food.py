@@ -7,6 +7,7 @@ It is set against the requirement of its growing population.
 # License: MIT
 
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -29,6 +30,21 @@ from ....core.types import Observable, Quantity, Role
 INPUT_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0, 1.5), (0.3, 0.45, 0.58, 0.68, 0.75, 0.8))
 LEARNING_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0), (0.0, 0.4, 0.7, 0.9, 1.0))
 TONNES_PER_KG = 1e-3
+SECTOR = {
+    'consumption': 80.0,
+    'milling_rate': 0.65,
+    'farmer_inputs': 0.3,
+    'potential_limit': 10.0,
+    'research_time': 20.0,
+    'regeneration_time': 10.0,
+    'degradation': 0.002,
+    'learning_time': 5.0,
+}
+LAND_USE = {'conversion_time': 8.0, 'discard_rate': 0.0085}
+GROWTH_RATE = 0.021
+EXTENSION_TIME = 5.0
+TRANSITION_TIME = 10.0
+IMPLEMENTATION_TIME = 10.0
 
 
 def _get_input_ratio(s: SimpleNamespace) -> Expression:
@@ -44,11 +60,12 @@ class RiceSectorElement(Element):
 
     It holds its land, population, and the factors of the productivity of its rice land. The suitable land is developed
     into rice area and the rice area is discarded, and the population grows exponentially, through transfers within the
-    sector of the system. Research raises the potential yield towards a limit, chemical fertiliser degrades the soil and
-    fallow regenerates it, and training improves the farming practice through a learning table. The training, the share
-    of bio-fertiliser, and the cropping intensity relax towards their targets through relaxation interactions of the
-    system, which hold the targets and read the times of the sector. The interaction of the sector holds the funding
-    of research.
+    sector of the system, which hold their times and rates. Research raises the potential yield towards a limit,
+    chemical fertiliser degrades the soil and fallow regenerates it, and training improves the farming practice through
+    a learning table. The training, the share of bio-fertiliser, and the cropping intensity relax towards their targets
+    through relaxation interactions of the system, which hold the targets and the times. The interaction `sector` holds
+    the funding of research, the subsidy, and the other parameters of the productivity, the production, and the
+    requirement, which the observables read.
 
     Args:
         label:
@@ -81,55 +98,10 @@ class RiceSectorElement(Element):
         cropping_intensity:
             The initial number of crops per year on the rice area.
 
-        conversion_time:
-            The time to develop the suitable land.
-
-        discard_rate:
-            The fraction of the rice area discarded per year.
-
-        growth_rate:
-            The growth rate of the population.
-
-        consumption:
-            The rice consumption per capita, in kilograms per year.
-
-        milling_rate:
-            The share of paddy that milling turns into rice.
-
-        subsidy:
-            The share of the recommended fertiliser that the subsidy pays for.
-
-        farmer_inputs:
-            The share of the unsubsidised fertiliser that the farmers buy.
-
-        potential_limit:
-            The potential yield that research approaches.
-
-        research_time:
-            The time research takes to reach the limit at its normal funding.
-
-        regeneration_time:
-            The time fallow takes to regenerate the soil.
-
-        degradation:
-            The rate at which chemical fertiliser degrades the soil.
-
-        learning_time:
-            The time training takes to improve the practice.
-
-        extension_time:
-            The time the training takes to reach its target.
-
-        transition_time:
-            The time the share of bio-fertiliser takes to reach its target.
-
-        implementation_time:
-            The time the cropping intensity takes to reach its target.
-
     Examples:
         >>> from skcomplex.systems.economics.resources import RiceSectorElement
-        >>> RiceSectorElement('rice', subsidy=0.5).subsidy
-        0.5
+        >>> RiceSectorElement('rice', soil_quality=0.8).soil_quality
+        0.8
     """
 
     def __init__(
@@ -145,21 +117,6 @@ class RiceSectorElement(Element):
         training: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bio_fraction: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         cropping_intensity: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        conversion_time: Annotated[object, RealSet.open(0, oo)] = 8.0,
-        discard_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.0085,
-        growth_rate: object = 0.021,
-        consumption: Annotated[object, RealSet.closed_open(0, oo)] = 80.0,
-        milling_rate: Annotated[object, RealSet.closed_open(0, oo)] = 0.65,
-        subsidy: Annotated[object, RealSet.closed_open(0, oo)] = 0.67,
-        farmer_inputs: Annotated[object, RealSet.closed_open(0, oo)] = 0.3,
-        potential_limit: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        research_time: Annotated[object, RealSet.open(0, oo)] = 20.0,
-        regeneration_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        degradation: Annotated[object, RealSet.closed_open(0, oo)] = 0.002,
-        learning_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        extension_time: Annotated[object, RealSet.open(0, oo)] = 5.0,
-        transition_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
-        implementation_time: Annotated[object, RealSet.open(0, oo)] = 10.0,
     ) -> None:
         super().__init__(label)
         self.available_land = available_land
@@ -171,21 +128,6 @@ class RiceSectorElement(Element):
         self.training = training
         self.bio_fraction = bio_fraction
         self.cropping_intensity = cropping_intensity
-        self.conversion_time = conversion_time
-        self.discard_rate = discard_rate
-        self.growth_rate = growth_rate
-        self.consumption = consumption
-        self.milling_rate = milling_rate
-        self.subsidy = subsidy
-        self.farmer_inputs = farmer_inputs
-        self.potential_limit = potential_limit
-        self.research_time = research_time
-        self.regeneration_time = regeneration_time
-        self.degradation = degradation
-        self.learning_time = learning_time
-        self.extension_time = extension_time
-        self.transition_time = transition_time
-        self.implementation_time = implementation_time
 
 
 class PartialAdjustmentInteraction(Interaction):
@@ -356,9 +298,19 @@ def _get_self_sufficiency(s: SimpleNamespace) -> Expression:
     return _get_production(s) / _get_requirement(s)
 
 
+def _get_sector(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the factors of the sector `rice` of the namespace of the system, with the parameters of `sector`."""
+    return SimpleNamespace(**vars(s.sector), **vars(s.rice))
+
+
+def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
+    """Return a function of the factors of the sector and of the parameters of the interaction `sector`."""
+    return function(_get_sector(s))
+
+
 OBSERVABLES = tuple(
     [
-        Observable(name, expression, element='rice')
+        Observable(f'rice.{name}', partial(_observe, expression))
         for name, expression in (
             ('input_ratio', _get_input_ratio),
             ('productivity', _get_productivity),
@@ -447,7 +399,7 @@ class FoodSecuritySystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import FoodSecuritySystem
-        >>> FoodSecuritySystem(subsidy=0.0).prepare().system_.elements[0].subsidy
+        >>> FoodSecuritySystem(subsidy=0.0).prepare().system_.get_params()['sector__subsidy']
         0.0
     """
 
@@ -492,11 +444,11 @@ class FoodSecuritySystem(BaseSystem):
 
     @staticmethod
     def _get_rice_laws(namespace: SimpleNamespace) -> list[BaseLaw]:
-        """Return the yield potential, the soil, and the practice of the sector."""
-        s = namespace.target
+        """Return the yield potential, the soil, and the practice of the sector, with the parameters it holds."""
+        s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
         chemical = 1 - s.bio_fraction
         return [
-            RateLaw(s.potential, namespace.research * (s.potential_limit - s.potential) / s.research_time),
+            RateLaw(s.potential, s.research * (s.potential_limit - s.potential) / s.research_time),
             RateLaw(
                 s.soil_quality,
                 (1 - s.soil_quality) / s.regeneration_time
@@ -508,35 +460,33 @@ class FoodSecuritySystem(BaseSystem):
     def _prepare(self, context: None = None) -> None:
         """Set the system of the components built from the model parameters."""
         super()._prepare(context)
-        sector = RiceSectorElement('rice', subsidy=self.subsidy)
+        sector = RiceSectorElement('rice')
         transfers = [
             Interaction(
                 'sector',
                 roles={'target': 'rice'},
-                params={'research': self.research},
+                params={'research': self.research, 'subsidy': self.subsidy, **SECTOR},
                 laws=self._get_rice_laws,
             ),
             Interaction(
                 'land_use',
                 roles={'target': 'rice'},
+                params={**LAND_USE},
                 laws=lambda s: [
                     RateLaw(
                         {s.target.available_land: -1, s.target.rice_area: +1},
-                        s.target.available_land / s.target.conversion_time,
+                        s.target.available_land / s.conversion_time,
                         label='development',
                     ),
-                    RateLaw({s.target.rice_area: -1}, s.target.discard_rate * s.target.rice_area, label='discard'),
+                    RateLaw({s.target.rice_area: -1}, s.discard_rate * s.target.rice_area, label='discard'),
                 ],
             ),
             Interaction(
                 'births',
                 roles={'target': 'rice'},
+                params={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
-                    RateLaw(
-                        {s.target.population: +1},
-                        s.target.growth_rate * s.target.population,
-                        label='population_growth',
-                    ),
+                    RateLaw({s.target.population: +1}, s.growth_rate * s.target.population, label='population_growth'),
                 ],
             ),
         ]
@@ -546,21 +496,22 @@ class FoodSecuritySystem(BaseSystem):
                 target='rice',
                 state='training',
                 goal=self.training_target,
-                time=lambda s: s.target.extension_time,
+                time=EXTENSION_TIME,
             ),
             PartialAdjustmentInteraction(
                 'bio_fraction',
                 target='rice',
                 state='bio_fraction',
                 goal=self.bio_target,
-                time=lambda s: s.target.transition_time,
+                time=TRANSITION_TIME,
             ),
             PartialAdjustmentInteraction(
                 'cropping_intensity',
                 target='rice',
                 state='cropping_intensity',
                 goal=self.intensity_target,
-                time=lambda s: s.target.implementation_time,
+                time=IMPLEMENTATION_TIME,
             ),
         ]
+
         self.system_ = System(self.label, elements=[sector], interactions=[*transfers, *relaxations])

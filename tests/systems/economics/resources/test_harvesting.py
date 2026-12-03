@@ -16,3 +16,11 @@ def test_sustainable_effort_reaches_equilibrium():
     trajectory = HarvestingSystem(n_farmers=10, effort=0.05).prepare().simulate(until=100)
     assert trajectory.get_values('land/stock.n')[-1] == pytest.approx(500.0, rel=1e-3)
     assert trajectory.get_agents('village/farmers', 100).values['wealth'].min() > 0
+
+
+def test_growth_holds_the_rate_and_the_capacity():
+    """Test that the growth of the stock holds `r` and `K`, and the equilibrium follows `K` after `set_params`."""
+    system = HarvestingSystem(n_farmers=10, effort=0.05).prepare().system_
+    assert system.get_params()['land__growth__K'] == 1000.0
+    trajectory = system.set_params(land__growth__K=2000.0).prepare().simulate(until=100)
+    assert trajectory.get_values('land/stock.n')[-1] == pytest.approx(1000.0, rel=1e-3)
