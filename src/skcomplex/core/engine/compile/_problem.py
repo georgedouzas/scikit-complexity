@@ -123,7 +123,7 @@ class ProblemPass(BasePass):
                     for name, declaration in declarations_of(block.node.component_type, VariableKind.STATE).items()
                     if declaration.adaptive
                 },
-                lattice_shape=ProblemPass._get_lattice_shape(block.node.component),
+                lattice_shape=ProblemPass._get_lattice_shape(block.node),
                 roles={
                     name: declaration.role
                     for name, declaration in declarations_of(block.node.component_type, VariableKind.STATE).items()
@@ -135,12 +135,12 @@ class ProblemPass(BasePass):
         )
 
     @staticmethod
-    def _get_lattice_shape(component: object) -> tuple[int, ...] | None:
+    def _get_lattice_shape(node: _Node) -> tuple[int, ...] | None:
         """Return the number of sites along every dimension of the lattice of an element.
 
         It is `None` off a lattice.
         """
-        space = getattr(component, 'space', None)
+        space = node.get_own_space()
         return space.shape_ if isinstance(space, LatticeSpace) else None
 
     @staticmethod

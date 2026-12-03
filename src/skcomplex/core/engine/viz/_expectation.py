@@ -155,7 +155,7 @@ class ExpectationVisual(ImageVisual):
 
         It returns `None` for scalars.
         """
-        space = getattr(element.element, 'space', None)
+        space = element.element.space
         if element.members is None and ExpectationVisual._get_view_of(element).display is not None:
             return None
         return space.shape_ if isinstance(space, LatticeSpace) else (int(element.members or 0) or -1,)

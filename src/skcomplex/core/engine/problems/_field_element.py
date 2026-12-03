@@ -176,7 +176,7 @@ class FieldElement(GroupElement):
         default = {
             'periodic': 'periodic',
             'reflecting': 'zero-flux',
-            'fixed': ('fixed', getattr(self.space, 'fill', 0.0)),
+            'fixed': ('fixed', self.space.fill if self.space is not None else 0.0),
         }
         mesh = isinstance(self.space, CellComplexSpace) and self.space._is_mesh()
         edges = 'periodic'

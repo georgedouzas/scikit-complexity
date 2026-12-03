@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
+from types import MappingProxyType
 from typing import ClassVar, Self
 
 import numpy as np
@@ -133,6 +134,7 @@ class BaseSystem(BaseComponent[None]):
     _problem: BaseProblem
     _tags: Tags
     _backend: BaseBackend | None
+    _prepared_from: Mapping[str, object] = MappingProxyType({})
 
     def __init__(
         self,
@@ -293,10 +295,8 @@ class BaseSystem(BaseComponent[None]):
         until `prepare`, which compiles the system once anyway. A system whose parameters changed since `prepare` gives
         the tags its components declare, since the learned tags may no longer hold.
         """
-        current = getattr(self, '_prepared', False) and not self._get_changed()
-        learned = getattr(self.system_, '_tags', None) if current else None
-        if isinstance(learned, Tags):
-            return learned
+        if self._prepared and not self._get_changed():
+            return self.system_._tags
         return self._get_composite().get_tags()
 
     def _get_values(self) -> dict[str, object]:
@@ -305,7 +305,7 @@ class BaseSystem(BaseComponent[None]):
 
     def _get_changed(self) -> list[str]:
         """Return the names of the parameters that changed since the system was prepared."""
-        prepared: dict[str, object] = getattr(self, '_prepared_from', {})
+        prepared = self._prepared_from
         return [name for name, value in self._get_values().items() if not self._is_equal(prepared.get(name), value)]
 
     def _check_prepared(self) -> None:
@@ -315,7 +315,7 @@ class BaseSystem(BaseComponent[None]):
             NotPreparedError:
                 The system was never prepared, or a parameter changed after `prepare`, named in the message.
         """
-        if not getattr(self, '_prepared', False):
+        if not self._prepared:
             error_msg = f'The system {self.label!r} must be prepared before it simulates. Call `prepare()` first.'
             raise NotPreparedError(error_msg)
         changed = self._get_changed()

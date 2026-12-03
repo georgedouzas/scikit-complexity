@@ -293,7 +293,7 @@ class RerunObserver(BaseObserver):
         problem: BaseProblem,
     ) -> object:
         """Return an option, with an expression of parameters replaced by its value."""
-        names: Mapping[str, str] = getattr(element, 'parameters', {})
+        names = element.parameters
         if not isinstance(value, str) or not names:
             return value
         try:
@@ -386,7 +386,7 @@ class RerunObserver(BaseObserver):
         views: list[rrb.View] = []
         paths = [f'{scope}/{item.label}' if scope else item.label for scope, item in problem.observables]
         problems = (problem, *problem.partition_problems)
-        paths += [f'{renewal.label}.renewals' for item in problems for renewal in getattr(item, 'renewals', ())]
+        paths += [f'{renewal.label}.renewals' for item in problems for renewal in item.renewals]
         if paths:
             views.append(
                 self._get_series_view([rrb.TimeSeriesView(origin=f'/{path}') for path in paths], 'observables'),

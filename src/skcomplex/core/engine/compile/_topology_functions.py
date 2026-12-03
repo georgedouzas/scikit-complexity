@@ -194,7 +194,7 @@ class TopologyFunctionsPass(BasePass):
         """
         width = hyperedges.members.columns if hyperedges.members is not None else 0
         size = int(request.hyperedge or 0)
-        ranked = getattr(declarations.blocks[hyperedges.path].node.component, 'rank', None) is not None
+        ranked = declarations.blocks[hyperedges.path].node.get_rank() is not None
         if size == width or (ranked and size < width):
             return
         limit = f'at most {width} members, the rank of the group' if ranked else f'size {width}'
@@ -310,7 +310,7 @@ class TopologyFunctionsPass(BasePass):
             nodes = tuple(
                 TopologyFunctionsPass._get_capacity_rows(block)
                 for block in declarations.capacity.values()
-                if block.node.space is space and getattr(block.node.component, 'on', None) == 'sites'
+                if block.node.space is space and block.node.get_placement() == 'sites'
             )
             if not nodes:
                 continue
@@ -333,7 +333,7 @@ class TopologyFunctionsPass(BasePass):
                 (
                     TopologyFunctionsPass._get_capacity_rows(block)
                     for block in declarations.capacity.values()
-                    if block.node.space is space and getattr(block.node.component, 'on', None) == 'hyperedges'
+                    if block.node.space is space and block.node.get_placement() == 'hyperedges'
                 ),
                 None,
             )
@@ -352,7 +352,7 @@ class TopologyFunctionsPass(BasePass):
             return ScopesPass._get_group_space(nodes), 'edge'
         if scope.group in declarations.capacity:
             block = declarations.capacity[scope.group]
-            on = getattr(block.node.component, 'on', None)
+            on = block.node.get_placement()
             return ScopesPass._get_group_space(block), 'hyperedge' if on == 'hyperedges' else 'node'
         if scope.rows == 1:
             spaces = {id(block.node.space): block.node.space for block in declarations.capacity.values()}

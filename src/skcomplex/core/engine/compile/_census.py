@@ -14,6 +14,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.function import SymbolicFunction
 
+from ...base import BaseConfig
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
@@ -208,7 +209,7 @@ class CensusPass(BasePass):
         degrees = {}
         for item, reference in scope.references.items():
             block = declarations.blocks.get(reference.entry.name.rpartition('.')[0])
-            part = getattr(block.node.component, 'on', None) if block is not None else None
+            part = block.node.get_placement() if block is not None else None
             if block is not None and isinstance(block.node.space, CellComplexSpace) and part in DEGREES:
                 degrees[str(item)] = DEGREES[part]
         return degrees
@@ -363,11 +364,11 @@ class CensusPass(BasePass):
         keeps its own solver, as it keeps its own time, and one without a solver takes `held`, the solver of the system
         that holds it. The root takes its own solver when the compilation is given none.
         """
-        own = getattr(system, 'solver', None)
+        own = system.solver
         if own is not None and (holder or held[0] is None):
             held = (own, holder)
         solvers = {holder: held}
-        for child in getattr(system, 'systems', ()):
+        for child in system.systems:
             solvers.update(CensusPass._get_solvers(child, held, f'{holder}{child.label}/'))
         return solvers
 
@@ -1297,8 +1298,7 @@ class CensusPass(BasePass):
         change times `r` on average, so an ODE solver runs `RateLaw(a, -k * a)` and `RateLaw(b, k * a)`. A labelled jump
         whose changes are `-1` and `+1` is a flow of that label.
         """
-        get_tags = getattr(solver, 'get_tags', None)
-        held = get_tags().solver_tags if callable(get_tags) else None
+        held = solver.get_tags().solver_tags if isinstance(solver, BaseConfig) else None
         ode = held is not None and held.form == FormKind.ODE
         if not ode or not isinstance(law, JumpLaw) or law.waiting is not None or not isinstance(law.rate, Expression):
             return [law]

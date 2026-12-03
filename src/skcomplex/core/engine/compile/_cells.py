@@ -178,6 +178,6 @@ class CellTables:
         """
         for name in sorted(declarations.groups):
             block = declarations.blocks[name]
-            if block.node.space is space and getattr(block.node.component, 'on', None) == PARTS[min(degree, 2)]:
+            if block.node.space is space and block.node.get_placement() == PARTS[min(degree, 2)]:
                 return name
         return ''

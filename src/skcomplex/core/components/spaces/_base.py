@@ -194,6 +194,9 @@ class BaseSpace(BaseComponent[None]):
 
     _space_tag: ClassVar[str] = ''
 
+    fill: float = 0
+    """The value read for a site outside the space, such as past the fixed edge of a lattice."""
+
     def _get_tags(self) -> Tags:
         """Return the tags of the space: the space tag its class declares, and no laws."""
         return Tags('space', system_tags=SystemTags(space=frozenset({self._space_tag} - {''})))

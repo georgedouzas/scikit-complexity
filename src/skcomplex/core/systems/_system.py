@@ -208,7 +208,7 @@ class System(BaseSystem):
     @staticmethod
     def _get_backend_of(problem: BaseProblem) -> BaseBackend:
         """Return the backend whose name the compiled problem records, NumPy by default."""
-        name = getattr(problem, 'backend', 'numpy')
+        name = problem.backend if isinstance(problem, Problem) else 'numpy'
         return BACKENDS.get(name, NumpyBackend)()
 
     @staticmethod
@@ -283,7 +283,7 @@ class System(BaseSystem):
         names = {entry.name: entry.generic_names for entry in entries}
         display = Layout.get_display_name
         rules: dict[str, list[str]] = {}
-        for step in getattr(problem, 'lattice', None) or ():
+        for step in problem.lattice if isinstance(problem, Problem) else ():
             if not isinstance(step, RuleKernel):
                 continue
             reads = ', '.join(f"neighbors({display(state.name)}, kind='each')" for state in step.reads)
@@ -294,16 +294,14 @@ class System(BaseSystem):
 
     def _set_learned(self, problem: BaseProblem) -> None:
         """Set the names, the readable equations, and the form of a compiled problem."""
-        states = getattr(problem, 'states', None)
-        parameters = getattr(problem, 'parameters', None)
-        state_entries = list(states.entries) if states is not None else []
-        parameter_entries = list(parameters.entries) if parameters is not None else []
+        state_entries = list(problem.states.entries)
+        parameter_entries = list(problem.parameters.entries)
         display = Layout.get_display_name
-        agents = [display(f'{group.path}.{name}') for group in getattr(problem, 'agents', ()) for name in group.states]
+        agents = [display(f'{group.path}.{name}') for group in problem.agents for name in group.states]
         names = [display(name) for entry in state_entries for name in entry.generic_names]
         self.states_ = tuple(dict.fromkeys([*names, *agents]))
         self.parameters_ = tuple(display(name) for entry in parameter_entries for name in entry.generic_names)
-        symbols: Mapping[str, object] = getattr(problem, 'symbols', {})
+        symbols: Mapping[str, object] = problem.symbols
         readable = {
             str(item): display(name)
             for entry in [*state_entries, *parameter_entries]
@@ -314,20 +312,25 @@ class System(BaseSystem):
                 strict=False,
             )
         }
-        for delay in getattr(problem, 'delays', ()):
-            state = self._get_readable(delay.state, readable)
-            readable[str(delay.symbol)] = f'{state}(t - {self._get_readable(delay.delay, readable)})'
-        for reduction in getattr(problem, 'reductions', ()):
-            readable[str(reduction.symbol)] = self._get_readable_reduction(reduction, readable)
-        for kernel in getattr(problem, 'neighbourhoods', ()):
-            readable[str(kernel.symbol)] = self._get_readable_neighbours(kernel, readable)
-        equations: Mapping[str, object] = getattr(problem, 'equations', {})
-        self.equations_ = {display(name): self._get_readable(value, readable) for name, value in equations.items()}
-        self.equations_.update(self._get_readable_rules(problem, state_entries))
         form = str(problem.form)
-        if problem.form == FormKind.ODE and getattr(problem, 'algebraic', None) is not None:
-            form = 'differential-algebraic equations'
-        self.form_ = f'{form} with events' if getattr(problem, 'events', ()) else form
+        self.equations_ = {}
+        if isinstance(problem, Problem):
+            for delay in problem.delays:
+                state = self._get_readable(delay.state, readable)
+                readable[str(delay.symbol)] = f'{state}(t - {self._get_readable(delay.delay, readable)})'
+            for reduction in problem.reductions:
+                readable[str(reduction.symbol)] = self._get_readable_reduction(reduction, readable)
+            for kernel in problem.neighbourhoods:
+                readable[str(kernel.symbol)] = self._get_readable_neighbours(kernel, readable)
+            self.equations_ = {
+                display(name): self._get_readable(value, readable) for name, value in problem.equations.items()
+            }
+            if problem.form == FormKind.ODE and problem.algebraic is not None:
+                form = 'differential-algebraic equations'
+            if problem.events:
+                form = f'{form} with events'
+        self.equations_.update(self._get_readable_rules(problem, state_entries))
+        self.form_ = form
 
     def _prepare(self, context: None = None) -> None:
         """Check the components, compile the problem, and choose the solver and backend.

@@ -180,7 +180,7 @@ def test_run_module_has_one_shape(translate):
     system = module.SirSystem(contact_rate=2.0)
     assert issubclass(module.SirSystem, StockFlowSystem)
     assert not any(name.endswith('Element') for name in vars(module))
-    assert system.prepare().system_.elements[0].get_params()['values']['contact_rate'] == 2.0
+    assert system.prepare().system_.get_params()['flows__contact_rate'] == 2.0
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
     assert all(isinstance(observable, Observable) for observable in system.observables)
@@ -194,7 +194,7 @@ def test_run_auxiliaries_are_observables(fixtures_folder, translate):
     reference = _load_reference(fixtures_folder, 'sir.mdl')
     trajectory = _simulate(module)
     for name, column in (
-        ('sir.prevalence', 'Prevalence'),
+        ('prevalence', 'Prevalence'),
         ('sir.infection', 'Infection'),
         ('sir.recovery', 'Recovery'),
     ):
@@ -206,9 +206,9 @@ def test_run_sir_flows_are_named_flows(translate):
     """Test that the infection is a flow named after the flow variable, recorded under the element, keeping people."""
     module = translate('sir.mdl')
     system = _create(module)
-    infection = next(item for item in system.prepare().system_.interactions if item.label == 'infection')
-    assert isinstance(infection, FlowInteraction)
-    assert (infection.leaves, infection.enters) == ('susceptible', 'infected')
+    flows = next(item for item in system.prepare().system_.interactions if item.label == 'flows')
+    assert isinstance(flows, FlowInteraction)
+    assert flows.flows['infection'][:2] == ('susceptible', 'infected')
     total = Observable('people', _total, element='sir')
     trajectory = _run(
         system,
@@ -246,8 +246,8 @@ def test_run_loops_of_a_translated_system(translate):
 def test_run_flows_with_the_environment_have_one_stock(translate):
     """Test that a flow into a stock leaves no stock, and a flow out of a stock enters none."""
     interactions = {item.label: item for item in _composite_of(translate('population.mdl')).interactions}
-    assert (interactions['births'].leaves, interactions['births'].enters) == (None, 'population')
-    assert (interactions['deaths'].leaves, interactions['deaths'].enters) == ('population', None)
+    assert interactions['flows'].flows['births'][:2] == (None, 'population')
+    assert interactions['flows'].flows['deaths'][:2] == ('population', None)
 
 
 def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
@@ -314,13 +314,17 @@ def test_run_third_order_delay(fixtures_folder, translate):
     [('signals.mdl', 'signals', {'Delayed Fixed'}), ('xmile_signals.xmile', 'xmile_signals', set())],
 )
 def test_run_built_in_functions_run_like_pysd(fixtures_folder, translate, file_name, label, skipped):
-    """Test that every built-in function, with a start time other than zero, follows PySD's run."""
+    """Test that every built-in function, with a start time other than zero, follows PySD's run.
+
+    A stock of a module of flows only is recorded under its element, and an auxiliary under its name.
+    """
     module = translate(file_name)
     assert module.START != 0.0
     reference = _load_reference(fixtures_folder, file_name)
     trajectory = _simulate(module)
     for column in set(reference.columns) - skipped:
-        name = f'{label}.{column.lower().replace(" ", "_")}'
+        name = column.lower().replace(' ', '_')
+        name = name if name in trajectory.names else f'{label}.{name}'
         values = _at_saved_times(trajectory, trajectory.get_values(name), module, reference)
         assert np.max(np.abs(values - reference[column].to_numpy())) < TOLERANCE, column
 

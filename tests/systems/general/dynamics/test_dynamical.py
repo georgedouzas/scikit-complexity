@@ -13,6 +13,7 @@ from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.experiments import calibrate
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.general.dynamics import DynamicalSystem
@@ -69,6 +70,23 @@ class LorenzInteraction(Interaction):
             RateLaw(s.y.diff(t), s.x * (s.rho - s.z) - s.y),
             RateLaw(s.z.diff(t), s.x * s.y - s.beta * s.z),
         ]
+
+
+class DecaySystem(DynamicalSystem):
+    """The decay `-k x` of a tank on `DynamicalSystem`, with its rate under its own name."""
+
+    def __init__(self, *, k: float = 0.5, label: str = 'system') -> None:
+        super().__init__(label=label, element='tank')
+        self.k = k
+
+    def _get_states(self) -> dict[str, object]:
+        return {'x': 1.0}
+
+    def _get_parameters(self) -> dict[str, object]:
+        return {'k': self.k}
+
+    def _get_equations(self) -> Equations:
+        return {'x': lambda s: -s.k * s.target.x}
 
 
 def henon(order: str) -> DynamicalSystem:
@@ -188,7 +206,26 @@ def test_dynamical_system_subclass_takes_its_own_parameters():
     system = LorenzSystem()
     assert sorted(system.get_params(deep=False)) == ['backend', 'beta', 'label', 'rho', 'sigma', 'solver']
     built = system.set_params(rho=10.0).prepare().system_
-    assert built.get_params()['y_rate__rho'] == pytest.approx(10.0)
+    assert built.get_params()['equations__rho'] == pytest.approx(10.0)
+
+
+def test_dynamical_system_holds_every_model_parameter_once():
+    """Test that the Lorenz flow compiles one parameter per model parameter, which `set_params` moves."""
+    system = LorenzSystem().prepare()
+    assert system.parameters_ == ('equations.sigma', 'equations.rho', 'equations.beta')
+    assert [name for name in system.system_.get_params() if name.endswith('__rho')] == ['equations__rho']
+    changed = system.set_params(rho=10.0).prepare()
+    assert changed.system_.get_params()['equations__rho'] == pytest.approx(10.0)
+
+
+def test_dynamical_system_calibrates_its_one_parameter():
+    """Test that calibration recovers the one rate of a decay from its run."""
+    system = DecaySystem(k=0.8)
+    trajectory = system.prepare().simulate(until=2.0, dt=0.1)
+    data = {'tank.x': (trajectory.times, trajectory.get_values('tank.x'))}
+    result = calibrate(DecaySystem(), data, {'k': (0.1, 2.0)})
+    assert result.estimates['k'] == pytest.approx(0.8, rel=1e-3)
+    assert result.system.prepare().parameters_ == ('equations.k',)
 
 
 def test_dynamical_system_runs_on_the_backend_it_is_given():

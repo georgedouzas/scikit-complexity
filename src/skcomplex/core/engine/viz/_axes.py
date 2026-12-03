@@ -3,6 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
+
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
@@ -112,7 +114,7 @@ class AxisVisual(BaseVisual):
             ValidationError:
                 The state is no tensor or vector state of a two-dimensional lattice.
         """
-        name = str(getattr(element, 'states', {}).get(self.state))
+        name = str(element.states.get(self.state)) if isinstance(element.states, Mapping) else str(None)
         shape = problem.get_lattice_shape(name)
         if shape is None or len(shape) != IMAGE_RANK or not problem.states.get_entry(name).member_shape:
             error_msg = f'{self.path}.{self.state} is no tensor or vector state of a two-dimensional lattice.'

@@ -28,6 +28,8 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     abstract hook `_prepare(context)`, which sets the attributes that end in `_`.
     """
 
+    _prepared: bool = False
+
     def _check(self) -> None:
         """Raise an error for a setting the object cannot take.
 
@@ -178,7 +180,7 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
             NotPreparedError:
                 The object was not prepared with `prepare`.
         """
-        if not getattr(self, '_prepared', False):
+        if not self._prepared:
             error_msg = f'{type(self).__name__} must be prepared before it runs. Call `prepare(...)` first.'
             raise NotPreparedError(error_msg)
 

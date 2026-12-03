@@ -15,7 +15,7 @@ from ....core.components.elements import Element
 from ....core.components.interactions import BaseInteraction
 from ....core.components.spaces import BaseSpace
 from ....core.engine.compile import BaseCompiler, FlattenPass, Issue
-from ....core.engine.problems import BaseProblem, CompiledElement, CompositeSystem, Entry, Layout
+from ....core.engine.problems import BaseProblem, CompiledElement, CompositeSystem, Entry, GroupElement, Layout
 from ....core.enums import FormKind
 from ....core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
 from ....core.types import Visual
@@ -335,7 +335,7 @@ class RewritingCompiler(BaseCompiler):
         }
         for node in nodes:
             structured = RewritingCompiler._get_structure_of(type(node.component))
-            if structured and getattr(node.component, 'size', None) is not None:
+            if structured and isinstance(node.component, GroupElement):
                 error_msg = f'{node.path} is a group of rewritten elements. Declare one element per structure.'
                 raise RewritingError(error_msg)
             if node.path not in rewritten and node.path not in interactions:

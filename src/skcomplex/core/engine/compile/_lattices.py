@@ -190,7 +190,7 @@ class LatticeProblemPass(BasePass):
             space = block.node.space if block is not None else None
             is_lattice = block is not None and block.node.members is not None and not block.node.is_agent
             if reference.is_state and is_lattice and isinstance(space, BaseSpace) and space._has_sites():
-                part = (getattr(block.node.component, 'on', None) if block is not None else None) or 'sites'
+                part = (block.node.get_placement() if block is not None else None) or 'sites'
                 rows = None if part == 'sites' else entry.rows
                 states[item] = _LatticeState(entry.name, entry.start, space, part, rows, entry.columns)
             if not entry.member_shape:

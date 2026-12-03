@@ -489,7 +489,14 @@ class FieldFunctionsPass(BasePass):
 
         The value is a coordinate or a field over position.
         """
-        own = next((name for name, index in getattr(space, 'class_axes_', {}).items() if index == axis), None)
+        own = next(
+            (
+                name
+                for name, index in (space.class_axes_ if isinstance(space, PhaseSpace) else {}).items()
+                if index == axis
+            ),
+            None,
+        )
         found = [reference for item, reference in zip(symbols, parameters, strict=True) if item in drift.variables()]
         return any(
             reference.entry.name.endswith(f'.{COORDINATE_PREFIX}{own}')

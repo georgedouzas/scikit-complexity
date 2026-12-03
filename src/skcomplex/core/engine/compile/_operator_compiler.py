@@ -266,7 +266,7 @@ class OperatorCompiler(BaseCompiler):
             return None
         if isinstance(member, HilbertSpaceProtocol):
             return member if member.dimension is not None else None
-        values = [*member.get_params(deep=False).values(), *(getattr(member, 'values', None) or {}).values()]
+        values = [*member.get_params(deep=False).values(), *(member.values or {}).values()]
         return next((value for value in values if isinstance(value, HilbertSpaceProtocol)), None)
 
     @staticmethod

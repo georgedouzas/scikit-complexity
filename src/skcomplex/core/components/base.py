@@ -139,6 +139,12 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     _reparameterized: ClassVar[bool] = False
     """Whether every draw of the component is a uniform, normal, or relaxed draw that JAX differentiates."""
 
+    _reports: ClassVar[tuple[str, ...]] = ()
+    """The names of the values the rules of the component report at every frame of an agent-based run."""
+
+    _declared_fields: tuple[Mapping[str, tuple[object, Declaration]], dict[str, Declaration]] | None = None
+    """The declared variables last read and their full declarations, or `None` before the first read."""
+
     def __init__(self, label: str) -> None:
         self.label = label
 
@@ -476,7 +482,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             ('role', False)
         """
         given = self._get_declared()
-        known = getattr(self, '_declared_fields', None)
+        known = self._declared_fields
         if known is None or known[0] is not given:
             fields = {name: self._get_fields_of(self._get_declaration_of(item)) for name, (_, item) in given.items()}
             known = (given, fields)

@@ -289,7 +289,7 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
         parameters={'a': 1.0, 'b': 4.0},
     )
     result = stability(pitchfork)
-    assert [float(SR(point['state.m']).subs(a_m_rate=1.0, b_m_rate=4.0)) for point in result.fixed_points] == [
+    assert [float(SR(point['state.m']).subs(a_equations=1.0, b_equations=4.0)) for point in result.fixed_points] == [
         -0.5,
         0.0,
         0.5,

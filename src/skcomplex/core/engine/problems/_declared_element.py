@@ -68,6 +68,9 @@ class DeclaredElement(Element):
         100.0
     """
 
+    _declared: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
+    """The arguments last read and the variables declared from them, or `None` before the first read."""
+
     def __init__(
         self,
         label: str,
@@ -99,7 +102,7 @@ class DeclaredElement(Element):
         They are read once per set of arguments, since compiling reads them often.
         """
         arguments = list(self.get_params(deep=False).values())
-        known = getattr(self, '_declared', None)
+        known = self._declared
         if known is not None and all(new is old for new, old in zip(arguments, known[0], strict=True)):
             return known[1]
         declared = self._declare_variables()

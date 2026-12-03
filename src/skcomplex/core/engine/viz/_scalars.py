@@ -127,7 +127,7 @@ class ScalarsVisual(BaseVisual):
             >>> type(view).__name__, str(view.origin)
             ('TimeSeriesView', 'prey')
         """
-        if not getattr(element, 'states', True):
+        if not element.states:
             return []
         return [rrb.TimeSeriesView(origin=element.path, name=element.path)]
 

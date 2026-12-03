@@ -915,7 +915,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
 
     def _get_on_edges(self, group: str) -> bool:
         """Check whether a group lives on the edges of a network."""
-        return getattr(self.declarations_.blocks[group].node.component, 'on', None) == 'edges'
+        return self.declarations_.blocks[group].node.get_placement() == 'edges'
 
     def _get_edge_read(self, reference: Reference, scope: KernelScope, group: str, over: object) -> _PairRead:
         """Return how a neighbourhood reduction reads a state of its edge group.
@@ -936,7 +936,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
                 nodes,
             )
         )
-        if not same or getattr(edges.node.component, 'layer', None) != layer:
+        if not same or edges.node.get_layer() != layer:
             error_msg = (
                 f'A neighbourhood reduction of {scope.owner} over {over!r} reads {entry.name} of the edge group '
                 f'{edges.node.path}, which lives on other edges. Reduce over the layer of the edge group.'
@@ -1029,7 +1029,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             return None
         block = self.declarations_.blocks.get(reference.entry.name.rpartition('.')[0])
         space = block.node.space if block is not None else None
-        part = getattr(block.node.component, 'on', None) if block is not None else None
+        part = block.node.get_placement() if block is not None else None
         if not isinstance(space, CellComplexSpace) or part not in DEGREES:
             error_msg = (
                 f'A law of {scope.owner} applies the exterior calculus to {item}, which lives on no part of a cell '
@@ -1176,7 +1176,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         group = scope.group
         block = self.declarations_.blocks.get(group) if group is not None else None
         space = block.node.space if block is not None else None
-        part = getattr(block.node.component, 'on', None) if block is not None else None
+        part = block.node.get_placement() if block is not None else None
         if group is None or not isinstance(space, CellComplexSpace) or part not in DEGREES:
             error_msg = (
                 f'The reduction {reduction.call} of {scope.owner} runs over cofaces, which needs a group on the sites, '
@@ -1446,9 +1446,9 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         A vector position is read by its minimum image component by component, and a scalar position, such as `y` of
         walkers in a plane, along its axis.
         """
-        positions = getattr(search, 'positions', None)
-        if getattr(search, 'periods', None) is None:
+        if not isinstance(search, NeighborSearch) or search.periods is None:
             return False, None
+        positions = search.positions
         if isinstance(positions, tuple):
             return (True, positions.index(entry)) if entry in positions else (False, None)
         return entry == positions, None

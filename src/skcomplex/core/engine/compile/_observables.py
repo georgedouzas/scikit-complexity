@@ -209,7 +209,7 @@ class ObservableEvaluator:
         """
         held: list[str] = []
         elements = []
-        for observable in getattr(system, 'observables', ()):
+        for observable in system.observables:
             path = f'{scope}/{observable.label}' if scope else observable.label
             if path not in read:
                 continue

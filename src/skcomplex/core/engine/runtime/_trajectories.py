@@ -338,7 +338,7 @@ class TrajectoryResult:
                 continue
             size, width = step.table.shape
             return size, np.repeat(np.arange(size), width), step.table.ravel()
-        spaces = {element.path: getattr(element.element, 'space', None) for element in self.problem.elements}
+        spaces = {element.path: element.element.space for element in self.problem.elements}
         for kernel in self.problem.neighbourhoods:
             search = kernel.search
             if search.method != 'static' or not isinstance(spaces.get(kernel.group), LatticeSpace):

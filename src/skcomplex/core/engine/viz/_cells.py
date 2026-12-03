@@ -81,8 +81,8 @@ class CellVisual(BaseVisual):
 
         It raises an error for a group on another space or part.
         """
-        space = getattr(element.element, 'space', None)
-        if not isinstance(space, CellComplexSpace) or getattr(element.element, 'on', None) not in {
+        space = element.element.space
+        if not isinstance(space, CellComplexSpace) or element.element.on not in {
             'edges',
             'hyperedges',
         }:
@@ -243,7 +243,7 @@ class CellVisual(BaseVisual):
         period = frame.problem.states.get_entry(name).period
         cycle = None if period is None else float(period)
         path = BaseVisual._get_state_path(element.path, state)
-        if getattr(element.element, 'on', None) == 'hyperedges':
+        if element.element.on == 'hyperedges':
             self._log_faces(recording, path, space, values, cycle)
             return
         self._log_segments(recording, path, space, values, cycle)

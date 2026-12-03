@@ -559,7 +559,7 @@ class ScopesPass(BasePass):
                 f'the nodes {nodes.node.path}. Give the edge group the network of the nodes.'
             )
             raise RoleError(error_msg)
-        layer = getattr(edges.node.component, 'layer', None)
+        layer = edges.node.get_layer()
         if declared is not None and declared != layer:
             error_msg = (
                 f'Interaction {node.path} runs on the layer {declared!r}, but its edge group {edges.node.path} lives '
@@ -584,7 +584,7 @@ class ScopesPass(BasePass):
             for role in declarations_of(node.component, VariableKind.ROLE)
             if binding_of(node.component, role) is not None
         ]
-        edges = [block for block in blocks if getattr(block.node.component, 'on', None) == 'edges']
+        edges = [block for block in blocks if block.node.get_placement() == 'edges']
         nodes = [block for block in blocks if block not in edges]
         along = ScopesPass._get_along(node, nodes, ('edges',), elements) if not edges else None
         edges += [along] if along is not None else []
@@ -677,9 +677,9 @@ class ScopesPass(BasePass):
                 block
                 for block in elements.values()
                 if block.node.active is not None
-                and getattr(block.node.component, 'on', None) == 'edges'
+                and block.node.get_placement() == 'edges'
                 and block.node.space is space
-                and getattr(block.node.component, 'layer', None) == layer
+                and block.node.get_layer() == layer
             ),
             None,
         )
@@ -1026,7 +1026,7 @@ class ScopesPass(BasePass):
         ]
         along = ScopesPass._get_along(node, blocks, SECOND_PARTS[::-1], elements) if len(blocks) == 1 else None
         blocks += [along] if along is not None else []
-        parts = [getattr(block.node.component, 'on', None) for block in blocks]
+        parts = [block.node.get_placement() for block in blocks]
         valid = (
             len(blocks) <= MAX_HYPEREDGE_ROLES
             and parts[0] not in SECOND_PARTS
@@ -1097,7 +1097,7 @@ class ScopesPass(BasePass):
         namespaces['members'], _ = ScopesPass._get_gathered(nodes, '__members', None)
         paths: dict[str, str | tuple[str, ...]] = {'member': nodes.node.path}
         if second is not None:
-            part = 'edge' if getattr(second.node.component, 'on', None) == 'edges' else 'hyperedge'
+            part = 'edge' if second.node.get_placement() == 'edges' else 'hyperedge'
             table = edges if part == 'edge' else hyperedges
             namespaces[part], gathered = ScopesPass._get_gathered(second, f'__{part}', table)
             references.update(gathered)
@@ -1147,7 +1147,7 @@ class ScopesPass(BasePass):
                 item
                 for item in elements.values()
                 if item.node.active is not None
-                and getattr(item.node.component, 'on', None) == 'hyperedges'
+                and item.node.get_placement() == 'hyperedges'
                 and item.node.space is roles[0].node.space
             ),
             None,
@@ -1254,7 +1254,7 @@ class ScopesPass(BasePass):
         interaction = node.as_interaction
         names = ScopesPass._get_end_names(node, ('first', 'second'))
         first, second = (ScopesPass._resolve_role(node, name, elements) for name in names)
-        position = getattr(interaction, 'position', 'x')
+        position = str(interaction._get_argument('position') or 'x')
         for bound in (first, second):
             entry = bound.entries.get(position)
             if entry is None or not entry.member_shape:
@@ -1265,7 +1265,8 @@ class ScopesPass(BasePass):
         second_namespace, second_references = ScopesPass._get_namespace(second, ReadKind.SECOND, alias='_pair')
         references.update(first_references)
         references.update(second_references)
-        period = getattr(interaction, 'period', None)
+        given = interaction._get_argument('period')
+        period = float(given) if isinstance(given, int | float) else None
         period = period if period is not None else ScopesPass._get_space_period(node)
         within = interaction._get_within()
         cutoff = block.entries['cutoff'] if within is None else within._get_number('radius')

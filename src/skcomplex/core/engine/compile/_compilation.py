@@ -260,6 +260,26 @@ class _Node:
             raise TypeError(error_msg)
         return self.component
 
+    def get_placement(self) -> str | None:
+        """Return where the members of an element or a group sit on its space, or `None`.
+
+        It is `on` of an element or a group, such as `'edges'`, and `None` for an interaction or a Wiener process.
+        """
+        part = self.component.on if isinstance(self.component, Element | GroupElement) else None
+        return part if isinstance(part, str) else None
+
+    def get_layer(self) -> str | None:
+        """Return the layer of the network a group sits on, or `None` for other components."""
+        return self.component.layer if isinstance(self.component, GroupElement) else None
+
+    def get_rank(self) -> int | None:
+        """Return the rank of the hyperedges a group sits on, or `None`."""
+        return self.component.rank if isinstance(self.component, GroupElement) else None
+
+    def get_own_space(self) -> BaseSpace | None:
+        """Return the space an element or a group gives itself, or `None`."""
+        return self.component.space if isinstance(self.component, Element | GroupElement) else None
+
     @property
     def is_agent(self) -> bool:
         """Whether the node is an agent element or an agent group.
@@ -420,9 +440,9 @@ class _Declarations:
                 The block of the variable edge group by layer.
         """
         return {
-            getattr(block.node.component, 'layer', None): block
+            block.node.get_layer(): block
             for block in self.capacity.values()
-            if getattr(block.node.component, 'on', None) == 'edges' and block.node.space is space
+            if block.node.get_placement() == 'edges' and block.node.space is space
         }
 
     def get_changing_entries(self, space: object) -> dict[str | None, tuple[Entry, Entry, Entry]]:

@@ -109,7 +109,7 @@ class MeshVisual(BaseVisual):
             ValidationError:
                 The element does not lie on a mesh.
         """
-        mesh = getattr(element.element, 'space', None)
+        mesh = element.element.space
         if not isinstance(mesh, CellComplexSpace) or not mesh._is_mesh():
             error_msg = f'The element {element.path} does not lie on a mesh. Draw it with another visual.'
             raise ValidationError(error_msg)

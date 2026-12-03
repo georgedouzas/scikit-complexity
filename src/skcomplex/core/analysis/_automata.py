@@ -845,7 +845,7 @@ def _rule_clauses(
     """
     table = _get_table(automaton, automaton.space)
     patterns = _patterns(_get_states_count(automaton), table.shape[1])
-    fill = int(getattr(automaton.space, 'fill', 0))
+    fill = int(automaton.space.fill)
     for site in sites:
         row = table[site]
         for pattern, value in zip(patterns, automaton.local_map, strict=True):

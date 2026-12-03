@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from ..._tags import BackendTags, SolverTags, Tags
+from ..._tags import BackendTags, SolverTags
 from ...base import BaseConfig
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw, RateLaw, UpdateLaw
@@ -313,9 +313,8 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
             ValidationError:
                 The object is not a solver of the engine.
         """
-        get_tags = getattr(solver, 'get_tags', None)
-        tags = get_tags() if callable(get_tags) else None
-        if not isinstance(tags, Tags) or tags.solver_tags is None:
+        tags = solver.get_tags() if isinstance(solver, BaseConfig) else None
+        if tags is None or tags.solver_tags is None:
             error_msg = f'{type(solver).__name__} is not a solver of the engine, which names what it runs in its tags.'
             raise ValidationError(error_msg)
         return tags.solver_tags
@@ -336,9 +335,8 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
             ValidationError:
                 The object is not a backend of the engine.
         """
-        get_tags = getattr(backend, 'get_tags', None)
-        tags = get_tags() if callable(get_tags) else None
-        if not isinstance(tags, Tags) or tags.backend_tags is None:
+        tags = backend.get_tags() if isinstance(backend, BaseConfig) else None
+        if tags is None or tags.backend_tags is None:
             error_msg = (
                 f'{type(backend).__name__} is not a backend of the engine, which names what it runs in its tags.'
             )
@@ -414,7 +412,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
             observable:
                 The path of the declaring system and the observable.
         """
-        for observable in getattr(system, 'observables', ()):
+        for observable in system.observables:
             yield scope, observable
         for child in system.systems:
             yield from BaseCompiler._get_observables_of(child, f'{scope}/{child.label}' if scope else child.label)
@@ -442,7 +440,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
             BaseCompiler._get_attached(child, by_scope, f'{scope}/{child.label}' if scope else child.label)
             for child in system.systems
         ]
-        copied.observables = [*getattr(system, 'observables', ()), *by_scope.get(scope, ())]
+        copied.observables = [*system.observables, *by_scope.get(scope, ())]
         return copied
 
     @staticmethod

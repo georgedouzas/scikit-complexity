@@ -23,7 +23,7 @@ from ..problems._partition import Partition
 from ..problems._reduction_kernel import ReductionKernel
 from ._base import BaseSolver
 from ._defaults import DEFAULT_SOLVERS
-from ._mesa import _AgentState
+from ._mesa import MesaSolver, _AgentState
 from ._metropolis import MetropolisSolver
 from ._solver import Solver
 
@@ -356,7 +356,8 @@ class CoSimulationSolver(Solver):
 
         They are the amounts since the last synchronisation.
         """
-        deposits = getattr(self.steppers_[partition.name], 'deposits_', None)
+        stepper = self.steppers_[partition.name]
+        deposits = stepper.deposits_ if isinstance(stepper, MesaSolver) else None
         if deposits is not None and deposits.any():
             state += deposits
             deposits[:] = 0.0
