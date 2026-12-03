@@ -22,7 +22,7 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
-from ...errors import ParameterShapeError, RoleError, SpaceError, ValidationError
+from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
 from ..laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
@@ -859,6 +859,37 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     f'{", ".join(map(repr, keys)) or "no settings"}.'
                 )
                 raise ValidationError(error_msg)
+
+    def _read_parameter(self, context: SimpleNamespace, path: str) -> object:
+        """Return the parameter of another interaction that a path names, as the laws read `s.<label>.<name>`.
+
+        A reusable interaction takes the path of a value another interaction of its system holds, such as
+        `'suspension.m1'` for a mass that a spring damper holds, so the value lives in one place. The system checks the
+        label and the name when it is prepared, as it checks every read of its namespace.
+
+        Args:
+            context:
+                The namespace of the laws of the interaction.
+
+            path:
+                The label of the other interaction and the name of its parameter, such as `'suspension.m1'`.
+
+        Returns:
+            value:
+                The symbol of the parameter.
+
+        Raises:
+            LabelError:
+                The path is not a label and a name joined by one dot.
+        """
+        label, dot, name = path.partition('.')
+        if not (dot and label and name) or '.' in name:
+            error_msg = (
+                f'Interaction {self.label!r} reads the parameter {path!r} of another interaction. Name it as '
+                "'<interaction>.<name>', such as 'suspension.m1'."
+            )
+            raise LabelError(error_msg)
+        return getattr(getattr(context, label), name)
 
     def _update_agents[T](
         self,
