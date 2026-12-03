@@ -45,6 +45,7 @@ def test_agent_views_have_an_id_a_location_and_a_life():
     )
     view = SimpleNamespace(
         id=1,
+        member=0,
         group='walkers',
         group_label='walkers',
         location=(0, 0),
