@@ -57,10 +57,10 @@ def test_deffuant_conserves_mean_opinion():
 def test_confidence_coupling_takes_the_mean_of_the_trusted_neighbours():
     """Test that one step gives every agent the mean opinion of the trusted neighbours, itself included."""
     opinions = np.array([0.1, 0.2, 0.35, 0.9, 0.95])
-    people = ConfidentElement('people', opinion=opinions, confidence=0.2, space=NetworkSpace(nx.complete_graph(5)))
+    people = ConfidentElement('people', opinion=opinions, space=NetworkSpace(nx.complete_graph(5)))
     system = System(
         elements=[people],
-        interactions=[ConfidenceCouplingInteraction('compromise', target='people')],
+        interactions=[ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)],
     )
     values = system.prepare().simulate(until=1).get_values('people.opinion')[-1]
     close = np.abs(opinions[None, :] - opinions[:, None]) < 0.2
@@ -104,3 +104,15 @@ def test_deffuant_replay_keeps_the_opinions():
 def test_hegselmann_krause_builds_its_components():
     """Test that the system builds its components with its default parameters."""
     assert HegselmannKrauseSystem().prepare().system_.elements
+
+
+def test_bounded_confidence_interactions_hold_the_confidence():
+    """Test that the coupling and the encounters hold the confidence, and a tiny confidence freezes the opinions."""
+    coupling = HegselmannKrauseSystem(n_agents=30, random_state=0).prepare().system_
+    assert coupling.get_params()['compromise__confidence'] == 0.15
+    opinions = coupling.set_params(compromise__confidence=1e-9).prepare().simulate(until=3).get_values('people.opinion')
+    assert np.allclose(opinions[-1], opinions[0])
+    encounters = DeffuantSystem(n_agents=30, random_state=0).prepare().system_
+    assert encounters.get_params()['meetings__convergence'] == 0.5
+    opinions = encounters.set_params(meetings__confidence=0.0).prepare().simulate(until=3).get_values('people.opinion')
+    assert np.allclose(opinions[-1], opinions[0])

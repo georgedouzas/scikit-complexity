@@ -92,7 +92,7 @@ class HyperedgeGoodsInteraction(Interaction):
     The play sets the payoffs, summed over the hyperedges of the network around every player, a cooperator at 1 and a
     defector at 0. In every hyperedge of `m` members a cooperator pays 1, and the pot multiplied
     by `synergy` is shared by the `m` members, so the payoff of a player is the sum over its hyperedges of its share
-    minus its contribution. The synergy is a parameter of the players.
+    minus its contribution.
 
     Args:
         label:
@@ -100,6 +100,9 @@ class HyperedgeGoodsInteraction(Interaction):
 
         target:
             The path of the players on the network.
+
+        synergy:
+            The factor that multiplies the contributions of a hyperedge.
 
         phase:
             The phase of the step the play runs in, or `None` for the default phase.
@@ -112,9 +115,17 @@ class HyperedgeGoodsInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
+        phase: str | None = None,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.synergy = synergy
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -126,7 +137,7 @@ class HyperedgeGoodsInteraction(Interaction):
         """
         super()._prepare(context)
         member = context.target
-        pot = member.synergy * reduction(member.members.strategy, over=member.members)
+        pot = context.synergy * reduction(member.members.strategy, over=member.members)
         share = pot / reduction(1, kind='count', over=member.members) - member.strategy
         self.laws_: list[BaseLaw] = [UpdateLaw(member.payoff, hyperedges(share), phase=self.phase)]
 
@@ -373,8 +384,6 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         players = PlayerElement(
             'players',
             strategy=strategies,
-            synergy=self.synergy,
-            noise=self.noise,
             space=NetworkSpace(graph, hyperedges=hypergraph),
         )
         imitation = ImitationInteraction(
@@ -389,7 +398,10 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[players],
-            interactions=[HyperedgeGoodsInteraction('play', target='players', phase='play'), imitation],
+            interactions=[
+                HyperedgeGoodsInteraction('play', target='players', synergy=self.synergy, phase='play'),
+                imitation,
+            ],
         )
 
 

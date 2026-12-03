@@ -67,3 +67,11 @@ def test_galam_rejects_unknown_groups():
     """Test that an unknown way of forming groups raises a validation error naming both ways."""
     with pytest.raises(ValidationError, match='partition, sample'):
         GalamMajoritySystem(groups='pairs', random_state=0).prepare()
+
+
+def test_social_impact_holds_the_noise():
+    """Test that the impact holds the noise, and a large noise set on it moves agents without pressure."""
+    system = SocialImpactSystem(shape=(6, 6), share=0.0, random_state=0).prepare().system_
+    assert system.get_params()['impact__noise'] == 0.0
+    trajectory = _run(system.set_params(impact__noise=1e6), 1)
+    assert (_values(trajectory, 'people', 'opinion', 1) == 1).any()

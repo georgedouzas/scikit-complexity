@@ -88,3 +88,17 @@ def test_iterated_dilemma_with_every_strategy_cycles():
     means = strategies.reshape(len(strategies), -1).mean(axis=1)
     assert means[50:].max() - means[50:].min() > 2.0
     assert len(np.unique(strategies[-1])) > 3
+
+
+def test_lattice_games_hold_their_payoffs_on_the_play():
+    """Test that the plays hold the temptation, the synergy, and the reward, each followed after `set_params`."""
+    prisoners = SpatialPrisonersDilemmaSystem(random_state=0).prepare().system_
+    assert prisoners.get_params()['play__temptation'] == 1.85
+    assert _cooperation(_run(prisoners.set_params(play__temptation=3.0), 20, dt=1))[-1] == 0
+    goods = PublicGoodsGameSystem(random_state=0).prepare().system_
+    assert goods.get_params()['play__synergy'] == 4.5
+    assert _cooperation(_run(goods.set_params(play__synergy=2.0), 50, dt=1))[-1] == 0
+    iterated = IteratedLatticeDilemmaSystem(extremes=True, random_state=0).prepare().system_
+    assert iterated.get_params()['play__reward'] == 0.6
+    strategies = _run(iterated.set_params(play__reward=0.86), 100, dt=1).get_values('players.strategy')
+    assert np.mean(strategies[-20:] == 7) < 0.2

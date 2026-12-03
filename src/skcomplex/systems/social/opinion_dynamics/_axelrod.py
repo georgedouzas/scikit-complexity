@@ -24,20 +24,15 @@ from ._random_pairs import NeighborhoodsInteraction
 
 
 class VillageView(AgentViewProtocol, Protocol):
-    """View of a village of the Axelrod culture system.
-
-    Its states and parameters are attributes.
-    """
+    """View of a village of the Axelrod culture system, with its `culture`."""
 
     culture: float
-    features: float
-    traits: float
 
 
 class VillageElement(Element):
     """Village of Axelrod's system, with a culture of `F` features of `q` traits each.
 
-    The culture is stored as one integer.
+    The culture is stored as one integer, and the influence holds the numbers `F` and `q`.
 
     Args:
         label:
@@ -45,12 +40,6 @@ class VillageElement(Element):
 
         culture:
             The culture code, the traits of the features as the digits of a number in base `q`.
-
-        features:
-            The number of features `F`.
-
-        traits:
-            The number of traits `q` of every feature.
 
         x:
             The column of the cell of the village on a lattice, one per village or shared.
@@ -66,7 +55,7 @@ class VillageElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import VillageElement
-        >>> VillageElement('villages', culture=0, features=3, traits=5, n_members=4).n_members
+        >>> VillageElement('villages', culture=0, n_members=4).n_members
         4
     """
 
@@ -77,8 +66,6 @@ class VillageElement(Element):
         label: str,
         *,
         culture: Annotated[object, NN] = 0,
-        features: Annotated[float, RealSet.open(0, oo)] = 5.0,
-        traits: Annotated[float, RealSet.open(0, oo)] = 10.0,
         x: object = 0,
         y: object = 0,
         n_members: int | None = None,
@@ -86,8 +73,6 @@ class VillageElement(Element):
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.culture = culture
-        self.features = features
-        self.traits = traits
         self.x = x
         self.y = y
 
@@ -135,10 +120,16 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         phase:
             The phase of the step the influence runs in, or `None` for the default phase.
 
+        features:
+            The number of features `F`.
+
+        traits:
+            The number of traits `q` of every feature.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import CulturalInfluenceInteraction
-        >>> CulturalInfluenceInteraction('influence', target='villages').target
-        'villages'
+        >>> CulturalInfluenceInteraction('influence', target='villages', traits=3).traits
+        3
     """
 
     def __init__(
@@ -147,8 +138,12 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         *,
         target: Role,
         phase: str | None = None,
+        features: Annotated[int, RealSet.open(0, oo)] = 5,
+        traits: Annotated[int, RealSet.open(0, oo)] = 10,
     ) -> None:
         super().__init__(label, target=target, phase=phase)
+        self.features = features
+        self.traits = traits
 
     def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Copy one differing trait of a random neighbour.
@@ -166,7 +161,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         if not neighbors:
             return
         neighbor = neighbors[int(system.random_state.integers(len(neighbors)))]
-        features, traits = int(agent.features), int(agent.traits)
+        features, traits = int(system.get_parameter('features')), int(system.get_parameter('traits'))
         own = cultural_traits(agent.culture, features, traits)
         other = cultural_traits(neighbor.culture, features, traits)
         different = np.flatnonzero(own != other)
@@ -351,8 +346,6 @@ class AxelrodSystem(BaseSystem):
         villages = VillageElement(
             'villages',
             culture=cultures,
-            features=self.features,
-            traits=self.traits,
             x=columns,
             y=rows,
             n_members=size,
@@ -361,7 +354,11 @@ class AxelrodSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[villages],
-            interactions=[CulturalInfluenceInteraction('influence', target='villages')],
+            interactions=[
+                CulturalInfluenceInteraction(
+                    'influence', target='villages', features=self.features, traits=self.traits,
+                ),
+            ],
         )
         if not self.observables_:
             self.observables_ = tuple(culture_observables(self.shape[0], self.shape[1]))

@@ -51,14 +51,86 @@ class IteratedPrisonerElement(Element):
     It cooperates for a number of rounds and then defects. The strategy `n` of a player is the number of rounds it
     intends to cooperate, until round `n` included or until its opponent defects, after which it defects for the rest of
     the game. The payoffs are years in prison, so lower is better. The play, the revision, and the mutation are an
-    `IteratedDilemmaInteraction` of the lattice, which `IteratedLatticeDilemmaSystem` adds.
+    `IteratedDilemmaInteraction` of the lattice, which `IteratedLatticeDilemmaSystem` adds, and which holds the rounds,
+    the payoffs, and the mutation.
 
     Args:
         label:
             The label of the player or the lattice group.
 
         strategy:
-            The number `n` of intended cooperation rounds, from 0, always defect, to `rounds`, always cooperate.
+            The number `n` of intended cooperation rounds, from 0, always defect, to `N`, always cooperate.
+
+        space:
+            The space with one member per site, or `None` for one member.
+
+    Examples:
+        >>> from skcomplex.systems.social.cooperation import IteratedPrisonerElement
+        >>> IteratedPrisonerElement('player', strategy=3.0).strategy
+        3.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        strategy: Annotated[object, NN] = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.strategy = strategy
+
+
+class PrisonerElement(Element):
+    """Player of the spatial prisoner's dilemma, a cooperator at 1 and a defector at 0.
+
+    The play and the imitation are a `PrisonersDilemmaInteraction` of the lattice, which `SpatialPrisonersDilemmaSystem`
+    adds, and which holds the temptation and the noise.
+
+    Args:
+        label:
+            The label of the player or the lattice group.
+
+        strategy:
+            The initial strategy, 1 or 0.
+
+        space:
+            The space with one member per site, or `None` for one member.
+
+    Examples:
+        >>> from skcomplex.systems.social.cooperation import PrisonerElement
+        >>> PrisonerElement('player', strategy=0.0).strategy
+        0.0
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.strategy = strategy
+
+
+class IteratedDilemmaInteraction(Interaction):
+    """Play of the iterated prisoner's dilemma between neighbours.
+
+    The play is followed by revision to the best strategy, and mutation. It is a stochastic local rule of the
+    strategies over the cells within two von Neumann steps of a player. Every step each player plays the `N`-round
+    prisoner's dilemma with its four von Neumann neighbours and sums its years in prison. A player of strategy `n`
+    against one of strategy `m < n` gets `m R + S + (N - m - 1) P`, the other `m R + T + (N - m - 1) P`, and two players
+    of strategy `n` get `n R + (N - n) P`. Every player then adopts the strategy of the lowest score among itself and
+    its four neighbours, a random one of them on ties, and finally mutates to a uniformly drawn strategy with the
+    probability `mu`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the players on the lattice.
 
         rounds:
             The number `N` of rounds of a game.
@@ -81,12 +153,9 @@ class IteratedPrisonerElement(Element):
         extremes:
             1 to allow only the strategies `0` and `N`, and 0 to allow every strategy from 0 to `N`.
 
-        space:
-            The space with one member per site, or `None` for one member.
-
     Examples:
-        >>> from skcomplex.systems.social.cooperation import IteratedPrisonerElement
-        >>> IteratedPrisonerElement('player').rounds
+        >>> from skcomplex.systems.social.cooperation import IteratedDilemmaInteraction
+        >>> IteratedDilemmaInteraction('play', target='players').rounds
         7
     """
 
@@ -94,18 +163,17 @@ class IteratedPrisonerElement(Element):
         self,
         label: str,
         *,
-        strategy: Annotated[object, NN] = 0.0,
+        target: Role,
         rounds: Annotated[int, NN] = 7,
-        reward: Annotated[object, RealSet.closed_open(0, oo)] = 0.72,
-        sucker: Annotated[object, RealSet.closed_open(0, oo)] = 1.5,
-        temptation: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        punishment: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        mutation: Annotated[object, RealSet.closed(0, 1)] = 0.01,
-        extremes: Annotated[object, RealSet.closed(0, 1)] = 0.0,
-        space: BaseSpace | None = None,
+        reward: Annotated[float, RealSet.closed_open(0, oo)] = 0.72,
+        sucker: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,
+        temptation: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        punishment: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        mutation: Annotated[float, RealSet.closed(0, 1)] = 0.01,
+        extremes: Annotated[float, RealSet.closed(0, 1)] = 0.0,
     ) -> None:
-        super().__init__(label, space=space)
-        self.strategy = strategy
+        super().__init__(label)
+        self.target = target
         self.rounds = rounds
         self.reward = reward
         self.sucker = sucker
@@ -113,78 +181,6 @@ class IteratedPrisonerElement(Element):
         self.punishment = punishment
         self.mutation = mutation
         self.extremes = extremes
-
-
-class PrisonerElement(Element):
-    """Player of the spatial prisoner's dilemma, a cooperator at 1 and a defector at 0.
-
-    The play and the imitation are a `PrisonersDilemmaInteraction` of the lattice, which `SpatialPrisonersDilemmaSystem`
-    adds.
-
-    Args:
-        label:
-            The label of the player or the lattice group.
-
-        strategy:
-            The initial strategy, 1 or 0.
-
-        temptation:
-            The payoff of a defector against a cooperator.
-
-        noise:
-            The noise of the Fermi imitation.
-
-        space:
-            The space with one member per site, or `None` for one member.
-
-    Examples:
-        >>> from skcomplex.systems.social.cooperation import PrisonerElement
-        >>> PrisonerElement('player').temptation
-        1.85
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        strategy: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
-        temptation: Annotated[object, RealSet.closed_open(0, oo)] = 1.85,
-        noise: Annotated[object, RealSet.open(0, oo)] = 0.1,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, space=space)
-        self.strategy = strategy
-        self.temptation = temptation
-        self.noise = noise
-
-
-class IteratedDilemmaInteraction(Interaction):
-    """Play of the iterated prisoner's dilemma between neighbours.
-
-    The play is followed by revision to the best strategy, and mutation. It is a stochastic local rule of the
-    strategies over the cells within two von Neumann steps of a player. Every step each player plays the `N`-round
-    prisoner's dilemma with its four von Neumann neighbours and sums its years in prison. A player of strategy `n`
-    against one of strategy `m < n` gets `m R + S + (N - m - 1) P`, the other `m R + T + (N - m - 1) P`, and two players
-    of strategy `n` get `n R + (N - n) P`. Every player then adopts the strategy of the lowest score among itself and
-    its four neighbours, a random one of them on ties, and finally mutates to a uniformly drawn strategy with the
-    probability `mu`.
-
-    Args:
-        label:
-            The label of the interaction.
-
-        target:
-            The path of the players on the lattice.
-
-    Examples:
-        >>> from skcomplex.systems.social.cooperation import IteratedDilemmaInteraction
-        >>> IteratedDilemmaInteraction('play', target='players').target
-        'players'
-    """
-
-    def __init__(self, label: str, *, target: Role) -> None:
-        super().__init__(label)
-        self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the play, the revision, and the mutation of the strategies as the law.
@@ -305,7 +301,7 @@ class PrisonersDilemmaInteraction(Interaction):
     over the 5 by 5 square around a player, a cooperator at 1 and a defector at 0. Every step each player
     plays the weak dilemma, with reward 1, temptation `temptation`, and 0 otherwise, against itself and its eight
     neighbours. It then copies the best player among them, or a random neighbour with the Fermi probability
-    `1 / (1 + exp((P_own - P_other) / noise))`. The temptation and the noise are parameters of the players.
+    `1 / (1 + exp((P_own - P_other) / noise))`.
 
     Args:
         label:
@@ -317,6 +313,12 @@ class PrisonersDilemmaInteraction(Interaction):
         imitation:
             `'best'` for the best neighbour, or `'fermi'` for the Fermi rule.
 
+        temptation:
+            The payoff of a defector against a cooperator.
+
+        noise:
+            The noise of the Fermi imitation.
+
     Raises:
         ValidationError:
             The imitation is unknown, raised by `prepare`.
@@ -327,10 +329,20 @@ class PrisonersDilemmaInteraction(Interaction):
         'fermi'
     """
 
-    def __init__(self, label: str, *, target: Role, imitation: str = 'best') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        imitation: str = 'best',
+        temptation: Annotated[float, RealSet.closed_open(0, oo)] = 1.85,
+        noise: Annotated[float, RealSet.open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.imitation = imitation
+        self.temptation = temptation
+        self.noise = noise
 
     def _check(self) -> None:
         """Raise an error for an unknown imitation.
@@ -435,7 +447,7 @@ class PublicGoodsInteraction(Interaction):
     The groups hold a player and its four neighbours, and the play sets the payoffs, a cooperator at 1 and a defector at
     0. Every player joins five groups, the one centred on itself and those centred on its four neighbours. In each group
     a cooperator pays 1, and the pot multiplied by `synergy` is shared by the members, so the payoff of a player is the
-    sum of its shares minus its contributions. The synergy is a parameter of the players.
+    sum of its shares minus its contributions.
 
     Args:
         label:
@@ -443,6 +455,9 @@ class PublicGoodsInteraction(Interaction):
 
         among:
             The path of the players on the lattice.
+
+        synergy:
+            The factor that multiplies the contributions of a group.
 
         along:
             The groups of the play, `'neighborhoods'` for every player with the players around it.
@@ -464,11 +479,13 @@ class PublicGoodsInteraction(Interaction):
         label: str,
         *,
         among: Role,
+        synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.5,
         along: str | None = 'neighborhoods',
         along_params: dict[str, object] | None = None,
         phase: str | None = None,
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
+        self.synergy = synergy
         self.phase = phase
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -479,7 +496,7 @@ class PublicGoodsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        pot = context.member.synergy * reduction(context.members.strategy, over=context.members)
+        pot = context.synergy * reduction(context.members.strategy, over=context.members)
         share = pot / reduction(1, kind='count', over=context.members) - context.member.strategy
         self.laws_ = [UpdateLaw(context.member.payoff, share, phase=self.phase)]
 
@@ -610,15 +627,16 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
                 self.share,
                 self.random_state,
             ),
-            temptation=self.temptation,
-            noise=self.noise,
             space=LatticeSpace(tuple(self.shape)),
         )
-        self.system_ = System(
-            self.label,
-            elements=[players],
-            interactions=[PrisonersDilemmaInteraction('play', target='players', imitation=self.imitation)],
+        play = PrisonersDilemmaInteraction(
+            'play',
+            target='players',
+            imitation=self.imitation,
+            temptation=self.temptation,
+            noise=self.noise,
         )
+        self.system_ = System(self.label, elements=[players], interactions=[play])
 
 
 class PublicGoodsGameSystem(BaseSystem):
@@ -728,8 +746,6 @@ class PublicGoodsGameSystem(BaseSystem):
         players = ContributorElement(
             'players',
             strategy=strategies,
-            synergy=self.synergy,
-            noise=self.noise,
             space=LatticeSpace(tuple(self.shape), metric='manhattan'),
         )
         imitation = ImitationInteraction(
@@ -744,7 +760,10 @@ class PublicGoodsGameSystem(BaseSystem):
         self.system_ = System(
             self.label,
             elements=[players],
-            interactions=[PublicGoodsInteraction('play', among='players', phase='play'), imitation],
+            interactions=[
+                PublicGoodsInteraction('play', among='players', synergy=self.synergy, phase='play'),
+                imitation,
+            ],
         )
 
 
@@ -887,6 +906,11 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         players = IteratedPrisonerElement(
             'players',
             strategy=strategies,
+            space=LatticeSpace(tuple(self.shape), metric='manhattan'),
+        )
+        play = IteratedDilemmaInteraction(
+            'play',
+            target='players',
             rounds=self.rounds,
             reward=self.reward,
             sucker=self.sucker,
@@ -894,10 +918,5 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
             punishment=self.punishment,
             mutation=self.mutation,
             extremes=float(self.extremes),
-            space=LatticeSpace(tuple(self.shape), metric='manhattan'),
         )
-        self.system_ = System(
-            self.label,
-            elements=[players],
-            interactions=[IteratedDilemmaInteraction('play', target='players')],
-        )
+        self.system_ = System(self.label, elements=[players], interactions=[play])

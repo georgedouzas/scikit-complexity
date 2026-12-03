@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 from sage.sets.real_set import RealSet
 
@@ -21,26 +22,21 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 
 
 class WatchmakerView(AgentViewProtocol, Protocol):
-    """View of a watchmaker of the Hora and Tempus fable.
-
-    Its states and parameters are attributes.
-    """
+    """View of a watchmaker of the Hora and Tempus fable, with its `progress`, `done` tasks, and `watches`."""
 
     progress: float
     done: float
     watches: float
-    task_size: float
-    tasks: float
 
 
 class WatchmakerElement(Element):
     """Watchmaker who assembles a watch.
 
-    The watch is a number of tasks of a number of actions each.
+    The watch is a number of tasks of a number of actions each, which the assembly holds for every watchmaker.
 
     Args:
         label:
@@ -55,19 +51,13 @@ class WatchmakerElement(Element):
         watches:
             The number of finished watches.
 
-        task_size:
-            The number of actions of a task, the parts or subassemblies put together into a stable assembly.
-
-        tasks:
-            The number of tasks of a watch.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WatchmakerElement
-        >>> WatchmakerElement('tempus', task_size=1000.0, tasks=1.0).task_size
-        1000.0
+        >>> WatchmakerElement('watchmakers', n_members=2).n_members
+        2
     """
 
     def __init__(
@@ -77,16 +67,12 @@ class WatchmakerElement(Element):
         progress: Annotated[object, NN] = 0.0,
         done: Annotated[object, NN] = 0.0,
         watches: Annotated[object, NN] = 0.0,
-        task_size: Annotated[object, NN] = 10.0,
-        tasks: Annotated[object, NN] = 111.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.progress = progress
         self.done = done
         self.watches = watches
-        self.task_size = task_size
-        self.tasks = tasks
 
 
 class AssemblyInteraction(Interaction):
@@ -106,6 +92,13 @@ class AssemblyInteraction(Interaction):
         interruption:
             The probability that a watchmaker is interrupted at an action.
 
+        task_size:
+            The number of actions of a task of every watchmaker, the parts or subassemblies put together into a stable
+            assembly.
+
+        tasks:
+            The number of tasks of a watch of every watchmaker.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import AssemblyInteraction
         >>> AssemblyInteraction('assembly', target='watchmakers').interruption
@@ -120,10 +113,14 @@ class AssemblyInteraction(Interaction):
         *,
         target: Role,
         interruption: Annotated[float, RealSet.closed(0, 1)] = 0.01,
+        task_size: Annotated[npt.ArrayLike, PerMember('target'), NN] = 10.0,
+        tasks: Annotated[npt.ArrayLike, PerMember('target'), NN] = 111.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.interruption = interruption
+        self.task_size = task_size
+        self.tasks = tasks
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the assembly rule.
@@ -144,16 +141,17 @@ class AssemblyInteraction(Interaction):
             system:
                 The system.
         """
-        for watchmaker in cast(list[WatchmakerView], system.get_agents(self.target)):
-            if system.random_state.random() < self.interruption:
+        interruption = system.get_parameter('interruption')
+        for index, watchmaker in enumerate(cast(list[WatchmakerView], system.get_agents(self.target))):
+            if system.random_state.random() < interruption:
                 watchmaker.progress = 0.0
                 continue
             watchmaker.progress += 1.0
-            if watchmaker.progress < watchmaker.task_size:
+            if watchmaker.progress < system.get_parameter(f'task_size[{index}]'):
                 continue
             watchmaker.progress = 0.0
             watchmaker.done += 1.0
-            if watchmaker.done >= watchmaker.tasks:
+            if watchmaker.done >= system.get_parameter(f'tasks[{index}]'):
                 watchmaker.done = 0.0
                 watchmaker.watches += 1.0
 
@@ -263,14 +261,15 @@ class WatchmakersSystem(BaseSystem):
         """Set `system_` to the elements and interactions of the system."""
         super()._prepare(context)
         hora_tasks = (self.parts - 1) // (self.subassembly - 1)
-        group = WatchmakerElement(
-            'watchmakers',
+        assembly = AssemblyInteraction(
+            'assembly',
+            target='watchmakers',
+            interruption=self.interruption,
             task_size=[float(self.subassembly), float(self.parts)],
             tasks=[float(hora_tasks), 1.0],
-            n_members=2,
         )
         self.system_ = System(
             self.label,
-            elements=[group],
-            interactions=[AssemblyInteraction('assembly', target='watchmakers', interruption=self.interruption)],
+            elements=[WatchmakerElement('watchmakers', n_members=2)],
+            interactions=[assembly],
         )

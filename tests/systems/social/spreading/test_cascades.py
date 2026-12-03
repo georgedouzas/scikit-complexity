@@ -41,3 +41,11 @@ def test_watts_cascades_reject_an_unknown_update():
     """Test that an unknown update raises an error that lists the updates."""
     with pytest.raises(ValidationError, match='random-sequential, synchronous'):
         WattsCascadesSystem(graph=nx.cycle_graph(5), update='parallel', random_state=0).prepare()
+
+
+def test_watts_activation_holds_the_threshold():
+    """Test that the activation holds the threshold, and a seed on a ring stays alone after it is set to 0.6."""
+    system = WattsCascadesSystem(graph=nx.cycle_graph(20), threshold=0.5, random_state=0).prepare().system_
+    assert system.get_params()['activation__threshold'] == 0.5
+    stuck = _run(system.set_params(activation__threshold=0.6), 30)
+    assert _values(stuck, 'nodes', 'active').sum() == 1

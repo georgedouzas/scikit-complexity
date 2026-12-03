@@ -83,10 +83,6 @@ class ResidentView(AgentViewProtocol, Protocol):
     gender: float
     occupation: float
     age: float
-    convergence: float
-    event_rate: float
-    cell_size: float
-    partners: float
 
 
 class ResidentElement(Element):
@@ -134,18 +130,6 @@ class ResidentElement(Element):
         age:
             The age in years.
 
-        convergence:
-            The immutable convergence parameter `CR` of the interactions between agents.
-
-        event_rate:
-            The convergence rate `mu` of the response to an event.
-
-        cell_size:
-            The side of the grid cells of the space within which residents meet.
-
-        partners:
-            The largest number of residents drawn from the grid cell as possible partners.
-
         values:
             Further values by name, such as the region `region` a resident starts in or its position `x` and `y`, or
             `None`.
@@ -179,10 +163,6 @@ class ResidentElement(Element):
         gender: object = 0.0,
         occupation: object = 0.0,
         age: object = 0.0,
-        convergence: Annotated[object, RealSet.closed(0, 1)] = 1.0,
-        event_rate: Annotated[object, RealSet.closed(0, 1)] = 0.05,
-        cell_size: Annotated[object, RealSet.open(0, oo)] = 1000.0,
-        partners: Annotated[object, RealSet.closed_open(0, oo)] = 15.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -199,10 +179,6 @@ class ResidentElement(Element):
         self.gender = gender
         self.occupation = occupation
         self.age = age
-        self.convergence = convergence
-        self.event_rate = event_rate
-        self.cell_size = cell_size
-        self.partners = partners
 
 
 class CommuteInteraction(MovementInteraction):
@@ -289,14 +265,14 @@ class SentimentInteraction(Interaction):
 
     It responds to events and to the partner the resident chooses at each step. The rules are those of Zanbaka et al. in
     Carmichael et al. (2019 ch. 3 §4.3). An event is one or more entries `(time, topic, weight)`, and it changes the
-    sentiment `S` to `S + sum(mu A_T (E_T - S))` over its topics, with `mu` the parameter `event_rate` of the resident,
-    `A_T` its weight of the topic, and `E_T` the weight of the event (Eq. 5). The partner is the most likely of at most
-    `partners` residents drawn from the grid cell of the resident, by `P = DSS / 2 + STI / 2`, with `DSS` the mean of
-    five similarities and `STI` the share of topics both weigh (Eqs. 1 and 2). The two sentiments then change at once to
-    `a1 + mu1 (a2 - a1)` and `a2 + mu2 (a1 - a2)`, with `mu = 1 - |a| CR` of each and `CR` its parameter `convergence`
-    (Eq. 4). The chapter prints no definition of the terms of `DSS`, so here race, gender, and occupation count 1 when
-    equal and 0 otherwise, and age and sentiment count one minus their distance over their range. A sentiment stays
-    between -1 and 1.
+    sentiment `S` to `S + sum(mu A_T (E_T - S))` over its topics, with `mu` the parameter `event_rate`, `A_T` the
+    weight of the topic of the resident, and `E_T` the weight of the event (Eq. 5). The partner is the most likely of at
+    most `partners` residents drawn from the grid cell of side `cell_size` of the resident, by `P = DSS / 2 + STI / 2`,
+    with `DSS` the mean of five similarities and `STI` the share of topics both weigh (Eqs. 1 and 2). The two sentiments
+    then change at once to `a1 + mu1 (a2 - a1)` and `a2 + mu2 (a1 - a2)`, with `mu = 1 - |a| CR` of each and `CR` the
+    parameter `convergence` (Eq. 4). The chapter prints no definition of the terms of `DSS`, so here race, gender, and
+    occupation count 1 when equal and 0 otherwise, and age and sentiment count one minus their distance over their
+    range. A sentiment stays between -1 and 1.
 
     Args:
         label:
@@ -307,6 +283,18 @@ class SentimentInteraction(Interaction):
 
         events:
             The entries of the events as `(time, topic, weight)`.
+
+        convergence:
+            The convergence parameter `CR` of the interactions between residents.
+
+        event_rate:
+            The convergence rate `mu` of the response to an event.
+
+        cell_size:
+            The side of the grid cells of the space within which residents meet.
+
+        partners:
+            The largest number of residents drawn from the grid cell as possible partners.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import SentimentInteraction
@@ -322,10 +310,18 @@ class SentimentInteraction(Interaction):
         *,
         target: Role,
         events: Sequence[tuple[int, int, float]] = (),
+        convergence: Annotated[float, RealSet.closed(0, 1)] = 1.0,
+        event_rate: Annotated[float, RealSet.closed(0, 1)] = 0.05,
+        cell_size: Annotated[float, RealSet.open(0, oo)] = 1000.0,
+        partners: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.events = events
+        self.convergence = convergence
+        self.event_rate = event_rate
+        self.cell_size = cell_size
+        self.partners = partners
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that moves the sentiment of every resident.
@@ -337,16 +333,14 @@ class SentimentInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [UpdateLaw(context.target, self._set_sentiment)]
 
-    def _respond_to_events(self, resident: ResidentView, time: int) -> float:
+    def _respond_to_events(self, resident: ResidentView, system: SystemViewProtocol) -> float:
         """Return the sentiment of a resident after the events of a step, by Eq.
 
         5.
         """
-        sentiment = resident.sentiment
+        sentiment, time, rate = resident.sentiment, int(system.time), system.get_parameter('event_rate')
         changes = [
-            resident.event_rate * resident.weights[topic] * (weight - sentiment)
-            for when, topic, weight in self.events
-            if when == time
+            rate * resident.weights[topic] * (weight - sentiment) for when, topic, weight in self.events if when == time
         ]
         return float(np.clip(sentiment + sum(changes), -1.0, 1.0))
 
@@ -367,20 +361,20 @@ class SentimentInteraction(Interaction):
         return float(sum(similarities) / DEMOGRAPHIC_TERMS / 2 + shared / 2)
 
     @staticmethod
-    def _read_grid_cell(resident: ResidentView) -> tuple[int, ...]:
-        """Return the grid cell of the location of a resident."""
-        return tuple(np.floor(np.asarray(resident.location, dtype=float) / resident.cell_size).astype(int).tolist())
+    def _read_grid_cell(resident: ResidentView, cell_size: float) -> tuple[int, ...]:
+        """Return the grid cell of side `cell_size` of the location of a resident."""
+        return tuple(np.floor(np.asarray(resident.location, dtype=float) / cell_size).astype(int).tolist())
 
     def _choose_partner(self, resident: ResidentView, system: SystemViewProtocol) -> ResidentView | None:
         """Return the most likely of the residents drawn from the grid cell of a resident.
 
         It is `None` without any.
         """
-        diagonal = resident.cell_size * np.sqrt(2.0)
-        cell = self._read_grid_cell(resident)
-        around = [cast(ResidentView, other) for other in resident.get_neighbors(diagonal)]
-        here = [other for other in around if self._read_grid_cell(other) == cell]
-        count = min(int(resident.partners), len(here))
+        cell_size = system.get_parameter('cell_size')
+        cell = self._read_grid_cell(resident, cell_size)
+        around = [cast(ResidentView, other) for other in resident.get_neighbors(cell_size * np.sqrt(2.0))]
+        here = [other for other in around if self._read_grid_cell(other, cell_size) == cell]
+        count = min(int(system.get_parameter('partners')), len(here))
         if count == 0:
             return None
         drawn = [here[int(index)] for index in system.random_state.choice(len(here), size=count, replace=False)]
@@ -389,14 +383,14 @@ class SentimentInteraction(Interaction):
     def _set_sentiment(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Set the sentiment of a resident after the step, and of its partner."""
         resident = cast(ResidentView, agent)
-        own = self._respond_to_events(resident, int(system.time))
+        own = self._respond_to_events(resident, system)
         partner = self._choose_partner(resident, system)
         if partner is None:
             resident.sentiment = own
             return
-        other = partner.sentiment
-        partner.sentiment = other + (1 - abs(other) * partner.convergence) * (own - other)
-        resident.sentiment = float(own + (1 - abs(own) * resident.convergence) * (other - own))
+        other, convergence = partner.sentiment, system.get_parameter('convergence')
+        partner.sentiment = other + (1 - abs(other) * convergence) * (own - other)
+        resident.sentiment = float(own + (1 - abs(own) * convergence) * (other - own))
 
 
 def _read_layer(layer: str) -> str:
@@ -642,10 +636,6 @@ class KauaiPopulationSystem(BaseSystem):
             gender=rng.integers(GENDERS, size=size).astype(float),
             occupation=rng.choice(len(shares), size=size, p=shares).astype(float),
             age=rng.uniform(0.0, OLDEST_AGE, size),
-            convergence=self.convergence,
-            event_rate=self.event_rate,
-            cell_size=self.cell_size,
-            partners=float(self.partners),
             values={'region': [f'census_{region}' for region in census.tolist()]},
             n_members=size,
             space=space,
@@ -653,6 +643,14 @@ class KauaiPopulationSystem(BaseSystem):
         interactions = [
             CommuteInteraction('commute', target='residents'),
             PlaceVisitsInteraction('visits', target='residents'),
-            SentimentInteraction('sentiment', target='residents', events=self.events),
+            SentimentInteraction(
+                'sentiment',
+                target='residents',
+                events=self.events,
+                convergence=self.convergence,
+                event_rate=self.event_rate,
+                cell_size=self.cell_size,
+                partners=float(self.partners),
+            ),
         ]
         self.system_ = System(self.label, elements=[residents], interactions=interactions, space=space)
