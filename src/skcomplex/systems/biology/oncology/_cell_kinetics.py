@@ -660,7 +660,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 'random_volume',
                 roles={'target': 'patient'},
                 laws=lambda s: [
-                    RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L)
+                    RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L),
                 ],
             ),
         ]

@@ -21,7 +21,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable
-from ._networks import DegreeClassInfectionInteraction
+from ..common.networks import DegreeClassInfectionInteraction
 
 
 class ImmunizingDegreeClassElement(Element):

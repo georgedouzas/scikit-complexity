@@ -44,7 +44,6 @@ from ._factories import (
 )
 from ._networks import (
     DegreeClassElement,
-    DegreeClassInfectionInteraction,
     HeterogeneousMeanFieldSISSystem,
     MetapopulationSystem,
 )
@@ -74,7 +73,6 @@ __all__: list[str] = [
     'CovidAgentElement',
     'CovidTransmissionInteraction',
     'DegreeClassElement',
-    'DegreeClassInfectionInteraction',
     'DelayedSIRSSystem',
     'DifferentiableCovidAbmSystem',
     'EpidemicCenterElement',

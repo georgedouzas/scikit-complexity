@@ -1696,7 +1696,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     def _get_prostate_volume(volume: SimpleNamespace, t: Expression) -> Expression:
         """Return the prostate volume in cm³ at the age of the patient.
 
-        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`, with the parameters of `volume`, which the normal growth holds.
+        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`, with the parameters that the normal growth holds.
         """
         age = volume.age + t / 8760
         size: Expression = volume.v1 * age**volume.phi / (volume.v2**volume.phi + age**volume.phi) + volume.v3
@@ -1719,7 +1719,10 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         return death
 
     def _get_dependent_division(
-        self, receptors: SimpleNamespace, division: SimpleNamespace, cells: SimpleNamespace
+        self,
+        receptors: SimpleNamespace,
+        division: SimpleNamespace,
+        cells: SimpleNamespace,
     ) -> Expression:
         """Return the division of androgen-dependent cells.
 

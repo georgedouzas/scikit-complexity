@@ -1528,8 +1528,8 @@ class DelayedDCVaccineSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a tumour and eight innate and adaptive immune populations.
 
-        The cytotoxic priming holds the half saturation `g3` of the dendritic cells as its `km`, the primed expansion the
-        delay `tau2`, and the antigen expansion the delay `tau3`, which the other interactions read as
+        The cytotoxic priming holds the half saturation `g3` of the dendritic cells as its `km`, the primed expansion
+        the delay `tau2`, and the antigen expansion the delay `tau3`, which the other interactions read as
         `s.<label>.<name>`.
         """
         site = DelayedVaccinatedTumourElement('site')
@@ -2275,7 +2275,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a5': self.a5},
                 laws=lambda s: [
-                    RateLaw(s.target.EH, s.a5 * s.target.EPH * maturation(s.cytotoxic_maturation, s.target))
+                    RateLaw(s.target.EH, s.a5 * s.target.EPH * maturation(s.cytotoxic_maturation, s.target)),
                 ],
             ),
             ReactionInteraction(

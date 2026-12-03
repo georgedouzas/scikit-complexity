@@ -1033,7 +1033,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                     RateLaw(
                         s.target.AS,
                         -s.conversion_arrival.m5 * exp(-s.conversion_arrival.r4 * s.target.APB) * s.target.AS,
-                    )
+                    ),
                 ],
             ),
         ]
