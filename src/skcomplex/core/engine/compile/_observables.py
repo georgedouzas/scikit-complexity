@@ -784,8 +784,10 @@ class ObservableEvaluator:
 
         The agents of the evaluation give the values. The expression of one agent reads the values of the agent by
         name, and the values of the single elements and interactions of its system beside them, such as the parameter
-        `s.choice.temperature` of an interaction, as the expression of a member of a compiled group does. A value of
-        the agent hides a component of the same name.
+        `s.choice.temperature` of an interaction, as the expression of a member of a compiled group does. A parameter
+        per member of an interaction whose role binds the group, such as `s.exchange.first_weight`, is the value of the
+        agent, the entry at its place among the members the group starts with, and `nan` for an agent created during
+        the run. A value of the agent hides a component of the same name.
         """
         records = [
             item
@@ -805,6 +807,9 @@ class ObservableEvaluator:
             ),
         )
 
+        prefix = f'{scope}/' if scope else ''
+        per_member = [name for name in self.problem._get_member_parameters(group) if name.startswith(prefix)]
+
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             agents_of = done['__agents__']
             if not callable(agents_of):
@@ -816,13 +821,19 @@ class ObservableEvaluator:
             if observable.variable is not None:
                 values = [getattr(agent, observable.variable) for agent in agents]
             elif callable(observable.expression):
-                system = vars(self._get_system_values(scope, t, x, p))
-                values = [
-                    observable.expression(
-                        SimpleNamespace(**{**system, **{name: agent.get_value(name) for name in names}}),
-                    )
-                    for agent in agents
-                ]
+                items = self._get_system_items(scope, x, p)
+                members = {name[len(prefix) :]: np.ravel(self.problem.parameters.read(p, name)) for name in per_member}
+                system = vars(self.problem._get_tree(items, t=t))
+                values = []
+                for agent in agents:
+                    if members:
+                        own = {
+                            name: float('nan') if agent.member is None else member[agent.member]
+                            for name, member in members.items()
+                        }
+                        system = vars(self.problem._get_tree({**items, **own}, t=t))
+                    namespace = SimpleNamespace(**{**system, **{name: agent.get_value(name) for name in names}})
+                    values.append(observable.expression(namespace))
             else:
                 values = list(agents)
             if observable.variable in objects:
@@ -834,12 +845,11 @@ class ObservableEvaluator:
 
         return read_agents
 
-    def _get_system_values(self, scope: str, t: float, x: Array, p: Array) -> SimpleNamespace:
+    def _get_system_items(self, scope: str, x: Array, p: Array) -> dict[str, object]:
         """Return the values of the single elements and interactions of a system.
 
-        They are nested by their labels, the values at `x` and `p` of the states and parameters that `get_namespace`
-        holds as symbols, so `s.choice.temperature` is the number the parameter holds now. The namespace holds the time
-        `s.t` too.
+        They are keyed by their path from the system, and they are the values at `x` and `p` of the states and
+        parameters that `get_namespace` holds as symbols, so `choice.temperature` is the number the parameter holds now.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
@@ -848,7 +858,7 @@ class ObservableEvaluator:
                 if entry.members is None and entry.name.startswith(prefix):
                     value = np.asarray(layout.read(values, entry.name))
                     items[entry.name[len(prefix) :]] = value.item() if value.size == 1 else value
-        return self.problem._get_tree(items, t=t)
+        return items
 
     @staticmethod
     def _get_operator_getters(problem: OperatorProblem) -> dict[str, ObservableFunction]:

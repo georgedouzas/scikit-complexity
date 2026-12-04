@@ -142,16 +142,16 @@ class AssemblyInteraction(Interaction):
                 The system.
         """
         interruption = system.get_parameter('interruption')
-        for index, watchmaker in enumerate(cast(list[WatchmakerView], system.get_agents(self.target))):
+        for watchmaker in cast(list[WatchmakerView], system.get_agents(self.target)):
             if system.random_state.random() < interruption:
                 watchmaker.progress = 0.0
                 continue
             watchmaker.progress += 1.0
-            if watchmaker.progress < system.get_parameter(f'task_size[{index}]'):
+            if watchmaker.progress < system.get_parameter('task_size', watchmaker):
                 continue
             watchmaker.progress = 0.0
             watchmaker.done += 1.0
-            if watchmaker.done >= system.get_parameter(f'tasks[{index}]'):
+            if watchmaker.done >= system.get_parameter('tasks', watchmaker):
                 watchmaker.done = 0.0
                 watchmaker.watches += 1.0
 

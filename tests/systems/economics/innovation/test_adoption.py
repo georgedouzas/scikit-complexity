@@ -38,3 +38,9 @@ def test_adoption_holds_the_growth_of_the_incomes():
         _agents(trajectory, 'households', 5)['income'],
         _agents(trajectory, 'households', 0)['income'],
     )
+
+
+def test_adoption_holds_the_social_class_of_every_household():
+    """Test that the adoption holds the class of every household, upper in the top left quadrant."""
+    classes = PhoneAdoptionSystem(shape=(4, 4), random_state=0).prepare().system_.get_params()['adoption__social_class']
+    assert sorted(set(np.asarray(classes).tolist())) == [0.0, 1.0, 2.0]

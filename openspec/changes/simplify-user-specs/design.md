@@ -2919,6 +2919,98 @@ build was read with the values they pass.
   nodes in two tests, which now read `np.asarray(system_.get_params()['functions__table'])` and the inputs the same
   way.
 
+### Parameters on interactions everywhere: agent members and the last values, phase 9
+
+- **The value of one agent.** `SystemView.get_parameter(name, agent)` returns the entry of a parameter per member,
+  `PerMember('<role>')`, for one agent, also of another interaction as `get_parameter('<label>.<name>', agent)`. The
+  entry is the place of the agent among the members its group starts with: the stepper stores the index of every
+  member when it populates a group, and the new public `AgentView.member` (and `AgentViewProtocol.member`) gives it. A
+  parameter of one value is the value of every agent. The role of the parameter must bind the group of the agent, or
+  the read raises a `SimulationError` that names both. So rules that run per agent, `_update_agents` with its
+  `get_next(agent, system)`, and matching hooks read the value of their own agent with no index and no map by id.
+- **Groups that change.** An agent created during the run has no starting place, `member` is `None`, and reading a
+  value per member for it raises a `SimulationError`. A removed agent keeps its entry, and an agent renewed in place by
+  `BirthDeathInteraction(renew=True)` keeps its place and so its value. A value that newborn agents inherit or that a
+  rule changes is a state, as it was.
+- **Group observables of agents.** `ObservableEvaluator._get_agent_getter` now adds the parameters per member of the
+  interactions whose role binds the group, read per agent, to the namespace of every agent, so `s.<interaction>.<name>`
+  is the value of the agent, as for compiled groups since phase 6. An agent created during the run reads `nan`
+  there. `_get_system_values` became `_get_system_items`, a flat mapping the getter nests once per agent.
+- **Matching reads with the system view.** `MatchingInteraction._read(agent, name, default, system)` takes the system
+  view, so the food market and the labour market of Metaphoria read `need` and `maturity` of the living there.
+- **One route for a path in laws.** `BaseInteraction._read_parameter(context, path)` reads the parameter of another
+  interaction that a path such as `'suspension.m1'` names, as `s.<label>.<name>`. The road, tire, wheel load and
+  ballast forces read their mass through it, in place of two `getattr` calls with computed names. A path that is not
+  `<label>.<name>` raises a `LabelError` at `prepare`, and an unknown label or name raises the `LabelError` of the
+  namespace check at `prepare`, as tests of the four forces show. A plainer form, a function of the namespace such as
+  `mass=lambda s: s.suspension.m1`, was rejected: it does not pickle for parallel runs and is no value that
+  `set_params` or a sweep can set. Agent rules take the same `'<label>.<name>'` paths and read them with
+  `get_parameter(path)` or `get_parameter(path, agent)`, checked when the rule first reads them, since rules are Python
+  functions the system cannot inspect at `prepare`.
+- **Workarounds of phase 8 removed.** The exchange reads the weights of every trader with `get_parameter(name, agent)`,
+  and the barter and goods traders lose the state `utility`: their observable reads
+  `s.exchange.first_weight` and the holdings, and the traders are coloured by their first good. The duopoly, the guru
+  order book, the voters, the persuasion, the willing majority, the watchmakers and the Watts cascade read per agent
+  with no index or id map, and the cascade uses `_update_agents` again. The learning of the influentials is the new
+  `BeliefLearningInteraction` with `influence` per member, a rule of every agent again, since a one-off `Interaction`
+  cannot mark an entry of `params` per member, and the caring is a rule per agent again.
+- **Values converted.**
+  - The auctions hold the value of every buyer and the cost of every seller: `AdaptiveAuctionInteraction` and
+    `QuotingInteraction` as `value` and `cost`, and the ledger and the profits read them as `quotes.value` and
+    `quotes.cost` (`AuctionLedgerInteraction(quotes='quotes')`).
+  - Sugarscape: the new `ForagingInteraction` holds the vision and metabolism of every forager and harvests and burns,
+    and the search reads `foraging.vision`. `RegrowthInteraction.capacity` is now the capacity of every agent, a
+    parameter per member, in place of the name of an agent value, and the regrowth reads and sets the resource with
+    `get_value` and `set_value`.
+  - Metaphoria: the regrowth holds the capacity of every plot, the production and the commons the resistance of every
+    plot (a new role `patches`), and only one of them is in a system, by the economy, as is `labour`. The living holds
+    `need` and `maturity`, which the production and the food market read as `need='living.need'`, and the commons and
+    the labour market as `maturity='living.maturity'`. The settlers keep their propensities as states, since children
+    inherit them mutated.
+  - Pastures: `RegrassingInteraction.capacity` per pasture, read by the quota regulator as
+    `capacity='regrowth.capacity'`.
+  - The phone adoption holds the social class of every household, which scales the incomes at the start and groups the
+    gallery. The income grows every year, so it stays a state.
+  - El Farol: `PredictingInteraction.predictors`, the bit mask of every patron. The minority players keep their two
+    strategies as states, since the evolution replaces them.
+  - Kauai: the commute holds `work` and `favourite`, which the visits read as `favourite='commute.favourite'`, and the
+    sentiment holds `race`, `gender`, `occupation` and `age`. Obesity: the diet holds `height`, `age` and `male`, and
+    the new `MealInteraction` holds the `habit` of every person, the `kind` of every restaurant and the one `reach`, in
+    place of three one-off meals that each held `reach`. Sabotage: the new `RiskInteraction` holds the `affect` of every
+    employee. Ajani's Choice: the working day holds the `workforce` and `area` of every employer. The crowds of
+    criminality: `RecruitmentInteraction.share` per efficacy class, so `SecurityAgentsElement` is gone. Echo chambers:
+    `RadicalizationInteraction.activity`. The Fair Food Program: the market holds the `need` of every buyer and the
+    `acres` of every farm. The produce market: the shopping holds the `stock` and `markup` of every stall, which is a
+    plain group read by `agent.member`, so `StallElement` and `StallView` are gone.
+  - Neural networks: the new `ReservoirInteraction` of the echo state network holds the input weight `w_in` of every
+    unit, the leak, the amplitude, the frequency and the recurrent weights. The diluted Hopfield network measures the
+    overlap with the first pattern as a constant of the observable, `reduction(spin, kind='mean', weights=pattern)`, as
+    its couplings are a constant of the choice, since both are built from the drawn patterns and a parameter for the
+    pattern alone would drift from the couplings after `set_params`.
+  - The beer game holds `dispatch_time` and `mail_delay` on one lawless interaction `timing`. The echelon, supply link
+    and retail demand classes take `dispatch_time='timing.dispatch_time'`, and the system checks that both times are
+    positive. The desired stocks stay computed from the constructor values at build, as the equilibrium start.
+- **Left, and why.**
+  - Vectors per member. A parameter per member holds one number per member, and `PerMember` with trailing dimensions
+    does not exist (a value of shape `(3, 2)` is rejected). The topic weights of the Kauai residents and the Hebbian
+    weights of the Hopfield neurons, a row of the coupling matrix per neuron, stay on the elements. The plain fix is a
+    parameter per member with trailing dimensions in the core, or for the Hopfield network the edge weights of its
+    network space read by the rule.
+  - Entries of `params` per member. One-off interactions and the general agent interactions (`ChoiceInteraction`,
+    `MovementInteraction`, `BirthDeathInteraction`) take model parameters in `params`, a mapping that cannot mark an
+    entry per member. The ethics and budget of the fair food consumers, read by the utility of a `ChoiceInteraction`,
+    and the efficiency of the trafficking premises, read by a one-off rule, stay. A small subclass, as for the
+    influentials, Sugarscape, obesity and sabotage, or a `PerMember` marker for entries of `params` in the core, would
+    move them.
+  - Kinds that visuals colour by. Agent visuals colour by a state, so the kind of a Schelling resident and whether
+    premises are a brothel or a woman a victim stay states. A visual that reads parameters per member would move them.
+  - Space structure. The census region of a Kauai resident names a region of the space it starts in, and the distance
+    of a land use cell to the market follows from its position, so both stay with the space, as positions do.
+  - States, not parameters. The capacities of the rice mill and of the waste collection follow rate laws, and the other
+    capacities of the process systems are already parameters of their interactions. The exponent of the word
+    frequencies is solved by an equation of the system. The minority strategies, the settler propensities, the
+    predisposition of a hire, and the incomes of the households change during the run.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it

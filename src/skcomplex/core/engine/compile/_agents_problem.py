@@ -23,6 +23,7 @@ from ._problem import ProblemPass
 AGENT_VIEW_NAMES = frozenset(
     {
         'id',
+        'member',
         'group',
         'group_label',
         'location',

@@ -24,13 +24,14 @@ from ._obesity import (
     DietInteraction,
     EaterElement,
     EaterView,
+    MealInteraction,
     ObesitySystem,
     RestaurantElement,
     RestaurantView,
     basal_metabolic_rate,
 )
 from ._queues import ExecutionInteraction, PriorityQueuesSystem, TaskElement, TaskView
-from ._sabotage import EmployeeElement, EmployeeView, InsiderSabotageSystem
+from ._sabotage import EmployeeElement, EmployeeView, InsiderSabotageSystem, RiskInteraction
 from ._supply_chains import SupplierElement, SupplierView, SupplyChainDiffusionSystem
 from ._trafficking import (
     DailyMovementsInteraction,
@@ -95,6 +96,7 @@ __all__: list[str] = [
     'HarvesterView',
     'InsiderSabotageSystem',
     'KauaiPopulationSystem',
+    'MealInteraction',
     'ObesitySystem',
     'PerformanceElement',
     'PlaceVisitsInteraction',
@@ -106,6 +108,7 @@ __all__: list[str] = [
     'ResidentView',
     'RestaurantElement',
     'RestaurantView',
+    'RiskInteraction',
     'SentimentInteraction',
     'ShiftingTheBurdenSystem',
     'StandoffElement',

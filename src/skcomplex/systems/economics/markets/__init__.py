@@ -34,7 +34,7 @@ from ._oligopoly import (
 )
 from ._perishables import CustomerElement, PerishableGoodsDuopolySystem, ProductElement
 from ._prices import RiccatiPricesSystem
-from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction, StallElement
+from ._produce import ProduceMarketSystem, ShopperElement, ShoppingInteraction
 from ._queues import (
     CarElement,
     CarWashOperationInteraction,
@@ -44,7 +44,7 @@ from ._queues import (
     WashingInteraction,
 )
 from ._shops import PriceAdjustmentInteraction, ResidentElement, ShopsSystem, StoreElement
-from ._sugarscape import ForagerElement, SugarPatchElement, SugarscapeSystem
+from ._sugarscape import ForagerElement, ForagingInteraction, SugarPatchElement, SugarscapeSystem
 from ._supply_chains import (
     BeerGameSystem,
     BreweryInteraction,
@@ -91,6 +91,7 @@ __all__: list[str] = [
     'FairFoodProgramSystem',
     'FairFoodSystem',
     'ForagerElement',
+    'ForagingInteraction',
     'GoodingDoubleAuctionSystem',
     'GoodsTraderElement',
     'GoodsTradersSystem',
@@ -118,7 +119,6 @@ __all__: list[str] = [
     'ShopperElement',
     'ShoppingInteraction',
     'ShopsSystem',
-    'StallElement',
     'StoreElement',
     'SugarPatchElement',
     'SugarscapeSystem',

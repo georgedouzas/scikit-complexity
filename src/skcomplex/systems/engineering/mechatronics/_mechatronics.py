@@ -129,9 +129,8 @@ class TireInteraction(Interaction):
         """
         super()._prepare(context)
         wheel, t = getattr(context.target, self.state), context.t
-        holder, _, name = self.mass.partition('.')
         force = context.kt * (step(t, context.at, context.height) - wheel)
-        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / getattr(getattr(context, holder), name))]
+        self.laws_: list[BaseLaw] = [RateLaw(wheel.diff(t, 2), force / self._read_parameter(context, self.mass))]
 
 
 class MotorCouplingInteraction(BranchInteraction):

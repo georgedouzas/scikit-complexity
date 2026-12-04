@@ -19,3 +19,11 @@ def test_fair_food_program_farms_tip_into_the_programme_late():
     assert int(np.argmax(farms == 20)) - int(np.argmax(farms >= 10)) < 100
     assert trajectory.get_values('market.unfulfilled')[-1] <= 30
     assert np.all(np.diff(farms[1:]) >= 0)
+
+
+def test_fair_food_market_holds_the_acres_of_every_buyer_and_farm():
+    """Test that the market holds the needs of the buyers and the acres of the farms, so farms of no land sell none."""
+    system = FairFoodProgramSystem(random_state=0).prepare().system_
+    farms = len(system.get_params()['market__acres'])
+    trajectory = system.set_params(market__acres=np.zeros(farms)).prepare().simulate(until=2)
+    assert trajectory.get_agents('farms', 2).values['traded'].sum() == 0

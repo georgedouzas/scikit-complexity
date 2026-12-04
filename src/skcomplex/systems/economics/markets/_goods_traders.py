@@ -7,6 +7,7 @@ They barter two or three goods with their neighbours.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
@@ -21,12 +22,20 @@ from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, check_random_state
 from ...general.agents import MovementInteraction
-from ..common.exchange import ExchangeInteraction
+from ..common.exchange import ExchangeInteraction, cobb_douglas
 from ..common.exchange._exchange_interaction import GOODS
 
 INVARIANTS = dict.fromkeys(GOODS, 1e-6)
+
+
+def _get_utility(s: SimpleNamespace) -> float:
+    """Return the logarithm of the Cobb-Douglas utility of a trader, with its weights held by the exchange."""
+    exchange = s.exchange
+    return cobb_douglas(s, GOODS, (exchange.first_weight, exchange.second_weight, exchange.third_weight))
+
+
 OBSERVABLES = (
-    Observable('utility', group='traders', variable='utility', kind='mean'),
+    Observable('utility', _get_utility, group='traders', kind='mean'),
     *(Observable(good, group='traders', variable=good, kind='sum') for good in GOODS),
 )
 
@@ -34,7 +43,7 @@ OBSERVABLES = (
 class GoodsTraderElement(Element):
     """Trader who holds goods and values them with Cobb-Douglas weights.
 
-    The exchange holds the weights of every trader and sets the logarithm of its utility after every step.
+    The exchange holds the weights of every trader.
 
     Args:
         label:
@@ -48,9 +57,6 @@ class GoodsTraderElement(Element):
 
         salt:
             The holding of salt.
-
-        utility:
-            The logarithm of the Cobb-Douglas utility of the holdings.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -67,7 +73,7 @@ class GoodsTraderElement(Element):
         4
     """
 
-    _visual = ('agents', {'color_by': 'utility'})
+    _visual = ('agents', {'color_by': 'sugar'})
 
     def __init__(
         self,
@@ -76,7 +82,6 @@ class GoodsTraderElement(Element):
         sugar: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         spice: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         salt: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        utility: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
@@ -85,7 +90,6 @@ class GoodsTraderElement(Element):
         self.sugar = sugar
         self.spice = spice
         self.salt = salt
-        self.utility = utility
 
 
 class GoodsTradersSystem(BaseSystem):
@@ -232,7 +236,6 @@ class GoodsTradersSystem(BaseSystem):
         weights = rng.dirichlet(np.ones(self.n_goods), size=self.n_traders)
         holdings = rng.uniform(self.low, self.high, (self.n_traders, self.n_goods))
         values: dict[str, Array] = {GOODS[index]: holdings[:, index] for index in range(self.n_goods)}
-        values['utility'] = np.sum(weights * np.log(holdings), axis=1)
         space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')
         x, y = np.array(locations).T
         traders = GoodsTraderElement(

@@ -95,7 +95,8 @@ class EchelonInteraction(Interaction):
             The rate at which the expected demand adapts to incoming orders.
 
         dispatch_time:
-            The time over which the echelon ships its backlog.
+            The parameter of another interaction that holds the time over which the echelon ships its backlog, as
+            `'<interaction>.<name>'`, such as `'timing.dispatch_time'`.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import EchelonInteraction
@@ -111,7 +112,7 @@ class EchelonInteraction(Interaction):
         *,
         target: Role,
         theta: Annotated[float, RealSet.closed_open(0, oo)] = 0.36,
-        dispatch_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        dispatch_time: str = 'timing.dispatch_time',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -126,16 +127,16 @@ class EchelonInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        echelon = context.target
+        echelon, dispatch_time = context.target, self._read_parameter(context, self.dispatch_time)
         self.laws_: list[BaseLaw] = [
-            RateLaw(echelon.backlog, -EchelonInteraction._get_shipments(echelon, context)),
+            RateLaw(echelon.backlog, -EchelonInteraction._get_shipments(echelon, dispatch_time)),
             RateLaw(echelon.expected, -context.theta * echelon.expected),
         ]
 
     @staticmethod
-    def _get_shipments(echelon: SimpleNamespace, rates: SimpleNamespace) -> Expression:
-        """Return the shipments of an echelon, its backlog limited by its inventory over the dispatch time of a rate."""
-        return minimum(echelon.backlog, echelon.inventory) / rates.dispatch_time
+    def _get_shipments(echelon: SimpleNamespace, dispatch_time: object) -> Expression:
+        """Return the shipments of an echelon, its backlog limited by its inventory over the dispatch time."""
+        return minimum(echelon.backlog, echelon.inventory) / dispatch_time
 
 
 class BreweryInteraction(Interaction):
@@ -238,7 +239,8 @@ class RetailDemandInteraction(Interaction):
             The path of the retailer.
 
         dispatch_time:
-            The time over which the retailer ships its backlog.
+            The parameter of another interaction that holds the time over which the retailer ships its backlog, as
+            `'<interaction>.<name>'`, such as `'timing.dispatch_time'`.
 
     Examples:
         >>> from skcomplex.systems.economics.markets import RetailDemandInteraction
@@ -251,7 +253,7 @@ class RetailDemandInteraction(Interaction):
         label: str,
         *,
         retailer: Role,
-        dispatch_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        dispatch_time: str = 'timing.dispatch_time',
     ) -> None:
         super().__init__(label)
         self.retailer = retailer
@@ -267,7 +269,11 @@ class RetailDemandInteraction(Interaction):
         super()._prepare(context)
         retailer = context.retailer
         self.laws_: list[BaseLaw] = [
-            RateLaw({retailer.inventory: -1}, EchelonInteraction._get_shipments(retailer, context), label='sales'),
+            RateLaw(
+                {retailer.inventory: -1},
+                EchelonInteraction._get_shipments(retailer, self._read_parameter(context, self.dispatch_time)),
+                label='sales',
+            ),
         ]
 
 
@@ -289,7 +295,8 @@ class SupplyLinkInteraction(Interaction):
             The path of the echelon that ships.
 
         dispatch_time:
-            The time over which the upstream echelon ships its backlog.
+            The parameter of another interaction that holds the time over which the upstream echelon ships its
+            backlog, as `'<interaction>.<name>'`, such as `'timing.dispatch_time'`.
 
         shipping_delay:
             The average time a shipment takes to reach the downstream echelon.
@@ -306,7 +313,7 @@ class SupplyLinkInteraction(Interaction):
         *,
         downstream: Role,
         upstream: Role,
-        dispatch_time: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        dispatch_time: str = 'timing.dispatch_time',
         shipping_delay: Annotated[float, RealSet.open(0, oo)] = 2.0,
     ) -> None:
         super().__init__(label)
@@ -324,27 +331,28 @@ class SupplyLinkInteraction(Interaction):
         """
         super()._prepare(context)
         upstream, downstream = context.upstream, context.downstream
+        dispatch_time = self._read_parameter(context, self.dispatch_time)
         self.laws_: list[BaseLaw] = [
             RateLaw(
                 {upstream.inventory: -1, downstream.in_transit: +1},
-                EchelonInteraction._get_shipments(upstream, context),
+                EchelonInteraction._get_shipments(upstream, dispatch_time),
                 label='shipments',
             ),
             RateLaw(
                 {downstream.in_transit: -1, downstream.inventory: +1},
-                SupplyLinkInteraction._get_arrivals(upstream, context),
+                SupplyLinkInteraction._get_arrivals(upstream, dispatch_time, context.shipping_delay),
                 label='arrivals',
             ),
         ]
 
     @staticmethod
-    def _get_arrivals(upstream: SimpleNamespace, rates: SimpleNamespace) -> Expression:
+    def _get_arrivals(upstream: SimpleNamespace, dispatch_time: object, shipping_delay: object) -> Expression:
         """Return the arrivals at the downstream echelon.
 
-        They are the shipments of the upstream echelon after a third-order shipping delay, both of `rates`.
+        They are the shipments of the upstream echelon after a third-order shipping delay.
         """
-        shipments = EchelonInteraction._get_shipments(upstream, rates)
-        return distributed_delay(shipments, order=3, time=rates.shipping_delay)
+        shipments = EchelonInteraction._get_shipments(upstream, dispatch_time)
+        return distributed_delay(shipments, order=3, time=shipping_delay)
 
 
 def _get_orders_of(label: str, s: SimpleNamespace) -> Expression:
@@ -353,8 +361,8 @@ def _get_orders_of(label: str, s: SimpleNamespace) -> Expression:
 
 
 def _get_shipments_of(label: str, s: SimpleNamespace) -> Expression:
-    """Return the shipments of an echelon of the namespace of the system, with the parameters of its shipping."""
-    return EchelonInteraction._get_shipments(vars(s)[label], vars(s)[f'{label}_shipping'])
+    """Return the shipments of an echelon of the namespace of the system, with the dispatch time of the timing."""
+    return EchelonInteraction._get_shipments(vars(s)[label], s.timing.dispatch_time)
 
 
 def _get_customer_orders(s: SimpleNamespace) -> Expression:
@@ -392,11 +400,12 @@ class BeerGameSystem(BaseSystem):
     The system has the stocks `<echelon>.inventory`, `<echelon>.in_transit`, `<echelon>.backlog`, `<echelon>.expected`,
     and `<echelon>.supply_line` of the echelons `retailer`, `wholesaler`, `distributor`, and `factory`, and the flows
     `<upstream>_to_<downstream>.shipments` between the echelons, `<downstream>.arrivals` at every echelon a link
-    supplies, `retailer.sales`, and `factory.starts` and `factory.completions`. The interactions `<echelon>_shipping`
-    ship the backlog of every echelon and decay its expectation, the rates `<echelon>_backlog` and `<echelon>_expected`
-    add the orders that reach every echelon and adapt its expectation, and the rates `<echelon>_supply_line` keep its
-    supply line. The observables of the system are the orders `<echelon>.orders` and the shipments `<echelon>.shipments`
-    of every echelon, and the orders of the customers `customers.orders`.
+    supplies, `retailer.sales`, and `factory.starts` and `factory.completions`. The interaction `timing` holds the
+    dispatch time and the mail delay that every echelon shares. The interactions `<echelon>_shipping` ship the backlog
+    of every echelon and decay its expectation, the rates `<echelon>_backlog` and `<echelon>_expected` add the orders
+    that reach every echelon and adapt its expectation, and the rates `<echelon>_supply_line` keep its supply line. The
+    observables of the system are the orders `<echelon>.orders` and the shipments `<echelon>.shipments` of every
+    echelon, and the orders of the customers `customers.orders`.
 
     Args:
         inventory:
@@ -525,28 +534,33 @@ class BeerGameSystem(BaseSystem):
         self.production_delay = production_delay
 
     def _check(self) -> None:
-        """Raise an error for a demand or a step time the system cannot take.
+        """Raise an error for a demand, a step time, or a time of the timing the system cannot take.
 
         The other parameters are checked by the interactions that hold them.
 
         Raises:
             ValidationError:
-                The demand or the week of its step is negative, named in the message.
+                The demand or the week of its step is negative, or the dispatch time or the mail delay is not positive,
+                named in the message.
         """
         super()._check()
         for name, value in (('demand', self.demand), ('step_time', self.step_time)):
             if value < 0:
                 error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
                 raise ValidationError(error_msg)
+        for name, value in (('dispatch_time', self.dispatch_time), ('mail_delay', self.mail_delay)):
+            if value <= 0:
+                error_msg = f'The {name} of the system {self.label!r} must be positive, not {value!r}.'
+                raise ValidationError(error_msg)
 
     @staticmethod
     def _get_received(downstream: SimpleNamespace, rates: SimpleNamespace) -> Expression:
         """Return the orders of the downstream echelon that reach its supplier.
 
-        They arrive after a third-order mail delay, with the parameters of `rates`.
+        They arrive after a third-order mail delay, which the timing holds, with the parameters of `rates`.
         """
         orders = BreweryInteraction._get_orders(downstream, rates)
-        return distributed_delay(orders, order=3, time=rates.mail_delay)
+        return distributed_delay(orders, order=3, time=rates.timing.mail_delay)
 
     def _get_desired(self, label: str) -> float:
         """Return the desired stock `S'` of an echelon, which starts the chain in equilibrium."""
@@ -565,24 +579,25 @@ class BeerGameSystem(BaseSystem):
             Interaction(
                 f'{downstream}_supply_line',
                 roles={'target': downstream, 'source': upstream},
-                params={**orders, 'dispatch_time': self.dispatch_time, 'shipping_delay': self.shipping_delay},
+                params={**orders, 'shipping_delay': self.shipping_delay},
                 laws=lambda s: [
                     RateLaw(
                         s.target.supply_line,
-                        BreweryInteraction._get_orders(s.target, s) - SupplyLinkInteraction._get_arrivals(s.source, s),
+                        BreweryInteraction._get_orders(s.target, s)
+                        - SupplyLinkInteraction._get_arrivals(s.source, s.timing.dispatch_time, s.shipping_delay),
                     ),
                 ],
             ),
             Interaction(
                 f'{upstream}_backlog',
                 roles={'target': upstream, 'source': downstream},
-                params={**orders, 'mail_delay': self.mail_delay},
+                params=orders,
                 laws=lambda s: [RateLaw(s.target.backlog, BeerGameSystem._get_received(s.source, s))],
             ),
             Interaction(
                 f'{upstream}_expected',
                 roles={'target': upstream, 'source': downstream},
-                params={**orders, 'mail_delay': self.mail_delay, 'theta': self.theta},
+                params={**orders, 'theta': self.theta},
                 laws=lambda s: [RateLaw(s.target.expected, s.theta * BeerGameSystem._get_received(s.source, s))],
             ),
         ]
@@ -646,10 +661,8 @@ class BeerGameSystem(BaseSystem):
                 supply_line=self.demand * lead_time,
             )
             echelons.append(echelon)
-        shipping = [
-            EchelonInteraction(f'{label}_shipping', target=label, theta=self.theta, dispatch_time=self.dispatch_time)
-            for label in ECHELONS
-        ]
+        timing = Interaction('timing', params={'dispatch_time': self.dispatch_time, 'mail_delay': self.mail_delay})
+        shipping = [EchelonInteraction(f'{label}_shipping', target=label, theta=self.theta) for label in ECHELONS]
         links = [
             interaction
             for downstream, upstream in pairwise(ECHELONS)
@@ -659,14 +672,13 @@ class BeerGameSystem(BaseSystem):
                     f'{upstream}_to_{downstream}',
                     downstream=downstream,
                     upstream=upstream,
-                    dispatch_time=self.dispatch_time,
                     shipping_delay=self.shipping_delay,
                 ),
             )
         ]
         customers = [
             *self._get_customer_rates(),
-            RetailDemandInteraction('customers', retailer='retailer', dispatch_time=self.dispatch_time),
+            RetailDemandInteraction('customers', retailer='retailer'),
         ]
         brewery = BreweryInteraction(
             'brewery',
@@ -679,5 +691,5 @@ class BeerGameSystem(BaseSystem):
         return System(
             self.label,
             elements=echelons,
-            interactions=[*shipping, *links, *customers, self._get_brewery_rate(), brewery],
+            interactions=[timing, *shipping, *links, *customers, self._get_brewery_rate(), brewery],
         )

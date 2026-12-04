@@ -28,3 +28,12 @@ def test_echo_state_network_holds_its_leak_and_input_on_the_reservoir():
     assert 'units__leak' not in params
     frozen = built.set_params(reservoir__leak=1e-12).prepare().simulate(until=5).get_values('units.r')
     assert np.allclose(frozen[-1], frozen[0], atol=1e-9)
+
+
+def test_echo_state_network_holds_the_input_weight_of_every_unit_on_the_reservoir():
+    """Test that the reservoir holds the input weight of every unit, and units of no input weight stay silent."""
+    built = EchoStateNetworkSystem(n_units=20, random_state=0).prepare().system_
+    assert np.shape(built.get_params()['reservoir__w_in']) == (20,)
+    built.set_params(reservoir__w_in=np.zeros(20), reservoir__weights=None)
+    silent = built.prepare().simulate(until=30).get_values('units.r')
+    assert np.abs(silent[-1]).max() < np.abs(silent[0]).max()

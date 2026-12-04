@@ -49,16 +49,18 @@ def test_kauai_population_rejects_populations_of_other_regions():
 def test_kauai_residents_commute_through_their_regions():
     """Test that residents stand in their facility, then in their favourite place, and count the visits."""
     layers = load_island_layers()
-    trajectory = _run(KauaiPopulationSystem(populations=(10, 5, 0), random_state=0), 6)
+    system = KauaiPopulationSystem(populations=(10, 5, 0), random_state=0)
+    params = system.prepare().system_.get_params()
+    trajectory = _run(system, 6)
     at_work = trajectory.get_agents('residents', 1)
     at_place = trajectory.get_agents('residents', 2)
     assert all(
         layers['facilities'][int(work)].contains(Point(point))
-        for work, point in zip(at_work.values['work'], at_work.locations, strict=True)
+        for work, point in zip(params['commute__work'], at_work.locations, strict=True)
     )
     assert all(
         layers['places'][int(place)].contains(Point(point))
-        for place, point in zip(at_place.values['favourite'], at_place.locations, strict=True)
+        for place, point in zip(params['commute__favourite'], at_place.locations, strict=True)
     )
     assert trajectory.get_agents('residents', 6).values['visits'].tolist() == [2.0] * 15
 
@@ -186,3 +188,11 @@ def test_kauai_sentiment_holds_the_convergence():
     assert system.get_params()['sentiment__convergence'] == 1.0
     end = _run(system.set_params(sentiment__convergence=0.0), 1).get_agents('residents', 1).values['sentiment']
     assert not np.allclose(end, [1.0, 1.0])
+
+
+def test_kauai_sentiment_holds_the_demographics_of_every_resident():
+    """Test that the sentiment holds the demographics of every resident, and the commute its work and its place."""
+    params = KauaiPopulationSystem(populations=(10, 5, 0), random_state=0).prepare().system_.get_params()
+    for name in ('sentiment__race', 'sentiment__gender', 'sentiment__occupation', 'sentiment__age'):
+        assert np.shape(params[name]) == (15,)
+    assert params['visits__favourite'] == 'commute.favourite'

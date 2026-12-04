@@ -1,5 +1,7 @@
 """Test the `_criminality` module of `skcomplex.systems.social.crowds`."""
 
+import numpy as np
+
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import KineticSolver
 from skcomplex.systems.social.crowds import CriminalitySystem
@@ -19,3 +21,13 @@ def test_criminality_needs_an_ode_solver():
     """Test that the macro-scale recruitment, a rate law, rules out the particle solver."""
     issues = PassCompiler(solver=KineticSolver()).prepare(CriminalitySystem().prepare().system_).report_.errors
     assert [issue.code for issue in issues] == ['solver-unsupported']
+
+
+def test_recruitment_holds_the_share_of_every_efficacy_class():
+    """Test that the recruitment holds the share of every class, and a class of no share only loses agents."""
+    system = CriminalitySystem().prepare().system_
+    shares = np.asarray(system.get_params()['recruitment__share'])
+    assert shares.sum() == 1.0
+    shares[0] = 0.0
+    security = system.set_params(recruitment__share=shares).prepare().simulate(until=5.0).get_values('security.x')
+    assert security[-1][0] < security[0][0]

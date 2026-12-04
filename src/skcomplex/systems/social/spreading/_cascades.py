@@ -4,7 +4,6 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from functools import partial
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -101,28 +100,22 @@ class ThresholdActivationInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._activate)]
 
     def _activate(self, system: SystemView) -> None:
-        """Activate the nodes all at once or one after the other in a new random order.
-
-        The nodes keep their places in the group, so the place of a node is the index of its threshold.
-        """
-        thresholds = {
-            node.id: system.get_parameter(f'threshold[{index}]')
-            for index, node in enumerate(system.get_agents('target'))
-        }
-        self._update_agents(system, self.update, partial(self._get_active, thresholds), self._set_active)
+        """Activate the nodes all at once or one after the other in a new random order."""
+        self._update_agents(system, self.update, self._get_active, self._set_active)
 
     @staticmethod
-    def _get_active(thresholds: Mapping[int, float], agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
+    def _get_active(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return 1 for a node that is or becomes active at its threshold.
 
         It returns 0 for one that stays inactive.
         """
-        del system
         node = cast(ThresholdNodeView, agent)
         neighbors = cast(list[ThresholdNodeView], [item for item in node.get_neighbors() if item.group == node.group])
         if node.active or not neighbors:
             return float(node.active)
-        return float(sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= thresholds[node.id])
+        return float(
+            sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= system.get_parameter('threshold', node),
+        )
 
     @staticmethod
     def _set_active(agent: AgentViewProtocol, active: float) -> None:

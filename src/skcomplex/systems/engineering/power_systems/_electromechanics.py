@@ -98,9 +98,8 @@ class WheelLoadInteraction(Interaction):
         """
         super()._prepare(context)
         s, z = context, getattr(context.target, self.state)
-        holder, _, name = self.mass.partition('.')
         load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
-        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / getattr(getattr(s, holder), name))]
+        self.laws_: list[BaseLaw] = [RateLaw(z.diff(s.t, 2), load / self._read_parameter(s, self.mass))]
 
 
 class BallastInteraction(Interaction):
@@ -179,9 +178,8 @@ class BallastInteraction(Interaction):
         """
         super()._prepare(context)
         s, zs = context, getattr(context.target, self.state)
-        holder, _, name = self.mass.partition('.')
         force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
-        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / getattr(getattr(s, holder), name))]
+        self.laws_: list[BaseLaw] = [RateLaw(zs.diff(s.t, 2), force / self._read_parameter(s, self.mass))]
 
 
 class RegenerativeBrakingSystem(DynamicalSystem):

@@ -5,7 +5,7 @@
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, Protocol, cast
+from typing import Annotated, Protocol
 
 import numpy as np
 import numpy.typing as npt
@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 WHOLESALE_PRICES = (0.6, 0.5, 0.7, 0.9, 1.2, 1.5, 0.8, 0.4, 0.5, 0.3, 0.6, 1.0)
 MAX_LIST_LENGTH = 8
@@ -37,17 +37,6 @@ class ShopperView(AgentViewProtocol, Protocol):
     visited: float
     missed: float
     spent: float
-
-
-class StallView(AgentViewProtocol, Protocol):
-    """Stall as the shoppers see it.
-
-    It holds its index `stall`, its `stock` of produce as a bit mask, and its `markup`.
-    """
-
-    stall: float
-    stock: float
-    markup: float
 
 
 def _items_of(mask: int) -> list[int]:
@@ -112,7 +101,8 @@ class ShoppingInteraction(Interaction):
     """Shopping of every shopper, who visits one stall a step and buys what it wants there.
 
     A shopper only visits stalls it has not visited yet, and gives up the items that it has not found once it has
-    visited every stall.
+    visited every stall. A stall sells the kinds of produce of its stock at the wholesale price plus its markup, and the
+    shopping holds the stock and the markup of every stall.
 
     Args:
         label:
@@ -124,6 +114,12 @@ class ShoppingInteraction(Interaction):
         stalls:
             The path of the group of stalls.
 
+        stock:
+            The bit mask of the kinds of produce that every stall sells.
+
+        markup:
+            The relative markup of every stall on the wholesale prices.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import ShoppingInteraction
         >>> ShoppingInteraction('shopping', target='shoppers', stalls='stalls').stalls
@@ -132,10 +128,20 @@ class ShoppingInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role, stalls: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        stalls: Role,
+        stock: Annotated[npt.ArrayLike, PerMember('stalls'), NN] = 0.0,
+        markup: Annotated[npt.ArrayLike, PerMember('stalls'), RealSet.closed_open(0, oo)] = 0.1,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.stalls = stalls
+        self.stock = stock
+        self.markup = markup
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the shopping rule of every shopper.
@@ -160,67 +166,16 @@ class ShoppingInteraction(Interaction):
         wanted, visited = int(agent.wanted), int(agent.visited)
         if not wanted:
             return
-        unvisited = [
-            stall for stall in cast(list[StallView], system.get_agents('stalls')) if not visited >> int(stall.stall) & 1
-        ]
+        unvisited = [stall for stall in system.get_agents('stalls') if not visited >> int(stall.member or 0) & 1]
         if not unvisited:
             agent.missed, agent.wanted = wanted, 0
             return
         stall = unvisited[int(system.random_state.integers(len(unvisited)))]
-        bought = wanted & int(stall.stock)
-        agent.visited = visited | 1 << int(stall.stall)
-        agent.spent += (1 + stall.markup) * sum(WHOLESALE_PRICES[item] for item in _items_of(bought))
+        bought = wanted & int(system.get_parameter('stock', stall))
+        agent.visited = visited | 1 << int(stall.member or 0)
+        markup = system.get_parameter('markup', stall)
+        agent.spent += (1 + markup) * sum(WHOLESALE_PRICES[item] for item in _items_of(bought))
         agent.wanted = wanted & ~bought
-
-
-class StallElement(Element):
-    """Market stall that sells some kinds of produce.
-
-    It sells at the wholesale price plus its markup.
-
-    Args:
-        label:
-            The label of the agent or group.
-
-        stall:
-            The index of the stall.
-
-        stock:
-            The bit mask of the kinds of produce that the stall sells.
-
-        markup:
-            The relative markup on the wholesale prices.
-
-        values:
-            Further values by name, or `None` for none.
-
-        n_members:
-            The number of stalls, or `None` for one.
-
-        space:
-            The space of the stalls, or `None` for none.
-
-    Examples:
-        >>> from skcomplex.systems.economics.markets import StallElement
-        >>> StallElement('stalls', stall=[0, 1, 2], n_members=3).n_members
-        3
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        stall: Annotated[object, NN] = 0,
-        stock: Annotated[object, NN] = 0,
-        markup: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        values: Mapping[str, object] | None = None,
-        n_members: int | None = None,
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
-        self.stall = stall
-        self.stock = stock
-        self.markup = markup
 
 
 def _get_items_left(wanted: object) -> float:
@@ -344,16 +299,12 @@ class ProduceMarketSystem(BaseSystem):
         stocks = self._get_random_masks(np.full(self.n_stalls, self.n_items_stocked), rng)
         markups = rng.integers(1, MAX_MARKUP + 1, self.n_stalls) / 100
         lists = self._get_random_masks(rng.integers(1, MAX_LIST_LENGTH + 1, self.n_shoppers), rng)
-        stalls = StallElement(
-            'stalls',
-            stall=np.arange(self.n_stalls, dtype=float),
-            stock=stocks,
-            markup=markups,
-            n_members=self.n_stalls,
-        )
+        stalls = Element('stalls', n_members=self.n_stalls)
         shoppers = ShopperElement('shoppers', wanted=lists, n_members=self.n_shoppers)
         return System(
             self.label,
             elements=[stalls, shoppers],
-            interactions=[ShoppingInteraction('shopping', target='shoppers', stalls='stalls')],
+            interactions=[
+                ShoppingInteraction('shopping', target='shoppers', stalls='stalls', stock=stocks, markup=markups),
+            ],
         )

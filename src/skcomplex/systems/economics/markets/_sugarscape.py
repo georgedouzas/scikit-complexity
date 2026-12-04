@@ -7,22 +7,24 @@ Foragers live on a landscape of regrowing sugar.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
 from ....core.analysis import distribution
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import UpdateLaw
+from ....core.components.laws import BaseLaw, UpdateLaw
 from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.agents import BirthDeathInteraction, MovementInteraction
 from ..common.resources import RegrowthInteraction
 
@@ -35,21 +37,20 @@ DIRECTIONS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 class ForagerView(AgentViewProtocol, Protocol):
     """Forager as the rules see it.
 
-    It holds its wealth `sugar`, its `vision`, and its `metabolism`.
+    It holds its wealth `sugar`.
     """
 
     sugar: float
-    vision: float
-    metabolism: float
 
 
 class ForagerElement(Element):
     """Agent that moves to the richest free cell in sight and harvests its sugar.
 
-    It burns its metabolism, and may starve. In its own activation, a forager sees `vision` cells along each of the four
-    lattice directions and moves to the free cell with the most sugar, the nearest among equals, or stays when no cell
-    in sight beats its own, by a `MovementInteraction` of the best step with a vision. Transfers then harvest the sugar
-    of its cell and burn its metabolism, and a `BirthDeathInteraction` removes it when its wealth falls below zero.
+    It burns its metabolism, and may starve. In its own activation, a forager sees as many cells as its vision along
+    each of the four lattice directions and moves to the free cell with the most sugar, the nearest among equals, or
+    stays when no cell in sight beats its own, by a `MovementInteraction` of the best step with a vision. A
+    `ForagingInteraction`, which holds the vision and the metabolism of every forager, then harvests the sugar of its
+    cell and burns its metabolism, and a `BirthDeathInteraction` removes it when its wealth falls below zero.
 
     Args:
         label:
@@ -57,12 +58,6 @@ class ForagerElement(Element):
 
         sugar:
             The wealth of the forager.
-
-        vision:
-            The number of cells the forager sees in every direction.
-
-        metabolism:
-            The sugar the forager burns in a step.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -75,7 +70,7 @@ class ForagerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ForagerElement
-        >>> ForagerElement('foragers', vision=2.0, n_members=3).n_members
+        >>> ForagerElement('foragers', sugar=5.0, n_members=3).n_members
         3
     """
 
@@ -86,30 +81,26 @@ class ForagerElement(Element):
         label: str,
         *,
         sugar: object = 10.0,
-        vision: Annotated[object, NN] = 1.0,
-        metabolism: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
-        self.vision = vision
-        self.metabolism = metabolism
 
 
 @runtime_checkable
 class SugarPatchView(AgentViewProtocol, Protocol):
-    """Patch as the rules see it: its `sugar` and its `capacity`."""
+    """Patch as the rules see it: its `sugar`."""
 
     sugar: float
-    capacity: float
 
 
 class SugarPatchElement(Element):
     """Cell of the landscape whose sugar grows back up to its capacity.
 
-    The sugar grows back by a fixed amount a step, which the `RegrowthInteraction` of the group of patches holds.
+    The sugar grows back by a fixed amount a step up to the capacity of the patch, which the `RegrowthInteraction` of
+    the group of patches holds with the amount.
 
     Args:
         label:
@@ -117,9 +108,6 @@ class SugarPatchElement(Element):
 
         sugar:
             The sugar on the patch.
-
-        capacity:
-            The most sugar the patch holds.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -132,7 +120,7 @@ class SugarPatchElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import SugarPatchElement
-        >>> SugarPatchElement('patches', capacity=2.0, n_members=4).n_members
+        >>> SugarPatchElement('patches', sugar=2.0, n_members=4).n_members
         4
     """
 
@@ -143,14 +131,93 @@ class SugarPatchElement(Element):
         label: str,
         *,
         sugar: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        capacity: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.sugar = sugar
-        self.capacity = capacity
+
+
+class ForagingInteraction(Interaction):
+    """Harvest and metabolism of foragers on a landscape of patches.
+
+    Every forager takes the whole resource of the patch of its cell and then burns its metabolism. The foraging holds
+    the metabolism and the vision of every forager, which the movement that searches for the richest cell reads as
+    `foraging.vision`. It feeds the foragers of Sugarscape on their sugar.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the group of foragers.
+
+        patches:
+            The path of the group of patches.
+
+        vision:
+            The number of cells every forager sees in every direction.
+
+        metabolism:
+            The sugar every forager burns in a step.
+
+        phase:
+            The phase of the step the foraging runs in, or `None` for the default phase.
+
+    Examples:
+        >>> from skcomplex.systems.economics.markets import ForagingInteraction
+        >>> ForagingInteraction('foraging', target='foragers', patches='patches', vision=[1.0, 3.0]).vision
+        [1.0, 3.0]
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        patches: Role,
+        vision: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
+        metabolism: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
+        phase: str | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.patches = patches
+        self.vision = vision
+        self.metabolism = metabolism
+        self.phase = phase
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the harvest and then the metabolism of every forager as its rules.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(context.target, self._harvest, phase=self.phase),
+            UpdateLaw(context.target, self._burn, phase=self.phase),
+        ]
+
+    @staticmethod
+    def _harvest(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
+        """Move the whole sugar of the patch of a forager to the forager."""
+        groups = set(system.get_groups('patches'))
+        for patch in [other for other in forager.get_agents_here() if other.group in groups]:
+            if forager.alive and patch.alive and isinstance(patch, SugarPatchView) and isinstance(forager, ForagerView):
+                amount = float(patch.sugar)
+                patch.sugar -= amount
+                forager.sugar += amount
+
+    @staticmethod
+    def _burn(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
+        """Burn the sugar a forager needs in a step."""
+        if forager.alive and isinstance(forager, ForagerView):
+            forager.sugar -= system.get_parameter('metabolism', forager)
 
 
 def _get_gini(wealth: object) -> float:
@@ -268,25 +335,8 @@ class SugarscapeSystem(BaseSystem):
 
     @staticmethod
     def _get_vision(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
-        """Return the number of cells a forager sees along every direction."""
-        return float(agent.vision) if isinstance(agent, ForagerView) else 0.0
-
-    @staticmethod
-    def _harvest(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
-        """Move the whole sugar of the patch of a forager to the forager."""
-        groups = set(system.get_groups('patches'))
-        for patch in [other for other in forager.get_agents_here() if other.group in groups]:
-            if forager.alive and patch.alive and isinstance(patch, SugarPatchView) and isinstance(forager, ForagerView):
-                amount = float(patch.sugar)
-                patch.sugar -= amount
-                forager.sugar += amount
-
-    @staticmethod
-    def _burn(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
-        """Burn the sugar a forager needs in a step."""
-        del system
-        if forager.alive and isinstance(forager, ForagerView):
-            forager.sugar -= float(forager.metabolism)
+        """Return the number of cells a forager sees along every direction, which the foraging holds."""
+        return system.get_parameter('foraging.vision', agent)
 
     @staticmethod
     def _is_starved(forager: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -348,8 +398,8 @@ class SugarscapeSystem(BaseSystem):
         self.growback = growback
 
     @staticmethod
-    def _get_foraging() -> list[MovementInteraction | Interaction | BirthDeathInteraction]:
-        """Return the member interactions of a forager.
+    def _get_foraging(vision: Array, metabolism: Array) -> list[MovementInteraction | Interaction]:
+        """Return the member interactions of the foragers of a vision and a metabolism each.
 
         They move to the best cell in sight, harvest, burn, and starve.
         """
@@ -364,15 +414,13 @@ class SugarscapeSystem(BaseSystem):
                 schedule='member',
                 phase='foraging',
             ),
-            Interaction(
-                'harvest',
-                roles={'target': 'foragers', 'patches': 'patches'},
-                laws=lambda s: [UpdateLaw(s.target, SugarscapeSystem._harvest, phase='foraging')],
-            ),
-            Interaction(
-                'metabolism',
-                roles={'target': 'foragers'},
-                laws=lambda s: [UpdateLaw(s.target, SugarscapeSystem._burn, phase='foraging')],
+            ForagingInteraction(
+                'foraging',
+                target='foragers',
+                patches='patches',
+                vision=vision,
+                metabolism=metabolism,
+                phase='foraging',
             ),
             BirthDeathInteraction(
                 'starvation',
@@ -393,7 +441,6 @@ class SugarscapeSystem(BaseSystem):
         patches = SugarPatchElement(
             'patches',
             sugar=capacity,
-            capacity=capacity,
             values={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
@@ -402,8 +449,6 @@ class SugarscapeSystem(BaseSystem):
         foragers = ForagerElement(
             'foragers',
             sugar=rng.uniform(self.low_sugar, self.high_sugar, len(occupied)),
-            vision=rng.integers(1, self.max_vision + 1, len(occupied)).astype(float),
-            metabolism=rng.uniform(1.0, self.max_metabolism, len(occupied)),
             values={'x': xs[occupied], 'y': ys[occupied]},
             n_members=len(occupied),
             space=space,
@@ -412,8 +457,18 @@ class SugarscapeSystem(BaseSystem):
             self.label,
             elements=[patches, foragers],
             interactions=[
-                *self._get_foraging(),
-                RegrowthInteraction('growback', target='patches', state='sugar', growth=self.growback, phase='growth'),
+                *self._get_foraging(
+                    rng.integers(1, self.max_vision + 1, len(occupied)).astype(float),
+                    rng.uniform(1.0, self.max_metabolism, len(occupied)),
+                ),
+                RegrowthInteraction(
+                    'growback',
+                    target='patches',
+                    state='sugar',
+                    capacity=capacity,
+                    growth=self.growback,
+                    phase='growth',
+                ),
             ],
             space=space,
             solver=MesaSolver(phases={'foraging': {}, 'growth': {}}),

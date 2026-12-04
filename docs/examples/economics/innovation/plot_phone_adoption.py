@@ -37,7 +37,7 @@ system = PhoneAdoptionSystem(random_state=0, until=YEARS)
 trajectory = system.prepare().simulate()
 frames = range(len(trajectory.times))
 households = [trajectory.get_agents('households', frame).values for frame in frames]
-classes = households[0]['social_class']
+classes = system.system_.get_params()['adoption__social_class']
 fig, (by_class, overall) = plt.subplots(1, 2, figsize=(10, 4))
 for index, name in enumerate(np.unique(classes)):
     members = classes == name

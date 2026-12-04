@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -22,7 +23,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.matching import MatchingInteraction
 from ..common.policy import PolicyRuleInteraction
 
@@ -33,10 +34,9 @@ PROTOCOLS = ('order_book', 'call_auction')
 class ZeroIntelligenceBuyerView(AgentViewProtocol, Protocol):
     """Zero-intelligence buyer as the rules see it.
 
-    It reads its `value`, `bid`, `demand`, and `profit`.
+    It reads its `bid`, `demand`, and `profit`.
     """
 
-    value: float
     bid: float
     demand: float
     profit: float
@@ -47,14 +47,12 @@ class ZeroIntelligenceBuyerElement(Element):
 
     Under the budget constraint, the bid is below its value. In every round of a trading period, a buyer that has not
     bought yet bids a price drawn uniformly from 0 to its value, or to the price ceiling without the constraint, the
-    zero-intelligence traders of Gode and Sunder (1993). The quotes hold the ceiling and the constraint.
+    zero-intelligence traders of Gode and Sunder (1993). The quotes hold the value of every buyer, the ceiling, and
+    the constraint.
 
     Args:
         label:
             The label of the agent or group.
-
-        value:
-            The value of the unit to the buyer, its redemption value.
 
         bid:
             The current bid.
@@ -70,7 +68,7 @@ class ZeroIntelligenceBuyerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceBuyerElement
-        >>> ZeroIntelligenceBuyerElement('buyers', value=100.0, n_members=5).n_members
+        >>> ZeroIntelligenceBuyerElement('buyers', bid=10.0, n_members=5).n_members
         5
     """
 
@@ -78,14 +76,12 @@ class ZeroIntelligenceBuyerElement(Element):
         self,
         label: str,
         *,
-        value: Annotated[object, RealSet.closed_open(0, oo)] = 100.0,
         bid: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         demand: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         profit: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.value = value
         self.bid = bid
         self.demand = demand
         self.profit = profit
@@ -95,10 +91,9 @@ class ZeroIntelligenceBuyerElement(Element):
 class ZeroIntelligenceSellerView(AgentViewProtocol, Protocol):
     """Zero-intelligence seller as the rules see it.
 
-    It reads its cost `value`, `ask`, `supply`, and `profit`.
+    It reads its `ask`, `supply`, and `profit`.
     """
 
-    value: float
     ask: float
     supply: float
     profit: float
@@ -109,14 +104,11 @@ class ZeroIntelligenceSellerElement(Element):
 
     Under the budget constraint, the ask is above its cost. In every round of a trading period, a seller that has not
     sold yet asks a price drawn uniformly from its cost, or from 0 without the constraint, to the price ceiling. The
-    quotes hold the ceiling and the constraint.
+    quotes hold the cost of every seller, the ceiling, and the constraint.
 
     Args:
         label:
             The label of the agent or group.
-
-        value:
-            The cost of the unit to the seller.
 
         ask:
             The current ask.
@@ -132,7 +124,7 @@ class ZeroIntelligenceSellerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ZeroIntelligenceSellerElement
-        >>> ZeroIntelligenceSellerElement('sellers', value=50.0, n_members=5).n_members
+        >>> ZeroIntelligenceSellerElement('sellers', ask=150.0, n_members=5).n_members
         5
     """
 
@@ -140,14 +132,12 @@ class ZeroIntelligenceSellerElement(Element):
         self,
         label: str,
         *,
-        value: Annotated[object, RealSet.closed_open(0, oo)] = 100.0,
         ask: Annotated[object, RealSet.closed_open(0, oo)] = 200.0,
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         profit: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.value = value
         self.ask = ask
         self.supply = supply
         self.profit = profit
@@ -205,6 +195,12 @@ class QuotingInteraction(Interaction):
         phase:
             The phase the traders quote in.
 
+        value:
+            The value of the unit to every buyer, its redemption value.
+
+        cost:
+            The cost of the unit to every seller.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import QuotingInteraction
         >>> QuotingInteraction('quotes', buyers='buyers', sellers='sellers').phase
@@ -222,6 +218,8 @@ class QuotingInteraction(Interaction):
         ceiling: Annotated[float, RealSet.open(0, oo)] = 200.0,
         constrained: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         phase: str | None = 'trade',
+        value: Annotated[npt.ArrayLike, PerMember('buyers'), RealSet.closed_open(0, oo)] = 100.0,
+        cost: Annotated[npt.ArrayLike, PerMember('sellers'), RealSet.closed_open(0, oo)] = 100.0,
     ) -> None:
         super().__init__(label)
         self.buyers = buyers
@@ -229,6 +227,8 @@ class QuotingInteraction(Interaction):
         self.ceiling = ceiling
         self.constrained = constrained
         self.phase = phase
+        self.value = value
+        self.cost = cost
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the quotes of every round as the rule of the system.
@@ -249,9 +249,10 @@ class QuotingInteraction(Interaction):
         """
         ceiling, constrained = system.get_parameter('ceiling'), system.get_parameter('constrained')
         for buyer in cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers')):
-            buyer.bid = float(system.random_state.uniform(0.0, buyer.value if constrained else ceiling))
+            top = system.get_parameter('value', buyer) if constrained else ceiling
+            buyer.bid = float(system.random_state.uniform(0.0, top))
         for seller in cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers')):
-            bottom = seller.value if constrained else 0.0
+            bottom = system.get_parameter('cost', seller) if constrained else 0.0
             seller.ask = float(system.random_state.uniform(bottom, max(bottom, ceiling)))
 
 
@@ -269,13 +270,20 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
         phase:
             The phase the ledger acts in.
 
+        quotes:
+            The label of the quotes, which hold the value of every buyer and the cost of every seller.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import AuctionLedgerInteraction
-        >>> AuctionLedgerInteraction('ledger', phase='close').label
-        'ledger'
+        >>> AuctionLedgerInteraction('ledger', phase='close').quotes
+        'quotes'
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
+
+    def __init__(self, label: str, *, phase: str | None = None, quotes: str = 'quotes') -> None:
+        super().__init__(label, phase=phase)
+        self.quotes = quotes
 
     def _act(self, system: SystemView) -> None:
         """Report the surplus and the efficiency of the trading period.
@@ -288,8 +296,8 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
         """
         buyers = cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers'))
         sellers = cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers'))
-        values = np.array([buyer.value for buyer in buyers])
-        costs = np.array([seller.value for seller in sellers])
+        values = np.array([system.get_parameter(f'{self.quotes}.value', buyer) for buyer in buyers])
+        costs = np.array([system.get_parameter(f'{self.quotes}.cost', seller) for seller in sellers])
         bought = np.array([buyer.demand <= 0 for buyer in buyers])
         sold = np.array([seller.supply <= 0 for seller in sellers])
         surplus = float(values[bought].sum() - costs[sold].sum())
@@ -432,28 +440,35 @@ class DoubleAuctionSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _record_profit(requester: object, provider: object, quantity: float, value: float, **kwargs: object) -> None:
-        """Add the surplus of a trade to the profits of the buyer and the seller."""
-        del kwargs
+    def _record_profit(
+        requester: object,
+        provider: object,
+        quantity: float,
+        value: float,
+        system: SystemView,
+    ) -> None:
+        """Add the surplus of a trade to the profits of the buyer and the seller, by the values the quotes hold."""
         buyer, seller = requester, provider
         if not isinstance(buyer, ZeroIntelligenceBuyerView) or not isinstance(seller, ZeroIntelligenceSellerView):
             return
-        buyer.profit += quantity * (buyer.value - value)
-        seller.profit += quantity * (value - seller.value)
+        buyer.profit += quantity * (system.get_parameter('quotes.value', buyer) - value)
+        seller.profit += quantity * (value - system.get_parameter('quotes.cost', seller))
 
     def _build_system(self) -> System:
         """Return the system of the components built from the model parameters."""
         rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
-        buyers = ZeroIntelligenceBuyerElement('buyers', value=values, n_members=self.n_buyers)
-        sellers = ZeroIntelligenceSellerElement('sellers', value=costs, n_members=self.n_sellers)
+        buyers = ZeroIntelligenceBuyerElement('buyers', n_members=self.n_buyers)
+        sellers = ZeroIntelligenceSellerElement('sellers', n_members=self.n_sellers)
         quotes = QuotingInteraction(
             'quotes',
             buyers='buyers',
             sellers='sellers',
             ceiling=self.ceiling,
             constrained=float(self.constrained),
+            value=values,
+            cost=costs,
         )
         market = MatchingInteraction[SystemView](
             'auction',

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -24,7 +25,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import SimulationError, ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Member, Observable, Role, check_random_state
+from ....core.types import Member, Observable, PerMember, Role, check_random_state
 from ...general.agents import BirthDeathInteraction
 from ...general.matching import MatchingInteraction
 from ...general.matching.types import Match
@@ -158,17 +159,16 @@ class CowElement(Element):
 class PastureView(AgentViewProtocol, Protocol):
     """Pasture as the rules see it.
 
-    It holds its `grass` and its `capacity`.
+    It holds its `grass`.
     """
 
     grass: float
-    capacity: float
 
 
 class PastureElement(Element):
     """Cell of the meadow whose grass grows back logistically by `RegrassingInteraction`.
 
-    When it is grazed bare, the grass grows from a seed bank.
+    When it is grazed bare, the grass grows from a seed bank. The regrowth holds the capacity of every cell.
 
     Args:
         label:
@@ -176,9 +176,6 @@ class PastureElement(Element):
 
         grass:
             The grass on the cell.
-
-        capacity:
-            The most grass the cell holds.
 
         values:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
@@ -191,7 +188,7 @@ class PastureElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.resources import PastureElement
-        >>> PastureElement('meadow', capacity=2.0, n_members=4).n_members
+        >>> PastureElement('meadow', grass=2.0, n_members=4).n_members
         4
     """
 
@@ -202,14 +199,12 @@ class PastureElement(Element):
         label: str,
         *,
         grass: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        capacity: Annotated[object, RealSet.open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.grass = grass
-        self.capacity = capacity
 
 
 class RegrassingInteraction(Interaction):
@@ -232,6 +227,9 @@ class RegrassingInteraction(Interaction):
         seed:
             The share of the capacity that grows back as if it stood on a bare cell.
 
+        capacity:
+            The most grass every pasture holds.
+
         phase:
             The phase the grass grows in, or `None` for the default phase.
 
@@ -251,12 +249,14 @@ class RegrassingInteraction(Interaction):
         phase: str | None = None,
         regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
+        capacity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 2.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
         self.regrowth = regrowth
         self.seed = seed
+        self.capacity = capacity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the regrowth rule of every pasture.
@@ -278,9 +278,10 @@ class RegrassingInteraction(Interaction):
             system:
                 The system.
         """
-        stand = max(agent.grass, system.get_parameter('seed') * agent.capacity)
-        growth = system.get_parameter('regrowth') * stand * (1 - stand / agent.capacity)
-        agent.grass = min(agent.capacity, agent.grass + growth)
+        capacity = system.get_parameter('capacity', agent)
+        stand = max(agent.grass, system.get_parameter('seed') * capacity)
+        growth = system.get_parameter('regrowth') * stand * (1 - stand / capacity)
+        agent.grass = min(capacity, agent.grass + growth)
 
 
 class GrazingInteraction(MatchingInteraction[SystemView]):
@@ -445,6 +446,10 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         high:
             The share of the capacity of the meadow above which the quota rises by one cow.
 
+        capacity:
+            The parameter of another interaction that holds the capacity of every pasture, as `'<interaction>.<name>'`,
+            such as `'regrowth.capacity'`.
+
     Examples:
         >>> from skcomplex.systems.economics.resources import QuotaRegulatorInteraction
         >>> QuotaRegulatorInteraction('regulator', regulated=1.0).regulated
@@ -459,11 +464,13 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         regulated: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         low: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         high: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
+        capacity: str = 'regrowth.capacity',
     ) -> None:
         super().__init__(label, phase=phase)
         self.regulated = regulated
         self.low = low
         self.high = high
+        self.capacity = capacity
 
     def _act(self, system: SystemView) -> None:
         """Change the quota with the share of grass left on the meadow.
@@ -475,7 +482,8 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         if not system.get_parameter('regulated'):
             return
         pastures = cast(list[PastureView], system.get_agents('meadow'))
-        share = sum(pasture.grass for pasture in pastures) / sum(pasture.capacity for pasture in pastures)
+        capacity = sum(system.get_parameter(self.capacity, pasture) for pasture in pastures)
+        share = sum(pasture.grass for pasture in pastures) / capacity
         for herder in cast(list[HerderView], system.get_agents('herders')):
             if share < system.get_parameter('low'):
                 herder.quota = max(1.0, float(np.floor(herder.quota / 2)))
@@ -710,7 +718,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         meadow = PastureElement(
             'meadow',
             grass=self.capacity,
-            capacity=self.capacity,
             values={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
@@ -750,7 +757,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             elements=[meadow, herd, herders],
             interactions=[
                 grazing,
-                RegrassingInteraction('regrowth', phase='growth', regrowth=self.regrowth),
+                RegrassingInteraction('regrowth', phase='growth', regrowth=self.regrowth, capacity=self.capacity),
                 *self._get_investment(),
                 regulator,
             ],

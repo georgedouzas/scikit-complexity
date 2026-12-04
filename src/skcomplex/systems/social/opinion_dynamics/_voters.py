@@ -195,19 +195,16 @@ class VotingInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order.
-
-        The voters keep their places in the group, so the place of a voter is the index of whether it is a contrarian.
-        """
+        """Set the opinion of one voter drawn uniformly, or of every voter one after the other in a new random order."""
         agents = cast(list[VoterView], system.get_agents('target'))
         if self.update == 'single':
-            index = int(system.random_state.integers(len(agents)))
-            agents[index].opinion = float(self._get_opinion(agents[index], index, system))
+            agent = agents[int(system.random_state.integers(len(agents)))]
+            agent.opinion = float(self._get_opinion(agent, system))
             return
         for index in system.random_state.permutation(len(agents)):
             agent = agents[int(index)]
             if agent.alive:
-                agent.opinion = float(self._get_opinion(agent, int(index), system))
+                agent.opinion = float(self._get_opinion(agent, system))
 
     def _get_choice(self, agent: VoterView, neighbors: list[VoterView], system: SystemViewProtocol) -> float:
         """Return the opinion a voter that conforms would take."""
@@ -216,8 +213,8 @@ class VotingInteraction(Interaction):
         disagreeing = sum(neighbor.opinion != agent.opinion for neighbor in neighbors) / len(neighbors)
         return float(1 - agent.opinion) if disagreeing > self.threshold else float(agent.opinion)
 
-    def _get_opinion(self, agent: VoterView, index: int, system: SystemViewProtocol) -> float:
-        """Return the opinion the voter of an index adopts, inverted for a contrarian.
+    def _get_opinion(self, agent: VoterView, system: SystemViewProtocol) -> float:
+        """Return the opinion the voter adopts, inverted for a contrarian.
 
         Without a neighbouring voter, it is the voter's own.
         """
@@ -225,7 +222,7 @@ class VotingInteraction(Interaction):
         if not neighbors:
             return float(agent.opinion)
         choice = self._get_choice(agent, neighbors, system)
-        return 1 - choice if system.get_parameter(f'contrarian[{index}]') else choice
+        return 1 - choice if system.get_parameter('contrarian', agent) else choice
 
 
 class MajorityRuleInteraction(Interaction):

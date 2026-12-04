@@ -7,6 +7,7 @@ The barter is in an Edgeworth box and among prisoners with Red Cross parcels.
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
@@ -20,12 +21,19 @@ from ....core.engine.solvers import BaseSolver, MesaSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, check_random_state
-from ..common.exchange import ExchangeInteraction
+from ..common.exchange import ExchangeInteraction, cobb_douglas
 
 GOODS = ('chocolate', 'cigarettes')
 EDGEWORTH_BARTERERS = 2
+
+
+def _get_utility(s: SimpleNamespace) -> float:
+    """Return the logarithm of the Cobb-Douglas utility of a barterer, with its weights held by the exchange."""
+    return cobb_douglas(s, GOODS, (s.exchange.first_weight, s.exchange.second_weight))
+
+
 OBSERVABLES = (
-    Observable('utility', group='barterers', variable='utility', kind='mean'),
+    Observable('utility', _get_utility, group='barterers', kind='mean'),
     *(Observable(good, group='barterers', variable=good, kind='sum') for good in GOODS),
 )
 
@@ -76,8 +84,7 @@ def contract_curve(
 class BartererElement(Element):
     """Barterer who holds chocolate and cigarettes.
 
-    It values them with Cobb-Douglas weights, which the exchange holds, and the exchange sets the logarithm of its
-    utility after every step.
+    It values them with Cobb-Douglas weights, which the exchange holds.
 
     Args:
         label:
@@ -89,9 +96,6 @@ class BartererElement(Element):
         cigarettes:
             The holding of cigarettes.
 
-        utility:
-            The logarithm of the Cobb-Douglas utility of the holdings.
-
         n_members:
             The number of members, or `None` for one.
 
@@ -101,7 +105,7 @@ class BartererElement(Element):
         2
     """
 
-    _visual = ('agents', {'color_by': 'utility'})
+    _visual = ('agents', {'color_by': 'chocolate'})
 
     def __init__(
         self,
@@ -109,13 +113,11 @@ class BartererElement(Element):
         *,
         chocolate: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         cigarettes: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
-        utility: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.chocolate = chocolate
         self.cigarettes = cigarettes
-        self.utility = utility
 
 
 class BarterSystem(BaseSystem):
@@ -262,14 +264,7 @@ class BarterSystem(BaseSystem):
                 'cigarettes': rng.uniform(min(self.cigarettes), max(self.cigarettes), self.n_barterers),
             }
             shares = rng.uniform(min(self.weights), max(self.weights), self.n_barterers)
-        chocolate, cigarettes = (np.asarray(holdings[good], dtype=float) for good in GOODS)
-        barterers = BartererElement(
-            'barterers',
-            chocolate=chocolate,
-            cigarettes=cigarettes,
-            utility=shares * np.log(chocolate) + (1 - shares) * np.log(cigarettes),
-            n_members=self.n_barterers,
-        )
+        barterers = BartererElement('barterers', **holdings, n_members=self.n_barterers)
         return System(
             self.label,
             elements=[barterers],

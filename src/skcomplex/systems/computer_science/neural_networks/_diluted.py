@@ -20,7 +20,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, check_random_state
+from ....core.types import Array, Observable, check_random_state
 from ...general.agents import ChoiceInteraction
 
 
@@ -40,9 +40,6 @@ class DilutedNeuronElement(Element):
         spin:
             The initial value, -1 or 1.
 
-        pattern:
-            The value of the first stored pattern at the neuron, whose overlap with the network is recorded.
-
         n_members:
             The number of neurons, or `None` for one.
 
@@ -57,17 +54,10 @@ class DilutedNeuronElement(Element):
         label: str,
         *,
         spin: Annotated[object, ZZ] = 1.0,
-        pattern: object = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.spin = spin
-        self.pattern = pattern
-
-
-def _get_overlap(member: SimpleNamespace) -> Expression:
-    """Return the agreement of a neuron with the first stored pattern."""
-    return member.pattern * member.spin
 
 
 class DilutedHopfieldSystem(BaseSystem):
@@ -141,7 +131,6 @@ class DilutedHopfieldSystem(BaseSystem):
     """
 
     _topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
-    _observables = (Observable('overlap', _get_overlap, group='neurons'),)
 
     def __init__(
         self,
@@ -155,7 +144,7 @@ class DilutedHopfieldSystem(BaseSystem):
         random_state: int | np.random.Generator | None = None,
         until: float | None = 20,
         dt: float | None = 1,
-        observables: Sequence[Observable] = _observables,
+        observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
@@ -194,6 +183,11 @@ class DilutedHopfieldSystem(BaseSystem):
         return scipy.sparse.csr_array((values, (rows, columns)), shape=(size, size))
 
     @staticmethod
+    def _get_overlap(member: SimpleNamespace, *, pattern: Array) -> Expression:
+        """Return the overlap `m = Σ_i ξ_i s_i / N` of the neurons with a stored pattern `ξ`."""
+        return reduction(member.spin, kind='mean', weights=pattern)
+
+    @staticmethod
     def _get_alignment(s: SimpleNamespace, option: float, *, couplings: scipy.sparse.csr_array) -> Expression:
         """Return the utility `s h` of a value `s` of a neuron in its local field, which the choice scales by `β`.
 
@@ -207,12 +201,7 @@ class DilutedHopfieldSystem(BaseSystem):
         n_patterns = max(1, round(self.load * self.connectivity))
         patterns = rng.choice([-1.0, 1.0], size=(n_patterns, self.n_neurons))
         spins = np.where(rng.random(self.n_neurons) < (1 + self.overlap) / 2, patterns[0], -patterns[0])
-        neurons = DilutedNeuronElement(
-            'neurons',
-            spin=spins,
-            pattern=patterns[0],
-            n_members=self.n_neurons,
-        )
+        neurons = DilutedNeuronElement('neurons', spin=spins, n_members=self.n_neurons)
         glauber = ChoiceInteraction(
             'glauber',
             target='neurons',
@@ -224,4 +213,5 @@ class DilutedHopfieldSystem(BaseSystem):
             ),
             intensity=self.temperature_scale / self.connectivity,
         )
-        return System(self.label, elements=[neurons], interactions=[glauber])
+        overlap = Observable('overlap', functools.partial(self._get_overlap, pattern=patterns[0]), group='neurons')
+        return System(self.label, elements=[neurons], interactions=[glauber], observables=[overlap])

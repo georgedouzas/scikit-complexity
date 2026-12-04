@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, ClassVar, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -18,17 +19,16 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ..common.policy import PolicyRuleInteraction
 
 
 class AdaptiveTraderView(AgentViewProtocol, Protocol):
     """Trader as the auction sees it.
 
-    It holds its value or cost, its quote, and the units it can still trade.
+    It holds its quote and the units it can still trade.
     """
 
-    value: float
     quote: float
     units: float
 
@@ -36,14 +36,11 @@ class AdaptiveTraderView(AgentViewProtocol, Protocol):
 class AdaptiveTraderElement(Element):
     """Buyer or seller of a double auction.
 
-    It holds its value or cost, its current bid or ask, and its units left.
+    It holds its current bid or ask and its units left, and the auction holds its value or cost.
 
     Args:
         label:
             The label of the agent or group.
-
-        value:
-            The value of a unit to a buyer, or its cost to a seller.
 
         quote:
             The current bid of a buyer or ask of a seller.
@@ -56,7 +53,7 @@ class AdaptiveTraderElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveTraderElement
-        >>> AdaptiveTraderElement('buyers', value=120.0, n_members=3).n_members
+        >>> AdaptiveTraderElement('buyers', quote=20.0, n_members=3).n_members
         3
     """
 
@@ -66,13 +63,11 @@ class AdaptiveTraderElement(Element):
         self,
         label: str,
         *,
-        value: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         quote: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         units: Annotated[object, RealSet.closed_open(0, oo)] = 5.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.value = value
         self.quote = quote
         self.units = units
 
@@ -106,6 +101,12 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         unlimited:
             Whether the units of the traders never run out.
 
+        value:
+            The value of a unit to every buyer, the most it bids.
+
+        cost:
+            The cost of a unit to every seller, the least it asks.
+
     Examples:
         >>> from skcomplex.systems.economics.markets import AdaptiveAuctionInteraction
         >>> AdaptiveAuctionInteraction('auction', buyers='buyers', sellers='sellers').label
@@ -125,12 +126,16 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         sellers: Role,
         step: Annotated[float, RealSet.open(0, oo)] = 1.0,
         unlimited: bool = False,
+        value: Annotated[npt.ArrayLike, PerMember('buyers'), RealSet.closed_open(0, oo)] = 0.0,
+        cost: Annotated[npt.ArrayLike, PerMember('sellers'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label, phase=phase)
         self.buyers = buyers
         self.sellers = sellers
         self.step = step
         self.unlimited = unlimited
+        self.value = value
+        self.cost = cost
 
     def _act(self, system: SystemView) -> None:
         """Run the meetings of one iteration.
@@ -156,8 +161,8 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
                 buyer.quote = max(buyer.quote - bid_step, 0.0)
                 seller.quote += ask_step
             else:
-                buyer.quote = min(buyer.quote + bid_step, buyer.value)
-                seller.quote = max(seller.quote - ask_step, seller.value)
+                buyer.quote = min(buyer.quote + bid_step, system.get_parameter('value', buyer))
+                seller.quote = max(seller.quote - ask_step, system.get_parameter('cost', seller))
         last = system.get_history('price', 1)
         price = prices[-1] if prices else (float(last[-1]) if len(last) else float('nan'))
         system.report('price', price)
@@ -178,9 +183,9 @@ class GoodingDoubleAuctionSystem(BaseSystem):
     and demand, the long-run price wanders between the cost and the value and the equilibrium disappears. The source
     describes the rules in prose, so the meetings and the fixed steps of the quotes are a reconstruction of them.
 
-    The system has the groups `buyers` and `sellers` and the auction `auction`, whose reporters are the last traded
-    price `auction.price`, the units traded `auction.volume`, and the mean quotes `auction.mean_bid` and
-    `auction.mean_ask`.
+    The system has the groups `buyers` and `sellers` and the auction `auction`, which holds the value of every buyer
+    and the cost of every seller, and whose reporters are the last traded price `auction.price`, the units traded
+    `auction.volume`, and the mean quotes `auction.mean_bid` and `auction.mean_ask`.
 
     Args:
         n_buyers:
@@ -301,14 +306,12 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         costs = self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers))
         buyers = AdaptiveTraderElement(
             'buyers',
-            value=values,
             quote=self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_buyers)),
             units=self.units,
             n_members=self.n_buyers,
         )
         sellers = AdaptiveTraderElement(
             'sellers',
-            value=costs,
             quote=self.value * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers)),
             units=self.units,
             n_members=self.n_sellers,
@@ -319,5 +322,7 @@ class GoodingDoubleAuctionSystem(BaseSystem):
             sellers='sellers',
             step=self.step,
             unlimited=self.unlimited,
+            value=values,
+            cost=costs,
         )
         return System(self.label, elements=[buyers, sellers], interactions=[auction])

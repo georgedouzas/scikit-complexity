@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.errors import LabelError
 from skcomplex.systems.engineering.mechatronics import DcMotorSystem, QuarterCarSystem
 
 
@@ -49,3 +50,14 @@ def test_quarter_car_records_its_energy():
     energy = QuarterCarSystem().prepare().simulate(until=5.0, dt=0.05).get_values('energy').ravel()
     assert energy[0] == 0.0
     assert energy[-1] < 1e-3 * energy.max()
+
+
+@pytest.mark.parametrize(
+    ('mass', 'message'),
+    [('suspension.m9', "no parameter 'm9'"), ('suspensions.m2', 's.suspensions'), ('m2', "'<interaction>.<name>'")],
+)
+def test_quartercarsystem_forces_check_the_parameter_of_their_mass(mass, message):
+    """Test that a force naming an unknown label or parameter for its mass raises a `LabelError` at `prepare`."""
+    system = QuarterCarSystem().prepare().system_
+    with pytest.raises(LabelError, match=message):
+        system.set_params(tire__mass=mass).prepare()

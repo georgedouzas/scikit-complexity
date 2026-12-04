@@ -321,17 +321,10 @@ class SocialImpactInteraction(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._update)]
 
     def _update(self, system: SystemView) -> None:
-        """Set the opinion of every agent from the opinions at the start of the step.
-
-        The agents keep their places in the group, so the place of an agent is the index of its persuasiveness and
-        supportiveness.
-        """
+        """Set the opinion of every agent from the opinions at the start of the step."""
         agents = cast(list[InfluenceeView], system.get_agents('target'))
         strengths = np.array(
-            [
-                [system.get_parameter(f'{name}[{index}]') for name in ('persuasiveness', 'supportiveness')]
-                for index in range(len(agents))
-            ],
+            [[system.get_parameter(name, agent) for name in ('persuasiveness', 'supportiveness')] for agent in agents],
         )
         opinions = [float(self._get_opinion(agent, agents, strengths, system)) for agent in agents]
         for agent, opinion in zip(agents, opinions, strict=True):

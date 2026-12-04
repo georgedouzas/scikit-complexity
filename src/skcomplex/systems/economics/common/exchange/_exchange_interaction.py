@@ -8,7 +8,7 @@ It is a transfer whose trades repeat while both traders gain.
 
 import math
 from types import SimpleNamespace
-from typing import Annotated, ClassVar, Protocol, cast
+from typing import Annotated, ClassVar
 
 import numpy as np
 import numpy.typing as npt
@@ -20,7 +20,7 @@ from .....core.components.laws import BaseLaw, UpdateLaw
 from .....core.components.laws.utils import pairs
 from .....core.components.types import AgentViewProtocol, SystemViewProtocol
 from .....core.types import PerMember, Role
-from ._exchange import cobb_douglas, trade_goods
+from ._exchange import trade_goods
 
 GOODS = ('sugar', 'spice', 'salt')
 WEIGHTS = ('first_weight', 'second_weight', 'third_weight')
@@ -30,20 +30,14 @@ PAIRINGS = {
 }
 
 
-class TraderView(AgentViewProtocol, Protocol):
-    """Trader as the exchange sees it, with the logarithm of its `utility`."""
-
-    utility: float
-
-
 class ExchangeInteraction(Interaction):
     """Bilateral barter between paired traders.
 
     Its trades repeat while both traders gain. Every step the exchange pairs the traders, and every
     pair barters small quantities of every pair of goods at the geometric mean of their marginal rates of substitution
-    while both gain. A trader holds every good in the state of its name and the logarithm of its Cobb-Douglas utility
-    in the state `utility`, which the exchange sets at the end of every step, and the exchange holds the Cobb-Douglas
-    weights of the goods of every trader. Every trade moves goods between the two traders, so the total of every good
+    while both gain. A trader holds every good in the state of its name, and the exchange holds the Cobb-Douglas
+    weights of the goods of every trader, which an observable of the traders reads as `s.<label>.first_weight`. Every
+    trade moves goods between the two traders, so the total of every good
     stays the same, which the default run checks as invariants. The exchange reports the mean `price` of the second
     good in units of the first, the standard deviation `dispersion` of its logarithm over the trades of the step, and
     the number of trades `volume`.
@@ -123,17 +117,9 @@ class ExchangeInteraction(Interaction):
             UpdateLaw(context, self._report_trades, phase=self.phase),
         ]
 
-    def _get_weights(self, system: SystemViewProtocol) -> dict[int, tuple[float, ...]]:
-        """Return the weights of the goods of every trader, by the id of the trader.
-
-        The traders keep their places in the group, since none joins or leaves it, so the place of a trader is the
-        index of its weights.
-        """
-        names = WEIGHTS[: len(self.goods)]
-        return {
-            trader.id: tuple(system.get_parameter(f'{name}[{index}]') for name in names)
-            for index, trader in enumerate(system.get_agents('target'))
-        }
+    def _get_weights(self, trader: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
+        """Return the weights of the goods of one trader, in the order of the goods."""
+        return tuple(system.get_parameter(name, trader) for name in WEIGHTS[: len(self.goods)])
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Pair the traders and let every pair barter, in random order.
@@ -143,14 +129,14 @@ class ExchangeInteraction(Interaction):
                 The system view of the exchange.
         """
         traders = system.get_agents('target')
-        weights = self._get_weights(system)
         found = list(
             pairs(traders, traders, system.random_state, 'partners', candidates=PAIRINGS[self.pairing], capacity=1),
         )
         for index in system.random_state.permutation(len(found)):
             first, second = found[int(index)]
             if first.alive and second.alive:
-                self._transfer(first, second, (weights[first.id], weights[second.id]), system)
+                weights = (self._get_weights(first, system), self._get_weights(second, system))
+                self._transfer(first, second, weights, system)
 
     def _transfer(
         self,
@@ -187,17 +173,14 @@ class ExchangeInteraction(Interaction):
         return bool(trades)
 
     def _report_trades(self, system: SystemViewProtocol) -> None:
-        """Set the utility of every trader and report the mean price of the second good in the first, and the trades.
+        """Report the mean price of the second good in the first, its dispersion, and the number of trades.
 
-        It also reports the dispersion of the price, and the trades are those of the step.
+        The trades are those of the step.
 
         Args:
             system:
                 The system view of the exchange.
         """
-        weights = self._get_weights(system)
-        for trader in cast(list[TraderView], system.get_agents('target')):
-            trader.utility = cobb_douglas(trader, self.goods, weights[trader.id])
         trades = system.storage.pop('trades', [])
         trades = trades if isinstance(trades, list) else []
         logs = [math.log(price) for bought, paid, price in trades if (bought, paid) == (0, 1)]

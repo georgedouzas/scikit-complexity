@@ -88,6 +88,13 @@ class AgentViewProtocol(Protocol):
         """Unique id of the agent."""
 
     @property
+    def member(self) -> int | None:
+        """Place of the agent among the starting members of its group, or `None`.
+
+        It is `None` for an agent created during the run.
+        """
+
+    @property
     def group(self) -> str:
         """Path of the group of the agent."""
 
@@ -245,8 +252,11 @@ class SystemViewProtocol(Protocol):
     def get_region(self, layer: str, index: int) -> Polygon:
         """Return the polygon of a region of a layer of the continuous space."""
 
-    def get_parameter(self, name: str) -> float:
-        """Return the current value of a parameter of the owner or of another interaction."""
+    def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
+        """Return the current value of a parameter of the owner or of another interaction.
+
+        Given an agent, a parameter per member gives the value of that agent.
+        """
 
     @property
     def parameters(self) -> dict[str, float]:

@@ -10,7 +10,7 @@ trades converge, and the spread of the price of spice in sugar falls by more tha
 # Every trader holds random amounts of the three goods and values them with random Cobb-Douglas weights. Every step the
 # traders wander to a random neighbouring cell, a matching law pairs every trader with a neighbour, and every pair
 # trades small quantities while both gain. The blueprint shows the standard deviation of the logarithm of the price of
-# spice in sugar over the trades of every step, and the traders on the grid, coloured by their utility.
+# spice in sugar over the trades of every step, and the traders on the grid, coloured by their sugar.
 
 import matplotlib.pyplot as plt
 import numpy as np
