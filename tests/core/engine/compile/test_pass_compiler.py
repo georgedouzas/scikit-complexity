@@ -94,7 +94,7 @@ from skcomplex.systems.computer_science.common.automata import CayleySpace, Cayl
 from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction
+from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.common.quantum import QubitElement
 from skcomplex.systems.physics.statistical_mechanics import ZeroRangeHopInteraction
 from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
@@ -939,8 +939,9 @@ def test_compiler_rates_add_up():
     """Test that two forces on one particle add up."""
     space = ContinuousSpace(n_dim=1)
     system = System(
-        elements=[BodyElement('p', x=[1.0], m=2.0)],
+        elements=[BodyElement('p', x=[1.0])],
         interactions=[
+            InertiaInteraction('inertia', target='p', mass=2.0),
             ConstantForceInteraction('push', target='p', F=4.0),
             HarmonicPotentialInteraction('trap', target='p', k=6.0),
         ],
@@ -955,13 +956,13 @@ def test_compiler_keeps_oscillator_equations():
     space = ContinuousSpace(n_dim=1)
     system = System(
         elements=[BodyElement('p', x=[0.0])],
-        interactions=[HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
         space=space,
     )
     problem = PassCompiler().prepare(system).apply().problem_
     x, v = problem.state_symbols
     k = problem.symbols['trap.k']
-    m = problem.symbols['p.m']
+    m = problem.symbols['inertia.mass']
     center = problem.symbols['trap.center']
     assert problem.equations['p.x[0]'] == v
     assert (problem.equations['p.x_d1[0]'] + k * (x - center) / m).simplify_full() == 0

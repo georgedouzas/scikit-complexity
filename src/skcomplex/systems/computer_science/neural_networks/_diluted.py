@@ -183,9 +183,9 @@ class DilutedHopfieldSystem(BaseSystem):
         return scipy.sparse.csr_array((values, (rows, columns)), shape=(size, size))
 
     @staticmethod
-    def _get_overlap(member: SimpleNamespace, *, pattern: Array) -> Expression:
-        """Return the overlap `m = Σ_i ξ_i s_i / N` of the neurons with a stored pattern `ξ`."""
-        return reduction(member.spin, kind='mean', weights=pattern)
+    def _get_overlap(spins: Array, *, pattern: Array) -> float:
+        """Return the overlap `m = Σ_i ξ_i s_i / N` of the values `s` of the neurons with a stored pattern `ξ`."""
+        return float(np.mean(pattern * spins))
 
     @staticmethod
     def _get_alignment(s: SimpleNamespace, option: float, *, couplings: scipy.sparse.csr_array) -> Expression:
@@ -213,5 +213,10 @@ class DilutedHopfieldSystem(BaseSystem):
             ),
             intensity=self.temperature_scale / self.connectivity,
         )
-        overlap = Observable('overlap', functools.partial(self._get_overlap, pattern=patterns[0]), group='neurons')
+        overlap = Observable(
+            'overlap',
+            group='neurons',
+            variable='spin',
+            kind=functools.partial(self._get_overlap, pattern=patterns[0]),
+        )
         return System(self.label, elements=[neurons], interactions=[glauber], observables=[overlap])
