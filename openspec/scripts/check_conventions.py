@@ -30,7 +30,7 @@ COMPONENT_RECEIVERS = frozenset({'interaction', 'element', 'component', 'system'
 COMPONENT_BASE = re.compile(
     r'(Interaction|Element|Space|System|Law|Solver|Backend|Component|Config|Observer)(\[.*\])?$',
 )
-COMPUTED_READ_FOLDERS = ('core', Path('systems') / 'general')
+COMPUTED_READ_FOLDERS = ('core', 'systems')
 TESTS = Path('tests')
 README = 'README.md'
 USER_GUIDE = Path('docs') / 'overview' / 'user_guide'
