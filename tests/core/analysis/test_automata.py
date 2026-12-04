@@ -744,13 +744,14 @@ def test_attractors_of_the_yeast_cell_cycle():
 def test_attractors_of_a_random_boolean_network_follow_its_tables():
     """Test that the attractors of a random Boolean network come from iterating its tables on every configuration."""
     system = RandomBooleanNetworkSystem(n_nodes=10, k=2, random_state=5)
-    nodes = system.prepare().system_.elements[0]
+    params = system.prepare().system_.get_params()
+    table, inputs = np.asarray(params['functions__table']), np.asarray(params['functions__inputs'])
     result = automaton(system, kind='attractors')
     configurations = np.asarray(list(itertools.product((0, 1), repeat=10)))
 
     def step(values):
         """Return the next values of the nodes by their tables."""
-        return nodes.table[np.arange(10), values[nodes.inputs] @ np.array([2, 1])]
+        return table[np.arange(10), values[inputs] @ np.array([2, 1])]
 
     expected = _get_brute_force(step, configurations)
     assert result.transients.tolist() == [transient for transient, _ in expected]
@@ -787,14 +788,15 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
 def test_difference_of_a_network_changes_several_nodes():
     """Test that the copies of a network start apart at every given node and follow its tables."""
     system = RandomBooleanNetworkSystem(n_nodes=30, k=2, random_state=1)
-    nodes = system.prepare().system_.elements[0]
+    params = system.prepare().system_.get_params()
+    table, inputs = np.asarray(params['functions__table']), np.asarray(params['functions__inputs'])
     start = np.zeros(30, dtype=int)
     result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': [0, 4, 9], 'n_steps': 3})
     changed = start.copy()
     changed[[0, 4, 9]] = 1
     runs = [start, changed]
     for _ in range(3):
-        runs = [nodes.table[np.arange(30), run[nodes.inputs] @ np.array([2, 1])] for run in runs]
+        runs = [table[np.arange(30), run[inputs] @ np.array([2, 1])] for run in runs]
     distances = result.differences.sum(axis=1)
     assert distances[0] == 3
     assert distances[-1] == np.sum(runs[0] != runs[1])
