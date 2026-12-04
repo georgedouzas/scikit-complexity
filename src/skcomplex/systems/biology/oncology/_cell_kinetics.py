@@ -317,7 +317,11 @@ class CellCycleChemotherapySystem(BaseSystem):
         self.b1 = b1
 
     def _build_system(self) -> System:
-        """Return the system of tumour cells in cell-cycle compartments under killing."""
+        """Return the system of tumour cells in cell-cycle compartments under killing.
+
+        The division holds the kill fraction `u1` and the rate `l3`, which the kill reads, and with dormant cells the
+        mitosis holds the rate of the daughters and the dormant daughters the kill fraction, as `s.<label>.<name>`.
+        """
         if self.dormant:
             dormant_interactions = [
                 ReactionInteraction(
@@ -344,17 +348,17 @@ class CellCycleChemotherapySystem(BaseSystem):
                 Interaction(
                     'dormant_daughters',
                     roles={'target': 'tumour'},
-                    params={'b0': self.b0, 'u': self.u1, 'l2': self.l2_dormant},
+                    params={'b0': self.b0, 'u': self.u1},
                     laws=lambda s: [
-                        RateLaw(s.target.A0, s.b0 * 2 * (1 - s.u) * s.l2 * s.target.A2),
+                        RateLaw(s.target.A0, s.b0 * 2 * (1 - s.u) * s.mitosis.k * s.target.A2),
                     ],
                 ),
                 Interaction(
                     'cycling_daughters',
                     roles={'target': 'tumour'},
-                    params={'b1': self.b1, 'u': self.u1, 'l2': self.l2_dormant},
+                    params={'b1': self.b1},
                     laws=lambda s: [
-                        RateLaw(s.target.A1, s.b1 * 2 * (1 - s.u) * s.l2 * s.target.A2),
+                        RateLaw(s.target.A1, s.b1 * 2 * (1 - s.dormant_daughters.u) * s.mitosis.k * s.target.A2),
                     ],
                 ),
             ]
@@ -391,8 +395,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 'kill',
                 target='tumour',
                 reactants={'A3': 1},
-                params={'u1': self.u1, 'l3': self.l3},
-                propensity=lambda s: s.u1 * s.l3 * s.target.A3,
+                propensity=lambda s: s.division.u1 * s.division.l3 * s.target.A3,
             ),
         ]
         return System(
@@ -554,7 +557,9 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the production of red cells under 6-mercaptopurine.
 
-        The level of the drug is constant.
+        The level of the drug is constant. The division holds the rates of the drug damage and of the feedback, the
+        maturation its rate `k`, and the senescence the death rate `d1` and the `lifespan`, which the other
+        interactions read as `s.<label>.<name>`.
         """
         Q = self.Q50 * (self.m0 / self.r1 - 1) ** (1 / self.n)
         patient = ErythropoiesisElement(
@@ -600,34 +605,26 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'P': 1},
-                params={
-                    'U': self.U,
-                    'a0': self.a0,
-                    'g1': self.g1,
-                    'MCV0': self.MCV0,
-                    'tau_h': self.tau_h,
-                    'MCV_h': self.MCV_h,
-                    'm0': self.m0,
-                    'Q50': self.Q50,
-                    'n': self.n,
-                },
                 propensity=lambda s: (
                     1
                     - exp(
-                        -s.a0 * s.U * (s.g1 * s.U + s.MCV0) * s.tau_h / s.MCV_h,
+                        -s.division.a0
+                        * s.division.U
+                        * (s.division.g1 * s.division.U + s.division.MCV0)
+                        * s.division.tau_h
+                        / s.division.MCV_h,
                     )
                 )
-                * s.m0
-                * s.Q50**s.n
-                / (s.Q50**s.n + s.target.Q**s.n)
+                * s.division.m0
+                * s.division.Q50**s.division.n
+                / (s.division.Q50**s.division.n + s.target.Q**s.division.n)
                 * s.target.Q,
             ),
             ReactionInteraction(
                 'damaged_loss',
                 target='patient',
                 reactants={'P': 1},
-                params={'U': self.U, 'a0': self.a0},
-                propensity=lambda s: s.a0 * s.U * s.target.P,
+                propensity=lambda s: s.division.a0 * s.division.U * s.target.P,
             ),
             Interaction(
                 'senescence',
@@ -638,30 +635,33 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             Interaction(
                 'new_volume',
                 roles={'target': 'patient'},
-                params={'U': self.U, 'g1': self.g1, 'MCV0': self.MCV0, 'r1': self.r1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        (s.g1 * s.U + s.MCV0) * s.r1 * s.target.Q / s.target.L,
+                        (s.division.g1 * s.division.U + s.division.MCV0) * s.maturation.k * s.target.Q / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'senescent_volume',
                 roles={'target': 'patient'},
-                params={'lifespan': self.lifespan, 'd1': self.d1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.MCV,
-                        -0.85 * s.target.MCV(t=s.t - s.lifespan) * s.d1 * s.target.L(t=s.t - s.lifespan) / s.target.L,
+                        -0.85
+                        * s.target.MCV(t=s.t - s.senescence.lifespan)
+                        * s.senescence.d1
+                        * s.target.L(t=s.t - s.senescence.lifespan)
+                        / s.target.L,
                     ),
                 ],
             ),
             Interaction(
                 'random_volume',
                 roles={'target': 'patient'},
-                params={'d1': self.d1},
-                laws=lambda s: [RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.d1 * s.target.L / s.target.L)],
+                laws=lambda s: [
+                    RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L),
+                ],
             ),
         ]
         return System(self.label, elements=[patient], interactions=interactions)

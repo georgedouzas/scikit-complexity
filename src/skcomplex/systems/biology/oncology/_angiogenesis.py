@@ -467,11 +467,11 @@ class TumourAngiogenesisSystem(BaseSystem):
 
     @staticmethod
     def _is_active(tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
-        """Return whether the VEGF at a tip reaches `activation`.
+        """Return whether the VEGF at a tip reaches the `activation` that the laying holds.
 
         An activated tip moves.
         """
-        return system.get_field(VEGF, tip.location) >= system.get_parameter('activation')
+        return system.get_field(VEGF, tip.location) >= system.get_parameter('laying.activation')
 
     def _lays(self, tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether an active tip stands where there is no vessel segment.
@@ -587,7 +587,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 target=SPROUTS,
                 birth=self._get_branching,
                 schedule='member',
-                params={'branching': self.branching, 'activation': self.activation},
+                params={'branching': self.branching},
             ),
             MovementInteraction(
                 'chemotaxis',
@@ -595,7 +595,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 step=self._get_chemotaxis,
                 condition=self._is_active,
                 schedule='member',
-                params={'chemotaxis': self.chemotaxis, 'activation': self.activation},
+                params={'chemotaxis': self.chemotaxis},
             ),
         ]
 

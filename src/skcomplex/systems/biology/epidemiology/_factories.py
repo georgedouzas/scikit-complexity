@@ -4,7 +4,7 @@
 # License: MIT
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast, runtime_checkable
 
@@ -469,19 +469,16 @@ class SIRSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_rule(label: str, group: str, rule: Callable[..., None]) -> Interaction:
-        """Return the interaction that runs a rule on every member of a group, in its activation."""
-        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)])
+    def _get_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
+        """Return the probability `m` of the travel that a traveller moves to a neighbouring node."""
+        return float(cast(float, system.get_parameter('m'))) if isinstance(agent, TravellerView) else 0.0
 
-    def _get_step(self, agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
-        """Return the probability `m` that a traveller moves to a neighbouring node."""
-        return float(cast(float, self.agents_['m'])) if isinstance(agent, TravellerView) else 0.0
-
-    def _infect(self, traveller: TravellerView, system: SystemViewProtocol) -> None:
+    @staticmethod
+    def _infect(traveller: TravellerView, system: SystemViewProtocol) -> None:
         """Let an infected traveller infect every susceptible traveller of its node, with the probability `tau`."""
         if not traveller.alive or float(traveller.health) != INFECTED:
             return
-        tau = float(cast(float, self.agents_['tau']))
+        tau = float(cast(float, system.get_parameter('tau')))
         infected = [
             other
             for other in cast(list[TravellerView], traveller.get_agents_here(traveller.group))
@@ -492,7 +489,8 @@ class SIRSystem(BaseSystem):
         for other in infected:
             other.health = INFECTED
 
-    def _recover(self, traveller: TravellerView, system: SystemViewProtocol) -> None:
+    @staticmethod
+    def _recover(traveller: TravellerView, system: SystemViewProtocol) -> None:
         """Make an infected traveller recover after `days` whole steps of infection."""
         if not traveller.alive:
             return
@@ -500,17 +498,21 @@ class SIRSystem(BaseSystem):
         record = system.storage.get(f'recovery.{traveller.id}')
         held = record[1] + 1 if isinstance(record, tuple) and record[0] == value else 0
         system.storage[f'recovery.{traveller.id}'] = (value, held)
-        if value == INFECTED and held + 1 >= math.floor(float(cast(float, self.agents_['days']))) + 1:
+        days = float(cast(float, system.get_parameter('days')))
+        if value == INFECTED and held + 1 >= math.floor(days) + 1:
             traveller.health = RECOVERED
 
-    def _get_travellers(self) -> System:
-        """Return the system of the travellers in the cities at the nodes of a network."""
+    def _get_travellers(self, settings: Mapping[str, object]) -> System:
+        """Return the system of the travellers in the cities at the nodes of a network.
+
+        The rules read `tau`, `days`, and `m` as parameters of the infection, the recovery, and the travel.
+        """
         rng = check_random_state(self.random_state)
-        graph = self.agents_['graph']
+        graph = settings['graph']
         if graph is None:
-            graph = nx.barabasi_albert_graph(int(cast(int, self.agents_['n_nodes'])), 2, seed=rng)
+            graph = nx.barabasi_albert_graph(int(cast(int, settings['n_nodes'])), 2, seed=rng)
         nodes = list(nx.nodes(graph))
-        residents = int(cast(int, self.agents_['residents']))
+        residents = int(cast(int, settings['residents']))
         size = residents * len(nodes)
         health = np.zeros(size)
         health[rng.choice(size, size=1, replace=False)] = INFECTED
@@ -522,19 +524,25 @@ class SIRSystem(BaseSystem):
             n_members=size,
             space=space,
         )
-        infection = self._get_rule('infection', 'travellers', self._infect)
-        recovery = self._get_rule('recovery', 'travellers', self._recover)
-        travel = MovementInteraction('travel', target='travellers', accept=self._get_step)
+        infection = Interaction(
+            'infection',
+            roles={'target': 'travellers'},
+            params={'tau': settings['tau']},
+            laws=lambda s: [UpdateLaw(s.target, self._infect)],
+        )
+        recovery = Interaction(
+            'recovery',
+            roles={'target': 'travellers'},
+            params={'days': settings['days']},
+            laws=lambda s: [UpdateLaw(s.target, self._recover)],
+        )
+        travel = MovementInteraction('travel', target='travellers', accept=self._get_step, params={'m': settings['m']})
         return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)
 
     def _build_system(self) -> System:
-        """Return the system of the compartments, or of the travellers in the mode `'agents'`.
-
-        It sets `agents_`, the settings of the travellers that their rules read during a run.
-        """
-        self.agents_ = AGENTS | dict(self.mode_params or {})
+        """Return the system of the compartments, or of the travellers in the mode `'agents'`."""
         if self.mode == 'agents':
-            return self._get_travellers()
+            return self._get_travellers(AGENTS | dict(self.mode_params or {}))
         species = {'S': self.susceptible, 'I': self.infected, 'R': self.recovered}
         interactions = [
             InfectionInteraction('infection', susceptible='S', infected='I', beta=self.beta, mode=self.mode),

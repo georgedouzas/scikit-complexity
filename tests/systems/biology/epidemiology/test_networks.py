@@ -10,14 +10,17 @@ from ..conftest import _run_until
 
 
 def test_heterogeneous_mean_field_threshold():
-    """Test that the degree classes are group members and that SIS dies out below `<k> / <k^2>` and persists above."""
+    """Test that the degree classes are group members and that SIS dies out below `<k> / <k^2>` and persists above.
+
+    The infection holds the degree and its probability of every class.
+    """
     degrees = np.arange(3, 31, dtype=float)
     weights = degrees**-2.5 / np.sum(degrees**-2.5)
     threshold = (degrees @ weights) / (degrees**2 @ weights)
-    classes = HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold).prepare().system_.elements[0]
-    assert classes.n_members == degrees.size
-    np.testing.assert_allclose(classes.k, degrees)
-    np.testing.assert_allclose(classes.P, weights)
+    system = HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold).prepare().system_
+    assert system.elements[0].n_members == degrees.size
+    np.testing.assert_allclose(system.get_params()['infection__k'], degrees)
+    np.testing.assert_allclose(system.get_params()['infection__P'], weights)
     below = _run_until(HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold), 100, dt=1.0)
     above = _run_until(HeterogeneousMeanFieldSISSystem(lam=2 * threshold), 100, dt=1.0)
     assert below.get_values('network.rho')[-1].max() < 1e-6

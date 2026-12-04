@@ -326,8 +326,8 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'restoration_cost',
                 roles={'target': 'organism'},
-                params={'price': self.price, 'kappa': self.kappa},
-                laws=lambda s: [RateLaw(s.target.restore_cost, s.price * s.kappa * (1 - s.target.S))],
+                params={'price': self.price},
+                laws=lambda s: [RateLaw(s.target.restore_cost, s.price * s.restoration.kappa * (1 - s.target.S))],
             ),
             Interaction(
                 'repair_cost',
@@ -343,11 +343,11 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'preparation_cost',
                 roles={'target': 'organism'},
-                params={'upkeep': self.upkeep, 'c0': self.c0, 'anticipation': anticipation},
+                params={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
                     RateLaw(
                         s.target.prepare_cost,
-                        s.upkeep * (s.target.c - s.c0 + s.anticipation),
+                        s.upkeep * (s.target.c - s.capacity_relaxation.c0 + s.anticipation),
                     ),
                 ],
             ),

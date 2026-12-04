@@ -1084,8 +1084,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 target='site',
                 reactants={'AV': 1},
                 modifiers={'E': 1},
-                params={'a0': self.a0, 'a1': self.a1},
-                propensity=lambda s: (s.a0 + s.a1 * s.target.AV)
+                propensity=lambda s: (s.uninfected_kill.a0 + s.uninfected_kill.a1 * s.target.AV)
                 * s.target.E
                 / (s.target.AU + s.target.AV + s.target.E + s.target.EN)
                 * s.target.AV,
@@ -1099,8 +1098,8 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             Interaction(
                 'virus_release',
                 roles={'target': 'site'},
-                params={'r2': self.r2, 'a2': self.a2},
-                laws=lambda s: [RateLaw(s.target.V, s.r2 * s.a2 * s.target.AV)],
+                params={'r2': self.r2},
+                laws=lambda s: [RateLaw(s.target.V, s.r2 * s.lysis.k * s.target.AV)],
             ),
             DosingInteraction('virus_injection', target='site', state='V', dose=self.uv),
             ReactionInteraction(

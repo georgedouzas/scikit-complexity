@@ -17,8 +17,8 @@ from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, RateLaw
-from ....core.components.laws.utils import laplacian, reduction
+from ....core.components.laws import RateLaw
+from ....core.components.laws.utils import laplacian
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
@@ -26,6 +26,7 @@ from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, check_random_state
 from ...general.dynamics import NetworkDynamicalSystem
 from ...general.dynamics.types import Equations
+from ..common.networks import DegreeClassInfectionInteraction
 
 MIN_NODES = 3
 
@@ -37,6 +38,7 @@ class DegreeClassElement(Element):
     `Theta = sum_k k P(k) rho_k / <k>` is the probability that an edge points to an infected node, a total over the
     degree classes, so `d rho_k / dt = -rho_k + lam k (1 - rho_k) Theta`. The classes are the members of a group, and
     the recovery and the infection are interactions of the group, which `HeterogeneousMeanFieldSISSystem` adds.
+    `DegreeClassInfectionInteraction` holds the degree and its probability of every class.
 
     Args:
         label:
@@ -45,18 +47,12 @@ class DegreeClassElement(Element):
         rho:
             The initial infected density.
 
-        k:
-            The degree of the class.
-
-        P:
-            The probability `P(k)` of the degree.
-
         n_members:
             The number of degree classes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import DegreeClassElement
-        >>> DegreeClassElement('network', k=[1.0, 2.0], P=[0.5, 0.5], n_members=2).n_members
+        >>> DegreeClassElement('network', rho=[0.1, 0.2], n_members=2).n_members
         2
     """
 
@@ -65,14 +61,10 @@ class DegreeClassElement(Element):
         label: str,
         *,
         rho: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.01,
-        k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.rho = rho
-        self.k = k
-        self.P = P
 
 
 class HeterogeneousMeanFieldSISSystem(BaseSystem):
@@ -185,52 +177,18 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         """Return the recovery `-rho_k` of a degree class at rate 1."""
         return -namespace.target.rho
 
-    @staticmethod
-    def _get_edge_weight(namespace: SimpleNamespace) -> Expression:
-        """Return the share `k P(k)` of the ends of edges that another degree class holds."""
-        return namespace.other.k * namespace.other.P
-
-    @staticmethod
-    def _get_infection(namespace: SimpleNamespace) -> Expression:
-        """Return the infection `lam k (1 - rho_k) rho_k'` of a degree class.
-
-        The infection is by the nodes of another class, at the rate `lam` of the infection.
-        """
-        member = namespace.member
-        return namespace.lam * member.k * (1 - member.rho) * namespace.other.rho
-
-    @staticmethod
-    def _get_infection_laws(s: SimpleNamespace) -> list[BaseLaw]:
-        """Return the infection of every degree class by every class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other, lam=s.lam)
-        infection = HeterogeneousMeanFieldSISSystem._get_infection(pair)
-        weight = HeterogeneousMeanFieldSISSystem._get_edge_weight(pair)
-        mean = reduction(weight * infection, over=s.target.other) / reduction(weight, over=s.target.other)
-        return [RateLaw(s.target.rho, mean)]
-
     def _build_system(self) -> System:
         """Return the system of the SIS epidemic on a network with power-law degrees."""
         degrees = np.arange(self.k_min, self.k_max + 1, dtype=float)
         weights = degrees**-self.exponent / np.sum(degrees**-self.exponent)
-        classes = DegreeClassElement(
-            'network',
-            rho=self.rho,
-            k=degrees,
-            P=weights,
-            n_members=len(degrees),
-        )
+        classes = DegreeClassElement('network', rho=self.rho, n_members=len(degrees))
         interactions = [
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
-                laws=lambda s: [RateLaw(s.target.rho, self._get_recovery(s))],
+                laws=lambda s: [RateLaw(s.target.rho, -s.target.rho)],
             ),
-            Interaction(
-                'infection',
-                roles={'target': 'network'},
-                laws=self._get_infection_laws,
-                params={'lam': self.lam},
-            ),
+            DegreeClassInfectionInteraction('infection', target='network', beta=self.lam, k=degrees, P=weights),
         ]
         return System(self.label, elements=[classes], interactions=interactions)
 
@@ -367,20 +325,16 @@ class MetapopulationSystem(NetworkDynamicalSystem):
             )
             raise ValidationError(error_msg)
 
-    def _build_system(self) -> System:
-        """Draw the graph when none is given, as `graph_`, then return the system of the subpopulations."""
-        rng = check_random_state(self.random_state)
-        self.graph_ = nx.barabasi_albert_graph(self.n_nodes, 2, seed=rng) if self.graph is None else self.graph
-        return super()._build_system()
-
     def _get_graph(self) -> nx.Graph:
-        """Return the graph drawn or given at prepare."""
-        graph: nx.Graph = self.graph_
+        """Return the given graph, or a Barabási-Albert graph of `n_nodes` nodes drawn from the random state."""
+        if self.graph is None:
+            return nx.barabasi_albert_graph(self.n_nodes, 2, seed=check_random_state(self.random_state))
+        graph: nx.Graph = self.graph
         return graph
 
     def _get_states(self) -> dict[str, object]:
         """Return the compartments, the infected ones in the first node."""
-        size = nx.number_of_nodes(self._get_graph())
+        size = self.n_nodes if self.graph is None else nx.number_of_nodes(self.graph)
         sick = np.zeros(size)
         sick[0] = self.infected
         return {'S': np.full(size, self.population) - sick, 'I': sick, 'R': np.zeros(size)}

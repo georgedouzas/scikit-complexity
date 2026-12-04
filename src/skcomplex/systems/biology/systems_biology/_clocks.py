@@ -276,7 +276,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P0': 1},
                 substrate='P1',
                 vmax=self.V2,
-                km=self.K,
+                km=lambda s: s.first_phosphorylation.km,
             ),
             MichaelisMentenInteraction(
                 'second_phosphorylation',
@@ -285,7 +285,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P2': 1},
                 substrate='P1',
                 vmax=self.V3,
-                km=self.K,
+                km=lambda s: s.first_phosphorylation.km,
             ),
             MichaelisMentenInteraction(
                 'second_dephosphorylation',
@@ -294,7 +294,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P1': 1},
                 substrate='P2',
                 vmax=self.V4,
-                km=self.K,
+                km=lambda s: s.first_phosphorylation.km,
             ),
             ReactionInteraction(
                 'nuclear_entry',

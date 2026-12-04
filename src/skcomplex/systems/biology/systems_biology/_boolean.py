@@ -9,7 +9,7 @@ from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import SR, ZZ
+from sage.all__sagemath_symbolics import SR
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components.elements import Element
@@ -109,7 +109,9 @@ class ThresholdFunctionInteraction(Interaction):
 
 
 class RandomBooleanNodeElement(Element):
-    """Nodes of a random Boolean network, each with its own inputs and truth table.
+    """Nodes of a random Boolean network, each 0 or 1.
+
+    `TruthTablesInteraction` holds the inputs and the truth table of every node.
 
     Args:
         label:
@@ -118,22 +120,13 @@ class RandomBooleanNodeElement(Element):
         x:
             The value of every node, 0 or 1.
 
-        inputs:
-            The indices of the `k` nodes every node reads, one row per node, or 0 for a network that draws them anew
-            at every step.
-
-        table:
-            The next value of every node for each of the `2^k` patterns of its inputs, read as the bits of a binary
-            number from the most significant, one row per node, or 0 for a network that draws them anew at every step.
-
         n_members:
             The number of nodes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNodeElement
-        >>> nodes = RandomBooleanNodeElement('nodes', x=[0, 1], inputs=[[1], [0]], table=[[1, 0], [1, 0]], n_members=2)
-        >>> nodes.table
-        [[1, 0], [1, 0]]
+        >>> RandomBooleanNodeElement('nodes', x=[0, 1], n_members=2).x
+        [0, 1]
     """
 
     def __init__(
@@ -141,14 +134,10 @@ class RandomBooleanNodeElement(Element):
         label: str,
         *,
         x: Annotated[object, BOOLEAN] = 0,
-        inputs: Annotated[object, ZZ] = 0,
-        table: Annotated[object, BOOLEAN] = 0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.x = x
-        self.inputs = inputs
-        self.table = table
 
 
 class TruthTablesInteraction(Interaction):
@@ -158,7 +147,7 @@ class TruthTablesInteraction(Interaction):
     most significant. A synchronous update sets all nodes at once from the values at the start of the step. An
     asynchronous update draws one node uniformly and sets it from the current values, `n` times per step for `n` nodes,
     so one unit of time holds `n` single updates. An annealed network draws new inputs and tables at every step, `k`
-    distinct inputs per node and entries that are 1 with probability `bias`, instead of reading those of the nodes.
+    distinct inputs per node and entries that are 1 with probability `bias`, instead of reading `inputs` and `table`.
 
     Args:
         label:
@@ -179,13 +168,22 @@ class TruthTablesInteraction(Interaction):
         bias:
             The probability that an entry of a drawn table is 1.
 
+        inputs:
+            The indices of the `k` nodes every node reads, one row per node, or `None` for a network that draws them
+            anew at every step.
+
+        table:
+            The next value of every node for each of the `2^k` patterns of its inputs, read as the bits of a binary
+            number from the most significant, one row per node, or `None` for a network that draws them anew at every
+            step.
+
     Raises:
         ValidationError:
-            The update is neither synchronous nor asynchronous.
+            The update is neither synchronous nor asynchronous, or a quenched network has no inputs or no table.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import TruthTablesInteraction
-        >>> TruthTablesInteraction('functions', target='nodes', k=3, update='asynchronous').update
+        >>> TruthTablesInteraction('functions', target='nodes', k=3, update='asynchronous', annealed=True).update
         'asynchronous'
     """
 
@@ -200,6 +198,8 @@ class TruthTablesInteraction(Interaction):
         update: str = 'synchronous',
         annealed: bool = False,
         bias: float = 0.5,
+        inputs: tuple[tuple[int, ...], ...] | None = None,
+        table: tuple[tuple[int, ...], ...] | None = None,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -207,23 +207,28 @@ class TruthTablesInteraction(Interaction):
         self.update = update
         self.annealed = annealed
         self.bias = bias
+        self.inputs = inputs
+        self.table = table
 
     def _check(self) -> None:
-        """Raise an error for an update the interaction cannot take.
+        """Raise an error for an update the interaction cannot take, or a quenched network without tables.
 
         Raises:
             ValidationError:
-                The update is neither synchronous nor asynchronous.
+                The update is neither synchronous nor asynchronous, or a quenched network has no inputs or no table.
         """
         super()._check()
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r} of {self.label!r}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
+        if not self.annealed and (self.inputs is None or self.table is None):
+            error_msg = f'{self.label!r} is quenched but has no inputs or no table. Give both, or set annealed=True.'
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next values of the nodes by their tables.
 
-        The tables are those of the nodes, or drawn tables for an annealed network.
+        The tables are those of the interaction, or drawn tables for an annealed network.
 
         Args:
             context:
@@ -232,15 +237,13 @@ class TruthTablesInteraction(Interaction):
         super()._prepare(context)
         nodes = context.target
         random = self.annealed or self.update == 'asynchronous'
-        arguments = (nodes.x,) if self.annealed else (nodes.x, *nodes.inputs, *nodes.table)
-        call = Call(self._get_next, arguments, random=random, vectorized=True)
+        call = Call(self._get_next, (nodes.x,), random=random, vectorized=True)
         self.laws_: list[BaseLaw] = [UpdateLaw(nodes.x, call)]
 
     def _get_next(
         self,
         t: float,
         x: npt.ArrayLike,
-        *columns: npt.ArrayLike,
         random_state: np.random.Generator | None = None,
     ) -> IntArray:
         """Return the next values of the nodes.
@@ -252,8 +255,8 @@ class TruthTablesInteraction(Interaction):
         if self.annealed and random_state is not None:
             inputs, table = self._draw(size, random_state)
         else:
-            inputs = np.stack([np.asarray(column) for column in columns[: self.k]], axis=-1).astype(np.int64)
-            table = np.stack([np.asarray(column) for column in columns[self.k :]], axis=-1).astype(np.int64)
+            inputs = np.asarray(self.inputs, dtype=np.int64)
+            table = np.asarray(self.table, dtype=np.int64)
         weights = 2 ** np.arange(self.k - 1, -1, -1)
         if self.update == 'synchronous' or random_state is None:
             return table[np.arange(size), values[..., inputs] @ weights]
@@ -289,7 +292,8 @@ class RandomBooleanNetworkSystem(BaseSystem):
     on a cycle. With `k = 2` and `bias = 0.5` the network is critical, between frozen and chaotic. An asynchronous
     update sets one node drawn uniformly at a time, `n_nodes` single updates per unit of time. An annealed network draws
     new inputs and tables at every step, the mean field of Derrida and Pomeau. The system has the group `nodes` with the
-    state `nodes.x` of shape `(n_nodes,)`, and the parameters `nodes.inputs` and `nodes.table` of a quenched network.
+    state `nodes.x` of shape `(n_nodes,)`, and the inputs `functions.inputs` and tables `functions.table` of a
+    quenched network.
 
     Args:
         n_nodes:
@@ -350,8 +354,8 @@ class RandomBooleanNetworkSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
-        >>> nodes = RandomBooleanNetworkSystem(n_nodes=10, k=3, random_state=0).prepare().system_.elements[0]
-        >>> nodes.n_members, len(nodes.table[0])
+        >>> system = RandomBooleanNetworkSystem(n_nodes=10, k=3, random_state=0).prepare().system_
+        >>> system.elements[0].n_members, len(system.get_params()['functions__table'][0])
         (10, 8)
     """
 
@@ -418,12 +422,13 @@ class RandomBooleanNetworkSystem(BaseSystem):
         """
         rng = check_random_state(self.random_state)
         x = rng.integers(2, size=self.n_nodes)
-        if self.annealed:
-            nodes = RandomBooleanNodeElement('nodes', x=x, n_members=self.n_nodes)
-        else:
-            inputs = np.stack([rng.choice(self.n_nodes, size=self.k, replace=False) for _ in range(self.n_nodes)])
-            table = (rng.random((self.n_nodes, 2**self.k)) < self.bias).astype(np.int64)
-            nodes = RandomBooleanNodeElement('nodes', x=x, inputs=inputs, table=table, n_members=self.n_nodes)
+        nodes = RandomBooleanNodeElement('nodes', x=x, n_members=self.n_nodes)
+        inputs = table = None
+        if not self.annealed:
+            drawn = [rng.choice(self.n_nodes, size=self.k, replace=False) for _ in range(self.n_nodes)]
+            inputs = tuple(tuple(int(item) for item in row) for row in drawn)
+            entries = rng.random((self.n_nodes, 2**self.k)) < self.bias
+            table = tuple(tuple(int(item) for item in row) for row in entries)
         functions = TruthTablesInteraction(
             'functions',
             target='nodes',
@@ -431,6 +436,8 @@ class RandomBooleanNetworkSystem(BaseSystem):
             update=self.update,
             annealed=self.annealed,
             bias=self.bias,
+            inputs=inputs,
+            table=table,
         )
         return System(self.label, elements=[nodes], interactions=[functions], backend=NumpyBackend())
 

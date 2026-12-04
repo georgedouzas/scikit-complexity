@@ -6,6 +6,7 @@ The systems are compartmental, network, metapopulation, and agent-based.
 from ._adaptive import (
     ActiveHostElement,
     ActivityDrivenEpidemicsSystem,
+    ActivityFiringInteraction,
     AdaptiveSISSystem,
     ContactHostElement,
     ContactNetworkEpidemicSystem,
@@ -41,7 +42,11 @@ from ._factories import (
     TravellerElement,
     ZombieOutbreakSystem,
 )
-from ._networks import DegreeClassElement, HeterogeneousMeanFieldSISSystem, MetapopulationSystem
+from ._networks import (
+    DegreeClassElement,
+    HeterogeneousMeanFieldSISSystem,
+    MetapopulationSystem,
+)
 from ._outbreaks import HeterogeneousMeanFieldSIRSystem, ImmunizingDegreeClassElement
 from ._records import (
     PathogenElement,
@@ -56,6 +61,7 @@ from ._vaccination import SIRVaccinationSystem
 __all__: list[str] = [
     'ActiveHostElement',
     'ActivityDrivenEpidemicsSystem',
+    'ActivityFiringInteraction',
     'AdaptiveSISSystem',
     'AgentBasedSIRSystem',
     'CaseCountElement',

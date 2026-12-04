@@ -6,7 +6,7 @@ The outbreaks spread on networks of heterogeneous degree.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -17,11 +17,11 @@ from sage.sets.real_set import RealSet
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import RateLaw
-from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable
+from ..common.networks import DegreeClassInfectionInteraction
 
 
 class ImmunizingDegreeClassElement(Element):
@@ -34,7 +34,8 @@ class ImmunizingDegreeClassElement(Element):
     that a contact of a susceptible node is infected is `theta = sum_k (k - 1) P(k) i_k / <k>`, a total over the
     degree classes, since an infected neighbour of degree `k` has at most `k - 1` other contacts. The classes are the
     members of a group, and the infections and the recoveries are interactions of the group, which
-    `HeterogeneousMeanFieldSIRSystem` adds.
+    `HeterogeneousMeanFieldSIRSystem` adds. `DegreeClassInfectionInteraction` holds the degree and its probability of
+    every class.
 
     Args:
         label:
@@ -49,18 +50,12 @@ class ImmunizingDegreeClassElement(Element):
         r:
             The initial recovered density.
 
-        k:
-            The degree of the class.
-
-        P:
-            The probability `P(k)` of the degree.
-
         n_members:
             The number of degree classes, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ImmunizingDegreeClassElement
-        >>> ImmunizingDegreeClassElement('network', k=[1.0, 2.0, 3.0], P=[0.5, 0.3, 0.2], n_members=3).n_members
+        >>> ImmunizingDegreeClassElement('network', i=[0.1, 0.2, 0.3], n_members=3).n_members
         3
     """
 
@@ -71,26 +66,22 @@ class ImmunizingDegreeClassElement(Element):
         s: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.999,
         i: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.001,
         r: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        k: Annotated[float | Array, RealSet.open(0, oo)] = 1.0,
-        P: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.s = s
         self.i = i
         self.r = r
-        self.k = k
-        self.P = P
 
 
 def _get_infected_share(member: SimpleNamespace) -> Expression:
     """Return the share of the population a degree class holds as infected."""
-    return member.P * member.i
+    return member.infection.P * member.i
 
 
 def _get_recovered_share(member: SimpleNamespace) -> Expression:
     """Return the share of the population a degree class holds as recovered."""
-    return member.P * member.r
+    return member.infection.P * member.r
 
 
 class HeterogeneousMeanFieldSIRSystem(BaseSystem):
@@ -213,38 +204,9 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         self.infected = infected
 
     @staticmethod
-    def _get_edge_weight(namespace: SimpleNamespace) -> Expression:
-        """Return the share `k P(k)` of the ends of edges that another degree class holds."""
-        return namespace.other.k * namespace.other.P
-
-    @staticmethod
-    def _get_infection(namespace: SimpleNamespace) -> Expression:
-        """Return the infection `beta k s_k (k' - 1) i_k' / k'` of a degree class.
-
-        The infection is by the nodes of another class.
-        """
-        member, other = namespace.member, namespace.other
-        return namespace.beta * member.k * member.s * (other.k - 1) * other.i / other.k
-
-    def _get_susceptible_loss(self, namespace: SimpleNamespace) -> Expression:
-        """Return the loss of susceptible density of a degree class.
-
-        The loss is to the infection by another class.
-        """
-        return -self._get_infection(namespace)
-
-    @staticmethod
     def _get_recovery(namespace: SimpleNamespace) -> Expression:
         """Return the recovery `mu i_k` of a degree class."""
         return namespace.mu * namespace.target.i
-
-    @staticmethod
-    def _get_mean(s: SimpleNamespace, term: Callable[[SimpleNamespace], Expression]) -> Expression:
-        """Return the mean of a term over every degree class, weighted by the share of the ends of edges."""
-        pair = SimpleNamespace(member=s.target, other=s.target.other, beta=s.beta)
-        weight = HeterogeneousMeanFieldSIRSystem._get_edge_weight(pair)
-        mean: Expression = reduction(weight * term(pair), over=s.target.other) / reduction(weight, over=s.target.other)
-        return mean
 
     def _build_system(self) -> System:
         """Return the system of the SIR epidemic on an uncorrelated power-law network."""
@@ -255,22 +217,16 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             s=1.0 - self.infected,
             i=self.infected,
             r=0.0,
-            k=degrees,
-            P=weights,
             n_members=len(degrees),
         )
         interactions = [
-            Interaction(
+            DegreeClassInfectionInteraction(
                 'infection',
-                roles={'target': 'network'},
-                laws=lambda s: [RateLaw(s.target.i, self._get_mean(s, self._get_infection))],
-                params={'beta': self.beta},
-            ),
-            Interaction(
-                'contagion',
-                roles={'target': 'network'},
-                laws=lambda s: [RateLaw(s.target.s, self._get_mean(s, self._get_susceptible_loss))],
-                params={'beta': self.beta},
+                target='network',
+                beta=self.beta,
+                k=degrees,
+                P=weights,
+                compartments='sir',
             ),
             Interaction(
                 'recovery',

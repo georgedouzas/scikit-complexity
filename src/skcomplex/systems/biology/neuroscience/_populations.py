@@ -906,14 +906,14 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         self.Gamma = Gamma
 
     @staticmethod
-    def _get_kl_gradient(s: SimpleNamespace) -> Expression:
+    def _get_kl_gradient(neuron: SimpleNamespace, mu: Expression) -> Expression:
         """Return the factor `d = 1 - (2 + 1/mu) y + y²/mu` of the gradient.
 
-        The gradient is the one of the polyhomeostatic neuron.
+        The gradient is the one of the polyhomeostatic neuron, with the target mean rate `mu` that the gain plasticity
+        holds.
         """
-        neuron = s.target
         rate = logistic(neuron.x, neuron.b, 1 / neuron.a)
-        gradient: Expression = 1 - (2 + 1 / s.mu) * rate + rate**2 / s.mu
+        gradient: Expression = 1 - (2 + 1 / mu) * rate + rate**2 / mu
         return gradient
 
     def _build_system(self) -> System:
@@ -935,15 +935,17 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 laws=lambda s: [
                     RateLaw(
                         s.target.a,
-                        s.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s)),
+                        s.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s.target, s.mu)),
                     ),
                 ],
             ),
             Interaction(
                 'threshold_plasticity',
                 roles={'target': 'neuron'},
-                params={'eps_b': self.eps_b, 'mu': self.mu},
-                laws=lambda s: [RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s))],
+                params={'eps_b': self.eps_b},
+                laws=lambda s: [
+                    RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s.target, s.gain_plasticity.mu)),
+                ],
             ),
         ]
         return System(self.label, elements=[neuron], interactions=interactions)

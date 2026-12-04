@@ -324,9 +324,9 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             Interaction(
                 'exercise',
                 roles={'target': 'organism'},
-                params={'exercise': self.exercise, 'exercise_time': self.exercise_time, 'duration': self.duration},
+                params={'exercise': self.exercise, 'exercise_time': self.exercise_time},
                 laws=lambda s: [
-                    RateLaw(s.target.G, -s.exercise * pulse(s.t, s.exercise_time, s.duration)),
+                    RateLaw(s.target.G, -s.exercise * pulse(s.t, s.exercise_time, s.meal.duration)),
                 ],
             ),
             ReactionInteraction(
@@ -346,8 +346,8 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'glucagon_secretion',
                 target='organism',
                 products={'N': 1},
-                params={'s_n': self.s_n, 'K': self.K, 'n': self.n},
-                propensity=lambda s: s.s_n * (1 - hill(s.target.G, s.K, s.n)),
+                params={'s_n': self.s_n},
+                propensity=lambda s: s.s_n * (1 - hill(s.target.G, s.insulin_secretion.K, s.insulin_secretion.n)),
             ),
             ReactionInteraction(
                 'glucagon_clearance',

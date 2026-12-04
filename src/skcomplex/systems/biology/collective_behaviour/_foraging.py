@@ -279,7 +279,7 @@ class PheromoneForagingSystem(BaseSystem):
             return False
         x, y = cast('tuple[int, int]', ant.location)
         food = self._get_food()
-        return bool(np.hypot(x - food[0], y - food[1]) > system.get_parameter('food_radius'))
+        return bool(np.hypot(x - food[0], y - food[1]) > system.get_parameter('search.food_radius'))
 
     def _get_home_step(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return the cell one step straight toward the nest."""
@@ -431,7 +431,6 @@ class PheromoneForagingSystem(BaseSystem):
                     'arrival',
                     roles={'target': 'colony/ants'},
                     laws=lambda s: [UpdateLaw(s.target, self._arrive)],
-                    params={'food_radius': self.food_radius},
                 ),
             ],
         )

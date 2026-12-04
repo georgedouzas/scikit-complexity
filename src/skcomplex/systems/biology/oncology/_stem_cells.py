@@ -500,37 +500,35 @@ class StemCellDifferentiationSystem(BaseSystem):
                 raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_normal_renewal(s: SimpleNamespace) -> Expression:
-        """Return the renewal rate of normal progenitors.
+    def _get_normal_renewal(renewal: SimpleNamespace, tissue: SimpleNamespace) -> Expression:
+        """Return the renewal rate of normal progenitors, with the rates that `renewal` holds.
 
         The feedback of the differentiated cells raises it.
         """
-        feedback = s.beta0 * (1 - s.target.ND / (s.target.ND + s.kappa0))
-        renewal: Expression = (s.r1 + feedback) * (1 - s.target.NPr / s.NPmax)
-        return renewal
+        feedback = renewal.beta0 * (1 - tissue.ND / (tissue.ND + renewal.kappa0))
+        rate: Expression = (renewal.r1 + feedback) * (1 - tissue.NPr / renewal.NPmax)
+        return rate
 
-    def _get_therapy_deaths(
-        self,
-        s: SimpleNamespace,
-        therapy: str,
-        start: float,
-        duration: float,
-    ) -> tuple[Expression, Expression]:
+    def _get_therapy_deaths(self, s: SimpleNamespace, deaths: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the death rate of normal progenitors under a therapy.
 
-        The factor of the other death rates comes with it.
+        The factor of the other death rates comes with it. `deaths` holds the doses and the death rates, which the
+        death of normal progenitors holds, and the renewal is that of the interaction `normal_renewal`.
         """
-        if therapy == 'continuous':
-            return s.d2 * s.uc * (1 + s.delta * self._get_normal_renewal(s)), s.uc
-        if therapy == 'pulsed':
-            on = pulse(s.t, start, duration)
-            return s.d2 * s.up * (1 + on * s.delta * self._get_normal_renewal(s)), s.up * (1 + 3 * on)
-        return s.d2, SR(1)
+        renewal = s.normal_renewal
+        if self.therapy == 'continuous':
+            return deaths.d2 * deaths.uc * (1 + deaths.delta * self._get_normal_renewal(renewal, s.target)), deaths.uc
+        if self.therapy == 'pulsed':
+            on = pulse(s.t, self.start, self.duration)
+            death = deaths.d2 * deaths.up * (1 + on * deaths.delta * self._get_normal_renewal(renewal, s.target))
+            return death, deaths.up * (1 + 3 * on)
+        return deaths.d2, SR(1)
 
     def _build_system(self) -> System:
         """Return the system of the eight-compartment system of stem-cell lineages.
 
-        The lineages are normal and malignant.
+        The lineages are normal and malignant. The renewal of normal progenitors holds its rates and the death of normal
+        progenitors the doses and the death rates of the therapy, which the other deaths read as `s.<label>.<name>`.
         """
         m1 = self.m0 * (1 + check_random_state(self.random_state).uniform())
         tissue = StemCellDifferentiationElement('tissue')
@@ -560,27 +558,13 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'normal_renewal',
                 roles={'target': 'tissue'},
                 params={'beta0': self.beta0, 'kappa0': self.kappa0, 'r1': self.r1, 'NPmax': self.NPmax},
-                laws=lambda s: [RateLaw(s.target.NPr, self._get_normal_renewal(s) * s.target.NPr)],
+                laws=lambda s: [RateLaw(s.target.NPr, self._get_normal_renewal(s, s.target) * s.target.NPr)],
             ),
             Interaction(
                 'normal_progenitor_death',
                 roles={'target': 'tissue'},
-                params={
-                    'uc': self.uc,
-                    'up': self.up,
-                    'd2': self.d2,
-                    'delta': self.delta,
-                    'beta0': self.beta0,
-                    'kappa0': self.kappa0,
-                    'r1': self.r1,
-                    'NPmax': self.NPmax,
-                },
-                laws=lambda s: [
-                    RateLaw(
-                        s.target.NPr,
-                        -self._get_therapy_deaths(s, self.therapy, self.start, self.duration)[0] * s.target.NPr,
-                    ),
-                ],
+                params={'uc': self.uc, 'up': self.up, 'd2': self.d2, 'delta': self.delta},
+                laws=lambda s: [RateLaw(s.target.NPr, -self._get_therapy_deaths(s, s)[0] * s.target.NPr)],
             ),
             ReactionInteraction(
                 'mutation',
@@ -599,21 +583,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'normal_basal_death',
                 roles={'target': 'tissue'},
-                params={
-                    'uc': self.uc,
-                    'up': self.up,
-                    'd3': self.d3,
-                    'd2': self.d2,
-                    'delta': self.delta,
-                    'beta0': self.beta0,
-                    'kappa0': self.kappa0,
-                    'r1': self.r1,
-                    'NPmax': self.NPmax,
-                },
+                params={'d3': self.d3},
                 laws=lambda s: [
                     RateLaw(
                         s.target.NBs,
-                        -s.d3 * self._get_therapy_deaths(s, self.therapy, self.start, self.duration)[1] * s.target.NBs,
+                        -s.d3 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.NBs,
                     ),
                 ],
             ),
@@ -670,21 +644,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'malignant_progenitor_death',
                 roles={'target': 'tissue'},
-                params={
-                    'uc': self.uc,
-                    'up': self.up,
-                    'd6': self.d6,
-                    'd2': self.d2,
-                    'delta': self.delta,
-                    'beta0': self.beta0,
-                    'kappa0': self.kappa0,
-                    'r1': self.r1,
-                    'NPmax': self.NPmax,
-                },
+                params={'d6': self.d6},
                 laws=lambda s: [
                     RateLaw(
                         s.target.APr,
-                        -s.d6 * self._get_therapy_deaths(s, self.therapy, self.start, self.duration)[1] * s.target.APr,
+                        -s.d6 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.APr,
                     ),
                 ],
             ),
@@ -698,21 +662,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'malignant_basal_death',
                 roles={'target': 'tissue'},
-                params={
-                    'uc': self.uc,
-                    'up': self.up,
-                    'd7': self.d7,
-                    'd2': self.d2,
-                    'delta': self.delta,
-                    'beta0': self.beta0,
-                    'kappa0': self.kappa0,
-                    'r1': self.r1,
-                    'NPmax': self.NPmax,
-                },
+                params={'d7': self.d7},
                 laws=lambda s: [
                     RateLaw(
                         s.target.ABs,
-                        -s.d7 * self._get_therapy_deaths(s, self.therapy, self.start, self.duration)[1] * s.target.ABs,
+                        -s.d7 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.ABs,
                     ),
                 ],
             ),
@@ -996,14 +950,14 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'arrival',
                 roles={'target': 'patient'},
-                params={'m2': self.m2, 'tau1': self.tau1, 'alpha1': self.alpha1, 'r2': self.r2, 'theta2': self.theta2},
+                params={'tau1': self.tau1, 'alpha1': self.alpha1},
                 laws=lambda s: [
                     RateLaw(
                         s.target.NPB,
-                        s.m2
+                        s.release.m2
                         * s.target.NBM(t=s.t - s.tau1)
-                        * exp(-s.alpha1 * s.tau1 - s.r2 * s.target.APB(t=s.t - s.tau1))
-                        / (s.theta2 + s.target.NPB(t=s.t - s.tau1)),
+                        * exp(-s.alpha1 * s.tau1 - s.release.r2 * s.target.APB(t=s.t - s.tau1))
+                        / (s.release.theta2 + s.target.NPB(t=s.t - s.tau1)),
                     ),
                 ],
             ),
@@ -1075,8 +1029,12 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'conversion',
                 roles={'target': 'patient'},
-                params={'m5': self.m5, 'r4': self.r4},
-                laws=lambda s: [RateLaw(s.target.AS, -s.m5 * exp(-s.r4 * s.target.APB) * s.target.AS)],
+                laws=lambda s: [
+                    RateLaw(
+                        s.target.AS,
+                        -s.conversion_arrival.m5 * exp(-s.conversion_arrival.r4 * s.target.APB) * s.target.AS,
+                    ),
+                ],
             ),
         ]
         return System(
@@ -1284,11 +1242,11 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 target='niche',
                 reactants={'NS': 1},
                 products={'NPr': 2},
-                params={'m1': self.m1, 'beta3': self.beta3, 'beta1': self.beta1},
+                params={'m1': self.m1, 'beta3': self.beta3},
                 propensity=lambda s: s.m1
                 * exp(-s.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
                 * s.target.NS
-                * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
             ),
             ReactionInteraction(
                 'normal_death',
@@ -1299,14 +1257,14 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'normal_division',
                 roles={'target': 'niche'},
-                params={'r2': self.r2, 'beta2': self.beta2, 'beta1': self.beta1},
+                params={'r2': self.r2, 'beta2': self.beta2},
                 laws=lambda s: [
                     RateLaw(
                         s.target.NPr,
                         s.r2
                         * exp(-s.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
                         * s.target.NS
-                        * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                        * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
                     ),
                 ],
             ),
@@ -1325,8 +1283,8 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'maturation',
                 roles={'target': 'niche'},
-                params={'m2': self.m2, 'd2': self.d2},
-                laws=lambda s: [RateLaw(s.target.ND, s.m2 * s.d2 * s.target.NPr)],
+                params={'m2': self.m2},
+                laws=lambda s: [RateLaw(s.target.ND, s.m2 * s.progenitor_loss.d2 * s.target.NPr)],
             ),
             ReactionInteraction(
                 'differentiated_death',
@@ -1337,11 +1295,11 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'leukaemic_renewal',
                 roles={'target': 'niche'},
-                params={'r4': self.r4, 'beta1': self.beta1},
+                params={'r4': self.r4},
                 laws=lambda s: [
                     RateLaw(
                         s.target.AS,
-                        s.r4 * s.target.AS * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                        s.r4 * s.target.AS * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
                     ),
                 ],
             ),
@@ -1350,11 +1308,11 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 target='niche',
                 reactants={'AS': 1},
                 products={'AD': 2},
-                params={'m3': self.m3, 'beta3': self.beta3, 'beta1': self.beta1},
+                params={'m3': self.m3},
                 propensity=lambda s: s.m3
-                * exp(-s.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
+                * exp(-s.normal_differentiation.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
                 * s.target.AS
-                * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
             ),
             ReactionInteraction(
                 'leukaemic_death',
@@ -1365,14 +1323,14 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'leukaemic_division',
                 roles={'target': 'niche'},
-                params={'r5': self.r5, 'beta2': self.beta2, 'beta1': self.beta1},
+                params={'r5': self.r5},
                 laws=lambda s: [
                     RateLaw(
                         s.target.AD,
                         s.r5
-                        * exp(-s.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
+                        * exp(-s.normal_division.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
                         * s.target.AS
-                        * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                        * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
                     ),
                 ],
             ),

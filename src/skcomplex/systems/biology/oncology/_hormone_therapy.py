@@ -753,25 +753,25 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 'deprivation_death',
                 target='tumour',
                 reactants={'AD': 1},
-                params={'d1': self.d1, 'U0': self.U0},
-                propensity=lambda s: s.d1 * (1 - s.target.U / s.U0) * s.target.AD,
+                params={'d1': self.d1},
+                propensity=lambda s: s.d1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
             ),
             ReactionInteraction(
                 'mutation',
                 target='tumour',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={'m1': self.m1, 'U0': self.U0},
-                propensity=lambda s: s.m1 * (1 - s.target.U / s.U0) * s.target.AD,
+                params={'m1': self.m1},
+                propensity=lambda s: s.m1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'tumour'},
-                params={'r2': self.r2, 'b': self.b, 'c2': self.c2},
+                params={'r2': self.r2, 'c2': self.c2},
                 laws=lambda s: [
                     RateLaw(
                         s.target.AI,
-                        s.r2 * (1 - s.b * (s.target.AI + s.c2 * s.target.AD)) * s.target.AI,
+                        s.r2 * (1 - s.dependent_growth.b * (s.target.AI + s.c2 * s.target.AD)) * s.target.AI,
                     ),
                 ],
             ),
@@ -784,8 +784,8 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             Interaction(
                 'suppression',
                 roles={'target': 'tumour'},
-                params={'U0': self.U0, 'du': self.du, 'a': self.a},
-                laws=lambda s: [RateLaw(s.target.U, -s.U0 * s.du * s.a)],
+                params={'a': self.a},
+                laws=lambda s: [RateLaw(s.target.U, -s.androgen_production.U0 * s.androgen_production.du * s.a)],
             ),
         ]
         return System(self.label, elements=[tumour], interactions=interactions)
@@ -1023,14 +1023,16 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 target='tumour',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={'m1': self.m1, 'U0': self.U0},
-                propensity=lambda s: s.m1 * (1 - s.target.U / s.U0) * s.target.AD,
+                params={'m1': self.m1},
+                propensity=lambda s: s.m1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'tumour'},
-                params={'r2': self.r2, 'U0': self.U0},
-                laws=lambda s: [RateLaw(s.target.AI, s.r2 * (1 - s.target.U / s.U0) * s.target.AI)],
+                params={'r2': self.r2},
+                laws=lambda s: [
+                    RateLaw(s.target.AI, s.r2 * (1 - s.target.U / s.androgen_production.U0) * s.target.AI),
+                ],
             ),
             ReactionInteraction(
                 'independent_death',
@@ -1047,8 +1049,9 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             Interaction(
                 'suppression',
                 roles={'target': 'tumour'},
-                params={'U0': self.U0, 'du': self.du},
-                laws=lambda s: [RateLaw(s.target.U, -s.U0 * s.du * s.target.u)],
+                laws=lambda s: [
+                    RateLaw(s.target.U, -s.androgen_production.U0 * s.androgen_production.du * s.target.u),
+                ],
             ),
             *switches,
         ]
@@ -1283,16 +1286,21 @@ class ProstateCellQuotaSystem(BaseSystem):
         self.du = du
 
     @staticmethod
-    def _get_quota_uptake(s: SimpleNamespace, Q: Expression, q: Expression) -> Expression:
+    def _get_quota_uptake(rates: SimpleNamespace, U: Expression, Q: Expression, q: Expression) -> Expression:
         """Return the uptake of androgen into a quota.
 
-        The uptake slows as the quota fills.
+        The uptake slows as the quota fills, at the rates `vm`, `qm`, and `v50` that `rates` holds.
         """
-        uptake: Expression = s.vm * (s.qm - Q) / (s.qm - q) * s.target.U / (s.target.U + s.v50)
+        uptake: Expression = rates.vm * (rates.qm - Q) / (rates.qm - q) * U / (U + rates.v50)
         return uptake
 
     def _build_system(self) -> System:
-        """Return the system of the Portz cell-quota system of prostate cancer."""
+        """Return the system of the Portz cell-quota system of prostate cancer.
+
+        The dependent growth holds `rm` and `q1`, the independent growth `q2`, the change to independent cells the
+        exponent `n`, and the dependent uptake the uptake rates, which the other interactions read as
+        `s.<label>.<name>`.
+        """
         tumour = CellQuotaProstateElement(
             'tumour',
             AD=self.AD,
@@ -1325,14 +1333,14 @@ class ProstateCellQuotaSystem(BaseSystem):
                 target='tumour',
                 reactants={'AI': 1},
                 products={'AD': 1},
-                params={'mx2': self.mx2, 'm502': self.m502, 'n': self.n},
-                propensity=lambda s: s.mx2 * hill(s.target.Q2, s.m502, s.n) * s.target.AI,
+                params={'mx2': self.mx2, 'm502': self.m502},
+                propensity=lambda s: s.mx2 * hill(s.target.Q2, s.m502, s.to_independent.n) * s.target.AI,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'tumour'},
-                params={'rm': self.rm, 'q2': self.q2},
-                laws=lambda s: [RateLaw(s.target.AI, s.rm * (1 - s.q2 / s.target.Q2) * s.target.AI)],
+                params={'q2': self.q2},
+                laws=lambda s: [RateLaw(s.target.AI, s.dependent_growth.rm * (1 - s.q2 / s.target.Q2) * s.target.AI)],
             ),
             ReactionInteraction(
                 'independent_death',
@@ -1343,38 +1351,38 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'dependent_uptake',
                 roles={'target': 'tumour'},
-                params={'vm': self.vm, 'qm': self.qm, 'v50': self.v50, 'q1': self.q1},
-                laws=lambda s: [RateLaw(s.target.Q1, self._get_quota_uptake(s, s.target.Q1, s.q1))],
+                params={'vm': self.vm, 'qm': self.qm, 'v50': self.v50},
+                laws=lambda s: [
+                    RateLaw(s.target.Q1, self._get_quota_uptake(s, s.target.U, s.target.Q1, s.dependent_growth.q1)),
+                ],
             ),
             Interaction(
                 'dependent_use',
                 roles={'target': 'tumour'},
-                params={'rm': self.rm, 'q1': self.q1},
-                laws=lambda s: [RateLaw(s.target.Q1, -s.rm * (s.target.Q1 - s.q1))],
+                laws=lambda s: [RateLaw(s.target.Q1, -s.dependent_growth.rm * (s.target.Q1 - s.dependent_growth.q1))],
             ),
-            ReactionInteraction(
-                'dependent_degradation',
-                target='tumour',
-                reactants={'Q1': 1},
-                k=self.d3,
+            Interaction(
+                'degradation',
+                roles={'target': 'tumour'},
+                params={'d3': self.d3},
+                laws=lambda s: [RateLaw(s.target.Q1, -s.d3 * s.target.Q1), RateLaw(s.target.Q2, -s.d3 * s.target.Q2)],
             ),
             Interaction(
                 'independent_uptake',
                 roles={'target': 'tumour'},
-                params={'vm': self.vm, 'qm': self.qm, 'v50': self.v50, 'q2': self.q2},
-                laws=lambda s: [RateLaw(s.target.Q2, self._get_quota_uptake(s, s.target.Q2, s.q2))],
+                laws=lambda s: [
+                    RateLaw(
+                        s.target.Q2,
+                        self._get_quota_uptake(s.dependent_uptake, s.target.U, s.target.Q2, s.independent_growth.q2),
+                    ),
+                ],
             ),
             Interaction(
                 'independent_use',
                 roles={'target': 'tumour'},
-                params={'rm': self.rm, 'q2': self.q2},
-                laws=lambda s: [RateLaw(s.target.Q2, -s.rm * (s.target.Q2 - s.q2))],
-            ),
-            ReactionInteraction(
-                'independent_degradation',
-                target='tumour',
-                reactants={'Q2': 1},
-                k=self.d3,
+                laws=lambda s: [
+                    RateLaw(s.target.Q2, -s.dependent_growth.rm * (s.target.Q2 - s.independent_growth.q2)),
+                ],
             ),
             Interaction(
                 'psa_leak',
@@ -1685,42 +1693,53 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         self.sigma = sigma
 
     @staticmethod
-    def _get_prostate_volume(s: SimpleNamespace, t: Expression) -> Expression:
+    def _get_prostate_volume(volume: SimpleNamespace, t: Expression) -> Expression:
         """Return the prostate volume in cm³ at the age of the patient.
 
-        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`.
+        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`, with the parameters that the normal growth holds.
         """
-        age = s.age + t / 8760
-        volume: Expression = s.v1 * age**s.phi / (s.v2**s.phi + age**s.phi) + s.v3
-        return volume
+        age = volume.age + t / 8760
+        size: Expression = volume.v1 * age**volume.phi / (volume.v2**volume.phi + age**volume.phi) + volume.v3
+        return size
 
     @staticmethod
-    def _get_receptor_growth(s: SimpleNamespace, psi1: Expression, phi1: Expression) -> Expression:
+    def _get_receptor_growth(receptors: SimpleNamespace, psi1: Expression, phi1: Expression) -> Expression:
         """Return the growth rate that the activated receptors drive.
 
-        The receptors are activated by DHT and testosterone.
+        The receptors are activated by DHT and testosterone, whose parameters `receptors`, the normal growth, holds.
         """
-        UD, UT = s.UD, s.UT
-        growth: Expression = psi1 * UD**2 / (s.psi2**2 + UD**2) + phi1 * UT**2 / (s.phi2**2 + UT**2)
+        UD, UT = receptors.UD, receptors.UT
+        growth: Expression = psi1 * UD**2 / (receptors.psi2**2 + UD**2) + phi1 * UT**2 / (receptors.phi2**2 + UT**2)
         return growth
 
     @staticmethod
-    def _get_receptor_death(s: SimpleNamespace, psi3: Expression) -> Expression:
+    def _get_receptor_death(receptors: SimpleNamespace, psi4: Expression, psi3: Expression) -> Expression:
         """Return the death rate that the activated receptors lower."""
-        death: Expression = psi3 / (s.psi4 + s.UD + s.UT)
+        death: Expression = psi3 / (psi4 + receptors.UD + receptors.UT)
         return death
 
-    def _get_dependent_division(self, s: SimpleNamespace) -> Expression:
+    def _get_dependent_division(
+        self,
+        receptors: SimpleNamespace,
+        division: SimpleNamespace,
+        cells: SimpleNamespace,
+    ) -> Expression:
         """Return the division of androgen-dependent cells.
 
-        The normal and the cancer cells crowd the division.
+        The normal and the cancer cells crowd the division, whose parameters `division` holds.
         """
-        crowding = (s.c1 * s.target.N + s.target.AD + s.target.AI) / s.b2
-        division: Expression = self._get_receptor_growth(s, s.psi1_d, s.phi1_d) * s.target.AD * (1 - crowding)
-        return division
+        crowding = (receptors.c1 * cells.N + cells.AD + cells.AI) / division.b2
+        growth = self._get_receptor_growth(receptors, division.psi1_d, division.phi1_d)
+        rate: Expression = growth * cells.AD * (1 - crowding)
+        return rate
 
     def _build_system(self) -> System:
-        """Return the Jain system of prostate epithelium and cancer, with PSA."""
+        """Return the Jain system of prostate epithelium and cancer, with PSA.
+
+        The normal growth holds the activations, the half saturations of the growth, the crowding `c1`, and the
+        prostate volume, the normal death holds `psi4`, and the dependent division its own rates, which the other
+        interactions read as `s.<label>.<name>`.
+        """
         prostate = AndrogenReceptorProstateElement(
             'prostate',
             N=self.N,
@@ -1763,68 +1782,42 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'normal_death',
                 target='prostate',
                 reactants={'N': 1},
-                params={'psi4': self.psi4, 'UD': self.UD, 'UT': self.UT, 'psi3_n': self.psi3_n},
-                propensity=lambda s: self._get_receptor_death(s, s.psi3_n) * s.target.N,
+                params={'psi4': self.psi4, 'psi3_n': self.psi3_n},
+                propensity=lambda s: self._get_receptor_death(s.normal_growth, s.psi4, s.psi3_n) * s.target.N,
             ),
             Interaction(
                 'dependent_division',
                 roles={'target': 'prostate'},
-                params={
-                    'c1': self.c1,
-                    'b2': self.b2,
-                    'psi1_d': self.psi1_d,
-                    'phi1_d': self.phi1_d,
-                    'UD': self.UD,
-                    'UT': self.UT,
-                    'psi2': self.psi2,
-                    'phi2': self.phi2,
-                },
-                laws=lambda s: [RateLaw(s.target.AD, self._get_dependent_division(s))],
+                params={'b2': self.b2, 'psi1_d': self.psi1_d, 'phi1_d': self.phi1_d},
+                laws=lambda s: [RateLaw(s.target.AD, self._get_dependent_division(s.normal_growth, s, s.target))],
             ),
             ReactionInteraction(
                 'mutation',
                 target='prostate',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={
-                    'c1': self.c1,
-                    'b2': self.b2,
-                    'psi1_d': self.psi1_d,
-                    'phi1_d': self.phi1_d,
-                    'UD': self.UD,
-                    'UT': self.UT,
-                    'psi2': self.psi2,
-                    'phi2': self.phi2,
-                    'm1': self.m1,
-                },
-                propensity=lambda s: s.m1 * self._get_dependent_division(s),
+                params={'m1': self.m1},
+                propensity=lambda s: s.m1
+                * self._get_dependent_division(s.normal_growth, s.dependent_division, s.target),
             ),
             ReactionInteraction(
                 'dependent_death',
                 target='prostate',
                 reactants={'AD': 1},
-                params={'psi4': self.psi4, 'UD': self.UD, 'UT': self.UT, 'psi3_d': self.psi3_d},
-                propensity=lambda s: self._get_receptor_death(s, s.psi3_d) * s.target.AD,
+                params={'psi3_d': self.psi3_d},
+                propensity=lambda s: self._get_receptor_death(s.normal_growth, s.normal_death.psi4, s.psi3_d)
+                * s.target.AD,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'prostate'},
-                params={
-                    'UD': self.UD,
-                    'UT': self.UT,
-                    'psi2': self.psi2,
-                    'phi2': self.phi2,
-                    'psi1_i': self.psi1_i,
-                    'phi1_i': self.phi1_i,
-                    'c1': self.c1,
-                    'b3': self.b3,
-                },
+                params={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
                 laws=lambda s: [
                     RateLaw(
                         s.target.AI,
-                        self._get_receptor_growth(s, s.psi1_i, s.phi1_i)
+                        self._get_receptor_growth(s.normal_growth, s.psi1_i, s.phi1_i)
                         * s.target.AI
-                        * (1 - (s.c1 * s.target.N + s.target.AD + s.target.AI) / s.b3),
+                        * (1 - (s.normal_growth.c1 * s.target.N + s.target.AD + s.target.AI) / s.b3),
                     ),
                 ],
             ),
@@ -1832,15 +1825,14 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'independent_death',
                 target='prostate',
                 reactants={'AI': 1},
-                params={'psi4': self.psi4, 'UD': self.UD, 'UT': self.UT, 'psi3_i': self.psi3_i},
-                propensity=lambda s: self._get_receptor_death(s, s.psi3_i) * s.target.AI,
+                params={'psi3_i': self.psi3_i},
+                propensity=lambda s: self._get_receptor_death(s.normal_growth, s.normal_death.psi4, s.psi3_i)
+                * s.target.AI,
             ),
             Interaction(
                 'psa_production',
                 roles={'target': 'prostate'},
                 params={
-                    'UT': self.UT,
-                    'UD': self.UD,
                     'sigma': self.sigma,
                     'beta_n': self.beta_n,
                     'beta_d': self.beta_d,
@@ -1849,7 +1841,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 laws=lambda s: [
                     RateLaw(
                         s.target.UIP,
-                        (s.UT + s.UD + s.sigma)
+                        (s.normal_growth.UT + s.normal_growth.UD + s.sigma)
                         * (s.beta_n * s.target.N + s.beta_d * s.target.AD + s.beta_i * s.target.AI),
                     ),
                 ],
@@ -1859,16 +1851,11 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 target='prostate',
                 reactants={'UIP': 1},
                 products={'UP': 1},
-                params={
-                    'age': self.age,
-                    'v1': self.v1,
-                    'phi': self.phi,
-                    'v2': self.v2,
-                    'v3': self.v3,
-                    'du1': self.du1,
-                    'Vc': self.Vc,
-                },
-                propensity=lambda s: s.du1 * s.target.UIP * s.target.N / (self._get_prostate_volume(s, s.t) / s.Vc),
+                params={'du1': self.du1},
+                propensity=lambda s: s.du1
+                * s.target.UIP
+                * s.target.N
+                / (self._get_prostate_volume(s.normal_growth, s.t) / s.normal_growth.Vc),
             ),
             ReactionInteraction(
                 'cancer_leak',
@@ -2257,16 +2244,20 @@ class TamoxifenCellCycleSystem(BaseSystem):
         self.d1 = d1
 
     @staticmethod
-    def _get_room(s: SimpleNamespace) -> Expression:
-        """Return the Gompertz room `log(Asat / (Ag + As + Am))`.
+    def _get_room(cycle: SimpleNamespace, tumour: SimpleNamespace) -> Expression:
+        """Return the Gompertz room `log(Asat / (Ag + As + Am))`, with the saturation `Asat` that `cycle` holds.
 
         The room slows the passage through the cell cycle.
         """
-        room: Expression = log(s.Asat / (s.target.Ag + s.target.As + s.target.Am))
+        room: Expression = log(cycle.Asat / (tumour.Ag + tumour.As + tumour.Am))
         return room
 
     def _build_system(self) -> System:
-        """Return a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen."""
+        """Return a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen.
+
+        The exit from G1 holds the saturation `Asat` and the drug kill the volume `V`, which the mitosis and the kill
+        of effectors read as `s.<label>.<name>`.
+        """
         tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am)
         interactions = [
             ReactionInteraction(
@@ -2275,7 +2266,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 reactants={'Ag': 1},
                 products={'As': 1},
                 params={'Asat': self.Asat, 'mg': self.mg},
-                propensity=lambda s: s.mg * s.target.Ag * self._get_room(s),
+                propensity=lambda s: s.mg * s.target.Ag * self._get_room(s, s.target),
             ),
             ReactionInteraction(
                 'synthesis',
@@ -2289,8 +2280,8 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 target='tumour',
                 reactants={'Am': 1},
                 products={'Ag': 2},
-                params={'Asat': self.Asat, 'mm': self.mm},
-                propensity=lambda s: s.mm * s.target.Am * self._get_room(s),
+                params={'mm': self.mm},
+                propensity=lambda s: s.mm * s.target.Am * self._get_room(s.g1_exit, s.target),
             ),
             ReactionInteraction(
                 'drug_kill',
@@ -2349,8 +2340,10 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 'effector_drug_kill',
                 target='tumour',
                 reactants={'E': 1},
-                params={'a2': self.a2, 'V': self.V, 'delta2': self.delta2},
-                propensity=lambda s: s.a2 * s.target.E * (s.target.X2 / s.V + s.delta2 * s.target.X3 / s.V),
+                params={'a2': self.a2, 'delta2': self.delta2},
+                propensity=lambda s: s.a2
+                * s.target.E
+                * (s.target.X2 / s.drug_kill.V + s.delta2 * s.target.X3 / s.drug_kill.V),
             ),
         ]
         return System(

@@ -602,7 +602,8 @@ class LQRadiosensitizerSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a xenograft tumour irradiated in fractions.
 
-        The linear-quadratic system scores the fractions.
+        The linear-quadratic system scores the fractions. The growth holds the division rate `r`, which the damaged
+        cells divide at too, and the transit holds the rate `m1` of every step of the damaged cells toward removal.
         """
         tumour = IrradiatedTumourElement(
             'tumour',
@@ -628,48 +629,21 @@ class LQRadiosensitizerSystem(BaseSystem):
                 params={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
                     RateLaw(s.target.A1, s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
+                    RateLaw(s.target.A5, -s.r * s.target.A5),
+                    RateLaw(s.target.A6, 2 * s.r * s.target.A5),
                 ],
             ),
-            ReactionInteraction(
-                'damaged_division',
-                target='tumour',
-                reactants={'A5': 1},
-                products={'A6': 2},
-                k=self.r,
-            ),
-            ReactionInteraction(
-                'arrest',
-                target='tumour',
-                reactants={'A5': 1},
-                products={'A2': 1},
-                k=self.m1,
-            ),
-            ReactionInteraction(
-                'daughter_arrest',
-                target='tumour',
-                reactants={'A6': 1},
-                products={'A2': 1},
-                k=self.m1,
-            ),
-            ReactionInteraction(
-                'first_dying_transit',
-                target='tumour',
-                reactants={'A2': 1},
-                products={'A3': 1},
-                k=self.m1,
-            ),
-            ReactionInteraction(
-                'second_dying_transit',
-                target='tumour',
-                reactants={'A3': 1},
-                products={'A4': 1},
-                k=self.m1,
-            ),
-            ReactionInteraction(
-                'removal',
-                target='tumour',
-                reactants={'A4': 1},
-                k=self.m1,
+            Interaction(
+                'transit',
+                roles={'target': 'tumour'},
+                params={'m1': self.m1},
+                laws=lambda s: [
+                    RateLaw(s.target.A5, -s.m1 * s.target.A5),
+                    RateLaw(s.target.A6, -s.m1 * s.target.A6),
+                    RateLaw(s.target.A2, s.m1 * (s.target.A5 + s.target.A6 - s.target.A2)),
+                    RateLaw(s.target.A3, s.m1 * (s.target.A2 - s.target.A3)),
+                    RateLaw(s.target.A4, s.m1 * (s.target.A3 - s.target.A4)),
+                ],
             ),
             ReactionInteraction(
                 'sensitizer_elimination',
