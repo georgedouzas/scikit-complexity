@@ -726,7 +726,7 @@ def test_law_reads_a_group_observable_of_the_parameters_of_an_interaction():
     assert reading.drift(0.0, x, p)[problem.states.get_entry('probe.y').start] == pytest.approx(12.0)
 
 
-def _keep(agent, system):
+def _leave(agent, system):
     """Leave an agent as it is."""
     del agent, system
 
@@ -734,7 +734,7 @@ def _keep(agent, system):
 def test_agent_group_observable_reads_the_parameters_of_an_interaction():
     """Test that an observable of the agents of a group reads `s.drag.k` beside their values, and follows it."""
     group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
-    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [UpdateLaw(s.target, _keep)])
+    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [UpdateLaw(s.target, _leave)])
     system = System(
         elements=[group],
         interactions=[drag],

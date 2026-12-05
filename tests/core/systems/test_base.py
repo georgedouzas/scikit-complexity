@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from sklearn.base import clone
@@ -175,7 +176,7 @@ def test_clone_keeps_the_arguments_of_a_named_solver() -> None:
         ({'solver': 'scipy_ode', 'solver_params': {'method': 'bogus'}}, "method of ScipyODESolver is 'bogus'"),
     ],
 )
-def test_prepare_rejects_a_bad_name_or_bad_arguments(settings: dict[str, object], match: str) -> None:
+def test_prepare_rejects_a_bad_name_or_bad_arguments(settings: dict[str, Any], match: str) -> None:
     """A name no solver or backend has, or arguments that do not fit, fail at prepare with the parameter named."""
     with pytest.raises(ValidationError, match=match):
         MeadowSystem(**settings).prepare()

@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import FrozenInstanceError
+from typing import Any
 
 import numpy as np
 import pytest
@@ -22,7 +23,7 @@ def _alignment(kind: str, source: object, variables: list[str] | None = None, **
     return alignment(source, kind=kind, kind_params=settings, variables=variables)
 
 
-def _order(kind: str, source: object, **settings: object) -> np.ndarray:
+def _order(kind: str, source: object, **settings: Any) -> np.ndarray:
     """Return the order of every frame of a source for one kind."""
     return _alignment(kind, source, **settings).order
 

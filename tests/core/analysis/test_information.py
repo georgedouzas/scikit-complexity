@@ -3,6 +3,7 @@
 import itertools
 import math
 from dataclasses import FrozenInstanceError
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -34,7 +35,7 @@ def _analysis(
     )
 
 
-def _information(kind: str, source: object, **settings: object) -> np.ndarray | float:
+def _information(kind: str, source: object, **settings: Any) -> np.ndarray | float:
     """Return the information of a source for one kind."""
     return _analysis(kind, source, **settings).information
 
