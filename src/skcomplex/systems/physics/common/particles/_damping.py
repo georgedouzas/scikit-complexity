@@ -37,7 +37,7 @@ class DampingInteraction(Interaction):
         state:
             The name of the position of the target.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -61,13 +61,13 @@ class DampingInteraction(Interaction):
         target: Role,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         state: str = 'x',
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
         self.state = state
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the position of the target.
@@ -77,6 +77,6 @@ class DampingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.masses).mass
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         x = getattr(target, self.state)
         self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / mass)]

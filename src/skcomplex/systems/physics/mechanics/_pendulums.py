@@ -537,7 +537,7 @@ class DoublePendulumInteraction(LagrangianInteraction):
 class MagnetInteraction(Interaction):
     """Magnet below the plane of a pendulum bob.
 
-    The magnet at `(x0, y0)` attracts the bob of mass `m`, which the interaction `masses` holds, with the energy
+    The magnet at `(x0, y0)` attracts the bob of mass `m`, which the interaction `inertia` holds, with the energy
     `-gamma / sqrt(r² + d²)`, where `r` is the distance of the bob from the magnet in the plane, so the bob follows
     `m x'' = -gamma (x - x0) / (r² + d²)^(3/2)` and `m y'' = -gamma (y - y0) / (r² + d²)^(3/2)`.
 
@@ -560,7 +560,7 @@ class MagnetInteraction(Interaction):
         d:
             The height of the bob above the plane of the magnets.
 
-        masses:
+        inertia:
             The label of the interaction that holds the mass of the bob, such as an `InertiaInteraction`.
 
     Examples:
@@ -580,7 +580,7 @@ class MagnetInteraction(Interaction):
         y0: float = 0.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         d: Annotated[float, RealSet.open(0, oo)] = 0.3,
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -588,7 +588,7 @@ class MagnetInteraction(Interaction):
         self.y0 = y0
         self.gamma = gamma
         self.d = d
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the bob towards the magnet.
@@ -600,7 +600,7 @@ class MagnetInteraction(Interaction):
         super()._prepare(context)
         t, bob = context.t, context.target
         dx, dy = bob.x - context.x0, bob.y - context.y0
-        pull = -context.gamma / (dx**2 + dy**2 + context.d**2) ** (3 / 2) / getattr(context, self.masses).mass
+        pull = -context.gamma / (dx**2 + dy**2 + context.d**2) ** (3 / 2) / getattr(context, self.inertia).mass
         self.laws_ = [RateLaw(bob.x.diff(t, 2), pull * dx), RateLaw(bob.y.diff(t, 2), pull * dy)]
 
 
@@ -733,7 +733,7 @@ class PendulumSpringInteraction(Interaction):
     The spring stretches with the horizontal distance of the bobs.
 
     The spring of stiffness `k` has the energy `k (l2 sin θ2 - l1 sin θ1)² / 2`. Its torque on every pendulum divides by
-    the moment of inertia `m l²` of that pendulum, whose mass and length the interactions `masses` hold, such as
+    the moment of inertia `m l²` of that pendulum, whose mass and length the interactions `inertia` hold, such as
     the swings of the pendulums, so the first follows `θ1'' = k (l2 sin θ2 - l1 sin θ1) cos θ1 / (m1
     l1)` and the second `θ2'' = -k (l2 sin θ2 - l1 sin θ1) cos θ2 / (m2 l2)`, besides their own swing.
 
@@ -750,7 +750,7 @@ class PendulumSpringInteraction(Interaction):
         k:
             The stiffness of the spring.
 
-        masses:
+        inertia:
             The labels of the interactions that hold the `mass` and the `length` of the first and of the second
             pendulum, such as a `PendulumSwingInteraction`.
 
@@ -769,13 +769,13 @@ class PendulumSpringInteraction(Interaction):
         first: Role,
         second: Role,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        masses: tuple[str, str] = ('first_swing', 'second_swing'),
+        inertia: tuple[str, str] = ('first_swing', 'second_swing'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.k = k
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the angular accelerations that the spring gives the two pendulums.
@@ -786,7 +786,7 @@ class PendulumSpringInteraction(Interaction):
         """
         super()._prepare(context)
         first, second, t = context.first, context.second, context.t
-        one, two = (getattr(context, label) for label in self.masses)
+        one, two = (getattr(context, label) for label in self.inertia)
         stretch = two.length * sin(second.theta) - one.length * sin(first.theta)
         self.laws_ = [
             RateLaw(
@@ -806,7 +806,7 @@ class SupportSpringInteraction(Interaction):
     The spring pulls the supports with the forces `±k (x2 - x1)`. Every clock answers with the accelerations of its
     support and its pendulum through its mass matrix `[[m l², m l cos θ], [m l cos θ, M + m]]`, so a force `Q` on the
     support gives `θ'' = -m l cos θ Q / D` and `x'' = m l² Q / D`, with the determinant `D = m l² (M + m) - (m l cos
-    θ)²`. The interactions `masses` of the clocks hold their masses `m` and `M` and their length `l`.
+    θ)²`. The interactions `inertia` of the clocks hold their masses `m` and `M` and their length `l`.
 
     Args:
         label:
@@ -821,7 +821,7 @@ class SupportSpringInteraction(Interaction):
         k:
             The stiffness of the spring.
 
-        masses:
+        inertia:
             The labels of the interactions that hold the masses `m` and `M` and the length `l` of the first and of
             the second clock, such as a `ClockPendulumInteraction`.
 
@@ -840,13 +840,13 @@ class SupportSpringInteraction(Interaction):
         first: Role,
         second: Role,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        masses: tuple[str, str] = ('first_motion', 'second_motion'),
+        inertia: tuple[str, str] = ('first_motion', 'second_motion'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.k = k
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the accelerations that the spring gives the supports and the pendulums of the two clocks.
@@ -860,7 +860,7 @@ class SupportSpringInteraction(Interaction):
         first, second, t = s.first, s.second, s.t
         pull = s.k * (second.x - first.x)
         laws = []
-        holders = (getattr(s, label) for label in self.masses)
+        holders = (getattr(s, label) for label in self.inertia)
         for clock, force, p in zip((first, second), (pull, -pull), holders, strict=True):
             coupling = p.m * p.l * cos(clock.theta)
             determinant = p.m * p.l**2 * (p.M + p.m) - coupling**2
@@ -1155,7 +1155,7 @@ class CoupledPendulumsSystem(systems.BaseSystem):
                     first='left',
                     second='right',
                     k=self.k,
-                    masses=('left_swing', 'right_swing'),
+                    inertia=('left_swing', 'right_swing'),
                 ),
                 PendulumSwingInteraction('left_swing', target='left', mass=self.m1, length=self.l1, g=self.g),
                 PendulumSwingInteraction('right_swing', target='right', mass=self.m2, length=self.l2, g=self.g),
@@ -1967,7 +1967,7 @@ class HuygensClocksSystem(systems.BaseSystem):
                 first=f'clock_{index}',
                 second=f'clock_{index + 1}',
                 k=self.k,
-                masses=(f'motion_{index}', f'motion_{index + 1}'),
+                inertia=(f'motion_{index}', f'motion_{index + 1}'),
             )
             for index in range(self.n_clocks - 1)
         ]

@@ -3037,6 +3037,17 @@ change #143, not to the constructor. The user agreed to the four answers below (
 - **Visuals coloured by a parameter.** As the displays of scikit-learn take their styling in the plotting call and read
   what the estimator exposes, the plotting call takes the value to colour by, such as `color='moves.kind'`, read
   through `get_params` for a parameter, and the element class does not name it.
+- **Done for the interaction a force reads (2026-12-05).** Every force of physics that divided by the mass of another
+  interaction took its label as `masses` and now takes it as `inertia`, with no alias, such as
+  `ConstantForceInteraction('push', target='p', inertia='inertia')`. The renamed forces are those of
+  `physics.common.particles`, the wells, springs and pendulums of mechanics, the gravity of celestial mechanics, and
+  the potential energies of waves. A pair force, such as `GravityInteraction`, `ElasticLinkInteraction` or
+  `SpringInteraction`, takes a pair of labels. `GradientInteraction` takes for `inertia` either a flag or the label or
+  pair of labels of the interaction that holds the masses, so `PotentialEnergyInteraction` passes its label on and no
+  longer reads the mass itself. Every system already builds one `InertiaInteraction` per element, and a group holds
+  its masses as a vector. `NBodySystem` and `SpringChainSystem` keep one per body because every body is an element
+  of its own and their forces bind pairs of elements, so one inertia per group would need the bodies as one group
+  with pair laws inside it, which changes their paths. Runs are unchanged.
 
 ## Audit for the scikit-learn way (task 7.1)
 

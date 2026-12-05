@@ -33,7 +33,11 @@ def test_gravity_keeps_circular_orbit():
             InertiaInteraction('sun_inertia', target='sun', mass=1000.0),
             InertiaInteraction('planet_inertia', target='planet', mass=1e-6),
             GravityInteraction(
-                'gravity', first='sun', second='planet', G=1.0, masses=('sun_inertia', 'planet_inertia'),
+                'gravity',
+                first='sun',
+                second='planet',
+                G=1.0,
+                inertia=('sun_inertia', 'planet_inertia'),
             ),
         ],
         space=ContinuousSpace(n_dim=2),

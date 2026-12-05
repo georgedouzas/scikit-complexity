@@ -87,7 +87,7 @@ def test_spring_conserves_energy():
         interactions=[
             InertiaInteraction('a_inertia', target='a'),
             InertiaInteraction('b_inertia', target='b', mass=2.0),
-            SpringInteraction('spring', first='a', second='b', k=3.0, length=1.0, masses=('a_inertia', 'b_inertia')),
+            SpringInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=('a_inertia', 'b_inertia')),
         ],
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),

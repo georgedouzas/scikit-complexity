@@ -37,7 +37,7 @@ class LinearDragInteraction(Interaction):
         coordinates:
             The names of the coordinates of the target that the drag slows, such as `('x', 'y')` in a plane.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -68,13 +68,13 @@ class LinearDragInteraction(Interaction):
         target: Role,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         coordinates: Sequence[str] = ('x',),
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.gamma = gamma
         self.coordinates = coordinates
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every coordinate of the target.
@@ -84,6 +84,6 @@ class LinearDragInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.masses).mass
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         positions = [getattr(target, name) for name in self.coordinates]
         self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / mass) for x in positions]

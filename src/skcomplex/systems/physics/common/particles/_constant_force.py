@@ -37,7 +37,7 @@ class ConstantForceInteraction(Interaction):
         state:
             The name of the position of the target.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -61,13 +61,13 @@ class ConstantForceInteraction(Interaction):
         target: Role,
         F: npt.ArrayLike = 0.0,
         state: str = 'x',
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.F = F
         self.state = state
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the position of the target.
@@ -77,7 +77,7 @@ class ConstantForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.masses).mass
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         x = getattr(target, self.state)
         force = context.F
         if isinstance(x, FreeModuleElement) and not isinstance(force, FreeModuleElement):

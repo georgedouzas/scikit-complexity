@@ -28,7 +28,7 @@ class ExponentialWellInteraction(Interaction):
     """Potential `k x² e^-x` on a particle in one dimension.
 
     The potential has a well at `x = 0` behind a barrier at `x = 2`. The particle of mass `m` follows
-    `m x'' = -k (2 x - x²) e^-x`, with the mass of the interaction `masses`.
+    `m x'' = -k (2 x - x²) e^-x`, with the mass of the interaction `inertia`.
 
     Args:
         label:
@@ -40,7 +40,7 @@ class ExponentialWellInteraction(Interaction):
         k:
             The strength of the potential.
 
-        masses:
+        inertia:
             The label of the interaction that holds the mass of the particle, such as an `InertiaInteraction`.
 
     Examples:
@@ -57,12 +57,12 @@ class ExponentialWellInteraction(Interaction):
         *,
         target: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 2.0,
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.k = k
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the particle, the force `-dU/dx` over its mass.
@@ -74,7 +74,7 @@ class ExponentialWellInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         force = -context.k * (2 * x - x**2) * exp(-x)
-        self.laws_ = [RateLaw(x.diff(context.t, 2), force / getattr(context, self.masses).mass)]
+        self.laws_ = [RateLaw(x.diff(context.t, 2), force / getattr(context, self.inertia).mass)]
 
 
 class ParticleInAWellSystem(BaseSystem):

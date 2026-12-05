@@ -23,7 +23,8 @@ def test_elastic_link_conserves_energy_and_momentum():
     """Test that two masses joined by a spring keep their total energy and momentum."""
     masses = [Element('a', values={'x': 0.0}), Element('b', values={'x': 2.0})]
     inertias = [InertiaInteraction('a_inertia', target='a'), InertiaInteraction('b_inertia', target='b', mass=2.0)]
-    link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, masses=('a_inertia', 'b_inertia'))
+    labels = ('a_inertia', 'b_inertia')
+    link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=labels)
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     system = System(elements=masses, interactions=[*inertias, link], solver=solver).prepare()
     trajectory = system.simulate(until=5.0, dt=0.1, initial_state={"a.x'": 1.0})

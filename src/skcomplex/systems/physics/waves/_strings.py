@@ -107,7 +107,7 @@ class PotentialEnergyInteraction(GradientInteraction):
     Its force on every particle changes its velocity.
 
     The force `-dU/dx` on every particle, divided by its mass `m`, gives the second derivative of its position,
-    `x'' = -dU/dx / m`, with the mass `s.<masses>.mass` of the interaction that holds it. A subclass binds one role
+    `x'' = -dU/dx / m`, with the mass `s.<inertia>.mass` of the interaction that holds it. A subclass binds one role
     per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
 
     Args:
@@ -123,7 +123,7 @@ class PotentialEnergyInteraction(GradientInteraction):
         states:
             The name of the vector state that holds the position of every particle.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`, or
             the labels of the interactions that hold the masses of the first and of the second body of a pair.
 
@@ -148,19 +148,9 @@ class PotentialEnergyInteraction(GradientInteraction):
         target: Role,
         potential: Callable[[SimpleNamespace], object] | None = None,
         states: str | tuple[str, ...] = 'x',
-        masses: str | tuple[str, str] = 'inertia',
+        inertia: str | tuple[str, str] = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states, potential=potential, inertia=True)
-        self.masses = masses
-
-    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression:
-        """Return the mass of the member a role binds, from the interaction that holds it.
-
-        A pair reads the mass of its role `second` from the second label and of every other role from the first.
-        """
-        if isinstance(self.masses, str):
-            return getattr(namespace, self.masses).mass
-        return getattr(namespace, self.masses[1] if role == 'second' else self.masses[0]).mass
+        super().__init__(label, target=target, states=states, potential=potential, inertia=inertia)
 
 
 class HarmonicPotentialInteraction(PotentialEnergyInteraction):
@@ -184,7 +174,7 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the position of the particle.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -201,9 +191,9 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
         states: str = 'x',
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states, masses=masses)
+        super().__init__(label, target=target, states=states, inertia=inertia)
         self.k = k
         self.center = center
 
@@ -253,7 +243,7 @@ class SpringInteraction(PotentialEnergyInteraction):
         states:
             The name of the vector state that holds the positions of the particles.
 
-        masses:
+        inertia:
             The labels of the interactions that hold the masses of the first and of the second particle.
 
     Examples:
@@ -271,9 +261,9 @@ class SpringInteraction(PotentialEnergyInteraction):
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         states: str = 'x',
-        masses: tuple[str, str] = ('inertia', 'inertia'),
+        inertia: tuple[str, str] = ('inertia', 'inertia'),
     ) -> None:
-        super().__init__(label, target=first, states=states, masses=masses)
+        super().__init__(label, target=first, states=states, inertia=inertia)
         self.first = first
         self.second = second
         self.k = k
@@ -320,7 +310,7 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         omega:
             The angular frequency of the anchor.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -338,9 +328,9 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
         center: npt.ArrayLike = 0.0,
         amplitude: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, k=k, center=center, masses=masses)
+        super().__init__(label, target=target, k=k, center=center, inertia=inertia)
         self.amplitude = amplitude
         self.omega = omega
 
@@ -502,7 +492,7 @@ class SpringChainSystem(BaseSystem):
                 first=f'mass_{index}',
                 second=f'mass_{index + 1}',
                 k=self.k,
-                masses=(f'inertia_{index}', f'inertia_{index + 1}'),
+                inertia=(f'inertia_{index}', f'inertia_{index + 1}'),
             )
             for index in range(self.n_masses - 1)
         ]
@@ -514,14 +504,14 @@ class SpringChainSystem(BaseSystem):
                 center=[0.0, 0.0],
                 amplitude=self.amplitude,
                 omega=self.omega,
-                masses='inertia_0',
+                inertia='inertia_0',
             ),
             DrivenAnchorInteraction(
                 'right_end',
                 target=f'mass_{self.n_masses - 1}',
                 k=self.k,
                 center=[self.length, 0.0],
-                masses=f'inertia_{self.n_masses - 1}',
+                inertia=f'inertia_{self.n_masses - 1}',
             ),
         ]
         return System(

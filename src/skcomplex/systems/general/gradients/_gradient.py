@@ -26,7 +26,8 @@ class GradientInteraction(Interaction):
 
     Every state `x` that the interaction moves follows the gradient flow `x' = -dU/dx`, where `U` is the potential. A
     vector state gets the gradient of every component. With `inertia` the force moves the second derivative instead,
-    Newton's law `RateLaw(x.diff(t, 2), -dU/dx / m)`, divided by the mass `m` of the member when it has one.
+    Newton's law `RateLaw(x.diff(t, 2), -dU/dx / m)`, divided by the mass of the interaction `inertia` names or by
+    the mass `m` of the member when it has one.
 
     On a field, the potential is the density `f` of a functional `F`, the integral of `f` over space, and may read the
     field, its derivatives, and its Laplacian. With `variational` the field moves by the functional derivative of `F`,
@@ -63,8 +64,10 @@ class GradientInteraction(Interaction):
             Whether the rate is the Laplacian of the derivative of the potential, which conserves the total of a field.
 
         inertia:
-            Whether the force moves the second derivative of every state, divided by the mass `m` of the member when it
-            has one.
+            Whether the force moves the second derivative of every state. With `True` the force is divided by the mass
+            `m` of the member when it has one. A label, such as `'inertia'`, names the interaction that holds the
+            masses of the members, such as an `InertiaInteraction`, and a pair of labels names one for every other role
+            and one for the role `second`.
 
         params:
             The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
@@ -97,7 +100,7 @@ class GradientInteraction(Interaction):
         sources: tuple[Role, ...] = (),
         variational: bool = False,
         conserved: bool = False,
-        inertia: bool = False,
+        inertia: bool | str | tuple[str, str] = False,
         params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, params=params)
@@ -299,7 +302,10 @@ class GradientInteraction(Interaction):
     def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression | None:
         """Return the mass of the member a role binds, or `None` for a unit mass.
 
-        It is the value `m` of the member when it has one, the hook a subclass overrides to read the mass from the
-        interaction that holds it.
+        It is the mass of the interaction `inertia` names, or else the value `m` of the member when it has one.
         """
+        if isinstance(self.inertia, str):
+            return getattr(namespace, self.inertia).mass
+        if isinstance(self.inertia, tuple):
+            return getattr(namespace, self.inertia[1] if role == 'second' else self.inertia[0]).mass
         return getattr(getattr(namespace, role), 'm', None)

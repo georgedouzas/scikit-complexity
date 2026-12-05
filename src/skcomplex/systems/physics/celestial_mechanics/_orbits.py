@@ -242,7 +242,7 @@ class GravityInteraction(Interaction):
     The energy is `-G * m_first * m_second / |x_first - x_second|`, and its gradient moves both particles: the first
     follows `x_first'' = -G m_second (x_first - x_second) / |x_first - x_second|³` and the second the opposite pull
     `x_second'' = G m_first (x_first - x_second) / |x_first - x_second|³`, with the masses of the interactions
-    `masses`.
+    `inertia`.
 
     Args:
         label:
@@ -257,7 +257,7 @@ class GravityInteraction(Interaction):
         G:
             The gravitational constant.
 
-        masses:
+        inertia:
             The labels of the interactions that hold the masses of the first and of the second particle, such as
             an `InertiaInteraction`.
 
@@ -276,13 +276,13 @@ class GravityInteraction(Interaction):
         first: Role,
         second: Role,
         G: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        masses: tuple[str, str] = ('first_inertia', 'second_inertia'),
+        inertia: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.G = G
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the accelerations of the positions `x` of both particles.
@@ -296,7 +296,7 @@ class GravityInteraction(Interaction):
         gap = first.x - second.x
         pull = context.G * gap / sqrt(gap.dot_product(gap)) ** 3
         t = context.t
-        first_mass, second_mass = (getattr(context, label).mass for label in self.masses)
+        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
         self.laws_ = [RateLaw(first.x.diff(t, 2), -second_mass * pull), RateLaw(second.x.diff(t, 2), first_mass * pull)]
 
 
@@ -585,7 +585,7 @@ class NBodySystem(BaseSystem):
                 first=f'body_{first}',
                 second=f'body_{second}',
                 G=G,
-                masses=(f'inertia_{first}', f'inertia_{second}'),
+                inertia=(f'inertia_{first}', f'inertia_{second}'),
             )
             for first, second in itertools.combinations(range(len(bodies)), 2)
         ]

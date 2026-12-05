@@ -40,7 +40,7 @@ class PeriodicForceInteraction(Interaction):
         coordinates:
             The names of the coordinates of the target that the force drives.
 
-        masses:
+        inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
@@ -64,14 +64,14 @@ class PeriodicForceInteraction(Interaction):
         F: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         coordinates: Sequence[str] = ('x',),
-        masses: str = 'inertia',
+        inertia: str = 'inertia',
     ) -> None:
         super().__init__(label)
         self.target = target
         self.F = F
         self.omega = omega
         self.coordinates = coordinates
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every coordinate of the target.
@@ -81,6 +81,6 @@ class PeriodicForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.masses).mass
+        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         force = context.F * cos(context.omega * t)
         self.laws_ = [RateLaw(getattr(target, name).diff(t, 2), force / mass) for name in self.coordinates]

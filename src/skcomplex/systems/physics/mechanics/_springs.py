@@ -33,7 +33,7 @@ class ElasticLinkInteraction(Interaction):
     """Spring of stiffness `k` and rest length `length` between two masses on a line.
 
     The energy is `k (|x1 - x2| - length)² / 2`, so the masses follow `m1 x1'' = f` and `m2 x2'' = -f`, with the force
-    `f = -k (|x1 - x2| - length) (x1 - x2) / |x1 - x2|`, with the masses of the interactions `masses`. It is the
+    `f = -k (|x1 - x2| - length) (x1 - x2) / |x1 - x2|`, with the masses of the interactions `inertia`. It is the
     spring between two carts, the bond of a diatomic molecule, or the coupling of two floors of a building.
 
     Args:
@@ -52,7 +52,7 @@ class ElasticLinkInteraction(Interaction):
         length:
             The rest length.
 
-        masses:
+        inertia:
             The labels of the interactions that hold the masses of the first and of the second mass.
 
     Examples:
@@ -62,8 +62,8 @@ class ElasticLinkInteraction(Interaction):
         >>> from skcomplex.systems.physics.mechanics import ElasticLinkInteraction
         >>> left, right = Element('left', values={'x': 0.0}), Element('right', values={'x': 2.0})
         >>> inertias = [InertiaInteraction(f'{name}_inertia', target=name) for name in ('left', 'right')]
-        >>> masses = ('left_inertia', 'right_inertia')
-        >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0, masses=masses)
+        >>> labels = ('left_inertia', 'right_inertia')
+        >>> link = ElasticLinkInteraction('bond', first='left', second='right', k=1.0, length=1.0, inertia=labels)
         >>> system = System(elements=[left, right], interactions=[*inertias, link], until=1.0, dt=1.0)
         >>> trajectory = system.prepare().simulate()
         >>> round(float(trajectory.get_values('left.x')[-1] + trajectory.get_values('right.x')[-1]), 6)
@@ -80,14 +80,14 @@ class ElasticLinkInteraction(Interaction):
         second: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        masses: tuple[str, str] = ('first_inertia', 'second_inertia'),
+        inertia: tuple[str, str] = ('first_inertia', 'second_inertia'),
     ) -> None:
         super().__init__(label)
         self.first = first
         self.second = second
         self.k = k
         self.length = length
-        self.masses = masses
+        self.inertia = inertia
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the accelerations of both masses.
@@ -101,7 +101,7 @@ class ElasticLinkInteraction(Interaction):
         gap = first.x - second.x
         distance = sqrt(gap**2)
         force = -context.k * (distance - context.length) * gap / distance
-        first_mass, second_mass = (getattr(context, label).mass for label in self.masses)
+        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
         self.laws_ = [
             RateLaw(first.x.diff(t, 2), force / first_mass),
             RateLaw(second.x.diff(t, 2), -force / second_mass),
@@ -281,31 +281,31 @@ class TwoMassSpringDamperSystem(BaseSystem):
                     target='first',
                     k=self.k1,
                     center=rest1,
-                    masses='first_inertia',
+                    inertia='first_inertia',
                 ),
                 RestoringForceInteraction(
                     'right_spring',
                     target='second',
                     k=self.k2,
                     center=rest2,
-                    masses='second_inertia',
+                    inertia='second_inertia',
                 ),
                 ElasticLinkInteraction('middle_spring', first='first', second='second', k=self.k, length=self.l2),
-                LinearDragInteraction('first_damper', target='first', gamma=self.b1, masses='first_inertia'),
-                LinearDragInteraction('second_damper', target='second', gamma=self.b2, masses='second_inertia'),
+                LinearDragInteraction('first_damper', target='first', gamma=self.b1, inertia='first_inertia'),
+                LinearDragInteraction('second_damper', target='second', gamma=self.b2, inertia='second_inertia'),
                 PeriodicForceInteraction(
                     'first_force',
                     target='first',
                     F=self.F1,
                     omega=self.omega1,
-                    masses='first_inertia',
+                    inertia='first_inertia',
                 ),
                 PeriodicForceInteraction(
                     'second_force',
                     target='second',
                     F=self.F2,
                     omega=self.omega2,
-                    masses='second_inertia',
+                    inertia='second_inertia',
                 ),
             ],
         )
