@@ -3011,6 +3011,33 @@ build was read with the values they pass.
     frequencies is solved by an equation of the system. The minority strategies, the settler propensities, the
     predisposition of a hire, and the incomes of the households change during the run.
 
+### Values per member the scikit-learn way (answers of the user, 2026-12-05)
+
+scikit-learn places a value by its size. A value per sample is data, given to `fit` or `predict` like `sample_weight`,
+never to the constructor. A value per feature or per class can be a constructor parameter, like `monotonic_cst`,
+`categorical_features` and `class_weight`, and `fit` checks it against the data. The members a model fixes, such as
+the bodies of a three-body problem, the neurons of a network or the sites of a lattice, are like features, so their
+fixed values are constructor parameters per member and `prepare` checks their length. The members data brings, such as
+agents created during a run or the individuals of a record, are like samples, and their values belong to the data of
+change #143, not to the constructor. The user agreed to the four answers below ("agree, go").
+
+- **The interaction a force reads.** A force names the interaction that holds the mass by its label, as a pipeline
+  names its steps. The argument is named for what it holds, `inertia`, not `masses`, such as
+  `HarmonicPotentialInteraction('trap', target='p', inertia='inertia')`, and a pair force takes a pair of labels. One
+  `InertiaInteraction` holds the masses of a group as a vector, not one interaction per body. `MassPointElement` and
+  `StaticChargeElement` stay removed.
+- **Vectors per member.** A parameter per member may hold a vector per member, an array of shape `(n_members, k)`,
+  checked by `prepare` like `validate_data` checks a shape, with no new type. It holds the topic weights of a resident,
+  a row of Hopfield weights, and the centre of a trap.
+- **Entries of `params` per member.** scikit-learn marks the meaning of a value explicitly, as `categorical_features`
+  or `set_fit_request(sample_weight=True)` do, and never guesses it from a shape. `Interaction` and the general
+  interactions that take `params` take `per_member`, a mapping from the name of an entry to the role whose members it
+  has a value for, such as `Interaction('ethics', params={'e': values}, per_member={'e': 'target'})`. The `PerMember`
+  annotation stays the way for constructor arguments of a class.
+- **Visuals coloured by a parameter.** As the displays of scikit-learn take their styling in the plotting call and read
+  what the estimator exposes, the plotting call takes the value to colour by, such as `color='moves.kind'`, read
+  through `get_params` for a parameter, and the element class does not name it.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
