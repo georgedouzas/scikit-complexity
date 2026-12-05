@@ -102,15 +102,15 @@
           the identification experiment
   - [x] 7.3.3 Wave 3, systems by field
   - [ ] 7.3.4 Wave 4, privacy, attribute rules and docs
-    - [ ] 7.3.4.1 S7 for one-off parts: give Interaction a params argument read by its laws and by get_params, as
+    - [x] 7.3.4.1 S7 for one-off parts: give Interaction a params argument read by its laws and by get_params, as
           FunctionTransformer takes kw_args, then move the model parameters of the systems that use one-off
           interactions from their elements onto them
-    - [ ] 7.3.4.2 Read the parameters of a component through one route, `get_params` or its private engine
+    - [x] 7.3.4.2 Read the parameters of a component through one route, `get_params` or its private engine
           counterpart, in place of every `getattr` by a computed name in the core and the general systems, and add a
           convention check that reports such reads (answer of the user, 2026-12-02)
-    - [ ] 7.3.4.3 Give the general recipes and the general interactions `params`, so the systems built on them hold
+    - [x] 7.3.4.3 Give the general recipes and the general interactions `params`, so the systems built on them hold
           their model parameters on the interaction, and let observables and agent rules read interaction parameters
-    - [ ] 7.3.4.4 Move every model parameter still left on an element onto its interaction in every field, with no
+    - [x] 7.3.4.4 Move every model parameter still left on an element onto its interaction in every field, with no
           exception for recipe systems, agent models, values observables read, or `BeerGameSystem`, and restore the
           bounds of the moved parameters as checks of the interactions
     - [ ] 7.3.4.5 Move every fixed value per member still on an element, such as masses, natural frequencies,
