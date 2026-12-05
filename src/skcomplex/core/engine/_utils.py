@@ -548,6 +548,10 @@ def default_of(component: object, name: str) -> object:
         >>> default_of(FlowInteraction, 'target')
         0.0
     """
+    if isinstance(component, BaseComponent):
+        own = own_declarations(component)
+        if name in own:
+            return declared_value(component, name, own[name])
     return declared_variables(component)[name][1]
 
 

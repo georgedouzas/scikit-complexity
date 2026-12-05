@@ -181,11 +181,14 @@ class DeclaredElement(Element):
             value:
                 The value of the variable.
         """
+        declared = self._get_declared()
+        if name in declared:
+            return declared[name][0]
         companions = self._get_companions()
         if name in companions:
             state, position = companions[name]
             return self._get_initial(state)[position]
-        return self._get_declared()[name][0]
+        return declared[name][0]
 
     def set_params(self, **params: object) -> Self:
         """Set arguments of the constructor and values of declared variables.
