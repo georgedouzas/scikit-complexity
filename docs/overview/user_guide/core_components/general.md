@@ -14,7 +14,7 @@ The package has one subpackage per concept, and every recipe is imported from it
 | `elements` | amounts and bodies | `NonnegativeElement`, `PointElement` |
 | `reactions` | reactions at a product propensity | `ReactionInteraction`, `ReactionNetworkSystem` |
 | `kinetics` | encounters of distributions | `EncounterInteraction` |
-| `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
+| `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `RelaxationInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
 | `agents` | agent rules | `MovementInteraction`, `ChoiceInteraction`, `ImitationInteraction`, `EvolutionInteraction`, `BirthDeathInteraction` |
 | `matching` | markets that pair two groups | `MatchingInteraction` and its named rules |
 | `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `ProductionLaw`, `SubstitutionLaw`, their structures, `GeometryVisual`, and `RewritingSolver` |
@@ -685,6 +685,33 @@ The living fall from 100 to 60.65, the curve `100 exp(-t / 20)`, the dead hold t
 `population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system leaves `None`, such as births, and
 a flow out of it enters `None`. The [loops analysis](../build_a_custom_system/stocks_and_flows.md#feedback-loops) reads
 every flow as a node between its stocks.
+
+See its [API entry][skcomplex.systems.general.dynamics].
+
+## RelaxationInteraction
+
+A `RelaxationInteraction` brings a state of a target towards a goal over a relaxation time, at the rate
+`(goal - x) / time`, with an optional noise. A goal, a time, or a noise is a number, which the laws read as a parameter
+of the interaction, or a function of the namespace that reads the target from `s.target`, the time from `s.t`, and the
+entries of `params` by name. A state named with a prime, such as `"x'"`, relaxes the derivative, such as the speed of a
+car. Several fields give it their own name: `LeakyIntegrationInteraction` in neuroscience,
+`SpeedAdaptationInteraction` in traffic, `PartialAdjustmentInteraction` in the economics of resources,
+`MassExchangeInteraction` in chemical kinetics, and `RelaxationTimeInteraction` in the kinetic equations of a gas. Here
+a tank at 0 relaxes towards 2 over a time of 0.5.
+
+```python
+from skcomplex.core.components.elements import Element
+from skcomplex.core.systems import System
+from skcomplex.systems.general.dynamics import RelaxationInteraction
+
+tank = Element('tank', values={'x': 0.0})
+relax = RelaxationInteraction('relax', target='tank', goal=2.0, time=0.5)
+trajectory = System(elements=[tank], interactions=[relax], until=1.0, dt=0.5).prepare().simulate()
+trajectory.get_values('tank.x').round(3).tolist()
+```
+
+The tank rises to 1.264 and then 1.729, the curve `2 (1 - exp(-t / 0.5))`. The goal is the parameter `relax.goal`, so a
+sweep over `relax.goal` or `relax__goal` changes the run.
 
 See its [API entry][skcomplex.systems.general.dynamics].
 

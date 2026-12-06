@@ -12,12 +12,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_symbolics import SR, Expression, vector
-from sage.modules.free_module_element import FreeModuleElement
+from sage.all__sagemath_symbolics import Expression
 
-from ....core import Tags
-from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
 from ....core.components.laws.utils import coordinate, gradient, inverse_helmholtz, maximum_entropy, moment
 from ....core.components.spaces import LatticeSpace, PhaseSpace
 from ....core.engine.backends import BaseBackend
@@ -25,6 +21,7 @@ from ....core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangian
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
+from ...general.dynamics import RelaxationInteraction
 from ...general.kinetics import EncounterInteraction
 from ..common.fields import AdvectionInteraction, PhaseSpaceDensityElement
 
@@ -61,7 +58,7 @@ class GasDensityElement(PhaseSpaceDensityElement):
     _visual = ('image', {'moments': (0,)})
 
 
-class RelaxationTimeInteraction(Interaction):
+class RelaxationTimeInteraction(RelaxationInteraction):
     """Relaxation of a state towards a goal over a relaxation time.
 
     The state follows `x' = (goal - x) / time`, with the noise `noise dW` when one is given. With a constant goal and
@@ -104,76 +101,6 @@ class RelaxationTimeInteraction(Interaction):
         >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate law, with a noise law for a noise."""
-        return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _evaluate(self, name: str, value: object, context: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or the symbol of a number, the parameter `name`."""
-        return value(context) if callable(value) else getattr(context, name)
-
-    def _get_goal(self, context: SimpleNamespace) -> object:
-        """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate('goal', self.goal, context)
-
-    def _get_time(self, context: SimpleNamespace) -> object:
-        """Return the relaxation time."""
-        return self._evaluate('time', self.time, context)
-
-    def _get_noise(self, context: SimpleNamespace) -> object:
-        """Return the amplitude of the noise, or `None` for none."""
-        return None if self.noise is None else self._evaluate('noise', self.noise, context)
-
-    def _check(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                A goal, a time, or a noise is neither callable nor a number.
-        """
-        super()._check()
-        for name, value in (('goal', self.goal), ('time', self.time), ('noise', self.noise)):
-            if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation of the state of the target and its noise.
-
-        Args:
-            context:
-                The namespace of the target, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        x = getattr(context.target, self.state)
-        goal = self._get_goal(context)
-        if isinstance(x, FreeModuleElement) and not isinstance(goal, FreeModuleElement):
-            goal = vector(SR, [goal] * len(x))
-        laws: list[BaseLaw] = [RateLaw(x.diff(context.t), (goal - x) / self._get_time(context))]
-        noise = self._get_noise(context)
-        if noise is not None:
-            laws.append(NoiseLaw(x, noise))
-        self.laws_ = laws
 
 
 class BhatnagarGrossKrookInteraction(RelaxationTimeInteraction):

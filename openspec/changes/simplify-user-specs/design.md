@@ -3133,6 +3133,15 @@ change #143, not to the constructor. The user agreed to the four answers below (
   parameter of the layout, so a sweep of its dotted path changes the parameter and not the law: sweeping `relax.goal`
   over 2 and 4 gives one result twice, while `relax__goal` doubles it. Reading the symbol, as the other two do, fixes
   it.
+- **Decided and done (answer of the user, 2026-12-06).** One `RelaxationInteraction` in `systems/general/dynamics`
+  holds the relaxation, with the hooks `_get_goal`, `_get_time` and `_get_noise` for subclasses such as
+  `OptimalVelocityInteraction` and `BhatnagarGrossKrookInteraction`. The five field classes, with
+  `MassExchangeInteraction`, are subclasses that only rename. A number setting of the relaxation and of
+  `MichaelisMentenInteraction` reads the symbol of its parameter, and a test checks that a sweep of the dotted path
+  equals the `set_params` sweep. The default runs of 179 of the 183 systems that use them are bit for bit the same; four
+  oncology and signalling systems, `DelayedDCVaccineSystem`, `GliomaChemovirotherapySystem`, `KirschnerPanettaSystem`
+  and `SirnaTGFBetaSystem`, differ by at most 3e-5 relative, the roundoff of a symbol in place of a float in
+  `vmax` and `km`.
 
 ## Audit for the scikit-learn way (task 7.1)
 

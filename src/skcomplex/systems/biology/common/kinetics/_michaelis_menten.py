@@ -124,9 +124,14 @@ class MichaelisMentenInteraction(ReactionInteraction):
                 error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
                 raise ValidationError(error_msg)
 
-    def _evaluate(self, value: Callable[[SimpleNamespace], object] | float, namespace: SimpleNamespace) -> object:
-        """Return the value of a function of the namespace, or a number as it is."""
-        return value(namespace) if callable(value) else value
+    def _evaluate(
+        self,
+        name: str,
+        value: Callable[[SimpleNamespace], object] | float,
+        namespace: SimpleNamespace,
+    ) -> object:
+        """Return the value of a function, or the parameter symbol `name` of a number."""
+        return value(namespace) if callable(value) else getattr(namespace, name)
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the saturating propensity of the substrate.
@@ -145,7 +150,8 @@ class MichaelisMentenInteraction(ReactionInteraction):
             substrate = SR(self.substrate(namespace))
         else:
             substrate = SR(getattr(namespace.target, self.substrate))
-        vmax, km = SR(self._evaluate(self.vmax, namespace)), SR(self._evaluate(self.km, namespace))
+        vmax = SR(self._evaluate('vmax', self.vmax, namespace))
+        km = SR(self._evaluate('km', self.km, namespace))
         propensity = vmax * substrate / (km + substrate)
         for state, coefficient in self._get_terms(self._get_modifiers(), namespace, 'modifiers'):
             propensity *= state**coefficient

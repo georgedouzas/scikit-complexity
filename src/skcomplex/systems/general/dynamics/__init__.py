@@ -10,6 +10,7 @@ from ._equation import EquationInteraction
 from ._flow import FlowInteraction
 from ._network_dynamical import NetworkDynamicalSystem
 from ._reaction_diffusion import ReactionDiffusionSystem
+from ._relaxation import RelaxationInteraction
 from ._stock_flow import StockFlowSystem
 
 __all__: list[str] = [
@@ -19,5 +20,6 @@ __all__: list[str] = [
     'FlowInteraction',
     'NetworkDynamicalSystem',
     'ReactionDiffusionSystem',
+    'RelaxationInteraction',
     'StockFlowSystem',
 ]

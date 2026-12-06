@@ -6,19 +6,10 @@ A speed adaptation brings a speed or a flow towards a desired one over an adapta
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
-from types import SimpleNamespace
-
-from .....core import Tags
-from .....core.components.interactions import Interaction
-from .....core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from .....core.errors import ValidationError
-from .....core.types import Role
-
-type Setting = Callable[[SimpleNamespace], object] | float
+from ....general.dynamics import RelaxationInteraction
 
 
-class SpeedAdaptationInteraction(Interaction):
+class SpeedAdaptationInteraction(RelaxationInteraction):
     """Adaptation of a speed or a flow towards a desired one over an adaptation time.
 
     Traffic engineering names it the speed adaptation of a driver, as in the optimal velocity and Payne-Whitham models.
@@ -66,79 +57,3 @@ class SpeedAdaptationInteraction(Interaction):
         >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Setting = 0.0,
-        time: Setting = 1.0,
-        noise: Setting | None = None,
-        params: Mapping[str, object] | None = None,
-    ) -> None:
-        super().__init__(label, params=params)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate, with a noise when the interaction has one.
-
-        It has one when the noise is given or a subclass writes `_get_noise`.
-        """
-        noisy = self.noise is not None or type(self)._get_noise is not SpeedAdaptationInteraction._get_noise
-        return self._get_variant_tags((RateLaw, NoiseLaw) if noisy else (RateLaw,))
-
-    def _check(self) -> None:
-        """Raise an error for a goal, a time, or a noise that is no function or number.
-
-        Raises:
-            ValidationError:
-                A goal, a time, or a noise is neither callable nor a number.
-        """
-        super()._check()
-        for name, value in (('goal', self.goal), ('time', self.time), ('noise', self.noise)):
-            if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation of the value of the target and its noise.
-
-        Args:
-            context:
-                The namespace of the target, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        s, t = context, context.t
-        position = getattr(s.target, self.state.rstrip("'"))
-        order = len(self.state) - len(self.state.rstrip("'"))
-        value = position.diff(t, order) if order else position
-        laws: list[BaseLaw] = [RateLaw(value.diff(t), (self._get_goal(s) - value) / self._get_time(s))]
-        noise = self._get_noise(s)
-        if noise is not None:
-            laws.append(NoiseLaw(position.diff(t, order + 1), noise))
-        self.laws_ = laws
-
-    @staticmethod
-    def _evaluate(value: Setting, namespace: SimpleNamespace) -> object:
-        """Return a number, or the value of a function of the namespace."""
-        return value(namespace) if callable(value) else value
-
-    def _get_goal(self, namespace: SimpleNamespace) -> object:
-        """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate(self.goal, namespace)
-
-    def _get_time(self, namespace: SimpleNamespace) -> object:
-        """Return the relaxation time, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate(self.time, namespace)
-
-    def _get_noise(self, namespace: SimpleNamespace) -> object:
-        """Return the amplitude of the noise, or `None`, the hook a subclass overrides."""
-        return None if self.noise is None else self._evaluate(self.noise, namespace)

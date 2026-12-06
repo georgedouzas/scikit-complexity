@@ -6,20 +6,11 @@ A leaky integrator brings a potential or an activity towards its input over a me
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
-from types import SimpleNamespace
 
-from sage.all__sagemath_symbolics import SR, vector
-from sage.modules.free_module_element import FreeModuleElement
-
-from ....core import Tags
-from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from ....core.errors import ValidationError
-from ....core.types import Role
+from ...general.dynamics import RelaxationInteraction
 
 
-class LeakyIntegrationInteraction(Interaction):
+class LeakyIntegrationInteraction(RelaxationInteraction):
     """Leaky integration of a potential or an activity towards its input over a time constant.
 
     Neuroscience names it the leak of a membrane or of a population, as in the Wilson-Cowan and leaky integrate-and-fire
@@ -67,74 +58,3 @@ class LeakyIntegrationInteraction(Interaction):
         >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-        params: Mapping[str, object] | None = None,
-    ) -> None:
-        super().__init__(label, params=params)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate, and of the noise when there is one."""
-        return self._get_variant_tags((RateLaw,) if self.noise is None else (RateLaw, NoiseLaw))
-
-    def _check(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The state is not a name, or a function is neither callable nor a number.
-        """
-        super()._check()
-        if not isinstance(self.state, str) or not self.state.isidentifier():
-            error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state.'
-            raise ValidationError(error_msg)
-        for name, value in {'goal': self.goal, 'time': self.time, 'noise': self.noise}.items():
-            if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation `(goal - x) / time` of the state, and its noise.
-
-        Args:
-            context:
-                The namespace of the target.
-        """
-        super()._prepare(context)
-        state = getattr(context.target, self.state)
-        goal = self._broadcast(self._evaluate('goal', self.goal, context), state)
-        laws: list[BaseLaw] = [RateLaw(state, (goal - state) / self._evaluate('time', self.time, context))]
-        if self.noise is not None:
-            laws.append(NoiseLaw(state, self._evaluate('noise', self.noise, context)))
-        self.laws_ = laws
-
-    def _evaluate(
-        self,
-        name: str,
-        value: Callable[[SimpleNamespace], object] | float,
-        context: SimpleNamespace,
-    ) -> object:
-        """Return the value of a function of the namespace, or the symbol of the number named `name`."""
-        return value(context) if callable(value) else getattr(context, name)
-
-    @staticmethod
-    def _broadcast(value: object, state: object) -> object:
-        """Return a value with one component per component of a vector state, repeating a number."""
-        if isinstance(state, FreeModuleElement) and not isinstance(value, FreeModuleElement | list | tuple):
-            return vector(SR, [value] * len(state))
-        return value

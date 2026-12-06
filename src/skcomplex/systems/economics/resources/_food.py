@@ -12,20 +12,18 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
-from sage.all__sagemath_symbolics import SR, Expression, oo, vector
-from sage.modules.free_module_element import FreeModuleElement
+from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
-from ....core import Tags
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
-from ....core.components.laws import BaseLaw, NoiseLaw, RateLaw
+from ....core.components.laws import BaseLaw, RateLaw
 from ....core.components.laws.utils import series
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
-from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Quantity, Role
+from ....core.types import Observable, Quantity
+from ...general.dynamics import RelaxationInteraction
 
 INPUT_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0, 1.5), (0.3, 0.45, 0.58, 0.68, 0.75, 0.8))
 LEARNING_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0), (0.0, 0.4, 0.7, 0.9, 1.0))
@@ -130,7 +128,7 @@ class RiceSectorElement(Element):
         self.cropping_intensity = cropping_intensity
 
 
-class PartialAdjustmentInteraction(Interaction):
+class PartialAdjustmentInteraction(RelaxationInteraction):
     """Partial adjustment of a quantity towards a target over an adjustment time.
 
     Economics names it partial adjustment, as of a policy or an investment that closes a gap to its target at a rate.
@@ -173,109 +171,6 @@ class PartialAdjustmentInteraction(Interaction):
         >>> round(float(trajectory.get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate law, with a noise law for a noise."""
-        return self._get_variant_tags((RateLaw, NoiseLaw) if self.noise is not None else (RateLaw,))
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _check(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The state is not a name, or a function is neither callable nor a number.
-        """
-        super()._check()
-        self._check_functions()
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation of the state and its noise as the laws.
-
-        Args:
-            context:
-                The namespace of the target.
-        """
-        super()._prepare(context)
-        state = getattr(context.target, self.state)
-        laws: list[BaseLaw] = [RateLaw(state, self._broadcast(self._get_rate(context), state))]
-        if self.noise is not None:
-            laws.append(NoiseLaw(state, self._evaluate(self.noise, context)))
-        self.laws_ = laws
-
-    @staticmethod
-    def _evaluate(value: object, namespace: SimpleNamespace) -> object:
-        """Return a number, or the value of a function of the namespace."""
-        return value(namespace) if callable(value) else value
-
-    @staticmethod
-    def _broadcast(value: object, state: object) -> object:
-        """Return a value with one component per component of a vector state, repeating a number."""
-        if isinstance(state, FreeModuleElement) and not isinstance(value, FreeModuleElement | list | tuple):
-            return vector(SR, [value] * len(state))
-        if isinstance(value, list | tuple):
-            return vector(SR, value)
-        return value
-
-    def _check_functions(self) -> None:
-        """Raise an error for a state that is not a name, or a bad function.
-
-        A bad function is neither callable nor a number.
-        """
-        if not isinstance(self.state, str):
-            error_msg = f'The state of {self.label!r} is {self.state!r}. Give the name of a state of the target.'
-            raise ValidationError(error_msg)
-        if self.noise is not None and not (callable(self.noise) or isinstance(self.noise, int | float)):
-            error_msg = f'The noise of {self.label!r} is {self.noise!r}. Give a function of the namespace or a number.'
-            raise ValidationError(error_msg)
-        for name, value in (('goal', self.goal), ('time', self.time)):
-            if not (callable(value) or isinstance(value, int | float)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _get_goal(self, namespace: SimpleNamespace) -> object:
-        """Return the goal, the hook a subclass overrides to derive it from its parameters."""
-        return self._evaluate(self.goal, namespace)
-
-    def _get_time(self, namespace: SimpleNamespace) -> object:
-        """Return the relaxation time.
-
-        This is the hook a subclass overrides to derive it from its parameters.
-        """
-        return self._evaluate(self.time, namespace)
-
-    def _get_rate(self, namespace: SimpleNamespace) -> object:
-        """Return the relaxation `(goal - x) / time` of the state.
-
-        Args:
-            namespace:
-                The namespace of the symbols the rate can use.
-
-        Returns:
-            rate:
-                The rate of the state.
-        """
-        state = getattr(namespace.target, self.state)
-        goal = self._broadcast(self._get_goal(namespace), state)
-        return (goal - state) / self._get_time(namespace)
 
 
 def _get_productivity(s: SimpleNamespace) -> Expression:

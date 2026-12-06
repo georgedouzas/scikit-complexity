@@ -6,19 +6,10 @@ A mass exchange brings a concentration towards a feed or a surface value over a 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping
-from types import SimpleNamespace
-
-from sage.all__sagemath_symbolics import SR, vector
-from sage.modules.free_module_element import FreeModuleElement
-
-from ....core.components.interactions import Interaction
-from ....core.components.laws import NoiseLaw, RateLaw
-from ....core.errors import ValidationError
-from ....core.types import Role
+from ...general.dynamics import RelaxationInteraction
 
 
-class MassExchangeInteraction(Interaction):
+class MassExchangeInteraction(RelaxationInteraction):
     """Mass exchange of a concentration towards a feed over a residence or transfer time.
 
     Chemical engineering names it the exchange of a reactor with its feed, or a mass transfer to a surface. The rate is
@@ -66,60 +57,3 @@ class MassExchangeInteraction(Interaction):
         >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
         10.0
     """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        target: Role,
-        state: str = 'x',
-        goal: Callable[[SimpleNamespace], object] | float = 0.0,
-        time: Callable[[SimpleNamespace], object] | float = 1.0,
-        noise: Callable[[SimpleNamespace], object] | float | None = None,
-        params: Mapping[str, object] | None = None,
-    ) -> None:
-        super().__init__(label, params=params)
-        self.target = target
-        self.state = state
-        self.goal = goal
-        self.time = time
-        self.noise = noise
-
-    def _check(self) -> None:
-        """Raise an error for an argument the interaction cannot take.
-
-        Raises:
-            ValidationError:
-                The state is not a name, or a function is neither callable nor a number.
-        """
-        super()._check()
-        if not isinstance(self.state, str) or not self.state.isidentifier():
-            error_msg = f'{type(self).__name__} {self.label!r} relaxes the state {self.state!r}, which is no name.'
-            raise ValidationError(error_msg)
-        for name, value in (('goal', self.goal), ('time', self.time), ('noise', self.noise)):
-            if not (callable(value) or isinstance(value, int | float) or (name == 'noise' and value is None)):
-                error_msg = f'The {name} of {self.label!r} is {value!r}. Give a function of the namespace or a number.'
-                raise ValidationError(error_msg)
-
-    def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the relaxation `(goal - x) / time` of the state and its noise.
-
-        Args:
-            context:
-                The namespace of the target, the time `t`, and the parameters.
-        """
-        super()._prepare(context)
-        x = getattr(context.target, self.state)
-        goal = self._evaluate(self.goal, context)
-        if isinstance(goal, list | tuple):
-            goal = vector(SR, goal)
-        elif isinstance(x, FreeModuleElement) and not isinstance(goal, FreeModuleElement):
-            goal = vector(SR, [goal] * len(x))
-        self.laws_ = [RateLaw(x, (goal - x) / self._evaluate(self.time, context))]
-        if self.noise is not None:
-            self.laws_.append(NoiseLaw(x, self._evaluate(self.noise, context)))
-
-    @staticmethod
-    def _evaluate(value: Callable[[SimpleNamespace], object] | float, context: SimpleNamespace) -> object:
-        """Return a number, or the value of a function of the namespace."""
-        return value(context) if callable(value) else value
