@@ -5,8 +5,6 @@ from ._schelling import (
     DwellerElement,
     DwellerView,
     RelocationInteraction,
-    ResidentElement,
-    ResidentView,
     SchellingSystem,
 )
 
@@ -15,7 +13,5 @@ __all__: list[str] = [
     'DwellerElement',
     'DwellerView',
     'RelocationInteraction',
-    'ResidentElement',
-    'ResidentView',
     'SchellingSystem',
 ]

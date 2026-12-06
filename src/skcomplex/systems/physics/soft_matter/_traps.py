@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
@@ -22,7 +23,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 ALONG_ROW = Neighborhood('lattice', {'offsets': ((0, 0), (0, -1), (0, 1))})
 VISITED = ('image', {'states': ['visited'], 'low': 0.0, 'high': 1.0})
@@ -31,7 +32,7 @@ VISITED = ('image', {'states': ['visited'], 'low': 0.0, 'high': 1.0})
 class TrapSiteElement(Element):
     """Site of a line of traps.
 
-    The site holds a walker for its trapping time `tau` before the walker hops to the right.
+    The site holds a walker for its trapping time before the walker hops to the right.
 
     The walker on a site counts the steps it has spent there with `clock`, and every site keeps a record of whether a
     walker has visited it.
@@ -49,15 +50,12 @@ class TrapSiteElement(Element):
         clock:
             The number of steps the walker has spent on the site.
 
-        tau:
-            The trapping time of the site.
-
         space:
             The lattice whose sites hold one site each, or `None` for one site.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TrapSiteElement
-        >>> TrapSiteElement('site', tau=3.0).tau
+        >>> TrapSiteElement('site', clock=3.0).clock
         3.0
     """
 
@@ -70,14 +68,12 @@ class TrapSiteElement(Element):
         occupied: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         visited: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         clock: Annotated[object, NN] = 0.0,
-        tau: Annotated[object, RealSet.open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.occupied = occupied
         self.visited = visited
         self.clock = clock
-        self.tau = tau
 
 
 class BiasedHopInteraction(Interaction):
@@ -85,7 +81,8 @@ class BiasedHopInteraction(Interaction):
 
     A walker on a site hops to the next site after `tau` steps there, and only onto a site of positive trapping time,
     so on a lattice that reads `-1` outside its edges a walker on the last site stays there. It is a carrier driven
-    through a disordered wire, or a motor protein stalling on a damaged track.
+    through a disordered wire, or a motor protein stalling on a damaged track. The hops hold the trapping time `tau`
+    of every site, which the rule reads at the site and its two neighbours along the row.
 
     Args:
         label:
@@ -93,6 +90,9 @@ class BiasedHopInteraction(Interaction):
 
         target:
             The path of the lattice of sites.
+
+        tau:
+            The trapping time of every site, in the order of the sites of the lattice.
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BiasedHopInteraction
@@ -102,9 +102,16 @@ class BiasedHopInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        tau: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.tau = tau
 
     @staticmethod
     def _hop(*values: Array, **kwargs: object) -> tuple[Array, Array, Array]:
@@ -130,7 +137,7 @@ class BiasedHopInteraction(Interaction):
         s = context.target
         states = (s.occupied, s.visited, s.clock)
         self.laws_ = [
-            UpdateLaw(states, self._hop, neighborhood=ALONG_ROW, reads=(*states, s.tau), label=self.label),
+            UpdateLaw(states, self._hop, neighborhood=ALONG_ROW, reads=(*states, context.tau), label=self.label),
         ]
 
 
@@ -149,7 +156,8 @@ class BiasedTrapWalkSystem(BaseSystem):
     decays as `tau0^alpha / tau^(1 + alpha)`. For `alpha < 1` their mean diverges, the time to cross `N` sites grows as
     `N^(1 / alpha)`, and the displacement grows subdiffusively as `x ~ (t / tau0)^alpha`, with the mean `<x> = (t /
     tau0)^alpha sin(pi alpha) / (pi alpha)` at long times. The walkers start on the first site. The system has the
-    lattice `traps` of shape `(n_walkers, n_sites)` and the mean displacement `position`.
+    lattice `traps` of shape `(n_walkers, n_sites)` and the mean displacement `position`, and the interaction `hops`
+    holds the trapping times `hops.tau`.
 
     Args:
         n_walkers:
@@ -260,7 +268,7 @@ class BiasedTrapWalkSystem(BaseSystem):
             occupied=start,
             visited=start,
             clock=np.zeros(shape),
-            tau=tau,
             space=LatticeSpace(shape, boundary='fixed', fill=-1.0),
         )
-        return System(self.label, elements=[traps], interactions=[BiasedHopInteraction('hops', target='traps')])
+        hops = BiasedHopInteraction('hops', target='traps', tau=tau.ravel())
+        return System(self.label, elements=[traps], interactions=[hops])

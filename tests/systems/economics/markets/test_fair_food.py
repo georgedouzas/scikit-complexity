@@ -1,5 +1,6 @@
 """Test the `_fair_food` module of `skcomplex.systems.economics.markets`."""
 
+import numpy as np
 import pytest
 
 from skcomplex.core.errors import ValidationError
@@ -38,3 +39,11 @@ def test_fair_food_rejects_a_negative_weight():
     """Test that a negative weight of the utility raises a validation error."""
     with pytest.raises(ValidationError, match='social_weight'):
         FairFoodSystem(social_weight=-1.0).prepare()
+
+
+def test_fair_food_shopping_holds_the_budget_of_every_consumer():
+    """Test that budgets below the price of fair food, set on the shopping, stop every consumer from buying it."""
+    system = FairFoodSystem(shape=(6, 6), premium=0.5, random_state=0).prepare().system_
+    assert system.get_params()['shopping__budget'].shape == (36,)
+    trajectory = system.set_params(shopping__budget=np.full(36, 1.2)).prepare().simulate(until=3)
+    assert trajectory.get_values('fair_share')[1:].max() == 0.0

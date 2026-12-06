@@ -133,17 +133,68 @@ class ScopesPass(BasePass):
         """
         if group is None:
             return []
+        variables = declarations_of(block.node.component, VariableKind.PARAMETER)
+        return [variable for variable in variables if ScopesPass._get_group_of(block, variable) == group]
+
+    @staticmethod
+    def _get_group_of(block: _Block, variable: str) -> str | None:
+        """Return the group a parameter per member has its values for, or `None`.
+
+        It is the group its role binds, such as the sites of a lattice for the stimulus of every site.
+        """
         component = block.node.component
-        roles = declarations_of(component, VariableKind.ROLE)
-        members = []
-        for variable, declaration in declarations_of(component, VariableKind.PARAMETER).items():
-            shape = declaration.shape or ()
-            entry = block.entries.get(variable)
-            if entry is None or entry.members is None or len(shape) != 1 or shape[0] not in roles:
+        declaration = declarations_of(component, VariableKind.PARAMETER).get(variable)
+        shape = (declaration.shape if declaration is not None else None) or ()
+        entry = block.entries.get(variable)
+        if entry is None or entry.members is None or len(shape) != 1:
+            return None
+        if shape[0] not in declarations_of(component, VariableKind.ROLE):
+            return None
+        return f'{block.node.scope}{binding_of(component, shape[0])}'
+
+    @staticmethod
+    def _copy_with_parameters(block: _Block, elements: dict[str, _Block]) -> dict[str, _Block]:
+        """Return the element blocks with the parameters per member on their groups.
+
+        A parameter per member, such as `a: PerMember('nodes')`, is read on the namespace of every member of the group
+        its role binds, so each read gives the value of its own member: `s.source.a` and `s.target.a` at the two ends of
+        an edge or a pair, `s.target.other.a` inside a reduction over the other members, the slots of a hyperedge, and
+        `s.edge.a` of a group on the edges, such as the weight of every link of a network or the capacity of every
+        line of a power grid.
+
+        Raises:
+            LabelError:
+                The group holds a value named like a parameter per member of the interaction.
+        """
+        component = block.node.component
+        if not isinstance(component, BaseInteraction):
+            return elements
+        paths = {
+            f'{block.node.scope}{label}'
+            for role in declarations_of(component, VariableKind.ROLE)
+            if isinstance(label := binding_of(component, role), str)
+        }
+        copied = dict(elements)
+        for path in sorted(paths & set(elements)):
+            group = elements[path]
+            names = ScopesPass._get_members_of_group(block, path) if group.node.members is not None else []
+            if not names:
                 continue
-            if f'{block.node.scope}{binding_of(component, shape[0])}' == group:
-                members.append(variable)
-        return members
+            clashes = sorted(set(names) & set(group.symbols))
+            if clashes:
+                error_msg = (
+                    f'Interaction {block.node.path} has the parameters per member {", ".join(clashes)}, but the group '
+                    f'{path} holds values of these names. Rename the parameters or the values.'
+                )
+                raise LabelError(error_msg)
+            items = [item for name in names for item in Problem.get_real_components_of(block.symbols[name])]
+            copied[path] = replace(
+                group,
+                symbols={**group.symbols, **{name: block.symbols[name] for name in names}},
+                entries={**group.entries, **{name: block.entries[name] for name in names}},
+                references={**group.references, **{item: block.references[item] for item in items}},
+            )
+        return copied
 
     @staticmethod
     def _get_namespace(
@@ -1559,6 +1610,7 @@ class ScopesPass(BasePass):
         """
         if not block.node.interaction:
             return [ScopesPass._get_member_scope(block, declarations.time)], declarations
+        elements = ScopesPass._copy_with_parameters(block, elements)
         scopes, declarations = ScopesPass._get_interaction_scopes_of(block, elements, declarations, observer)
         blocks = list(declarations.blocks.values())
         return [ScopesPass._copy_with_interactions(scope, block, blocks) for scope in scopes], declarations

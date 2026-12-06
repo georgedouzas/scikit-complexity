@@ -42,6 +42,7 @@ from ..problems._reference import Reference, _NeighborRead
 from ._base import BaseLowering, BasePass
 from ._compilation import Compilation, _Declarations
 from ._laws import _FluxLaw
+from ._scopes import ScopesPass
 
 OPERATOR_NAMES = (
     'laplacian',
@@ -195,13 +196,26 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_field_entries(declarations: _Declarations) -> dict[str, FieldElement]:
-        """Return the fields by the name of each of their entries."""
-        return {
-            entry.name: block.node.component
-            for block in declarations.blocks.values()
-            if isinstance(block.node.component, FieldElement)
+        """Return the fields by the name of each of their entries.
+
+        A parameter per member of an interaction whose role binds a field, such as the stimulus of every site of a
+        lattice of oscillators, belongs to that field.
+        """
+        blocks = declarations.blocks.values()
+        fields = {
+            block.node.path: block.node.component for block in blocks if isinstance(block.node.component, FieldElement)
+        }
+        found = {
+            entry.name: fields[block.node.path]
+            for block in blocks
+            if block.node.path in fields
             for entry in block.entries.values()
         }
+        for block in blocks:
+            for path, field in fields.items():
+                names = ScopesPass._get_members_of_group(block, path) if block.node.interaction else []
+                found.update({block.entries[name].name: field for name in names})
+        return found
 
     @staticmethod
     def _get_initial_values(scope: KernelScope, declarations: _Declarations) -> dict[Expression, float]:

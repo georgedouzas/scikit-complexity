@@ -325,9 +325,10 @@ class CensusPass(BasePass):
         errors: list[tuple[str, SkcomplexError]] = []
         blocks = []
         groups = LayoutPass._get_group_sizes(nodes)
+        actives = LayoutPass._get_active_sizes(nodes)
         for node in nodes:
             try:
-                declarations, block = LayoutPass._declare_component(declarations, node, groups, trained)
+                declarations, block = LayoutPass._declare_component(declarations, node, groups, trained, actives)
             except SkcomplexError as error:
                 errors.append((node.path, error))
                 continue

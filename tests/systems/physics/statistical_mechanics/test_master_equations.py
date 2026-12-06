@@ -14,7 +14,7 @@ def test_discrete_master_equation_relaxes_to_boltzmann():
     """Test that the master equation conserves probability and reaches `exp(-beta U) / Z`."""
     trajectory = DiscreteMasterEquationSystem().prepare().simulate(until=3000)
     probability = trajectory.get_lattice('states.P')
-    weights = np.exp(-trajectory.get_lattice('states.U')[-1])
+    weights = np.exp(-trajectory.get_values('moves.U')[-1])
     assert np.allclose(probability.sum(axis=1), 1.0)
     assert np.allclose(probability[-1], weights / weights.sum(), atol=1e-6)
 

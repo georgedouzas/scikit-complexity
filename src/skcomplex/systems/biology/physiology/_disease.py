@@ -106,10 +106,9 @@ class CellRotationInteraction(Interaction):
 
 
 class CytokineLinkElement(Element):
-    """Link between two cells of a layer.
+    """Link between two cells of a layer, with an adaptive cytokine coupling `kappa`.
 
-    It has a fixed connectivity `a` and an adaptive cytokine coupling `kappa`. The connectivity tells whether the link
-    is part of the layer drawn for the run, as the edges of a graph do, so every link holds its own.
+    The fixed connectivity of every link is the parameter `a` of `AdaptivePhaseCouplingInteraction`.
 
     Args:
         label:
@@ -117,9 +116,6 @@ class CytokineLinkElement(Element):
 
         kappa:
             The initial adaptive coupling, between -1 and 1.
-
-        a:
-            The fixed connectivity, between 0 and 1.
 
         space:
             The network whose edges hold one link each, or `None` for one link.
@@ -129,8 +125,8 @@ class CytokineLinkElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.physiology import CytokineLinkElement
-        >>> CytokineLinkElement('link', a=1.0).a
-        1.0
+        >>> CytokineLinkElement('link', kappa=0.5).kappa
+        0.5
     """
 
     def __init__(
@@ -138,13 +134,11 @@ class CytokineLinkElement(Element):
         label: str,
         *,
         kappa: Annotated[float | Array, RealSet.closed(-1, 1)] = 0.0,
-        a: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         space: BaseSpace | None = None,
         on: str | None = None,
     ) -> None:
         super().__init__(label, space=space, on=on)
         self.kappa = kappa
-        self.a = a
 
 
 class AdaptivePhaseCouplingInteraction(Interaction):
@@ -154,8 +148,8 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
     Along the link from cell `j` to cell `i`, `dphi_i/dt += -(a_ij + kappa_ij) sin(phi_i - phi_j + alpha) / N` and
     `dkappa_ij/dt = -epsilon (kappa_ij + sin(phi_i - phi_j - beta))`. The phase lag `alpha` sets the preferred phase
-    difference of the coupling, and the age parameter `beta` the rule of the adaptation. The links are the element on
-    the edges the coupling runs along.
+    difference of the coupling, and the age parameter `beta` the rule of the adaptation. The links are the group on
+    the edges the coupling runs along, and the fixed connectivity `a` holds one value per link.
 
     Args:
         label:
@@ -164,11 +158,17 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         among:
             The path of the group of cells on the nodes.
 
+        links:
+            The path of the group of links on the edges, whose value is `kappa`.
+
         along:
             The edges of the layer, `'edges'` for those of the graph of the network or of the layer of `along_params`.
 
         along_params:
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+
+        a:
+            The fixed connectivity of every link, between 0 and 1.
 
         N:
             The number of cells of the layer, which normalizes the coupling.
@@ -185,8 +185,9 @@ class AdaptivePhaseCouplingInteraction(Interaction):
     Examples:
         >>> from skcomplex.systems.biology.physiology import AdaptivePhaseCouplingInteraction
         >>> immune = {'layer': 'immune'}
-        >>> AdaptivePhaseCouplingInteraction('coupling', among='cells', along_params=immune, epsilon=0.3).epsilon
-        0.3
+        >>> coupling = AdaptivePhaseCouplingInteraction('coupling', among='cells', links='links', along_params=immune)
+        >>> coupling.links
+        'links'
     """
 
     def __init__(
@@ -194,14 +195,18 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
+        links: Role,
         along: str | None = 'edges',
         along_params: dict[str, object] | None = None,
+        a: Annotated[npt.ArrayLike, PerMember('links'), RealSet.closed(0, 1)] = 0.0,
         N: Annotated[float, RealSet.open(0, oo)] = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
+        self.links = links
+        self.a = a
         self.N = N
         self.alpha = alpha
         self.beta = beta
@@ -212,14 +217,15 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two cells of an edge, its link, and the parameters.
+                The namespace of the two cells of an edge, its link, and the parameters, with the connectivity `a` of
+                the link.
         """
         super()._prepare(context)
         s = context
         difference = s.target.phi - s.source.phi
         kappa = s.edge.kappa
         self.laws_ = [
-            RateLaw(s.target.phi, -(s.edge.a + kappa) * sin(difference + s.alpha) / s.N),
+            RateLaw(s.target.phi, -(s.a + kappa) * sin(difference + s.alpha) / s.N),
             RateLaw(kappa, -s.epsilon * (kappa + sin(difference - s.beta))),
         ]
 
@@ -443,13 +449,9 @@ class TwoLayerSepsisSystem(BaseSystem):
         frequencies[:n] = np.where(sick, self.omega_pathological, self.omega_healthy)
         cells = CellOscillatorElement('cells', phi=rng.uniform(0, 2 * math.pi, 2 * n), space=space)
         edges = n * (n - 1)
-        parenchymal_links = CytokineLinkElement(
-            'parenchymal_links',
-            kappa=rng.uniform(-1, 1, edges),
-            a=(rng.random(edges) < self.connectivity).astype(float),
-            space=space,
-            on='edges',
-        )
+        kappa = rng.uniform(-1, 1, edges)
+        connectivity = (rng.random(edges) < self.connectivity).astype(float)
+        parenchymal_links = CytokineLinkElement('parenchymal_links', kappa=kappa, space=space, on='edges')
         immune_links = CytokineLinkElement('immune_links', kappa=rng.uniform(-1, 1, edges), space=space, on='immune')
         return System(
             self.label,
@@ -459,6 +461,8 @@ class TwoLayerSepsisSystem(BaseSystem):
                 AdaptivePhaseCouplingInteraction(
                     'parenchymal_coupling',
                     among='cells',
+                    links='parenchymal_links',
+                    a=connectivity,
                     N=n,
                     alpha=self.alpha_p,
                     beta=self.beta,
@@ -467,6 +471,7 @@ class TwoLayerSepsisSystem(BaseSystem):
                 AdaptivePhaseCouplingInteraction(
                     'immune_coupling',
                     among='cells',
+                    links='immune_links',
                     along='edges',
                     along_params={'layer': 'immune'},
                     N=n,

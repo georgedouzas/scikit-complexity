@@ -126,6 +126,11 @@ class BirthDeathInteraction(Interaction):
             The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
+            `system.get_parameter(name, agent)`.
+
     Raises:
         ValidationError:
             The placement, the schedule, or the pick is unknown, both a birth probability and a rate are given, a
@@ -194,8 +199,9 @@ class BirthDeathInteraction(Interaction):
         arrival: Arrival | None = None,
         pick: str = 'first',
         params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.birth = birth
         self.death = death

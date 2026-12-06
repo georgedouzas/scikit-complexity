@@ -203,6 +203,55 @@ def test_parameter_per_member_rejects_values_outside_its_domain_or_shape(r, mess
         _species(r=r).prepare().simulate(until=1.0)
 
 
+class DriftInteraction(Interaction):
+    """Drift `x_i' = v_i0 + 2 v_i1` of every particle by its own vector `v_i`."""
+
+    def __init__(self, label: str, *, target: Role, v: Annotated[object, PerMember('target')] = 0.0) -> None:
+        super().__init__(label)
+        self.target = target
+        self.v = v
+
+    def _prepare(self, context):
+        """Set the drift of every particle by the row of its own vector."""
+        super()._prepare(context)
+        self.laws_ = [RateLaw(context.target.x, context.v[0] + 2 * context.v[1])]
+
+
+def _drifting(v, n_members=3):
+    """Return particles at rest that drift by their own vectors, or one particle for no members."""
+    start = 0.0 if n_members is None else np.zeros(n_members)
+    particles = Element('particles', values={'x': start}, n_members=n_members)
+    return System(elements=[particles], interactions=[DriftInteraction('drift', target='particles', v=v)])
+
+
+def test_parameter_per_member_holds_a_vector_per_member():
+    """Test that every particle drifts by its own row of a parameter per member, also after `set_params`."""
+    system = _drifting(np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]))
+    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 3.0])
+    np.testing.assert_allclose(trajectory.get_values('drift.v')[-1], [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+    trajectory = system.set_params(drift__v=np.ones((3, 2))).prepare().simulate(until=1.0, dt=1.0)
+    np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [3.0, 3.0, 3.0])
+
+
+def test_parameter_per_member_holds_square_rows_as_vectors():
+    """Test that a square array per member holds a row per particle, not a matrix that couples the particles."""
+    trajectory = _drifting(np.eye(3)).prepare().simulate(until=1.0, dt=1.0)
+    np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 0.0])
+
+
+def test_parameter_per_member_of_one_element_holds_its_vector():
+    """Test that a parameter per member whose role binds one element holds the one vector of that element."""
+    trajectory = _drifting([1.0, 2.0], n_members=None).prepare().simulate(until=1.0, dt=1.0)
+    assert trajectory.get_values('particles.x')[-1] == pytest.approx(5.0)
+
+
+def test_parameter_per_member_rejects_vectors_for_other_members():
+    """Test that vectors for two particles of a group of three are rejected at `prepare`."""
+    with pytest.raises(ValidationError, match=r'has shape \(2, 2\), but the variable has shape \(3, 2\)'):
+        _drifting(np.ones((2, 2))).prepare()
+
+
 @pytest.mark.parametrize('size', [3, 4])
 def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_parameter(size):
     """Test that an array argument of one row and one column per member couples the members, also for three."""

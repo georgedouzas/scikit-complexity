@@ -23,10 +23,11 @@ def _network(kind: str, source: object, random_state: int | None = None, **setti
 
 def _schelling_contacts() -> nx.Graph:
     """Return the network of neighbouring residents of a relaxed Schelling system, with their groups."""
-    trajectory = SchellingSystem(shape=(30, 30), random_state=0).prepare().simulate(until=100)
+    system = SchellingSystem(shape=(30, 30), random_state=0).prepare()
+    trajectory = system.simulate(until=100)
     residents = trajectory.get_agents('residents', -1)
     cells = {tuple(int(item) for item in place): index for index, place in enumerate(residents.locations)}
-    group = next(iter(residents.values.values()))
+    group = np.asarray(system.system_.get_params()['relocation__kind'])[residents.members]
     graph = nx.Graph()
     graph.add_nodes_from((index, {'state': int(group[index])}) for index in cells.values())
     shifts = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx, dy) != (0, 0)]

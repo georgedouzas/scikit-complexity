@@ -11,8 +11,10 @@ from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.social.organizations import ObesitySystem
+from skcomplex.systems.social.segregation import SchellingSystem
 
 from .conftest import Logs, _frames, _radius
 
@@ -107,3 +109,26 @@ def test_agents_visual_draws_regions_once_under_the_agents(log_agents):
     stream = recording.memory_recording()
     log_agents(AgentsVisual(), recording, 'people', snapshots, space)
     assert len(stream.drain_as_bytes()) > 0
+
+
+def test_agents_visual_colors_agents_by_a_parameter_per_member():
+    """Test that agents colored by a parameter per member take the value of their starting place, by either name."""
+    system = SchellingSystem(shape=(6, 6), random_state=0)
+    kinds = np.asarray(system.prepare().system_.get_params()['relocation__kind'])
+    problem, frames = _frames(system, steps=2, dt=1.0)
+    shown = kinds[frames[-1].agents['residents'].members].tolist()
+    for name in ('relocation.kind', 'kind'):
+        logs = Logs()
+        visual = AgentsVisual(color_by=name, color_range=(0.0, 1.0), path='residents', recording=logs)
+        visual.prepare(problem).apply(frames[-1])
+        colors = logs.of('residents')[0].colors.as_arrow_array().to_pylist()
+        low, high = colors[shown.index(0.0)], colors[shown.index(1.0)]
+        assert low != high
+        assert colors == [high if kind else low for kind in shown]
+
+
+def test_agents_visual_rejects_an_unknown_value_to_color_by():
+    """Test that a value to color by that is neither a state nor a parameter raises."""
+    problem = SchellingSystem(shape=(6, 6), random_state=0).prepare().system_._problem
+    with pytest.raises(ValidationError, match=r"colors by 'relocation\.size', which is neither a state"):
+        AgentsVisual(color_by='relocation.size', path='residents').prepare(problem)

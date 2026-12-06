@@ -62,6 +62,13 @@ class Interaction(BaseInteraction):
             whole arrays of an `UpdateLaw` receive it by keyword, and a system lists it as `<label>__<name>`, so
             `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
 
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'e': 'target'}` for the ethical concern of every consumer, or `None` for entries of one value. Such an
+            entry is a parameter per member, as an argument annotated with `PerMember('target')` is: a law reads the
+            value of its own member as `s.e`, an array of one row per member gives every member a vector, and a rule
+            reads the value of one agent with `system.get_parameter('e', agent)`.
+
         among:
             The group whose members sit at the ends of the edges, such as `'people'`, or `None` to bind elements by
             their roles only. A subclass annotates it as a role, and a rule written without a class binds it as one.
@@ -104,6 +111,7 @@ class Interaction(BaseInteraction):
         roles: Mapping[str, object] | None = None,
         laws: Callable[[SimpleNamespace], Sequence[BaseLaw]] | Sequence[BaseLaw] | None = None,
         params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
         among: str | None = None,
         along: str | None = None,
         along_params: Mapping[str, object] | None = None,
@@ -113,6 +121,7 @@ class Interaction(BaseInteraction):
         self.roles = roles
         self.laws = laws
         self.params = params
+        self.per_member = per_member
         self.among = among
         self.along = along
         self.along_params = along_params
@@ -185,9 +194,15 @@ class Interaction(BaseInteraction):
         """Return the numeric arguments and `params` as parameters, and the roles.
 
         The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
-        `second`.
+        `second`. An entry of `params` that `per_member` names is a parameter per member of its role, as a constructor
+        argument annotated with `PerMember` is.
         """
         declared = dict(super()._get_declared())
+        entries = self._get_params_entries()
+        per_member = self.per_member if isinstance(self.per_member, Mapping) else {}
+        for name, role in per_member.items():
+            if name in entries:
+                declared[name] = (entries[name], self._get_per_member_fields(entries[name], role))
         for name, binding in (self.roles or {}).items():
             declared[name] = (binding, {'kind': 'role'})
         if self.among is not None and self.within is not None:
@@ -196,6 +211,14 @@ class Interaction(BaseInteraction):
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
             declared['among'] = (self.among, {'kind': 'role'})
         return declared
+
+    def _get_per_member_fields(self, value: object, role: str) -> Declaration:
+        """Return the declaration of an entry of `params` held per member of a role.
+
+        Its values are integers or reals, as the first number of the value is.
+        """
+        first = np.asarray(value).ravel()[0].item() if isinstance(value, list | np.ndarray) else value
+        return {'kind': 'parameter', 'domain': self._get_domain_of(first), 'shape': (role,)}
 
     @classmethod
     def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
@@ -231,7 +254,8 @@ class Interaction(BaseInteraction):
                 `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
                 come without `among`.
         """
-        clashes = sorted(set(self.roles or {}) & {'label', 'roles', 'laws', 'params', 'among', 'along', 'along_params'})
+        arguments = {'label', 'roles', 'laws', 'params', 'per_member', 'among', 'along', 'along_params'}
+        clashes = sorted(set(self.roles or {}) & arguments)
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
             raise ValidationError(error_msg)
@@ -242,6 +266,7 @@ class Interaction(BaseInteraction):
             )
             raise ValidationError(error_msg)
         self._check_params()
+        self._check_per_member()
         self._check_along()
         super()._check()
 
@@ -273,6 +298,32 @@ class Interaction(BaseInteraction):
                 error_msg = (
                     f'Interaction {self.label!r} has the parameter {name!r} = {value!r} in params. Give a number, '
                     'or a list or an array of numbers.'
+                )
+                raise ValidationError(error_msg)
+
+    def _check_per_member(self) -> None:
+        """Raise an error for `per_member` that is no mapping or names an unknown name."""
+        if self.per_member is None:
+            return
+        if not isinstance(self.per_member, Mapping):
+            error_msg = (
+                f'Interaction {self.label!r} has per_member = {self.per_member!r}. Give a dict from the name of an '
+                "entry of params to the role whose members it has a value for, such as per_member={'e': 'target'}."
+            )
+            raise ValidationError(error_msg)
+        entries = self._get_params_entries()
+        roles = [name for name, fields in self.get_declarations().items() if fields['kind'] == 'role']
+        for name, role in self.per_member.items():
+            if name not in entries:
+                error_msg = (
+                    f'Interaction {self.label!r} has the entry {name!r} in per_member, which is not in params. Its '
+                    f'params are: {", ".join(entries) or "none"}.'
+                )
+                raise ValidationError(error_msg)
+            if role not in roles:
+                error_msg = (
+                    f'Interaction {self.label!r} gives {name!r} one value per member of the role {role!r}, which it '
+                    f'does not have. Its roles are: {", ".join(roles) or "none"}.'
                 )
                 raise ValidationError(error_msg)
 

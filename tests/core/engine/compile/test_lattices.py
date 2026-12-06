@@ -2,9 +2,11 @@
 
 import itertools
 from types import SimpleNamespace
+from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import cos, var
 
@@ -24,12 +26,13 @@ from skcomplex.core.engine.viz import RerunObserver, SiteVisual
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Role
+from skcomplex.core.types import Array, PerMember, Role
 from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+RING = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 def _local(label, state, function, neighborhood, space, *, rule=None, schedule=None, **values):
@@ -388,3 +391,40 @@ def test_update_with_a_neighborhood_lowers_to_the_kernel_of_a_local_rule():
         new.simulate(until=20, dt=1).get_values('cells.alive'),
         np.reshape(expected, (21, 1600)),
     )
+
+
+class CarryInteraction(Interaction):
+    """Interaction whose local rule sets every site to the weight of its left neighbour, a parameter per member."""
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'ring',
+        weight: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.weight = weight
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rule that reads the weights of the neighbours."""
+        super()._prepare(context)
+        s = context.target
+        self.laws_ = [UpdateLaw(s.x, self._carry, neighborhood=RING, reads=(s.x, context.weight))]
+
+    @staticmethod
+    def _carry(*values: Array, **kwargs: object) -> Array:
+        """Return the weight of the left neighbour of every site."""
+        return values[3]
+
+
+def test_local_rule_reads_a_parameter_per_member_of_its_interaction_at_the_neighbours():
+    """Test that a function rule receives a parameter per member of its interaction at every neighbour."""
+    weight = np.arange(5.0)
+    ring = Element('ring', values={'x': 0.0}, space=LatticeSpace(5))
+    system = System(elements=[ring], interactions=[CarryInteraction('carry', weight=weight)])
+    final = system.prepare().simulate(until=1, dt=1).get_values('ring.x')[-1]
+    np.testing.assert_array_equal(final, np.roll(weight, 1))

@@ -20,7 +20,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 
 @runtime_checkable
@@ -28,14 +28,13 @@ class NeuronView(AgentViewProtocol, Protocol):
     """View of a neuron of a Hopfield network, with its states as attributes."""
 
     spin: float
-    weights: Array
 
 
 class NeuronElement(Element):
     """Binary neuron of a Hopfield network.
 
-    The update aligns it with the sign of its weighted input. The neuron sits on its node of a complete graph and holds
-    the weights of its incoming links, one per node.
+    The update aligns it with the sign of its weighted input. The neuron sits on its node of a complete graph, and the
+    update holds the weights of its incoming links.
 
     Args:
         label:
@@ -43,9 +42,6 @@ class NeuronElement(Element):
 
         spin:
             The initial state, -1 or 1.
-
-        weights:
-            The weights of the links from every node, an array with one value per node.
 
         values:
             Further values by name, such as the node `node` of every neuron.
@@ -70,14 +66,12 @@ class NeuronElement(Element):
         label: str,
         *,
         spin: Annotated[object, ZZ] = 1.0,
-        weights: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.spin = spin
-        self.weights = weights
 
 
 class HopfieldUpdateInteraction(Interaction):
@@ -85,7 +79,8 @@ class HopfieldUpdateInteraction(Interaction):
 
     Every neuron in turn takes the sign of its weighted input. The neurons update one after the other in a new random
     order every step, each reading the states the neurons before it set, so the energy `-sum w_ij s_i s_j / 2` never
-    increases. A neuron whose input is zero keeps its state.
+    increases. A neuron whose input is zero keeps its state. The update holds the weights of the incoming links of
+    every neuron, one row per neuron with one value per node, such as the Hebbian weights that store patterns.
 
     Args:
         label:
@@ -93,6 +88,9 @@ class HopfieldUpdateInteraction(Interaction):
 
         target:
             The path of the group of neurons.
+
+        weights:
+            The weights of the links into every neuron, an array of one row per neuron and one column per node.
 
     Examples:
         >>> from skcomplex.systems.computer_science.neural_networks import HopfieldUpdateInteraction
@@ -102,9 +100,16 @@ class HopfieldUpdateInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        weights: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.weights = weights
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of every neuron, which the agent solver runs in a new random order every step.
@@ -126,10 +131,11 @@ class HopfieldUpdateInteraction(Interaction):
             system:
                 The system.
         """
-        del system
-        weights = np.asarray(agent.weights)
         neighbors = [other for other in agent.get_neighbors() if isinstance(other, NeuronView)]
-        field = sum(weights[int(np.asarray(other.location))] * other.spin for other in neighbors)
+        field = sum(
+            system.get_parameter(f'weights[{int(np.asarray(other.location))}]', agent) * other.spin
+            for other in neighbors
+        )
         agent.spin = float(np.sign(field)) if field != 0 else float(agent.spin)
 
 
@@ -138,8 +144,8 @@ class HopfieldSystem(BaseSystem):
 
     It stores the patterns with Hebb's rule and recalls the first from a corrupted copy. Neurons update one at a time in
     random order, so the energy `-Σ w_ij s_i s_j / 2` never increases and the network settles in a stored pattern when
-    few patterns are stored, about fewer than `0.14 n` for `n` neurons. The system has the group `neurons` of states
-    `spin` and `weights` on a complete graph.
+    few patterns are stored, about fewer than `0.14 n` for `n` neurons. The system has the group `neurons` of the state
+    `spin` on a complete graph, and the update holds their Hebbian weights as `weights`, one row per neuron.
 
     Args:
         patterns:
@@ -256,7 +262,6 @@ class HopfieldSystem(BaseSystem):
         neurons = NeuronElement(
             'neurons',
             spin=spins,
-            weights=self._get_hebbian_weights(stored),
             values={'node': np.arange(size)},
             n_members=size,
             space=graph,
@@ -264,6 +269,8 @@ class HopfieldSystem(BaseSystem):
         return System(
             self.label,
             elements=[neurons],
-            interactions=[HopfieldUpdateInteraction('update', target='neurons')],
+            interactions=[
+                HopfieldUpdateInteraction('update', target='neurons', weights=self._get_hebbian_weights(stored)),
+            ],
             space=graph,
         )

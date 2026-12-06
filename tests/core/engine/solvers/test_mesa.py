@@ -316,6 +316,46 @@ def test_get_parameter_reads_the_value_of_one_agent():
     assert trajectory.get_values('paid')[1] == pytest.approx(1.25)
 
 
+def _pay_taxes(agent, system):
+    """Pay the taxes of the agent, a vector of its own, weighted by the rate of every tax."""
+    agent.wealth -= system.get_parameter('taxes[0]', agent) + 0.5 * system.get_parameter('taxes[1]', agent)
+
+
+def test_get_parameter_reads_the_vector_of_one_agent_from_an_entry_of_params():
+    """Test that a rule reads the components of its own row of an entry of `params` per member, after `set_params`."""
+    taxes = Interaction(
+        'taxes',
+        roles={'target': 'agents'},
+        params={'taxes': [[0.25, 0.5], [0.0, 1.0]]},
+        per_member={'taxes': 'target'},
+        laws=lambda s: [UpdateLaw(s.target, _pay_taxes)],
+    )
+    system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
+    trajectory = system.prepare().simulate(until=1)
+    assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
+    trajectory = system.set_params(taxes__taxes=np.zeros((2, 2))).prepare().simulate(until=1)
+    assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [1.0, 1.0]
+
+
+def _pay_all_taxes(agent, system):
+    """Pay the taxes of the agent read as a whole vector, which needs an index."""
+    agent.wealth -= system.get_parameter('taxes', agent)
+
+
+def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
+    """Test that reading a vector per member of an agent without the index of a component raises a `SimulationError`."""
+    taxes = Interaction(
+        'taxes',
+        roles={'target': 'agents'},
+        params={'taxes': np.ones((2, 2))},
+        per_member={'taxes': 'target'},
+        laws=lambda s: [UpdateLaw(s.target, _pay_all_taxes)],
+    )
+    system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
+    with pytest.raises(SimulationError, match=r'Read one of them for the agent as taxes\[j\], with j below 2'):
+        system.prepare().simulate(until=1)
+
+
 def test_get_parameter_raises_for_an_agent_created_during_the_run():
     """Test that reading a value per member of an agent the group does not start with raises a `SimulationError`."""
     with pytest.raises(SimulationError, match=r'holds one value per starting member of agents'):

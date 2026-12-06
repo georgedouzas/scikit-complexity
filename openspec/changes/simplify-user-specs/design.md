@@ -3048,6 +3048,44 @@ change #143, not to the constructor. The user agreed to the four answers below (
   its masses as a vector. `NBodySystem` and `SpringChainSystem` keep one per body because every body is an element
   of its own and their forces bind pairs of elements, so one inertia per group would need the bodies as one group
   with pair laws inside it, which changes their paths. Runs are unchanged.
+- **Built: vectors per member and `per_member` (task 7.3.4.5).**
+  - The layout pass declares a real parameter per member given as an array of shape `(n_members, k)` with the shape
+    `(n_members, k)`, one row per member, and laws read `s.<name>` as the vector of their own member, as they read a
+    vector state. `prepare` rejects an array whose rows do not match the members of the role, naming both shapes. A
+    role that binds one element gives a plain vector of length `k`. A parameter per member is never taken for a matrix
+    that couples the members, so a square array per member stays rows. Complex values stay one number per member.
+  - `SystemView.get_parameter(name, agent)` stays a number: a rule reads one component of a vector per member as
+    `name[j]`, such as `get_parameter('weights[3]', agent)`, and reading a vector per member without an index raises a
+    `SimulationError` that names its length. Group observables of agents read the row of every agent.
+  - `Interaction` and every general interaction that takes `params` (`ChoiceInteraction`, `MovementInteraction`,
+    `BirthDeathInteraction`, `EvolutionInteraction`, `ImitationInteraction`, `MatchingInteraction`,
+    `EquationInteraction`, `FlowInteraction`, `EncounterInteraction`, `EulerLagrangeInteraction`,
+    `GradientInteraction`, `ReactionInteraction`) take `per_member`, a mapping from the name of an entry of `params` to
+    the role whose members it follows. Such an entry declares `{'kind': 'parameter', 'shape': (role,)}` from data and
+    compiles as a `PerMember` argument does, `get_params` lists it under `<label>__params` and `<label>__<name>`, and a
+    `ValidationError` names a `per_member` that is no mapping, an entry not in `params`, or a role the interaction does
+    not have.
+  - Converted: the Hebbian weights of the Hopfield neurons are `HopfieldUpdateInteraction.weights`, a vector per
+    member read by the rule one weight at a time with `get_parameter('weights[j]', agent)`, so `NeuronElement` holds
+    `spin` alone. The ethics and budget of the fair food consumers are entries of the `params` of the shopping
+    `ChoiceInteraction`, marked per member, so `ConsumerElement` holds `fair` alone. The efficiency of the trafficking
+    premises is an entry of the `params` of `bills`, marked per member, read by the system rule for every premises, and
+    the recorded run is unchanged. The topic weights of the Kauai residents and the other fields wait for a later wave.
+  - Local rules of lattices read a parameter per member of their target at the site and its neighbours as they read a
+    state, for a function rule on a fixed neighbourhood only, and a lookup or translation rule that reads one is
+    rejected. Converted: the trapping time `tau` of every site is `BiasedHopInteraction.tau`, and the potential `U` of
+    every state of a discrete master equation is a parameter per member of its hopping interaction.
+  - Agent snapshots keep the starting place of every agent, so `AgentsVisual(color_by='<interaction>.<name>')` colours
+    agents by a parameter per member. Converted: `brothel` and `victim` of the trafficking system are parameters per
+    member of `DailyMovementsInteraction`, and the kind of every Schelling resident is `RelocationInteraction.kind`.
+    `ResidentElement` held only the kind, so it is removed and the residents are a plain `Element`.
+  - A parameter per member is read on the namespace of every member of the group its role binds, `s.source.a`,
+    `s.target.other.a` and `s.edge.a`, and a name it shares with a value of that group raises a `LabelError`. On a
+    group whose members change during a run, it is given for the starting members and later members take its
+    default. Converted: the fixed connectivity `a` of the cytokine links is `AdaptivePhaseCouplingInteraction.a` over
+    its new role `links`, and the capacity of every node of the overload cascade is `OverloadInteraction.capacity`.
+    The unit weight `w` of `TriangleElement` stays: it is the only symbol that lets the order parameter of the
+    triangles reduce over them.
 
 ## Audit for the scikit-learn way (task 7.1)
 

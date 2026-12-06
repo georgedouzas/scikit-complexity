@@ -1,4 +1,4 @@
-"""Draw the agents of a group as points or network nodes colored by a state."""
+"""Draw the agents of a group as points or nodes colored by a state or parameter."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -12,8 +12,10 @@ import rerun as rr
 import rerun.blueprint as rrb
 
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
-from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement
+from ...errors import ValidationError
+from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
+from ..problems._layout import Layout
 from ._base import GRID_RADIUS, NODE_SPACING, UPWARD, BaseVisual
 
 PATH_COLOR = (86, 180, 233)
@@ -26,17 +28,24 @@ THREE_DIMENSIONS = 3
 class AgentsVisual(BaseVisual):
     """A visual that draws the agents of a group as coloured points, once per frame.
 
-    It draws every agent at its cell, position, or network node, coloured by one of its values, such as
-    `AgentsVisual(color_by='opinion')`. Points in a plane are drawn with the vertical axis up, the regions of a map
-    are drawn once beneath them, and every point keeps the id of its agent, so agents keep their identity and removed
-    agents vanish. Agents with one position value, such as cars on a road, are drawn as one line per agent over time.
-    It shows the opinions of voters on a network, the wealth of traders on a grid, and the cars along a road.
+    It draws every agent at its cell, position, or network node, coloured by one of its states, such as
+    `AgentsVisual(color_by='opinion')`, or by a parameter of an interaction, such as
+    `AgentsVisual(color_by='relocation.kind')` for the kind of every resident that the relocation holds. A parameter per
+    member gives every agent the value of its place among the members its group starts with, and a parameter of one
+    value colours every agent alike. As the displays of scikit-learn take their styling in the plotting call, the value
+    to colour by is given here or in the `visuals` of `RerunObserver`, not by the class of the agents. Points in a plane
+    are drawn with the vertical axis up, the regions of a map are drawn once beneath them, and every point keeps the id
+    of its agent, so agents keep their identity and removed agents vanish. Agents with one position value, such as cars
+    on a road, are drawn as one line per agent over time. It shows the opinions of voters on a network, the wealth of
+    traders on a grid, and the cars along a road.
 
     Read more in the user guide, under Observe.
 
     Args:
         color_by:
-            The name of a numeric state that colors the agents, or `None` for one color.
+            The name of a numeric state, or the dotted name of a parameter of an interaction, such as
+            `'relocation.kind'`, that colors the agents, or `None` for one color. A parameter is also found by its
+            short name among the interactions that bind the group.
 
         color_range:
             The values at the two ends of the color scale, or `None` for a range widened to every logged value.
@@ -92,20 +101,70 @@ class AgentsVisual(BaseVisual):
     def _prepare(self, context: BaseProblem | None) -> None:
         """Keep the agents, forget what earlier runs left, and set the views.
 
-        What earlier runs left is the styled series and the color range.
+        What earlier runs left is the styled series and the color range. It then raises an error for a value to color
+        by that is neither a state of the agents nor a parameter.
+
+        Raises:
+            ValidationError:
+                The value to color by names neither a state of the agents nor a parameter of the problem.
         """
         self.styled_: set[str] = set()
         self.span_: tuple[float, float] | None = None
         super()._prepare(context)
+        self._check_color_by(context)
 
-    def _get_agent_colors(self, snapshot: AgentSnapshotResult) -> npt.NDArray[np.uint8] | None:
+    def _check_color_by(self, problem: BaseProblem | None) -> None:
+        """Raise an error for a value to color by that is no state nor parameter.
+
+        Raises:
+            ValidationError:
+                The value to color by names neither a state of the agents nor a parameter of the problem.
+        """
+        if self.color_by is None or problem is None or not isinstance(self.element_, _CompiledAgents):
+            return
+        states = [Layout.get_display_name(state) for state in self.element_.states]
+        if self.color_by in states or problem.parameters.has(self.value_names_.get(self.color_by, self.color_by)):
+            return
+        error_msg = (
+            f'AgentsVisual of {self.element_.path} colors by {self.color_by!r}, which is neither a state of the agents '
+            f'nor a parameter. Its states are: {", ".join(states) or "none"}. Name a parameter by its dotted name, '
+            "such as 'relocation.kind'."
+        )
+        raise ValidationError(error_msg)
+
+    def _get_color_values(self, snapshot: AgentSnapshotResult, frame: Frame) -> npt.NDArray[np.float64]:
+        """Return the value of every agent that colors it.
+
+        A state gives the value of the agent. A parameter per member gives the value at the place of the agent among
+        the members its group starts with, and a parameter of one value gives it to every agent.
+
+        Raises:
+            ValidationError:
+                A parameter per member colors an agent that its group does not start with.
+        """
+        name = str(self.color_by)
+        if name in snapshot.values:
+            return np.asarray(snapshot.values[name], dtype=float)
+        values = np.ravel(np.asarray(frame.get_value(self.value_names_.get(name, name)), dtype=float))
+        if values.size == 1:
+            return np.full(len(snapshot.ids), values[0])
+        members = snapshot.members
+        if members is None or np.any(members < 0) or np.any(members >= values.size):
+            error_msg = (
+                f'AgentsVisual of {self.path} colors by {name!r}, which holds one value per starting member, but '
+                'some agents were created during the run. Color them by a state instead.'
+            )
+            raise ValidationError(error_msg)
+        return values[members]
+
+    def _get_agent_colors(self, snapshot: AgentSnapshotResult, frame: Frame) -> npt.NDArray[np.uint8] | None:
         """Return one color per agent over the given range or a widened one.
 
         Without a given range, the range widens to every value so far.
         """
         if self.color_by is None or not len(snapshot.ids):
             return None
-        values = np.asarray(snapshot.values[self.color_by], dtype=float)
+        values = self._get_color_values(snapshot, frame)
         if self.color_range is not None:
             return BaseVisual._get_colors_of(values, *self.color_range)
         self.span_ = BaseVisual._get_widened(self.span_, values)
@@ -145,6 +204,7 @@ class AgentsVisual(BaseVisual):
         path: str,
         snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
+        frame: Frame,
     ) -> None:
         """Log the agents of a group at one frame.
 
@@ -160,8 +220,11 @@ class AgentsVisual(BaseVisual):
 
             space:
                 The space the agents live in, or `None`.
+
+            frame:
+                The frame, which gives the parameters that color the agents.
         """
-        colors, labels = self._get_agent_colors(snapshot), [str(agent) for agent in snapshot.ids]
+        colors, labels = self._get_agent_colors(snapshot, frame), [str(agent) for agent in snapshot.ids]
         if isinstance(space, ContinuousSpace):
             self._log_regions(recording, path, space)
         if self.position is not None:

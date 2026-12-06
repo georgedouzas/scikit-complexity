@@ -31,10 +31,12 @@ def test_trafficking_binds_both_groups_and_matches_recorded_run():
 
 def test_trafficking_victims_stay_in_brothels():
     """Test that victims are always in brothels and that brothels run higher bills than houses."""
-    trajectory = _run(TraffickingSystem(random_state=0), 180)
+    system = TraffickingSystem(random_state=0).prepare()
+    params = system.system_.get_params()
+    trajectory = _run(system, 180)
     premises, women = trajectory.get_agents('premises', 180), trajectory.get_agents('women', 180)
-    brothels = premises.values['brothel'] > 0
+    brothels = np.asarray(params['day__brothel'])[premises.members] > 0
     cells = {tuple(location) for location in premises.locations[brothels].tolist()}
-    victims = women.locations[women.values['victim'] > 0].tolist()
+    victims = women.locations[np.asarray(params['day__victim'])[women.members] > 0].tolist()
     assert all(tuple(location) in cells for location in victims)
     assert premises.values['last_bills'][brothels].mean() > premises.values['last_bills'][~brothels].mean()

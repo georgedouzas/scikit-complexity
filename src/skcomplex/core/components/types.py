@@ -255,7 +255,8 @@ class SystemViewProtocol(Protocol):
     def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
         """Return the current value of a parameter of the owner or of another interaction.
 
-        Given an agent, a parameter per member gives the value of that agent.
+        Given an agent, a parameter per member gives the value of that agent, and one component of a vector per member
+        is read as `name[j]`.
         """
 
     @property

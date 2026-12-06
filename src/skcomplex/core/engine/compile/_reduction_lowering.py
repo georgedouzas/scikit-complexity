@@ -232,14 +232,19 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.OTHER}:
             return None
-        owner, _, variable = reference.entry.name.rpartition('.')
+        owner = self._get_owner(reference.entry)
+        return owner if owner in self.declarations_.blocks else None
+
+    def _get_owner(self, entry: Entry) -> str:
+        """Return the path of the element or group whose members a value has.
+
+        A parameter per member of an interaction has the members of the group its role binds, such as the stimulus of
+        every site of a lattice or the weight of every link of a network.
+        """
+        owner, _, variable = entry.name.rpartition('.')
         block = self.declarations_.blocks.get(owner)
-        if block is not None and block.node.interaction and reference.entry.members is not None:
-            declaration = declarations_of(block.node.component, VariableKind.PARAMETER).get(variable)
-            role = declaration.shape[0] if declaration is not None and declaration.shape else None
-            path = scope.roles.get(role) if role is not None else None
-            return path if isinstance(path, str) else None
-        return owner if block is not None else None
+        group = ScopesPass._get_group_of(block, variable) if block is not None and block.node.interaction else None
+        return owner if group is None else group
 
     def _get_group(self, reduction: _Reduction, scope: KernelScope, symbols: set[Expression]) -> str | None:
         """Return the one group a reduction reduces over.
@@ -515,7 +520,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         It is `None` for an unknown symbol.
         """
         reference = self._get_reference_of(item, scope)
-        return None if reference is None else reference.entry.name.rpartition('.')[0]
+        return None if reference is None else self._get_owner(reference.entry)
 
     def _reads_reader(self, item: Expression, scope: KernelScope) -> bool:
         """Check whether a symbol of a reduction holds one value per reading member.
@@ -907,7 +912,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             elif item in self.by_symbol_ and self.readers_[item] is not None:
                 groups.add(str(self.readers_[item]))
             elif reference is not None and reference.source in {ReadKind.MEMBER, ReadKind.OTHER}:
-                groups.add(reference.entry.name.rpartition('.')[0])
+                groups.add(self._get_owner(reference.entry))
         groups = {
             group for group in groups if group in self.declarations_.groups and not self._get_on_edges(group)
         } or ({scope.group} if scope.group is not None else set())
@@ -980,7 +985,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             read = _Read(reference.is_state, reference.index, reference.entry, reference.column)
             return _PairRead(read, 'shared')
         entry = reference.entry
-        owner = entry.name.rpartition('.')[0]
+        owner = self._get_owner(entry)
         if owner != group and owner in self.declarations_.blocks and self._get_on_edges(owner):
             return self._get_edge_read(reference, scope, group, over)
         if owner != group:
@@ -1083,7 +1088,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
             return _PairRead(read, 'shared')
         entry = reference.entry
         indices = (entry.start + np.arange(entry.rows) * entry.columns + reference.column).astype(np.intp)
-        side = 'reader' if entry.name.rpartition('.')[0] == reader else 'other'
+        side = 'reader' if self._get_owner(entry) == reader else 'other'
         return _PairRead(_Read(reference.is_state, indices, entry, reference.column, entry.columns), side)
 
     def _get_cell_kernel(

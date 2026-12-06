@@ -9,12 +9,10 @@ from skcomplex.systems.social.segregation import SchellingSystem
 from ..conftest import _run, _values
 
 
-def _similar_share(snapshot):
-    """Return the mean share of a resident's neighbours that have its kind."""
-    kinds = {
-        tuple(location): kind
-        for location, kind in zip(snapshot.locations.tolist(), snapshot.values['kind'], strict=True)
-    }
+def _similar_share(system, snapshot):
+    """Return the mean share of a resident's neighbours that have its kind, which the relocation holds."""
+    kind = np.asarray(system.system_.get_params()['relocation__kind'])[snapshot.members]
+    kinds = {tuple(location): value for location, value in zip(snapshot.locations.tolist(), kind, strict=True)}
     shares = []
     for (column, row), kind in kinds.items():
         neighbors = [
@@ -30,8 +28,10 @@ def _similar_share(snapshot):
 
 def test_schelling_segregation_increases():
     """Test that the share of similar neighbours is higher after 100 steps than at the start."""
-    trajectory = SchellingSystem(shape=(20, 20), threshold=0.5, random_state=0).prepare().simulate(until=100)
-    assert _similar_share(trajectory.get_agents('residents', 100)) > _similar_share(
+    system = SchellingSystem(shape=(20, 20), threshold=0.5, random_state=0).prepare()
+    trajectory = system.simulate(until=100)
+    assert _similar_share(system, trajectory.get_agents('residents', 100)) > _similar_share(
+        system,
         trajectory.get_agents('residents', 0),
     )
 
@@ -40,12 +40,11 @@ def test_big_sort_segregation_grows_with_the_number_of_choices():
     """Test that residents who pick the best of a few empty cells segregate more with more choices."""
     shares = {}
     for choices in (1, 4, 10):
-        system = SchellingSystem(rule='big-sort', rule_params={'choices': choices}, random_state=0).prepare().system_
-        trajectory = system.set_params(random_state=0).prepare().simulate(until=100)
-        shares[choices] = _similar_share(trajectory.get_agents('residents', 100))
-    start = _similar_share(
-        SchellingSystem(shape=(20, 20), random_state=0).prepare().simulate(until=0).get_agents('residents', 0),
-    )
+        system = SchellingSystem(rule='big-sort', rule_params={'choices': choices}, random_state=0).prepare()
+        trajectory = system.system_.set_params(random_state=0).prepare().simulate(until=100)
+        shares[choices] = _similar_share(system, trajectory.get_agents('residents', 100))
+    first = SchellingSystem(shape=(20, 20), random_state=0).prepare()
+    start = _similar_share(first, first.simulate(until=0).get_agents('residents', 0))
     assert abs(shares[1] - start) < 0.05
     assert start < shares[4] < shares[10]
 

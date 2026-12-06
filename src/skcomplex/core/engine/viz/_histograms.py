@@ -173,6 +173,7 @@ class HistogramVisual(AgentsVisual):
         path: str,
         snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
+        frame: Frame,
     ) -> None:
         """Log the histogram and the statistics of every trait of agents at one frame.
 
@@ -190,6 +191,9 @@ class HistogramVisual(AgentsVisual):
 
             space:
                 The space the agents live in, `None` for this visual.
+
+            frame:
+                The frame.
         """
         if not len(snapshot.ids):
             return

@@ -199,7 +199,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         if isinstance(self.element_, _CompiledAgents):
             snapshot = inputs.agents.get(self.element_.path)
             if snapshot is not None:
-                self._log_agents(self.recording_, self.element_.path, snapshot, self.space_)
+                self._log_agents(self.recording_, self.element_.path, snapshot, self.space_, inputs)
             return
         self._log(self.recording_, self.element_, inputs)
 
@@ -261,10 +261,11 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         path: str,
         snapshot: AgentSnapshotResult,
         space: BaseSpace | None,
+        frame: Frame,
     ) -> None:
         """Log the agents of a group at one frame.
 
-        By default, log nothing.
+        The frame gives the parameters at that frame. By default, log nothing.
         """
 
     @staticmethod

@@ -12,6 +12,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -24,13 +25,15 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 ATTACKS = ('load', 'degree', 'random')
 
 
 class LoadedNodeElement(Element):
-    """Nodes of a network, each with its load, its capacity, and the size of the largest component.
+    """Nodes of a network, each with its load and the size of the largest component.
+
+    The capacity of every node is the parameter `capacity` of `OverloadInteraction`.
 
     Args:
         label:
@@ -38,10 +41,6 @@ class LoadedNodeElement(Element):
 
         load:
             The initial betweenness of every node, one per node or shared.
-
-        capacity:
-            The largest load a node carries, a negative value for a node that fails at the first step, one per node or
-            shared.
 
         giant:
             The initial number of nodes of the largest connected component, the same for every node.
@@ -51,7 +50,7 @@ class LoadedNodeElement(Element):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import LoadedNodeElement
-        >>> LoadedNodeElement('nodes', capacity=12.0).capacity
+        >>> LoadedNodeElement('nodes', giant=12.0).giant
         12.0
     """
 
@@ -60,13 +59,11 @@ class LoadedNodeElement(Element):
         label: str,
         *,
         load: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        capacity: object = 0.0,
         giant: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.load = load
-        self.capacity = capacity
         self.giant = giant
 
 
@@ -74,7 +71,8 @@ class OverloadInteraction(Interaction):
     """Failure of every node whose load, the number of shortest paths through it, exceeds its capacity.
 
     At the start of every step the load of every node and the size of the largest component are read from the network
-    present, and every overloaded node leaves the network at the end of the step.
+    present, and every overloaded node leaves the network at the end of the step. Every node keeps its own capacity
+    while the others leave.
 
     Args:
         label:
@@ -82,6 +80,9 @@ class OverloadInteraction(Interaction):
 
         target:
             The nodes whose loads and sizes the interaction sets and that fail.
+
+        capacity:
+            The largest load every node carries, a negative value for a node that fails at the first step.
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import OverloadInteraction
@@ -91,23 +92,30 @@ class OverloadInteraction(Interaction):
 
     _law_classes = (UpdateLaw,)
 
-    def __init__(self, label: str, *, target: Role = 'nodes') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'nodes',
+        capacity: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.capacity = capacity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the loads, the size of the largest component, and the failures as the laws.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the nodes, and the capacity of every node.
         """
         super()._prepare(context)
         node = context.target
         self.laws_: list[BaseLaw] = [
             UpdateLaw(node.load, shortest_paths(1)),
             UpdateLaw(node.giant, components(1, kind='largest')),
-            UpdateLaw(None, where(shortest_paths(1) > node.capacity, 1, 0), request='remove-node'),
+            UpdateLaw(None, where(shortest_paths(1) > context.capacity, 1, 0), request='remove-node'),
         ]
 
 
@@ -120,7 +128,8 @@ class MotterLaiOverloadSystem(BaseSystem):
     largest degree, or a random node. Every later step the loads are those of the network present, and every node whose
     load exceeds its capacity fails at once, until no node is overloaded. A heterogeneous network loses most of its
     largest component after an attack on a node of large load and a low tolerance, and keeps it after a random failure.
-    The system has the nodes `nodes`, their `load`, `capacity`, and the size of the largest component `giant`. Every
+    The system has the nodes `nodes`, their `load` and the size of the largest component `giant`, and the capacity of
+    every node `overload.capacity`. Every
     node present holds in `nodes.giant` the size of the largest component of the network at the start of the step, the
     same for all of them, and a node that has failed reads `nan`, so the size at a frame is the largest value of its
     row of `trajectory.get_values('nodes.giant')`.
@@ -243,8 +252,7 @@ class MotterLaiOverloadSystem(BaseSystem):
         nodes = LoadedNodeElement(
             'nodes',
             load=loads,
-            capacity=capacities,
             giant=float(len(loads)),
             space=NetworkSpace(graph),
         )
-        return System(self.label, elements=[nodes], interactions=[OverloadInteraction('overload')])
+        return System(self.label, elements=[nodes], interactions=[OverloadInteraction('overload', capacity=capacities)])

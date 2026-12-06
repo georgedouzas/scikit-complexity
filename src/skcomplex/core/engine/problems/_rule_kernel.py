@@ -99,6 +99,10 @@ class _LatticeState:
 
         components:
             The number of components of the state of one member, such as the real components of a matrix.
+
+        parameter:
+            Whether the values lie in the parameter vector, as those of a parameter per member of an interaction, such
+            as the potential of every state of a master equation.
     """
 
     name: str
@@ -107,6 +111,7 @@ class _LatticeState:
     part: str = 'sites'
     rows: int | None = None
     components: int = 1
+    parameter: bool = False
 
     @functools.cached_property
     def shape(self) -> tuple[int, ...]:
@@ -201,7 +206,7 @@ class RuleKernel(BaseKernel):
             The lattice states the rule updates.
 
         reads:
-            The lattice states whose neighbourhoods the rule reads.
+            The lattice states and parameters per member whose neighbourhoods the rule reads.
 
         table:
             The member index of every neighbour of every site, with the number of sites for the fill value.
@@ -313,12 +318,12 @@ class RuleKernel(BaseKernel):
         table = self.translations[rows, np.where(named, values, 0).astype(np.intp)]
         return np.where(named[:, None], table, size)
 
-    def _gather(self, x: Array, state: _LatticeState, table: Indices) -> list[Array]:
-        """Return the values of a state at every neighbour.
+    def _gather(self, x: Array, p: Array, state: _LatticeState, table: Indices) -> list[Array]:
+        """Return the values of a state or a parameter per member at every neighbour.
 
         The components of every member lie on a last axis.
         """
-        values = x[state.sites].reshape(-1, state.components)
+        values = (p if state.parameter else x)[state.sites].reshape(-1, state.components)
         padded = np.vstack([values, np.full((1, state.components), self.space.fill)])[table]
         return [
             padded[:, column, 0] if state.components == 1 else padded[:, column] for column in range(table.shape[1])
@@ -357,7 +362,7 @@ class RuleKernel(BaseKernel):
                 return [lookup.values[totals]]
             centers = x[self.targets[0].sites].astype(np.intp)
             return [lookup.values[(centers if sites is None else centers[sites]) * lookup.columns + totals]]
-        columns = [column for state in self.reads for column in self._gather(x, state, table)]
+        columns = [column for state in self.reads for column in self._gather(x, p, state, table)]
         keywords: dict[str, object] = {
             **self.arguments.get_values(x, p, sites),
             'time': t,

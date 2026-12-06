@@ -85,9 +85,10 @@ class LayoutPass(BasePass):
         declarations = _Declarations(time=symbol('t'))
         nodes = Compilation._get_required(compilation.nodes, 'nodes')
         groups = LayoutPass._get_group_sizes(nodes)
+        actives = LayoutPass._get_active_sizes(nodes)
         trained = frozenset(compilation.trained)
         for node in nodes:
-            declarations, _ = self._declare_component(declarations, node, groups, trained)
+            declarations, _ = self._declare_component(declarations, node, groups, trained, actives)
         self._check_symbol_names(declarations.blocks)
         compilation.layout = self._copy_with_program_values(
             declarations,
@@ -155,11 +156,21 @@ class LayoutPass(BasePass):
         return {node.path: node.members for node in nodes if node.members is not None and not node.interaction}
 
     @staticmethod
+    def _get_active_sizes(nodes: list[_Node]) -> dict[str, int]:
+        """Return the starting size of every group whose members change, by path.
+
+        They are the groups on a network whose nodes or edges are added or removed, such as the nodes of a power grid
+        that fail one after another.
+        """
+        return {node.path: node.active for node in nodes if node.active is not None and not node.interaction}
+
+    @staticmethod
     def _declare_component(
         declarations: _Declarations,
         node: _Node,
         groups: Mapping[str, int],
         trained: frozenset[str] = frozenset(),
+        actives: Mapping[str, int] | None = None,
     ) -> tuple[_Declarations, _Block]:
         """Return the declarations with a component added, and the block of the component.
 
@@ -179,6 +190,9 @@ class LayoutPass(BasePass):
 
             trained:
                 The dotted paths of the parameters a training trains, such as `recurrence.A`.
+
+            actives:
+                The initial number of members of every group whose members change during a run, by path, or `None`.
 
         Returns:
             declarations:
@@ -206,12 +220,20 @@ class LayoutPass(BasePass):
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=False)
         for variable, declaration in {**states, **parameters}.items():
             if declaration.shape is not None and LayoutPass._binds_one(node, declaration, groups):
-                plain = replace(declaration, shape=None)
+                plain = LayoutPass._get_one_member_declaration(node, variable, declaration)
                 is_state = variable in states
                 declarations, block = LayoutPass._declare(declarations, block, variable, plain, is_state=is_state)
             elif declaration.shape is not None:
                 shape = LayoutPass._get_role_shape(node, variable, declaration, groups)
-                declarations, block = LayoutPass._declare_shaped(declarations, block, variable, shape, declaration)
+                active = LayoutPass._get_active_of(node, declaration, actives or {})
+                declarations, block = LayoutPass._declare_shaped(
+                    declarations,
+                    block,
+                    variable,
+                    shape,
+                    declaration,
+                    active=active,
+                )
         if node.is_agent:
             declarations, block = LayoutPass._declare_agents(declarations, block)
         declarations, block = LayoutPass._declare_coordinates(declarations, block)
@@ -355,6 +377,28 @@ class LayoutPass(BasePass):
         return isinstance(label, str) and f'{node.scope}{label}' not in groups
 
     @staticmethod
+    def _get_one_member_declaration(node: _Node, variable: str, declaration: _Variable) -> _Variable:
+        """Return the declaration of a parameter per member whose role binds one element.
+
+        It is a plain parameter of one value, or a vector of its length when the member holds a vector, such as the
+        weights of the inputs of a single neuron or the centre of a single trap.
+        """
+        value = np.asarray(LayoutPass._get_value_of(node, variable), dtype=object)
+        if value.ndim == 1:
+            return replace(declaration, shape=None, vector=True, n_dim=value.shape[0])
+        return replace(declaration, shape=None)
+
+    @staticmethod
+    def _get_active_of(node: _Node, declaration: _Variable, actives: Mapping[str, int]) -> int | None:
+        """Return the starting size of the group of a parameter per member, or `None`.
+
+        It is `None` unless the role of the parameter binds a group whose members change during a run.
+        """
+        shape = declaration.shape or ()
+        label = binding_of(node.component, shape[0]) if len(shape) == 1 else None
+        return actives.get(f'{node.scope}{label}') if isinstance(label, str) else None
+
+    @staticmethod
     def _get_role_shape(
         node: _Node,
         variable: str,
@@ -419,10 +463,15 @@ class LayoutPass(BasePass):
             for role, label in bound.items()
             if isinstance(label, str) and f'{node.scope}{label}' in groups
         }
+        per_member = {
+            name
+            for name, declaration in declarations_of(component, VariableKind.PARAMETER).items()
+            if declaration.shape is not None
+        }
         allowed = component._get_allowed()
         shaped = {}
         for name, value in component._get_compiled_params().items():
-            if name in roles or not isinstance(value, list | np.ndarray):
+            if name in roles or name in per_member or not isinstance(value, list | np.ndarray):
                 continue
             try:
                 array = np.asarray(value)
@@ -443,6 +492,8 @@ class LayoutPass(BasePass):
         variable: str,
         shape: tuple[int, ...],
         declaration: _Variable,
+        *,
+        active: int | None = None,
     ) -> tuple[_Declarations, _Block]:
         """Return the declarations and the block with a shaped parameter added.
 
@@ -450,21 +501,37 @@ class LayoutPass(BasePass):
         read as `s.<variable>`, one symbol that the reductions taking it lower to the reshaped block. A matrix given as
         its entries row after row takes its shape back. A complex parameter per member, such as the constant `c` of
         `z**2 + c` at every point of a plane, holds the real and imaginary part of every member in a row, and laws read
-        it as `c_re + I*c_im`, as a complex value of an element.
+        it as `c_re + I*c_im`, as a complex value of an element. A real parameter per member given as an array of one
+        row per member holds a vector per member, such as the weights of the inputs of every neuron, which laws read as
+        `s.<variable>`, the row of their own member, as they read a vector state. A parameter per member of a group
+        whose members change during a run, given for the `active` members it starts with, such as the capacity of every
+        node of a power grid, takes the default value for the members added later, so every member keeps its own value
+        while others leave.
         """
         node = block.node
         name = f'{node.path}.{variable}'
         given = LayoutPass._get_value_of(node, variable)
+        starting = np.asarray(given, dtype=object)
+        if active is not None and starting.ndim == 1 and len(starting) == active < shape[0]:
+            default = default_of(node.component_type, variable)
+            given = np.concatenate([starting.astype(float), np.full(shape[0] - active, default, dtype=float)])
         entries = np.asarray(given, dtype=object)
+        per_member = len(declaration.shape or ()) == 1
         if len(shape) >= MATRIX_AXES and entries.ndim == 1 and entries.size == np.prod(shape):
             given = entries.astype(float).reshape(shape)
+        if per_member and entries.ndim == MATRIX_AXES and declaration.domain is not CC:
+            shape = (shape[0], entries.shape[1])
         value = LayoutPass._coerce_value(name, given, shape, declaration.domain)
         is_state = declaration.adaptive
-        members = shape[0] if len(shape) == 1 else None
+        members = shape[0] if per_member else None
         is_complex = declaration.domain is CC and members is not None
         entry = Entry(name, declarations.ends[is_state], shape, declaration.domain, members, is_complex)
         base = f'{variable}_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}'
-        if is_complex:
+        if len(shape) > 1 and members is not None:
+            components = [symbol(f'{base}_{index}', declaration.domain) for index in range(shape[1])]
+            handle = vector(components)
+            references = {item: Reference(entry, is_state, column) for column, item in enumerate(components)}
+        elif is_complex:
             parts = [symbol(f'{base}_{part}', RR) for part in ('re', 'im')]
             handle = parts[0] + I * parts[1]
             references = {item: Reference(entry, is_state, column) for column, item in enumerate(parts)}

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -21,13 +22,13 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role
+from ....core.types import Array, Observable, PerMember, Role
 
 RING = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
 
 class MicrostateElement(Element):
-    """State of a discrete master equation on a ring, with the probability `P` and the potential `U`.
+    """State of a discrete master equation on a ring, with the probability `P`.
 
     Args:
         label:
@@ -36,16 +37,13 @@ class MicrostateElement(Element):
         P:
             The initial probability.
 
-        U:
-            The potential.
-
         space:
             The ring whose sites hold one state each, or `None` for one state.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import MicrostateElement
-        >>> MicrostateElement('state', U=1.5).U
-        1.5
+        >>> MicrostateElement('state', P=1.0).P
+        1.0
     """
 
     def __init__(
@@ -53,12 +51,10 @@ class MicrostateElement(Element):
         label: str,
         *,
         P: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        U: object = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.P = P
-        self.U = U
 
 
 class GlauberMasterInteraction(Interaction):
@@ -66,7 +62,8 @@ class GlauberMasterInteraction(Interaction):
 
     Every step the probability moves to each neighbouring state `B` from a state `A` with the Glauber probability
     `w / (1 + exp(beta (U_B - U_A)))`, so `P_A(t + 1) = P_A + sum_B T_AB P_B - sum_B T_BA P_A`, and the stationary
-    distribution is `exp(-beta U) / Z`. It is a molecule hopping between conformations, a walker in a landscape, or a
+    distribution is `exp(-beta U) / Z`. The interaction holds the potential `U` of every state, which the rule reads
+    at the state and its two neighbours. It is a molecule hopping between conformations, a walker in a landscape, or a
     queue whose length changes by one.
 
     Args:
@@ -81,6 +78,9 @@ class GlauberMasterInteraction(Interaction):
 
         w:
             The attempt probability of a move to each neighbour, at most 1/2.
+
+        U:
+            The potential of every state.
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import GlauberMasterInteraction
@@ -97,11 +97,13 @@ class GlauberMasterInteraction(Interaction):
         target: Role,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         w: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        U: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.beta = beta
         self.w = w
+        self.U = U
 
     @staticmethod
     def _get_glauber(source: Array, destination: Array, beta: float, w: float) -> Array:
@@ -111,14 +113,13 @@ class GlauberMasterInteraction(Interaction):
         """
         return w / (1 + np.exp(beta * (destination - source)))
 
-    def _get_master_step(self, *around: Array, **kwargs: object) -> Array:
+    def _get_master_step(self, *around: Array, beta: float, w: float, **kwargs: object) -> Array:
         """Return the probabilities after one step of the master equation.
 
         The neighbourhood columns are the probabilities and then the potentials of the left state, the state, and the
-        right state.
+        right state. The parameters of the interaction arrive by keyword.
         """
         left, center, right, energy_left, energy, energy_right = around
-        beta, w = self.beta, self.w
         gain = (
             self._get_glauber(energy_left, energy, beta, w) * left
             + self._get_glauber(energy_right, energy, beta, w) * right
@@ -137,7 +138,8 @@ class GlauberMasterInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_ = [UpdateLaw(s.P, self._get_master_step, neighborhood=RING, reads=(s.P, s.U), label=self.label)]
+        reads = (s.P, context.U)
+        self.laws_ = [UpdateLaw(s.P, self._get_master_step, neighborhood=RING, reads=reads, label=self.label)]
 
 
 class ZoneElement(Element):
@@ -303,7 +305,7 @@ class DiscreteMasterEquationSystem(BaseSystem):
 
     The potential is `U = depth cos(2 pi i / n_states)`, the probability starts on the state of highest potential, and
     moves to neighbouring states with Glauber probabilities, which satisfy detailed balance. The system has the
-    probabilities `states.P` and potentials `states.U`.
+    probabilities `states.P`, and the interaction `moves` holds the potentials `moves.U`.
 
     Args:
         n_states:
@@ -402,8 +404,8 @@ class DiscreteMasterEquationSystem(BaseSystem):
         potential = self.depth * np.cos(2 * np.pi * np.arange(self.n_states) / self.n_states)
         probability = np.zeros(self.n_states)
         probability[0] = 1.0
-        states = MicrostateElement('states', P=probability, U=potential, space=LatticeSpace(self.n_states))
-        moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w)
+        states = MicrostateElement('states', P=probability, space=LatticeSpace(self.n_states))
+        moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w, U=potential)
         return System(self.label, elements=[states], interactions=[moves])
 
 

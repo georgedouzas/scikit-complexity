@@ -4,10 +4,12 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
-from typing import Annotated, Protocol, cast, runtime_checkable
+from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
@@ -19,7 +21,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 PHASE = 'default'
@@ -39,55 +41,15 @@ RULE_DEFAULTS = {
 }
 
 
-@runtime_checkable
-class ResidentView(AgentViewProtocol, Protocol):
-    """View of a resident of the Schelling system, with its kind as an attribute."""
-
-    kind: float
-
-
-class ResidentElement(Element):
-    """Resident of the Schelling system.
-
-    It moves to an empty cell while too few neighbours share its kind.
-
-    Args:
-        label:
-            The label of the agent or group.
-
-        kind:
-            The kind of the resident, 0 or 1.
-
-        n_members:
-            The number of members, or `None` for one.
-
-    Examples:
-        >>> from skcomplex.systems.social.segregation import ResidentElement
-        >>> group = ResidentElement('residents', kind=1.0, n_members=10)
-        >>> group.label, group.n_members
-        ('residents', 10)
-    """
-
-    _visual = ('agents', {'color_by': 'kind', 'color_range': (0.0, 1.0)})
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        kind: Annotated[object, NN] = 0.0,
-        n_members: int | None = None,
-    ) -> None:
-        super().__init__(label, n_members=n_members)
-        self.kind = kind
-
-
 class RelocationInteraction(MovementInteraction):
     """Relocation of the Schelling system.
 
     Every step every resident, in random order, moves to a random empty cell when the share of its neighbours of its own
-    kind is below the threshold. With `choices`, the Big Sort of Bishop's hypothesis, every resident moves with the
-    probability `probability` whatever its neighbours, to the cell with the highest share of neighbours of its own kind
-    among `choices` random empty cells, the first of them on ties.
+    kind is below the threshold. The relocation holds the kind of every resident, which it reads for a resident and its
+    neighbours, and a drawing colours the residents by it with `color_by='relocation.kind'`. With `choices`, the Big
+    Sort of Bishop's hypothesis, every resident moves with the probability `probability` whatever its neighbours, to the
+    cell with the highest share of neighbours of its own kind among `choices` random empty cells, the first of them on
+    ties.
 
     Args:
         label:
@@ -109,10 +71,13 @@ class RelocationInteraction(MovementInteraction):
         threshold:
             The smallest share of neighbours of the same kind that keeps a resident in place.
 
+        kind:
+            The kind of every resident, 0 or 1.
+
     Examples:
         >>> from skcomplex.systems.social.segregation import RelocationInteraction
-        >>> RelocationInteraction('relocation', target='residents').target
-        'residents'
+        >>> RelocationInteraction('relocation', target='residents', kind=[0.0, 1.0, 1.0]).kind
+        [0.0, 1.0, 1.0]
     """
 
     def __init__(
@@ -124,27 +89,30 @@ class RelocationInteraction(MovementInteraction):
         choices: int | None = None,
         phase: str | None = None,
         threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        kind: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(label, target=target, probability=probability, phase=phase)
         self.choices = choices
         self.threshold = threshold
+        self.kind = kind
 
     def _get_destination(self, agent: AgentViewProtocol, system: SystemViewProtocol, occupied: set[object]) -> object:
         """Return a random empty cell for a resident with too few similar neighbours.
 
         It is `None` to stay.
         """
-        if not isinstance(agent, ResidentView) or not isinstance(system, SystemView):
+        if not isinstance(system, SystemView):
             return None
         if self.choices is not None:
             return self._get_sorted_destination(agent, system)
-        neighbors = [item for item in agent.get_neighbors() if isinstance(item, ResidentView)]
+        neighbors = agent.get_neighbors()
         if not neighbors:
             return None
-        similar = sum(neighbor.kind == agent.kind for neighbor in neighbors) / len(neighbors)
+        kind = system.get_parameter('kind', agent)
+        similar = sum(system.get_parameter('kind', neighbor) == kind for neighbor in neighbors) / len(neighbors)
         return system.get_random_empty_cell() if similar < system.get_parameter('threshold') else None
 
-    def _get_sorted_destination(self, resident: ResidentView, system: SystemView) -> object:
+    def _get_sorted_destination(self, resident: AgentViewProtocol, system: SystemView) -> object:
         """Return the empty cell with the highest share of similar neighbours.
 
         It is chosen among random empty cells.
@@ -153,12 +121,13 @@ class RelocationInteraction(MovementInteraction):
         if storage.get('time') != system.time:
             storage['time'] = system.time
             storage['kinds'] = {
-                item.location_key: item.kind for item in cast(list[ResidentView], system.get_agents(self.target))
+                item.location_key: system.get_parameter('kind', item) for item in system.get_agents(self.target)
             }
         kinds = storage['kinds']
         if not isinstance(kinds, dict):
             return None
         width, height = system.dimensions or (0, 0)
+        kind = system.get_parameter('kind', resident)
         best, best_share = None, -1.0
         for _ in range(int(self.choices or 0)):
             cell = system.get_random_empty_cell()
@@ -172,12 +141,12 @@ class RelocationInteraction(MovementInteraction):
                 and 0 <= row + dy < height
                 and (column + dx, row + dy) in kinds
             ]
-            share = sum(kind == resident.kind for kind in around) / len(around) if around else 0.0
+            share = sum(other == kind for other in around) / len(around) if around else 0.0
             if share > best_share:
                 best, best_share = cell, share
         if best is not None:
             kinds.pop(resident.location_key, None)
-            kinds[tuple(int(item) for item in np.asarray(best).ravel())] = resident.kind
+            kinds[tuple(int(item) for item in np.asarray(best).ravel())] = kind
         return best
 
 
@@ -368,11 +337,12 @@ class SchellingSystem(BaseSystem):
     the threshold moves to a random empty cell. The rule `'big-sort'`, Downey's Exercise 9-1 after Bishop's hypothesis,
     makes residents move for any reason, a share `moving` of them every step, and choose among `choices` random empty
     cells the one with the highest share of neighbours of its own kind, so the threshold plays no part. Both have the
-    group `residents` of two kinds. The rule `'blocks'`, the stochastic model of Grauwin et al., splits the grid into
-    square blocks of side `side` and makes dwellers of one kind move to a random empty cell of another block with the
-    probability `1 / (1 + exp(beta * dU))`, where `dU` weighs the change of their utility `slope * rho + intercept` in
-    the block density `rho` against the change of the global utility by `altruism`. It segregates above `beta = 2` and
-    has the group `dwellers`, whose state `block` holds the block of every dweller.
+    group `residents` of two kinds, whose kinds the interaction `relocation` holds. The rule `'blocks'`, the stochastic
+    model of Grauwin et al., splits the grid into square blocks of side `side` and makes dwellers of one kind move to a
+    random empty cell of another block with the probability `1 / (1 + exp(beta * dU))`, where `dU` weighs the change of
+    their utility `slope * rho + intercept` in the block density `rho` against the change of the global utility by
+    `altruism`. It segregates above `beta = 2` and has the group `dwellers`, whose state `block` holds the block of
+    every dweller.
 
     Args:
         shape:
@@ -532,16 +502,17 @@ class SchellingSystem(BaseSystem):
         width, height = (int(length) for length in self.shape)
         size = int(width * height * self.density)
         kinds = (rng.random(size) < self.minority).astype(float)
-        residents = ResidentElement('residents', kind=kinds, n_members=size)
+        residents = Element('residents', n_members=size)
         settings = self._get_rule_params()
         relocation = (
-            RelocationInteraction('relocation', target='residents', threshold=self.threshold)
+            RelocationInteraction('relocation', target='residents', threshold=self.threshold, kind=kinds)
             if self.rule == 'threshold'
             else RelocationInteraction(
                 'relocation',
                 target='residents',
                 probability=settings['moving'],
                 choices=int(settings['choices']),
+                kind=kinds,
             )
         )
         return System(

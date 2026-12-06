@@ -284,7 +284,7 @@ every state of a lattice group on the Cayley graph of a group, and a group on su
 The default visuals follow the kind of element:
 
 - Particles appear as 3D points, and populations as time series.
-- Agents on grids and in continuous spaces appear as points coloured by a state, and agents on networks as graph nodes.
+- Agents on grids and in continuous spaces appear as points coloured by a state or a parameter, and agents on networks as graph nodes.
 - Reporters appear under `reporters/`.
 - A group is logged as one batch per state.
 - Points and agents in a continuous space without a given `radius` take a share of the extent of the view. A group of
@@ -342,6 +342,12 @@ names, and lists the dotted name of each in `value_names_`. The positions a `Bod
 written as an expression of parameters, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
 the radius of a disc from the interaction that holds it. A value of the element hides a parameter of the same name, and
 a name that two interactions of the element give to different parameters names neither.
+
+As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument
+of the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name
+of a parameter of an interaction, so the residents of `SchellingSystem` are coloured by the kind their relocation
+holds with `visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A parameter per member gives every
+agent the value of its place among the members its group starts with, which a snapshot holds in `members`.
 
 ### Layouts and blueprints
 

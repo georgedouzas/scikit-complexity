@@ -11,9 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
-from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
-from sage.sets.real_set import RealSet
 
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, LatticeSpace
@@ -32,21 +30,20 @@ OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
 class ConsumerView(AgentViewProtocol, Protocol):
     """Consumer as the shopping rule sees it.
 
-    It holds its choice `fair`, `ethics`, and `budget`.
+    It holds its choice `fair`.
     """
 
     fair: float
-    ethics: float
-    budget: float
 
 
 class ConsumerElement(Element):
     """Consumer who buys fair-trade or regular food.
 
-    It holds an ethical concern and a budget, and the shopping holds the premium and the weights of the utility. The
-    utility of fair food is `ethics_weight * ethics - price_weight * premium / budget + social_weight * share`, where
-    `share` is the share of neighbours who bought fair food in the last step, and the utility of regular food is zero.
-    A consumer whose budget does not cover the price `1 + premium` of fair food buys regular food.
+    It holds its choice, and the shopping holds the ethical concern and the budget of every consumer, the premium, and
+    the weights of the utility. The utility of fair food is `ethics_weight * ethics - price_weight * premium / budget +
+    social_weight * share`, where `share` is the share of neighbours who bought fair food in the last step, and the
+    utility of regular food is zero. A consumer whose budget does not cover the price `1 + premium` of fair food buys
+    regular food.
 
     Args:
         label:
@@ -54,12 +51,6 @@ class ConsumerElement(Element):
 
         fair:
             One when the consumer bought fair food in the last step, zero otherwise.
-
-        ethics:
-            The ethical concern of the consumer, between zero and one.
-
-        budget:
-            The money the consumer can spend on one unit of food, regular food costing one.
 
         values:
             Further values by name, such as the cell `x` and `y` of every member.
@@ -72,7 +63,7 @@ class ConsumerElement(Element):
 
     Examples:
         >>> from skcomplex.systems.economics.markets import ConsumerElement
-        >>> ConsumerElement('consumers', ethics=0.5, n_members=4).n_members
+        >>> ConsumerElement('consumers', n_members=4).n_members
         4
     """
 
@@ -83,16 +74,12 @@ class ConsumerElement(Element):
         label: str,
         *,
         fair: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        ethics: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
-        budget: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.fair = fair
-        self.ethics = ethics
-        self.budget = budget
 
 
 class FairFoodSystem(BaseSystem):
@@ -105,7 +92,8 @@ class FairFoodSystem(BaseSystem):
     The choice is the binary logit choice with social interactions of Brock and Durlauf (2001), with a private utility
     of ethics and price and a social utility of the share of neighbours who buy fair food. Neither Ajani's Choice nor
     the Fair Food Program of Chesney (2021) is this model. The system has the group `consumers`, their logit choice
-    `shopping`, and the share of fair food `fair_share`.
+    `shopping`, which holds the ethical concern `ethics` and the budget `budget` of every consumer, and the share of
+    fair food `fair_share`.
 
     Args:
         shape:
@@ -246,13 +234,14 @@ class FairFoodSystem(BaseSystem):
         if option == 0:
             return 0.0
         premium = system.get_parameter('premium')
-        if agent.budget < 1 + premium:
+        budget = system.get_parameter('budget', agent)
+        if budget < 1 + premium:
             return -math.inf
         neighbors = [neighbor for neighbor in agent.get_neighbors() if isinstance(neighbor, ConsumerView)]
         share = sum(neighbor.fair for neighbor in neighbors) / len(neighbors) if neighbors else 0.0
         return float(
-            system.get_parameter('ethics_weight') * agent.ethics
-            - system.get_parameter('price_weight') * premium / agent.budget
+            system.get_parameter('ethics_weight') * system.get_parameter('ethics', agent)
+            - system.get_parameter('price_weight') * premium / budget
             + system.get_parameter('social_weight') * share,
         )
 
@@ -262,10 +251,10 @@ class FairFoodSystem(BaseSystem):
         size = self.shape[0] * self.shape[1]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', capacity=1)
         x, y = np.array([(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]).T
+        ethics = rng.random(size)
+        budget = rng.uniform(self.low_budget, self.high_budget, size)
         consumers = ConsumerElement(
             'consumers',
-            ethics=rng.random(size),
-            budget=rng.uniform(self.low_budget, self.high_budget, size),
             values={'x': x, 'y': y},
             n_members=size,
             space=space,
@@ -283,7 +272,10 @@ class FairFoodSystem(BaseSystem):
                 'ethics_weight': self.ethics_weight,
                 'price_weight': self.price_weight,
                 'social_weight': self.social_weight,
+                'ethics': ethics,
+                'budget': budget,
             },
+            per_member={'ethics': 'target', 'budget': 'target'},
         )
 
         return System(

@@ -58,6 +58,11 @@ class EquationInteraction(Interaction):
             The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
+        per_member:
+            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
+            `s.<name>`.
+
     Examples:
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
@@ -82,8 +87,9 @@ class EquationInteraction(Interaction):
         convention: str = 'ito',
         time: str = 'continuous',
         params: Mapping[str, object] | None = None,
+        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, params=params, per_member=per_member)
         self.target = target
         self.equations = equations
         self.noises = noises

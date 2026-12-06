@@ -822,7 +822,9 @@ class ObservableEvaluator:
                 values = [getattr(agent, observable.variable) for agent in agents]
             elif callable(observable.expression):
                 items = self._get_system_items(scope, x, p)
-                members = {name[len(prefix) :]: np.ravel(self.problem.parameters.read(p, name)) for name in per_member}
+                members = {
+                    name[len(prefix) :]: np.asarray(self.problem.parameters.read(p, name)) for name in per_member
+                }
                 system = vars(self.problem._get_tree(items, t=t))
                 values = []
                 for agent in agents:

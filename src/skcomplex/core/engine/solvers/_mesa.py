@@ -152,7 +152,9 @@ class SystemView:
         of that agent, such as `system.get_parameter('threshold', agent)` for the threshold of one adopter. Its entry
         is the place of the agent among the members its group starts with. An agent created during the run has no
         such place, so reading a value per member for it raises an error, and an agent removed during the run keeps
-        its entry. A parameter of one value is the value of every agent.
+        its entry. A parameter of one value is the value of every agent. A vector per member, given as an array of one
+        row per member, gives one component of the row of the agent as `name[j]`, such as `weights[3]` for the weight
+        of the input from the fourth node into one neuron.
 
         Args:
             name:
@@ -168,8 +170,9 @@ class SystemView:
 
         Raises:
             SimulationError:
-                The owner has no such parameter, the parameter has several components and no index or agent, or the
-                agent is no starting member of the group the role of the parameter binds.
+                The owner has no such parameter, the parameter has several components and no index or agent, the
+                agent is no starting member of the group the role of the parameter binds, or a vector per member is read
+                with no index.
 
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
@@ -253,15 +256,18 @@ class SystemView:
     def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
         """Return the value of a parameter per member for one agent.
 
-        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent.
+        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent,
+        and a vector per member gives the component `name[j]` of the row of the agent.
 
         Raises:
             SimulationError:
-                The owner has no such parameter, or the agent is no starting member of the group its role binds.
+                The owner has no such parameter, the agent is no starting member of the group its role binds, or a
+                vector per member is read with no index.
 
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
+        name, bracket, index = name.partition('[')
         stepper = self._stepper
         layout = stepper.problem_.parameters
         path = self._get_interaction_path(label, name) if label else self._owner
@@ -280,14 +286,23 @@ class SystemView:
         shape = record.interaction.get_declarations().get(name, {}).get('shape') or ()
         group = record.roles.get(str(shape[0])) if len(shape) == 1 else None
         member = agent.member
-        if group != agent.group or member is None or member >= len(values):
+        if group != agent.group or member is None or member >= entry.rows:
             error_msg = (
                 f'The rules of {self._owner or "the system"} read {shown} for the agent {agent.id} of {agent.group}, '
                 f'but {shown} holds one value per starting member of {group or "no group"}. Read it for an agent '
                 'that group starts with.'
             )
             raise SimulationError(error_msg)
-        return float(values[member])
+        row = values.reshape(entry.rows, -1)[member]
+        if not entry.member_shape:
+            return float(row[0])
+        if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= len(row):
+            error_msg = (
+                f'{shown} holds a vector of {len(row)} components per member. Read one of them for the agent as '
+                f'{shown}[j], with j below {len(row)}.'
+            )
+            raise SimulationError(error_msg)
+        return float(row[int(index[:-1])])
 
     def _get_sequence_item(self, name: str) -> float | None:
         """Return one number of a sequence argument of the owner, or `None`.
@@ -2368,7 +2383,8 @@ class MesaSolver(ExternalSolver):
         roles = {Layout.get_display_name(name): role for name, role in compiled.roles.items()}
         locations = [MesaSolver._get_location_of(agent) for agent in agents]
         has_locations = any(location is not None for location in locations)
-        return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles)
+        members = np.array([vars(agent).get('member_', -1) for agent in agents], dtype=np.int64)
+        return AgentSnapshotResult(ids, values, np.asarray(locations) if has_locations else None, roles, members)
 
     @staticmethod
     def _get_defaults_of(compiled: _CompiledAgents) -> dict[str, object]:

@@ -32,6 +32,7 @@ from .._utils import symbol
 from ..enums import ReadKind
 from ..problems._cascade_kernel import CascadeKernel
 from ..problems._drive_kernel import DriveKernel
+from ..problems._entry import Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
 from ..problems._monte_carlo_kernel import MonteCarloKernel, _Move, _Sampler
@@ -88,6 +89,10 @@ class _LatticeContext:
 
         others:
             The entry name of every symbol of a neighbour, the namespace `s.other` of the laws.
+
+        parameters:
+            The entry of every parameter per member the component reads, by symbol, which a local rule reads at the
+            neighbours of every site like a state.
     """
 
     owner: str
@@ -95,6 +100,7 @@ class _LatticeContext:
     arguments: Mapping[Expression, tuple[str, bool, int, int]]
     fused: bool = False
     others: Mapping[Expression, str] = field(default_factory=dict)
+    parameters: Mapping[Expression, Entry] = field(default_factory=dict)
 
 
 class LatticeProblemPass(BasePass):
@@ -182,7 +188,7 @@ class LatticeProblemPass(BasePass):
 
         They are those of the symbols the component reads.
         """
-        states, arguments, others = {}, {}, {}
+        states, arguments, others, parameters = {}, {}, {}, {}
         for item, reference in scope.references.items():
             entry = reference.entry
             owner, _, variable = entry.name.rpartition('.')
@@ -197,7 +203,9 @@ class LatticeProblemPass(BasePass):
                 arguments[item] = (variable, reference.is_state, entry.start, entry.size)
             if reference.source is ReadKind.OTHER:
                 others[item] = entry.name
-        return _LatticeContext(scope.owner, states, arguments, fused, others)
+            if not reference.is_state and entry.members is not None:
+                parameters[item] = entry
+        return _LatticeContext(scope.owner, states, arguments, fused, others, parameters)
 
     @staticmethod
     def _get_monte_carlo_step(scope: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
@@ -612,12 +620,7 @@ class LatticeProblemPass(BasePass):
             for item in law._get_targets()
         )
         reads = tuple(
-            LatticeProblemPass._get_lattice_state(
-                context,
-                LatticeProblemPass._get_first_component(item),
-                'A local rule',
-                components=True,
-            )
+            LatticeProblemPass._get_read_of(context, LatticeProblemPass._get_first_component(item), targets[0])
             for item in (law.reads or law._get_targets())
         )
         spaces = {id(state.space) for state in (*targets, *reads)}
@@ -643,6 +646,11 @@ class LatticeProblemPass(BasePass):
         several = len(targets) > 1 or len(reads) > 1
         if lookup is not None and (several or any(state.components > 1 for state in (*targets, *reads))):
             error_msg = f'{owner} uses a lookup rule, which updates and reads a single state of one component.'
+            raise ValidationError(error_msg)
+        if any(state.parameter for state in reads) and (lookup is not None or translations is not None):
+            error_msg = (
+                f'{owner} reads a parameter per member, which only a function rule on a fixed neighbourhood reads.'
+            )
             raise ValidationError(error_msg)
         function = None
         if lookup is None:
@@ -677,6 +685,30 @@ class LatticeProblemPass(BasePass):
             translations=translations,
             name=LatticeProblemPass._get_rule_name(law, context.owner),
         ).prepare()
+
+    @staticmethod
+    def _get_read_of(context: _LatticeContext, item: object, target: _LatticeState) -> _LatticeState:
+        """Return the lattice state of a symbol a local rule reads.
+
+        A parameter per member of the interaction, such as the potential of every state of a master equation, is read
+        on the lattice of the target, so the rule receives its value at every neighbour as it does for a state.
+
+        Raises:
+            ValidationError:
+                The symbol is neither a state of a lattice group nor a parameter with one value per member of the
+                target.
+        """
+        entry = context.parameters.get(item) if isinstance(item, Expression) else None
+        if entry is None:
+            return LatticeProblemPass._get_lattice_state(context, item, 'A local rule', components=True)
+        if entry.rows != target.size:
+            error_msg = (
+                f'A local rule of {context.owner} reads {entry.name}, which holds {entry.rows} values, but its target '
+                f'{target.name} has {target.size} members. A rule reads a parameter with one value per member of its '
+                'target.'
+            )
+            raise ValidationError(error_msg)
+        return replace(target, name=entry.name, start=entry.start, components=entry.columns, parameter=True)
 
     @staticmethod
     def _get_rule_name(law: LocalRuleLaw, owner: str) -> str:

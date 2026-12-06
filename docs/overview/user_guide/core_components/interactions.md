@@ -182,6 +182,30 @@ A rule of agents reads the value of one agent with `system.get_parameter('r', ag
 reads it as `s.growth.r`. The value of an agent is the entry at its place among the members its group starts with, so
 an agent that a rule creates during the run has none, and reading one for it raises a `SimulationError`.
 
+A member may hold a vector, such as the weights of the inputs of a neuron or the centre of a trap. An array of one row
+per member gives every member its row, which a law reads as `s.v`, a vector like a vector state, and a rule of agents
+as an array. `prepare` checks that the array has one row per member of the group. A rule without a class marks an
+entry of `params` as a value per member with `per_member`, which maps the name of the entry to the role whose members
+it follows, and the entry then compiles as a `PerMember` argument does.
+
+```python continuation
+drift = Interaction(
+    'drift',
+    roles={'target': 'particles'},
+    params={'v': [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]},
+    per_member={'v': 'target'},
+    laws=lambda s: [RateLaw(s.target.x, s.v[0] + 2 * s.v[1])],
+)
+particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
+moving = System(elements=[particles], interactions=[drift], until=1.0, dt=1.0).prepare()
+moving.simulate().get_values('particles.x')[-1].round(2).tolist(), moving.parameters_
+```
+
+Each particle moves by `v_0 + 2 v_1` of its own row, to 1, 2 and 3, and the system compiles the rows once, as
+`drift.v[i, 0]` and `drift.v[i, 1]`. `get_params` still lists the entry in `drift__params`, and
+`set_params(drift__v=...)` moves every row. The general interactions that take `params`, such as `ChoiceInteraction`,
+take `per_member` too.
+
 **Random groups and neighbourhoods.** `along='partition'` with `along_params={'size': k}` binds random groups of `k`
 members drawn at every step, which [Random groups](#random-groups) shows. `along='neighborhoods'` gives every member of a group on a lattice or a
 network one group with the members around it, so a member belongs to its own group and to the groups of its neighbours,
