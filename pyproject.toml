@@ -173,7 +173,6 @@ Changelog = "https://georgedouzas.github.io/scikit-complexity/changelog"
 Repository = "https://github.com/georgedouzas/scikit-complexity"
 Issues = "https://github.com/georgedouzas/scikit-complexity/issues"
 Discussions = "https://github.com/georgedouzas/scikit-complexity/discussions"
-Funding = "https://github.com/sponsors/georgedouzas"
 
 [tool.pdm.version]
 source = "scm"
@@ -197,7 +196,7 @@ maintenance = [
 ]
 formatting = [
     "black>=24.4.2",
-    "docformatter>=1.7.5",
+    "pydocstringformatter>=1.0.0",
 ]
 checks = [
     "ruff>=0.5.0",
@@ -239,15 +238,14 @@ extend-exclude = "(tests/fixtures|docs/generated)"
 skip-string-normalization = true
 target-version = ["py312"]
 
-[tool.docformatter]
-in-place = true
-recursive = true
+[tool.pydocstringformatter]
+write = true
+max-line-length = 120
+linewrap-full-docstring = true
+# Wrap a long summary as docformatter did, instead of cutting it mid-sentence into a summary and a body.
+split-summary-body = false
 # The gallery docstrings open with a Markdown title on their own line, as mkdocs-gallery reads them.
-exclude = ["examples", "generated"]
-black = true
-close-quotes-on-newline = true
-wrap-descriptions = 120
-wrap-summaries = 120
+exclude = ["docs/examples/**", "docs/generated/**"]
 
 [tool.ruff]
 extend-exclude = ["docs/generated"]
@@ -270,7 +268,7 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 "sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.core.components.base` or `sage.all__sagemath_symbolics`."
 
 [tool.ruff.lint.per-file-ignores]
-"docs/examples/*" = ["ANN", "D", "B018", "PLR2004"]
+"docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]
 # Test classes document their arguments in the class docstring, so their `__init__` methods carry none.
 "test_*" = ["ANN", "PLR2004"]
@@ -306,6 +304,16 @@ check-class-attributes = false
 skip-checking-raises = true
 # A constructor is documented by the Args of its class docstring, as in scikit-learn, or by a docstring of its own.
 allow-init-docstring = true
+
+[tool.vulture]
+# One run over both trees, so a source name used only by a test is not reported. Names that a
+# framework calls by convention are declared here rather than suppressed inline.
+paths = ["src", "tests"]
+min_confidence = 60
+ignore_names = [
+    "TMP_DIR",
+    "FIXTURES_DIR",
+]
 
 [tool.bandit]
 # Read by the checks nox session, which passes `-c pyproject.toml`. B101 is the

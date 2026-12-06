@@ -23,13 +23,19 @@ PDM names the common ones as scripts.
 ### Checks
 
 - `pdm checks all` or `pdm checks`: run all checks.
-  - `pdm checks quality`: check only the quality of the code, with ruff and the import contracts.
+  - `pdm checks quality`: check only the quality of the code, with ruff and the import contracts, and
+    dead code with vulture.
   - `pdm checks types`: check only the type annotations, with mypy.
   - `pdm checks dependencies`: check only the dependencies for vulnerabilities and for unused or missing ones.
   - `pdm checks security`: run only the security checks, with bandit.
   - `pdm checks docs`: check only the coverage and the format of the docstrings, with interrogate and pydoclint.
   - `pdm checks conventions`: check only the conventions of the sources, the tests, and the documentation, with
     `openspec/scripts/check_conventions.py`.
+
+vulture reads `src` and `tests` together, so a name that only a test uses is not reported. A name that is used only
+dynamically, such as a function a framework calls by convention, is reported as unused. Declare it in the
+`ignore_names` list of `[tool.vulture]` in `pyproject.toml`, or the decorator that registers it in
+`ignore_decorators`, rather than suppressing it inline.
 
 ### Tests
 

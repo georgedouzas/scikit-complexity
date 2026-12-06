@@ -1,7 +1,7 @@
 [black badge]: <https://img.shields.io/badge/%20style-black-000000.svg>
 [black]: <https://github.com/psf/black>
-[docformatter badge]: <https://img.shields.io/badge/%20formatter-docformatter-fedcba.svg>
-[docformatter]: <https://github.com/PyCQA/docformatter>
+[pydocstringformatter badge]: <https://img.shields.io/badge/%20formatter-pydocstringformatter-fedcba.svg>
+[pydocstringformatter]: <https://github.com/DanielNoord/pydocstringformatter>
 [ruff badge]: <https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/charliermarsh/ruff/main/assets/badge/v1.json>
 [ruff]: <https://github.com/charliermarsh/ruff>
 [mypy badge]: <http://www.mypy-lang.org/static/mypy_badge.svg>
@@ -36,7 +36,7 @@
 
 | Category          | Tools    |
 | ------------------| -------- |
-| **Development**   | [![black][black badge]][black] [![ruff][ruff badge]][ruff] [![mypy][mypy badge]][mypy] [![docformatter][docformatter badge]][docformatter] |
+| **Development**   | [![black][black badge]][black] [![ruff][ruff badge]][ruff] [![mypy][mypy badge]][mypy] [![pydocstringformatter][pydocstringformatter badge]][pydocstringformatter] |
 | **Testing**       | [![pytest][pytest badge]][pytest] [![coverage][coverage badge]][coverage] [![interrogate][interrogate badge]][interrogate] |
 | **Security**      | [![pip-audit][pip-audit badge]][pip-audit] [![bandit][bandit badge]][bandit] |
 | **Automation**    | [![nox][nox badge]][nox] [![pre-commit][pre-commit badge]][pre-commit] |
@@ -133,7 +133,8 @@ pip install scikit-complexity
 The installation includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
 LAMMPS, Mesa, Numba, JAX, and Rerun. Windows has no passagemath wheels, so on Windows the package runs in WSL.
 
-For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm).
+For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm),
+which installs through [uv](https://github.com/astral-sh/uv), so both must be installed:
 
 ```bash
 git clone https://github.com/georgedouzas/scikit-complexity.git

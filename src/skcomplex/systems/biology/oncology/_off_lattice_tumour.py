@@ -1,7 +1,4 @@
-"""Off-lattice tumour growth of cells joined by springs, after Wang et al.
-
-(2024).
-"""
+"""Off-lattice tumour growth of cells joined by springs, after Wang et al. (2024)."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -47,32 +44,31 @@ class SpringCellView(AgentViewProtocol, Protocol):
 
 
 class SpringCellElement(Element):
-    """Cell of the off-lattice tumour of Wang et al.
+    """Cell of the off-lattice tumour of Wang et al. (2024), a healthy or a cancer cell with its age.
 
-    (2024), a healthy or a cancer cell with its age.
-        Args:
-            label:
-                The label of the cell or the group.
+    Args:
+        label:
+            The label of the cell or the group.
 
-            cancer:
-                1 for a cancer cell, 0 for a healthy cell.
+        cancer:
+            1 for a cancer cell, 0 for a healthy cell.
 
-            age:
-                The hours since the cell was born or last divided.
+        age:
+            The hours since the cell was born or last divided.
 
-            values:
-                Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
+        values:
+            Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
 
-            n_members:
-                The number of cells, or `None` for one.
+        n_members:
+            The number of cells, or `None` for one.
 
-            space:
-                The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
+        space:
+            The tissue the cells lie in, whose axes `x` and `y` place them, or `None`.
 
-        Examples:
-            >>> from skcomplex.systems.biology.oncology import SpringCellElement
-            >>> SpringCellElement('cell', cancer=1).cancer
-            1
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import SpringCellElement
+        >>> SpringCellElement('cell', cancer=1).cancer
+        1
     """
 
     def __init__(
@@ -229,10 +225,7 @@ class TumourGrowthInteraction(Interaction):
         chosen.age = 0.0
 
     def _relax(self, cell: SpringCellView, neighbours: list[SpringCellView], system: SystemViewProtocol) -> None:
-        """Move a cell by the forces of the springs to its neighbours, Eq.
-
-        2.2.
-        """
+        """Move a cell by the forces of the springs to its neighbours, Eq. 2.2."""
         if not neighbours:
             return
         position = np.asarray(cell.location, dtype=float)
@@ -260,86 +253,85 @@ def _get_tumour_area(cancer: np.ndarray) -> float:
 
 
 class OffLatticeTumourGrowthSystem(BaseSystem):
-    """Biphasic off-lattice tumour growth of cells joined by springs, after Wang et al.
+    """Biphasic off-lattice tumour growth of cells joined by springs, after Wang et al. (2024).
 
-    (2024).
-        The biphasic Voronoi cell-based model of Wang et al. (2024, arXiv 2409.19675, section 2.1.1): healthy cells start on
-        a hexagonal layout of a square of `side` cell diameters with a cluster of cancer cells at its centre. Cell centres
-        are joined by springs along the edges of their Delaunay triangulation, which relax by Eq. 2.2, and cancer cells
-        divide and invade healthy neighbours by `TumourGrowthInteraction`. The age a cancer cell needs to divide switches
-        from `g_age1` to `g_age2` at the day `tau`, so the tumour grows in two phases. Time runs in hours. The system has
-        the variable group `cells` and the observable `tumour_area`, in squared cell diameters, the summary that ABC-SMC
-        compares.
+    The biphasic Voronoi cell-based model of Wang et al. (2024, arXiv 2409.19675, section 2.1.1): healthy cells start on
+    a hexagonal layout of a square of `side` cell diameters with a cluster of cancer cells at its centre. Cell centres
+    are joined by springs along the edges of their Delaunay triangulation, which relax by Eq. 2.2, and cancer cells
+    divide and invade healthy neighbours by `TumourGrowthInteraction`. The age a cancer cell needs to divide switches
+    from `g_age1` to `g_age2` at the day `tau`, so the tumour grows in two phases. Time runs in hours. The system has
+    the variable group `cells` and the observable `tumour_area`, in squared cell diameters, the summary that ABC-SMC
+    compares.
 
-        Args:
-            side:
-                The side of the square in cell diameters.
+    Args:
+        side:
+            The side of the square in cell diameters.
 
-            g_age1:
-                The age in hours a cancer cell needs to divide before the switch.
+        g_age1:
+            The age in hours a cancer cell needs to divide before the switch.
 
-            g_age2:
-                The age in hours a cancer cell needs to divide after the switch.
+        g_age2:
+            The age in hours a cancer cell needs to divide after the switch.
 
-            tau:
-                The day of the switch.
+        tau:
+            The day of the switch.
 
-            p0:
-                The probability per hour that a cancer cell on the edge of the tumour divides.
+        p0:
+            The probability per hour that a cancer cell on the edge of the tumour divides.
 
-            dmax:
-                The largest distance from the edge of the tumour at which a cancer cell divides.
+        dmax:
+            The largest distance from the edge of the tumour at which a cancer cell divides.
 
-            p_psc:
-                The probability per hour that a cancer cell invades a healthy neighbour.
+        p_psc:
+            The probability per hour that a cancer cell invades a healthy neighbour.
 
-            lam:
-                The mechanical interaction coefficient of the springs.
+        lam:
+            The mechanical interaction coefficient of the springs.
 
-            initial_radius:
-                The radius in cell diameters of the cluster of cancer cells at the start.
+        initial_radius:
+            The radius in cell diameters of the cluster of cancer cells at the start.
 
-            label:
-                The label of the system, which names it when it is nested in another one.
+        label:
+            The label of the system, which names it when it is nested in another one.
 
-            random_state:
-                The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-            until:
-                The end time of a run.
+        until:
+            The end time of a run.
 
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
+        dt:
+            The time between frames, or `None` for the default of the form of the problem.
 
-            observables:
-                The observables recorded at every frame.
+        observables:
+            The observables recorded at every frame.
 
-            invariants:
-                The tolerance of each observable that must stay constant, or `None` for none.
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
 
-            solver:
-                The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
-                `'runge_kutta'`, or a solver.
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
 
-            solver_params:
-                The arguments of the solver a name gives, or `None` for its defaults.
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
 
-            backend:
-                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
-                backend, such as `'numba'`, or a backend.
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
 
-            backend_params:
-                The arguments of the backend a name gives, or `None` for its defaults.
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
 
-        References:
-            - Wang et al. 2024
-            - Jenner et al. 2020
-            - Meineke et al. 2001
+    References:
+        - Wang et al. 2024
+        - Jenner et al. 2020
+        - Meineke et al. 2001
 
-        Examples:
-            >>> from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
-            >>> OffLatticeTumourGrowthSystem(side=6).prepare().system_.space.extent
-            (6.0, 6.0)
+    Examples:
+        >>> from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
+        >>> OffLatticeTumourGrowthSystem(side=6).prepare().system_.space.extent
+        (6.0, 6.0)
     """
 
     _topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')

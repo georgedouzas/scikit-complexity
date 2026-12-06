@@ -100,7 +100,10 @@ nav:
   - Development:
     - development/index.md
     - Contributing: development/contributing.md
-    - Code of Conduct: development/code_of_conduct.md
+
+# The example scripts and their README are read by docs/generate_examples.py, which writes the pages.
+exclude_docs: |
+  /examples/
 
 validation:
   links:
