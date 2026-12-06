@@ -190,7 +190,9 @@ def test_default_solver_leaves_lsoda_when_it_stalls(monkeypatch):
 
 
 def test_default_solver_starts_from_rest_with_a_vanishing_drift():
-    """Test that an oscillator at rest, forced by `sin(t)`, leaves its zero drift at time 0 and follows the solution."""
+    """Test that an oscillator at rest, forced by `sin(t)`, leaves its zero drift at time 0 and follows the
+    solution.
+    """
 
     def forced(s):
         """Return the motion of the oscillator forced by `sin(t)`."""
@@ -259,7 +261,9 @@ def test_default_solver_names_a_blow_up():
 
 
 def test_default_solver_follows_fast_exponential_growth():
-    """Test that a state on a fast manifold, growing exponentially without a blow-up, stays close to its growth rate."""
+    """Test that a state on a fast manifold, growing exponentially without a blow-up, stays close to its growth
+    rate.
+    """
     system = TakensBogdanovFormSystem(x=5.0, y=5.0, beta1=0.1, beta2=-1.0).prepare()
     values = system.simulate(20, dt=0.1).get_values('form.x')
     assert np.log(values[-1] / values[-11]) == pytest.approx(1.0, rel=0.01)

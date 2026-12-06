@@ -186,7 +186,9 @@ def test_kauai_sentiment_stays_between_the_bounds():
 
 
 def test_kauai_sentiment_holds_the_convergence():
-    """Test that the sentiment holds `CR`, and the undecided resident no longer takes the strong sentiment at `CR` 0."""
+    """Test that the sentiment holds `CR`, and the undecided resident no longer takes the strong sentiment at `CR`
+    0.
+    """
     system = _pair(1.0, 0.0, convergence=1.0)
     assert system.get_params()['sentiment__convergence'] == 1.0
     end = _run(system.set_params(sentiment__convergence=0.0), 1).get_agents('residents', 1).values['sentiment']

@@ -343,7 +343,9 @@ def _pay_all_taxes(agent, system):
 
 
 def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
-    """Test that reading a vector per member of an agent without the index of a component raises a `SimulationError`."""
+    """Test that reading a vector per member of an agent without the index of a component raises a
+    `SimulationError`.
+    """
     taxes = Interaction(
         'taxes',
         roles={'target': 'agents'},

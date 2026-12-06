@@ -28,7 +28,9 @@ def test_fair_food_ethics_price_and_influence():
 
 
 def test_fair_food_shopping_holds_the_premium():
-    """Test that the shopping holds the premium, and a premium above every budget stops fair food after `set_params`."""
+    """Test that the shopping holds the premium, and a premium above every budget stops fair food after
+    `set_params`.
+    """
     system = FairFoodSystem(shape=(6, 6), random_state=0).prepare().system_
     assert system.get_params()['shopping__premium'] == 0.3
     trajectory = system.set_params(shopping__premium=100.0).prepare().simulate(until=3)

@@ -438,7 +438,9 @@ def test_validate_accepts_a_cone_along_the_velocity():
 
 
 def _oscillate(s):
-    """Return the Kuramoto rate of the phase of every oscillator, its frequency plus the mean pull of its neighbours."""
+    """Return the Kuramoto rate of the phase of every oscillator, its frequency plus the mean pull of its
+    neighbours.
+    """
     member = s.target
     pull = neighbors(sin(member.other.theta - member.theta), kind='mean')
     return [RateLaw(member.theta, member.omega + member.K * pull)]

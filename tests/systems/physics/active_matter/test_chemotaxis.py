@@ -8,7 +8,9 @@ from skcomplex.systems.physics.active_matter import KellerSegelSystem
 
 
 def test_keller_segel_collapses_above_the_chemotactic_threshold():
-    """Test that cells spread out below the threshold, conserving their number, and collapse in finite time above it."""
+    """Test that cells spread out below the threshold, conserving their number, and collapse in finite time above
+    it.
+    """
     trajectory = KellerSegelSystem(shape=(32, 32), length=32.0, chi=0.5).prepare().simulate(until=20, dt=5.0)
     rho = trajectory.get_lattice('colony.rho')
     np.testing.assert_allclose(rho.sum(axis=(1, 2)), rho[0].sum())

@@ -32,7 +32,9 @@ def test_axelrod_helpers():
 
 
 def test_axelrod_influence_holds_the_features_and_traits():
-    """Test that the influence holds `F` and `q`, and one feature, which never overlaps when it differs, freezes all."""
+    """Test that the influence holds `F` and `q`, and one feature, which never overlaps when it differs, freezes
+    all.
+    """
     system = AxelrodSystem(shape=(5, 5), random_state=0).prepare().system_
     assert (system.get_params()['influence__features'], system.get_params()['influence__traits']) == (5, 10)
     system.elements[0].set_params(culture=np.arange(25.0) % 10)

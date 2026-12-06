@@ -327,7 +327,9 @@ def test_switches_set_between_two_runs_change_the_objective():
 
 
 def test_switches_follow_a_repressing_node_through_an_update_law():
-    """Test that a node that is on holds a reaction at zero, and that the reaction may carry flux after it turns off."""
+    """Test that a node that is on holds a reaction at zero, and that the reaction may carry flux after it turns
+    off.
+    """
 
     def program(s):
         cell = s.target

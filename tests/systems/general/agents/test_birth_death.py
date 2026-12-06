@@ -361,7 +361,9 @@ def _reserves_of(trajectory: TrajectoryResult) -> list[float]:
     ],
 )
 def test_check_rejects_invalid_arguments(arguments):
-    """Test that an unknown placement, two kinds of birth, and values that are not numbers or functions are rejected."""
+    """Test that an unknown placement, two kinds of birth, and values that are not numbers or functions are
+    rejected.
+    """
     with pytest.raises(ValidationError):
         BirthDeathInteraction('life', target='foragers', **arguments).prepare()
 

@@ -34,7 +34,9 @@ def test_beam_beam_map_origin_is_stable_when_the_trace_lies_within_two(nu, stabl
 
 
 def test_friction_oscillator_loses_a_fixed_amplitude_every_swing_and_sticks():
-    """Test that every half swing ends `2 mu_k m g / k` closer and the mass sticks at the first turn inside the band."""
+    """Test that every half swing ends `2 mu_k m g / k` closer and the mass sticks at the first turn inside the
+    band.
+    """
     trajectory = FrictionOscillatorSystem().prepare().simulate()
     x, v = np.ravel(trajectory.get_values('mass.x')), np.ravel(trajectory.get_values('mass.v'))
     turns = x[np.flatnonzero(np.sign(v[1:]) != np.sign(v[:-1]))]

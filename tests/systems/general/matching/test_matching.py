@@ -366,7 +366,9 @@ def test_match_partners_rejects_a_provider_above_the_limit_of_the_requester(clea
 
 
 def test_on_match_receives_every_match_as_keyword_arguments():
-    """Test that `on_match` receives the requester, the provider, the quantity, the value, and the system by keyword."""
+    """Test that `on_match` receives the requester, the provider, the quantity, the value, and the system by
+    keyword.
+    """
     received = []
     matching = MatchingInteraction(
         'matching',

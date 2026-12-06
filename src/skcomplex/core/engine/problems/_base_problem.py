@@ -153,7 +153,6 @@ class BaseProblem:
         renewals:
             The renewal laws, whose members renew on their own clocks.
 
-
         transfer_network:
             The quantities, flows, objectives, and feedback terms of the system, or `None` without them.
 

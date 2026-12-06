@@ -1,4 +1,6 @@
-"""Test the modules of structures, backbone geometry, and the fuzzy oil drop measures of the systems biology systems."""
+"""Test the modules of structures, backbone geometry, and the fuzzy oil drop measures of the systems biology
+systems.
+"""
 
 import dataclasses
 import importlib
@@ -64,7 +66,9 @@ FIGURE_OBSERVED = np.array(
     [('1L2Y', 38, 20, 304), ('1UBQ', 1, 76, 602), ('5PTI', 1, 58, None)],
 )
 def test_read_structure_holds_the_polymer_of_every_system(entry, systems, residues, atoms):
-    """Test the systems, residues, and atoms of the bundled entries, with 1L2Y at 38 systems, 20 residues, 304 atoms."""
+    """Test the systems, residues, and atoms of the bundled entries, with 1L2Y at 38 systems, 20 residues, 304
+    atoms.
+    """
     structure = read_structure(entry)
     assert structure.coordinates.shape[0] == systems
     assert len(structure.residues) == residues

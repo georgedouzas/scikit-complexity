@@ -66,7 +66,9 @@ def test_delayed_dc_vaccine_helper_response_lags_by_two_divisions():
 
 
 def test_tumour_immune_suppression_escapes_only_when_weakly_antigenic():
-    """Test that a weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a cell."""
+    """Test that a weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a
+    cell.
+    """
     weak = _run(TumourImmuneSuppressionSystem(alpha_a=1e-5), until=200.0, dt=1.0)
     strong = _run(TumourImmuneSuppressionSystem(alpha_a=100.0), until=200.0, dt=1.0)
     assert weak.get_values('site.A')[-1] > 1e8

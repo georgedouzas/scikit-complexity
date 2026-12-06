@@ -27,7 +27,9 @@ from skcomplex.systems.physics.fluids import (
 
 
 def sod_density(points: npt.NDArray[np.float64], time: float, gamma: float) -> npt.NDArray[np.float64]:
-    """Return the density of the exact Euler solution of the Sod shock tube at given points around the discontinuity."""
+    """Return the density of the exact Euler solution of the Sod shock tube at given points around the
+    discontinuity.
+    """
     left, right = (1.0, 1.0), (0.125, 0.1)
     sound = [np.sqrt(gamma * pressure / density) for density, pressure in (left, right)]
 

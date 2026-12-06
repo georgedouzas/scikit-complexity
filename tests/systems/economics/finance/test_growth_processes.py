@@ -81,7 +81,9 @@ def test_multiplicative_process_respects_its_floor():
 
 
 def test_kesten_process_reaches_a_positive_stationary_state():
-    """Test that Kesten sizes stay positive and settle far below the initial size when the factor shrinks on average."""
+    """Test that Kesten sizes stay positive and settle far below the initial size when the factor shrinks on
+    average.
+    """
     trajectory = _run(
         KestenProcessSystem(n_firms=500).prepare().system_,
         100,

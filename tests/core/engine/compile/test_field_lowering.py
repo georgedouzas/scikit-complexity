@@ -422,7 +422,9 @@ def test_shifted_reads_the_fixed_value_beyond_the_edge():
 
 
 def test_inverse_helmholtz_solves_with_the_boundary_it_is_given():
-    """Test that an inversion given a fixed boundary solves its stencil with the fixed value, whatever the operand's."""
+    """Test that an inversion given a fixed boundary solves its stencil with the fixed value, whatever the
+    operand's.
+    """
     field = np.random.default_rng(0).random((12, 10))
     space = LatticeSpace((12, 10), spacing=0.5, boundary={'u': 'zero-flux'})
 

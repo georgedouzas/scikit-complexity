@@ -42,7 +42,9 @@ def test_susceptibility_scales_the_variance_of_absolute_samples():
 
 @pytest.mark.slow
 def test_susceptibility_peaks_at_two_transitions():
-    """Test that the susceptibility peaks of a 64 by 64 Ising lattice and of Kuramoto oscillators locate T_c and K_c."""
+    """Test that the susceptibility peaks of a 64 by 64 Ising lattice and of Kuramoto oscillators locate T_c and
+    K_c.
+    """
     rng = np.random.default_rng(0)
     samples = np.column_stack([_magnetizations(64, temperature, rng) for temperature in ISING_TEMPERATURES])
     ising = susceptibility(samples, size=64**2, temperatures=ISING_TEMPERATURES, parameters=ISING_TEMPERATURES)

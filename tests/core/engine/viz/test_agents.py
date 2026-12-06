@@ -62,7 +62,9 @@ def test_agents_visual_draws_continuous_spaces_with_vertical_axis_up(log_agents)
 
 
 def test_agents_visual_draws_boids_in_three_dimensions(log_agents):
-    """Test that agents in a three-dimensional space are logged as one `Points3D` batch per frame at their positions."""
+    """Test that agents in a three-dimensional space are logged as one `Points3D` batch per frame at their
+    positions.
+    """
     space = ContinuousSpace(extent=(10.0, 20.0, 30.0)).prepare()
     locations = [np.array([[3.0, 4.0, 5.0], [6.0, 7.0, 8.0]]), np.array([[3.5, 4.5, 5.5], [6.5, 7.5, 8.5]])]
     snapshots = [AgentSnapshotResult(np.arange(2), {'rank': np.zeros(2)}, points) for points in locations]

@@ -28,7 +28,9 @@ def test_order_book_imitation_drives_out_chartists():
 
 
 def test_limit_orders_hold_the_forecast_parameters():
-    """Test that the quotes hold the forecast parameters, and the first quotes ask the fundamental value set on them."""
+    """Test that the quotes hold the forecast parameters, and the first quotes ask the fundamental value set on
+    them.
+    """
     system = OrderBookSystem(shape=(6, 6), chartists=0.0, imitation=0.0, random_state=0).prepare().system_
     assert system.get_params()['quotes__reversion'] == 0.2
     system.set_params(quotes__fundamental=150.0, quotes__noise=0.0)

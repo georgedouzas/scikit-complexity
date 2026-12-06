@@ -43,7 +43,9 @@ def test_scale_factor_follows_the_analytic_friedmann_solutions(kwargs, exact):
 
 
 def test_mixed_universe_keeps_the_friedmann_constraint_and_accelerates_late():
-    """Test that matter, radiation, vacuum, and curvature keep `(a'/a)² = H0² Σ Ω a^-n` and accelerate at late times."""
+    """Test that matter, radiation, vacuum, and curvature keep `(a'/a)² = H0² Σ Ω a^-n` and accelerate at late
+    times.
+    """
     trajectory = _run(
         FLRWCosmologySystem(a=0.3, omega_matter=0.3, omega_radiation=0.01, omega_lambda=0.8),
         3.0,

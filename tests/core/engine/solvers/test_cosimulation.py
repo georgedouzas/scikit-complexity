@@ -233,7 +233,9 @@ def test_held_reductions_of_one_group_share_an_element():
 
 
 def test_reduction_of_element_group_reads_other_partition():
-    """Test that a discrete law reads the total of an element group of an ODE partition at the synchronisation point."""
+    """Test that a discrete law reads the total of an element group of an ODE partition at the synchronisation
+    point.
+    """
     tally = Interaction(
         'tally',
         roles={'target': 'ledger/tally', 'source': 'herds/herd'},

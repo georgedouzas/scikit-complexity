@@ -206,7 +206,9 @@ def test_contact_energy_between_labels_sorts_them():
 
 
 def test_surface_constraint_holds_the_surface_of_a_region():
-    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its target."""
+    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its
+    target.
+    """
 
     def surface(labels):
         return np.where(labels == 0, 0.0, 1.0), np.full(labels.shape, 40.0)

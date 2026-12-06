@@ -273,7 +273,9 @@ def test_colored_schedule_partitions_triangular_lattice():
 
 @pytest.mark.parametrize('space', [LatticeSpace((6, 6), geometry='triangular'), NetworkSpace(nx.cycle_graph(6))])
 def test_checkerboard_rejected_where_it_does_not_apply(space):
-    """Test that the checkerboard schedule on a triangular lattice or a graph names the law and the colored schedule."""
+    """Test that the checkerboard schedule on a triangular lattice or a graph names the law and the colored
+    schedule.
+    """
     neighborhood = (
         Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
         if isinstance(space, LatticeSpace)

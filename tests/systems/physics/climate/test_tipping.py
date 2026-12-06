@@ -43,7 +43,9 @@ def test_tipping_cascade_network_cascades_to_neighbours():
 
 
 def test_tipping_cascade_reads_one_control_per_element_from_the_coupling_after_set_params():
-    """Test that the controls are one parameter of the coupling, and that setting one past 1 tips that element alone."""
+    """Test that the controls are one parameter of the coupling, and that setting one past 1 tips that element
+    alone.
+    """
     built = TippingCascadeNetworkSystem(graph=nx.empty_graph(2), c=[0.0, 0.0], d=0.0).prepare().system_
     assert np.asarray(built.get_params()['coupling__c']).tolist() == [0.0, 0.0]
     final = built.set_params(coupling__c=[1.05, 0.0]).prepare().simulate(until=100.0, dt=1.0).get_values('elements.x')

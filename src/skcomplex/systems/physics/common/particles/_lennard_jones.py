@@ -34,7 +34,6 @@ class LennardJonesInteraction(Interaction):
         cutoff:
             The distance beyond which pairs do not interact.
 
-
         epsilon:
             The depth of the potential well.
 

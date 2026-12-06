@@ -40,14 +40,11 @@ class GyroscopeElement(Element):
         alpha:
             The initial angle of the outer ring.
 
-
         beta:
             The initial angle of the inner ring.
 
-
         gamma:
             The initial angle of the rotor.
-
 
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.
@@ -119,10 +116,8 @@ class RotatingSwingElement(Element):
         phi:
             The initial angle of the stand.
 
-
         theta:
             The initial angle of the chains.
-
 
         values:
             Further values by name, such as an initial velocity named with a prime, or `None`.

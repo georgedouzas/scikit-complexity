@@ -230,7 +230,9 @@ def test_prepare_rejects_a_reserved_name_used_for_a_value(element, name):
 
 
 def test_prepare_accepts_a_number_of_members_counted_by_numpy():
-    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a number of members."""
+    """Test that a number of members computed with NumPy, such as the side of a grid squared, is a number of
+    members.
+    """
     side = np.int64(5)
     assert Element('namers', values={'words': 0.0}, n_members=side**2).prepare().n_members == 25
 

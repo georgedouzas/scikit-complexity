@@ -1,4 +1,4 @@
-_commit: 2.0.2
+_commit: 2.4.0
 _src_path: gh:georgedouzas/copier-pdm-nox.git
 author_email: gdouzas@icloud.com
 author_fullname: Georgios Douzas
@@ -15,8 +15,7 @@ project_layout: library
 publish_pypi: true
 python_package_distribution_name: scikit-complexity
 python_package_import_name: skcomplex
-python_versions: '>=3.12, <3.14'
+python_versions: '>=3.12, <3.15'
 repository_name: scikit-complexity
 repository_namespace: georgedouzas
 spec_tool: openspec
-

@@ -117,7 +117,9 @@ def test_majority_flips_a_member_whose_neighbours_agree():
 
 
 def test_best_copies_the_neighbour_of_largest_payoff_up_to_a_local_maximum():
-    """Test that every member ends with the strategy of the local payoff maximum it climbs to through its neighbours."""
+    """Test that every member ends with the strategy of the local payoff maximum it climbs to through its
+    neighbours.
+    """
     graph = nx.gnp_random_graph(12, 0.3, seed=5)
     rng = np.random.default_rng(4)
     strategies, payoffs = rng.integers(0, 2, 12).astype(float), rng.normal(size=12)

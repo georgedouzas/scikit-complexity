@@ -1666,7 +1666,9 @@ def test_lattice_with_a_bad_boundary_is_reported():
 
 
 def test_invalid_space_among_other_errors_is_reported():
-    """Test that an invalid lattice and an unbound role are both reported, and compiling raises the validation error."""
+    """Test that an invalid lattice and an unbound role are both reported, and compiling raises the validation
+    error.
+    """
     system = System(
         elements=[StockElement('rabbits')],
         interactions=[GrowthInteraction('growth', target='hares')],
@@ -1830,7 +1832,9 @@ def test_role_element_reports_a_missing_state_a_role_declares():
 
 
 def test_role_element_reports_a_missing_state_no_role_declares():
-    """Test that an undeclared read of a missing state gets the same issue, and no `AttributeError` reaches the user."""
+    """Test that an undeclared read of a missing state gets the same issue, and no `AttributeError` reaches the
+    user.
+    """
     system = System(elements=[TankElement('tank')], interactions=[_reading()])
     issues = _role_issues(system)
     assert len(issues) == 1

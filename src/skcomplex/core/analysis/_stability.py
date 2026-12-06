@@ -379,7 +379,6 @@ def stability(
         >>> result = stability(LogisticGrowthSystem())
         >>> [str(point['population.x']) for point in result.fixed_points]
         ['0', 'K_growth']
-
     """
     _validate_source(stability, source)
     system = _get_system(source)

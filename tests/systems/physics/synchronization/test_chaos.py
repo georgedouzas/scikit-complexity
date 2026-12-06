@@ -24,7 +24,9 @@ def test_aggregate_averaging_synchronizes_chaotic_maps(kappa, synchronized):
     [(0.4, 0, True), (0.4, 1, True), (0.1, 1, False), (0.7, 1, False), (0.3, 2, True), (0.5, 2, False)],
 )
 def test_delay_coupled_bernoulli_maps_synchronize_inside_the_linear_window(kappa, delay, synchronized):
-    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is stable."""
+    """Test that the Bernoulli maps synchronize when every root of `z^(T+1) - r (1 - kappa) z^T + r kappa` is
+    stable.
+    """
     coefficients = np.zeros(delay + 2)
     coefficients[0], coefficients[1] = 1.0, -1.5 * (1 - kappa)
     coefficients[-1] += 1.5 * kappa

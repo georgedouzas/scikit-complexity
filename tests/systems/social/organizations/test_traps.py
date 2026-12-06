@@ -22,7 +22,9 @@ def _polarities(system):
 
 
 def test_success_to_the_successful_gives_everything_to_the_initially_larger():
-    """Test that the initially larger competitor takes the whole budget, through the reinforcing loops of the budget."""
+    """Test that the initially larger competitor takes the whole budget, through the reinforcing loops of the
+    budget.
+    """
     for a, b in ((55.0, 45.0), (45.0, 55.0)):
         trajectory = _run_seeded(SuccessToTheSuccessfulSystem(a=a, b=b).prepare().system_, 100.0, 5.0)
         winner, loser = ('contest.a', 'contest.b') if a > b else ('contest.b', 'contest.a')

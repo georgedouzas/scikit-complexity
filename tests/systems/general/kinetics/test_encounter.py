@@ -73,7 +73,9 @@ def test_conservative_encounters_move_the_density_and_keep_its_total():
 
 
 def test_destructive_encounters_remove_the_candidates():
-    """Test that destructive encounters at rate 0.5 with a field of density 1 remove the candidates as `exp(-t / 2)`."""
+    """Test that destructive encounters at rate 0.5 with a field of density 1 remove the candidates as `exp(-t /
+    2)`.
+    """
     encounter = EncounterInteraction(
         'removal',
         candidate='candidates',
@@ -107,7 +109,9 @@ def test_proliferative_encounters_create_candidates_of_their_own_class():
     ],
 )
 def test_check_rejects_outcomes_and_functions_it_cannot_take(arguments, match):
-    """Test that an unknown outcome, a rate that is not callable, or a conservative move without kernel raise errors."""
+    """Test that an unknown outcome, a rate that is not callable, or a conservative move without kernel raise
+    errors.
+    """
     with pytest.raises(ValidationError, match=match):
         EncounterInteraction('encounter', candidate='candidates', field='field', **arguments).prepare()
 
