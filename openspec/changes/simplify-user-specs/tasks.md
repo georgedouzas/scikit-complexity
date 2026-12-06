@@ -89,7 +89,7 @@
       params, results, validation and error messages, naming, module and package layout, and second ways to do one thing
 - [x] 7.2 Write the findings in design.md as proposals, each with what it changes, why scikit-learn does it that way,
       the call sites it touches and whether it breaks the API, and ask the user which to accept
-- [ ] 7.3 Apply the accepted proposals, with their tests and docs, in the waves of design.md
+- [x] 7.3 Apply the accepted proposals, with their tests and docs, in the waves of design.md
   - [x] 7.3.1 Wave 1, core rules: validation hook, errors, solver cloning, core vocabularies, results, compile and run,
         and the core of one seed and run settings
   - [x] 7.3.5 Remove the spec concept: no `BaseSpec` base and no `Spec` suffix anywhere, every former spec a plain
@@ -101,7 +101,7 @@
     - [x] 7.3.2.3 Experiments: scoring by name, no `solver=` or `observables=`, one executor and seeding, a dict result,
           the identification experiment
   - [x] 7.3.3 Wave 3, systems by field
-  - [ ] 7.3.4 Wave 4, privacy, attribute rules and docs
+  - [x] 7.3.4 Wave 4, privacy, attribute rules and docs
     - [x] 7.3.4.1 S7 for one-off parts: give Interaction a params argument read by its laws and by get_params, as
           FunctionTransformer takes kw_args, then move the model parameters of the systems that use one-off
           interactions from their elements onto them
