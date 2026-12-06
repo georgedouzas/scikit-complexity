@@ -51,7 +51,7 @@ trajectory = system.simulate(observers=[observer])
 # is the better guide to the flocks.
 
 positions = trajectory.get_values('agents.x')[-1]
-active = trajectory.get_values('agents.active')[-1] == 1.0
+active = trajectory.get_values('propulsion.active')[-1] == 1.0
 fig, (snapshot, distance) = plt.subplots(1, 2, figsize=(10, 4.5))
 snapshot.scatter(*positions[~active].T, s=14, color='tab:green', label='passive')
 snapshot.scatter(*positions[active].T, s=14, color='tab:red', label='active')

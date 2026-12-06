@@ -15,7 +15,7 @@ def test_network_herding_aggregates_through_the_out_degrees():
     """
     system = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
     theta = np.asarray(system.interactions[0].weights)
-    x = system.elements[0].x
+    x = np.asarray(system.get_params()['herding__x'], dtype=float)
     trajectory = _run(system, 40, observables=NetworkHerdingSystem(random_state=0).prepare().observables_)
     choices = trajectory.get_values('agents.c')
     degrees = theta.sum(axis=0)
@@ -40,6 +40,6 @@ def test_herding_holds_the_weight_of_the_characteristic():
     """Test that the herding holds `gamma`, and the fixed point scales with it after `set_params`."""
     system = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
     assert system.get_params()['herding__gamma'] == 1.0
-    theta, x = np.asarray(system.interactions[0].weights), system.elements[0].x
+    theta, x = np.asarray(system.interactions[0].weights), np.asarray(system.get_params()['herding__x'], dtype=float)
     choices = _run(system.set_params(herding__gamma=2.0), 40).get_values('agents.c')
     assert choices[-1] == pytest.approx(np.linalg.solve(np.eye(len(x)) - theta, 2.0 * x), rel=1e-6)

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
@@ -21,7 +22,7 @@ from ....core.components.laws.utils import draw, reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mean'),)
 
@@ -29,7 +30,7 @@ OBSERVABLES = (Observable('mean_choice', group='agents', variable='c', kind='mea
 class HerdingAgentElement(Element):
     """Agent whose choice `c` is a weighted sum of the past choices of others.
 
-    It adds its individual characteristic.
+    It adds its individual characteristic, which the herding holds.
 
     Args:
         label:
@@ -38,15 +39,12 @@ class HerdingAgentElement(Element):
         c:
             The choice of the agent, such as its consumption.
 
-        x:
-            The mean of the individual characteristic of the agent.
-
         n_members:
             The number of members, or `None` for one.
 
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingAgentElement
-        >>> HerdingAgentElement('agents', x=[1.0, 2.0, 3.0], n_members=3).n_members
+        >>> HerdingAgentElement('agents', c=[1.0, 2.0, 3.0], n_members=3).n_members
         3
     """
 
@@ -55,12 +53,10 @@ class HerdingAgentElement(Element):
         label: str,
         *,
         c: object = 0.0,
-        x: object = 1.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.c = c
-        self.x = x
 
 
 class HerdingInteraction(Interaction):
@@ -86,6 +82,9 @@ class HerdingInteraction(Interaction):
         sigma:
             The standard deviation of the shocks of the individual characteristic.
 
+        x:
+            The mean of the individual characteristic of every agent.
+
     Examples:
         >>> from skcomplex.systems.economics.macroeconomics import HerdingInteraction
         >>> HerdingInteraction('herding', target='agents', weights=((0.0, 0.5), (0.5, 0.0))).weights
@@ -102,24 +101,26 @@ class HerdingInteraction(Interaction):
         weights: tuple[tuple[float, ...], ...] = (),
         gamma: float = 1.0,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        x: Annotated[npt.ArrayLike, PerMember('target')] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.weights = weights
         self.gamma = gamma
         self.sigma = sigma
+        self.x = x
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the choice of every agent as the law.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the characteristic `x` of the agent.
         """
         super()._prepare(context)
         agent = context.target
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
-        choice = herding + context.gamma * (agent.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
+        choice = herding + context.gamma * (context.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
         self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
 
 
@@ -134,8 +135,8 @@ class NetworkHerdingSystem(BaseSystem):
     others, so the persistence of the aggregate depends on the out-degrees and on how they correlate with the choices.
     Without shocks the choices settle at `(I - Theta)^-1 gamma x` when the spectral radius of `Theta` is below 1.
 
-    The system has the group `agents` of the choices `agents.c` and the herding `herding`. The observable of the system
-    is the mean choice `mean_choice`.
+    The system has the group `agents` of the choices `agents.c` and the herding `herding`, which holds the mean
+    characteristic `herding.x` of every agent. The observable of the system is the mean choice `mean_choice`.
 
     Args:
         theta:
@@ -267,18 +268,14 @@ class NetworkHerdingSystem(BaseSystem):
         )
         size = len(weights)
         means = rng.lognormal(0.0, 1.0, size) if self.x is None else np.asarray(self.x, dtype=float)
-        agents = HerdingAgentElement(
-            'agents',
-            c=self.gamma * means,
-            x=means,
-            n_members=size,
-        )
+        agents = HerdingAgentElement('agents', c=self.gamma * means, n_members=size)
         herding_map = HerdingInteraction(
             'herding',
             target='agents',
             weights=tuple(map(tuple, weights.tolist())),
             gamma=self.gamma,
             sigma=self.sigma,
+            x=means,
         )
 
         return System(self.label, elements=[agents], interactions=[herding_map])

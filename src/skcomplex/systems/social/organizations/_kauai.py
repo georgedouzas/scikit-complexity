@@ -73,9 +73,7 @@ class ResidentView(AgentViewProtocol, Protocol):
     """
 
     sentiment: float
-    weights: Array
     home: Array
-    census: float
     visits: float
 
 
@@ -84,8 +82,8 @@ class ResidentElement(Element):
 
     The resident lives, works, and spends time at points of a map. A resident starts at its home, a point of its census
     region, which the value `region` names, such as `values={'region': 'census_0'}`. It holds a sentiment between -1 and
-    1 and one weight per topic of the events that move the sentiment. The commute holds the work and the favourite place
-    of every resident, and the sentiment its demographic scalars of Carmichael et al. (2019 ch. 3 §4.2).
+    1. The commute holds the work and the favourite place of every resident, and the sentiment its topic weights and its
+    demographic scalars of Carmichael et al. (2019 ch. 3 §4.2).
 
     Args:
         label:
@@ -94,14 +92,8 @@ class ResidentElement(Element):
         sentiment:
             The initial sentiment.
 
-        weights:
-            The weight of every topic.
-
         home:
             The point of the home, which the first commute sets to the initial location.
-
-        census:
-            The index of the census region of the home.
 
         visits:
             The number of steps the resident stood in its favourite place.
@@ -129,9 +121,7 @@ class ResidentElement(Element):
         label: str,
         *,
         sentiment: Annotated[object, RealSet.closed(-1, 1)] = 0.0,
-        weights: npt.ArrayLike = (0.0,),
         home: npt.ArrayLike = (math.nan, math.nan),
-        census: object = 0.0,
         visits: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
@@ -139,9 +129,7 @@ class ResidentElement(Element):
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.sentiment = sentiment
-        self.weights = weights
         self.home = home
-        self.census = census
         self.visits = visits
 
 
@@ -292,6 +280,9 @@ class SentimentInteraction(Interaction):
         age:
             The age of every resident in years.
 
+        weights:
+            The weight of every topic for every resident, an array of one row per resident and one column per topic.
+
     Examples:
         >>> from skcomplex.systems.social.organizations import SentimentInteraction
         >>> SentimentInteraction('sentiment', target='residents', events=[(1, 0, 0.5)]).events
@@ -314,6 +305,7 @@ class SentimentInteraction(Interaction):
         gender: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
         occupation: Annotated[npt.ArrayLike, PerMember('target'), NN] = 0.0,
         age: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 0.0,
+        weights: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -326,6 +318,7 @@ class SentimentInteraction(Interaction):
         self.gender = gender
         self.occupation = occupation
         self.age = age
+        self.weights = weights
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that moves the sentiment of every resident.
@@ -344,12 +337,13 @@ class SentimentInteraction(Interaction):
         """
         sentiment, time, rate = resident.sentiment, int(system.time), system.get_parameter('event_rate')
         changes = [
-            rate * resident.weights[topic] * (weight - sentiment) for when, topic, weight in self.events if when == time
+            rate * system.get_parameter(f'weights[{topic}]', resident) * (weight - sentiment)
+            for when, topic, weight in self.events
+            if when == time
         ]
         return float(np.clip(sentiment + sum(changes), -1.0, 1.0))
 
-    @staticmethod
-    def _read_probability(first: ResidentView, second: ResidentView, system: SystemViewProtocol) -> float:
+    def _read_probability(self, first: ResidentView, second: ResidentView, system: SystemViewProtocol) -> float:
         """Return the probability of interaction of two residents, by Eqs.
 
         1 and 2.
@@ -363,7 +357,14 @@ class SentimentInteraction(Interaction):
             1 - abs(ones[3] - others[3]) / AGE_RANGE,
             1 - abs(first.sentiment - second.sentiment) / SENTIMENT_RANGE,
         )
-        shared = np.mean((np.asarray(first.weights) > 0) & (np.asarray(second.weights) > 0))
+        topics = range(np.shape(np.atleast_2d(self.weights))[-1])
+        shared = np.mean(
+            [
+                system.get_parameter(f'weights[{topic}]', first) > 0
+                and system.get_parameter(f'weights[{topic}]', second) > 0
+                for topic in topics
+            ],
+        )
         return float(sum(similarities) / DEMOGRAPHIC_TERMS / 2 + shared / 2)
 
     @staticmethod
@@ -454,9 +455,9 @@ class KauaiPopulationSystem(BaseSystem):
     grid of 1 km, and the event rate 0.05 of its example, and it gives no value of `CR`, the initial sentiments, the
     topic weights, or the demographics, which are choices of this system.
 
-    The system has the group `residents`, its states `sentiment`, `weights`, `home`, `census`, `work`, `favourite`,
-    `visits`, `race`, `gender`, `occupation`, and `age`, and the region layers in its space, where every census region
-    is the named region `census_<k>` that its residents start in.
+    The system has the group `residents` of the states `sentiment`, `home`, and `visits`, the work and the favourite
+    place of every resident on `commute`, its topic weights and demographics on `sentiment`, and the region layers in
+    its space, where every census region is the named region `census_<k>` that its residents start in.
 
     Args:
         populations:
@@ -640,9 +641,7 @@ class KauaiPopulationSystem(BaseSystem):
         residents = ResidentElement(
             'residents',
             sentiment=sentiment,
-            weights=weights,
             home=np.full((size, 2), np.nan),
-            census=census.astype(float),
             values={'region': [f'census_{region}' for region in census.tolist()]},
             n_members=size,
             space=space,
@@ -662,6 +661,7 @@ class KauaiPopulationSystem(BaseSystem):
                 gender=gender,
                 occupation=occupation,
                 age=age,
+                weights=weights,
             ),
         ]
         return System(self.label, elements=[residents], interactions=interactions, space=space)

@@ -12,6 +12,7 @@ from typing import Annotated, Protocol, cast
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN
 
 from ....core.components.elements import Element
@@ -22,7 +23,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, IntArray, Observable, Role, check_random_state
+from ....core.types import Array, IntArray, Observable, PerMember, Role, check_random_state
 
 SUSCEPTIBLE, INFECTED, RECOVERED = 0.0, 1.0, 2.0
 
@@ -33,8 +34,6 @@ class CommuterView(AgentViewProtocol, Protocol):
     The rules of `CommuterElement` read them with checked types.
     """
 
-    home: float
-    work: float
     health: float
     node: int
 
@@ -44,18 +43,12 @@ class CommuterElement(Element):
 
     The person sleeps at home and spends the day at a workplace.
 
-    The home and the workplace are the locations the person visits, the edges of the person in the bipartite graph of
-    people and locations. Health is 0 susceptible, 1 infected, or 2 recovered.
+    The home and the workplace, which the colocation holds, are the locations the person visits, the edges of the person
+    in the bipartite graph of people and locations. Health is 0 susceptible, 1 infected, or 2 recovered.
 
     Args:
         label:
             The label of the person or of the group of people.
-
-        home:
-            The location of the home.
-
-        work:
-            The location of the workplace or school.
 
         health:
             The health state.
@@ -71,8 +64,8 @@ class CommuterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import CommuterElement
-        >>> CommuterElement('person', home=3.0, work=12.0).work
-        12.0
+        >>> CommuterElement('person', health=1.0).health
+        1.0
     """
 
     _visual = ('agents', {'color_by': 'health', 'color_range': (0.0, 2.0)})
@@ -81,16 +74,12 @@ class CommuterElement(Element):
         self,
         label: str,
         *,
-        home: Annotated[float | Array, NN] = 0.0,
-        work: Annotated[float | Array, NN] = 0.0,
         health: Annotated[float | Array, NN] = 0.0,
         node: int | IntArray = 0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
-        self.home = home
-        self.work = work
         self.health = health
         self.node = node
 
@@ -119,6 +108,12 @@ class ColocationInteraction(Interaction):
         closed:
             Whether the workplaces are closed, so people stay at home.
 
+        home:
+            The location of the home of every person.
+
+        work:
+            The location of the workplace or school of every person.
+
     Examples:
         >>> from skcomplex.systems.biology.epidemiology import ColocationInteraction
         >>> ColocationInteraction('contacts', people='people', p=0.02).p
@@ -137,12 +132,16 @@ class ColocationInteraction(Interaction):
         p: float = 0.05,
         gamma: float = 0.1,
         closed: bool = False,
+        home: Annotated[npt.ArrayLike, PerMember('people'), NN] = 0.0,
+        work: Annotated[npt.ArrayLike, PerMember('people'), NN] = 0.0,
     ) -> None:
         super().__init__(label)
         self.people = people
         self.p = p
         self.gamma = gamma
         self.closed = closed
+        self.home = home
+        self.work = work
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of a half day.
@@ -163,7 +162,8 @@ class ColocationInteraction(Interaction):
         """
         people = cast(list[CommuterView], system.get_agents(self.people))
         at_work = round(system.time) % 2 == 1 and not self.closed
-        places = np.array([int(person.work if at_work else person.home) for person in people])
+        place = 'work' if at_work else 'home'
+        places = np.array([int(system.get_parameter(place, person)) for person in people])
         health = np.array([person.health for person in people])
         infected = np.bincount(places[health == INFECTED], minlength=places.max() + 1)[places]
         draws = system.random_state.random(len(people))
@@ -186,8 +186,8 @@ class EpisimsCitySystem(BaseSystem):
     disease spreads by SIR contacts at every location. The locations form a network whose edges join a home to the
     workplaces of its members, the projection of the bipartite graph onto the locations. Households spread the disease
     within families and workplaces between them, so closing the workplaces, one of the interventions EpiSims was built
-    to compare, confines outbreaks to households. The system has the homes, workplaces, and health states of the agent
-    group `people` on the locations.
+    to compare, confines outbreaks to households. The system has the health states of the agent group `people` on the
+    locations, and the colocation `contacts` holds their homes and workplaces.
 
     Args:
         people:
@@ -310,12 +310,18 @@ class EpisimsCitySystem(BaseSystem):
         space = NetworkSpace(graph)
         group = CommuterElement(
             'people',
-            home=homes.astype(float),
-            work=works.astype(float),
             health=health,
             node=homes,
             n_members=self.people,
             space=space,
         )
-        contacts = ColocationInteraction('contacts', people='people', p=self.p, gamma=self.gamma, closed=self.closed)
+        contacts = ColocationInteraction(
+            'contacts',
+            people='people',
+            p=self.p,
+            gamma=self.gamma,
+            closed=self.closed,
+            home=homes.astype(float),
+            work=works.astype(float),
+        )
         return System(self.label, elements=[group], interactions=[contacts], space=space)

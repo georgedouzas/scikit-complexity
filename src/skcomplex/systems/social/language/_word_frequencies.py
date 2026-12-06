@@ -5,8 +5,10 @@
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp
 
 from ....core.components.elements import Element
@@ -16,7 +18,7 @@ from ....core.components.laws.utils import reduction
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 
 
 class LanguageElement(Element):
@@ -41,14 +43,13 @@ class LanguageElement(Element):
 
 
 class WordElement(Element):
-    """Word with a quenched cost and the probability of its use.
+    """Word with the probability of its use.
+
+    The least effort holds its quenched cost.
 
     Args:
         label:
             The label of the word or the group.
-
-        cost:
-            The cost of the word.
 
         probability:
             The initial guess of the probability, which the equation replaces.
@@ -58,8 +59,8 @@ class WordElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.language import WordElement
-        >>> WordElement('word', cost=1.0).cost
-        1.0
+        >>> WordElement('word', probability=0.5).probability
+        0.5
     """
 
     _visual = ('histograms', {'color_by': 'probability'})
@@ -67,12 +68,10 @@ class WordElement(Element):
     def __init__(
         self,
         label: str,
-        cost: object = 1.0,
         probability: object = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
-        self.cost = cost
         self.probability = probability
 
 
@@ -91,7 +90,10 @@ class LeastEffortInteraction(Interaction):
             The path of the element that holds `exponent`.
 
         words:
-            The path of the group of words, which hold `cost` and `probability`.
+            The path of the group of words, which hold `probability`.
+
+        cost:
+            The quenched cost of every word.
 
     Examples:
         >>> from skcomplex.systems.social.language import LeastEffortInteraction
@@ -107,17 +109,19 @@ class LeastEffortInteraction(Interaction):
         *,
         target: Role,
         words: Role,
+        cost: Annotated[npt.ArrayLike, PerMember('words')] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.words = words
+        self.cost = cost
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the equations of the exponent and of the probabilities.
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the cost of every word.
         """
         super()._prepare(s)
         weight = -s.target.exponent * s.words.cost
@@ -133,7 +137,8 @@ class MandelbrotLeastEffortSystem(BaseSystem):
 
     They are a power law of rank. A word of rank `i` costs `log(i + 1)`, the length of its code, so the probabilities
     are `(i + 1)^-lambda`, where `lambda` makes them sum to 1 (Giordano 2024 §6, after Mandelbrot 1953). The system has
-    the states `language.exponent`, `words.cost`, and `words.probability`.
+    the states `language.exponent` and `words.probability`, and the least effort `effort` holds the cost `effort.cost`
+    of every word.
 
     Args:
         n_words:
@@ -216,8 +221,8 @@ class MandelbrotLeastEffortSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)
-        words = WordElement('words', cost=costs, n_members=self.n_words)
-        effort = LeastEffortInteraction('effort', target='language', words='words')
+        words = WordElement('words', n_members=self.n_words)
+        effort = LeastEffortInteraction('effort', target='language', words='words', cost=costs)
         return System(
             self.label,
             elements=[words, LanguageElement('language')],

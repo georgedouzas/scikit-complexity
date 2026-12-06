@@ -113,7 +113,7 @@
     - [x] 7.3.4.4 Move every model parameter still left on an element onto its interaction in every field, with no
           exception for recipe systems, agent models, values observables read, or `BeerGameSystem`, and restore the
           bounds of the moved parameters as checks of the interactions
-    - [ ] 7.3.4.5 Move every fixed value per member still on an element, such as masses, natural frequencies,
+    - [x] 7.3.4.5 Move every fixed value per member still on an element, such as masses, natural frequencies,
           couplings and values drawn per member, onto its interaction as a `PerMember` parameter, so elements hold
           only states. A value that several interactions read lives on one and the others read
           `s.<interaction>.<name>`

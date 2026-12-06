@@ -3086,6 +3086,33 @@ change #143, not to the constructor. The user agreed to the four answers below (
     its new role `links`, and the capacity of every node of the overload cascade is `OverloadInteraction.capacity`.
     The unit weight `w` of `TriangleElement` stays: it is the only symbol that lets the order parameter of the
     triangles reduce over them.
+  - The topic weights of the Kauai residents are `SentimentInteraction.weights`, a vector per member read one topic at
+    a time, and `census` of `ResidentElement` is removed, since it repeated the value `region` and nothing read it.
+    Further moves: `informed` of the Couzin fish to `SchoolingInteraction`, the economic `value` of the DebtRank banks
+    to `DebtRankCascadeInteraction`, read by the value at risk as `s.cascade.value`, the `employer` of every cell of
+    the employment takeover to `EmploymentTakeoverInteraction`, read by its local rules at the neighbours, the homes
+    and workplaces of EpiSims to `ColocationInteraction`, the homes and workplaces of the obesity system to the moves
+    `go_home` and `go_work`, the evening move reading `go_home.home`, and the exit of every kinetic walker to
+    `KineticCrowdInteraction.side`, renamed since `target` names its role. Every default run is unchanged.
+  - Found by compiling every ready-made system and listing the parameters its elements own, since an element value no
+    law writes compiles as a parameter. Left on elements, and why: the predisposition of the insider sabotage
+    employees, since new hires draw their own during the run; the external assets of `BalanceSheetElement`, a state
+    the fire sales write; the flux bounds of the metabolic networks, which the network gives the cell as its values;
+    the degrees, clusterings, communities, signs and weights a network gives its nodes and links, as the degree does;
+    positions, nodes, ranks and tree levels; the stimulus of the Legion lattice and the amino acids of a folding chain,
+    the data of the run; the price grid of the oligopoly, whose members are the prices; and the percolation disks.
+  - Moved from that list: the centre of every trap of `HydrodynamicallyCoupledTrapsSystem`, a vector per member of
+    `BlinkingTrapsInteraction`; the species of the nonreciprocal Vicsek movers to `NonreciprocalAlignmentInteraction`;
+    the marks `active` of the active and passive agents to `TargetSpeedInteraction`, which `VelocityFlockingInteraction`
+    reads through its new label `activity` and the observables read as `propulsion.active`; the phase of every
+    triangle of `HypergraphConsensusSystem` and the connection `A` of every link of `GaugeNetworkAgentsSystem` to their
+    couplings, over the new roles `triangles` and `links`, so `ScheduleElement` and `ConnectionElement`, which held
+    nothing else, are removed; the quenched `cost` of the words to `LeastEffortInteraction`; the signal `x` of the
+    herding agents to `HerdingInteraction`; `deciding` of `JoinAClubSystem`, one value, to the `params` of `choice`;
+    `L`, `R` and `C` of the RLC and impulsive circuits to `KirchhoffVoltageInteraction`, read by the impulse as
+    `s.free.L` and `s.free.C`; and the power `P` of every node of `PowerGridSystem` to its `SwingInteraction`.
+  - The infusion `u` of `TumourImmuneChemotherapyElement` stays: `OptimalChemotherapySystem` reuses the element and
+    its interaction and writes `u` as the control of an `ObjectiveLaw`.
 
 ## Audit for the scikit-learn way (task 7.1)
 

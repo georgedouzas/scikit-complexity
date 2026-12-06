@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
@@ -23,7 +24,7 @@ from ....core.components.types import AgentViewProtocol, SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 from ._zones import ZoneCouplingInteraction
 
@@ -40,14 +41,13 @@ class ShoalMemberView(AgentViewProtocol, Protocol):
     y: float
     vx: float
     vy: float
-    informed: float
     deviation: float
 
 
 class ShoalMemberElement(Element):
     """Fish of a Couzin shoal that avoids close neighbours and follows farther ones.
 
-    It may know a preferred direction.
+    The turn holds whether it knows a preferred direction.
 
     Every step `SchoolingInteraction` turns a fish toward its desired direction by at most `max_turn`. When neighbours
     lie within the zone of repulsion `alpha`, it points away from them. Otherwise it points toward the neighbours
@@ -65,9 +65,6 @@ class ShoalMemberElement(Element):
 
         vy:
             The vertical component of the unit heading.
-
-        informed:
-            Whether the fish knows the preferred direction, 1 or 0.
 
         deviation:
             The angular noise of the last turn.
@@ -87,15 +84,12 @@ class ShoalMemberElement(Element):
         10
     """
 
-    _visual = ('agents', {'color_by': 'informed'})
-
     def __init__(
         self,
         label: str,
         *,
         vx: object = 1.0,
         vy: object = 0.0,
-        informed: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         deviation: object = 0.0,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
@@ -104,7 +98,6 @@ class ShoalMemberElement(Element):
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.vx = vx
         self.vy = vy
-        self.informed = informed
         self.deviation = deviation
 
 
@@ -147,6 +140,9 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         phase:
             The phase of the step the turn runs in, or `None` for the default phase.
 
+        informed:
+            Whether every fish knows the preferred direction, 1 or 0.
+
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import SchoolingInteraction
         >>> [radius[0] for radius in SchoolingInteraction('schooling', target='shoal').radii]
@@ -165,6 +161,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         phase: str | None = None,
+        informed: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(
             label,
@@ -185,6 +182,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         self.preferred = preferred
         self.omega = omega
         self.side = side
+        self.informed = informed
 
     @staticmethod
     def _get_unit(vector: Array) -> Array:
@@ -234,9 +232,8 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         else:
             preferred = system.get_parameter('preferred')
             goal = np.array([math.cos(preferred), math.sin(preferred)])
-            desired = self._get_unit(
-                self._get_unit(heading + reduction) + fish.informed * system.get_parameter('omega') * goal,
-            )
+            pull = system.get_parameter('informed', fish) * system.get_parameter('omega')
+            desired = self._get_unit(self._get_unit(heading + reduction) + pull * goal)
         return desired if float(np.hypot(*desired)) > 0 else heading
 
 
@@ -317,7 +314,7 @@ class CouzinLeadershipSystem(BaseSystem):
     keep the shoal together, and the informed fish pull its mean heading toward their direction. The accuracy, the
     closeness of the group's heading to the preferred direction, grows with the size of the minority, and a minority of
     about 10% already steers a group of 50. The system has the group `shoal`, the unit headings `vx` and `vy` of its
-    fish, and whether each is `informed`, while the turn `schooling` holds the weight `omega`.
+    fish, while the turn `schooling` holds whether each is `informed` and the weight `omega`.
 
     Args:
         n_fish:
@@ -389,7 +386,7 @@ class CouzinLeadershipSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.collective_behaviour import CouzinLeadershipSystem
         >>> system = CouzinLeadershipSystem(n_fish=20, informed=0.2, random_state=0)
-        >>> int(system.prepare().system_.elements[0].informed.sum())
+        >>> int(sum(system.prepare().system_.get_params()['schooling__informed']))
         4
     """
 
@@ -463,7 +460,6 @@ class CouzinLeadershipSystem(BaseSystem):
             'shoal',
             vx=np.cos(headings),
             vy=np.sin(headings),
-            informed=informed,
             values={'x': locations[:, 0], 'y': locations[:, 1]},
             n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
@@ -482,6 +478,7 @@ class CouzinLeadershipSystem(BaseSystem):
                     omega=self.omega,
                     side=self.side,
                     phase='turn',
+                    informed=informed,
                 ),
                 Interaction(
                     'deviation',

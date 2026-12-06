@@ -26,7 +26,7 @@ from ....core.engine.backends import BaseBackend, NumbaBackend
 from ....core.engine.solvers import BaseSolver, SDESolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 from ...general.elements import PointElement
 
 SOFTENING = 1e-12
@@ -36,7 +36,7 @@ ACTIVE_AGENT, PASSIVE_AGENT = 1.0, 0.0
 
 
 class FlockingAgentElement(PointElement):
-    """Agent of a crowd, a point with a mark that says whether it is active or passive.
+    """Agent of a crowd, a point whose propulsion holds whether it is active or passive.
 
     Args:
         label:
@@ -44,9 +44,6 @@ class FlockingAgentElement(PointElement):
 
         x:
             The initial position.
-
-        active:
-            The mark, 1 for an active agent or 0 for a passive one.
 
         values:
             Further values by name, such as the starting velocity `"x'"`.
@@ -59,27 +56,20 @@ class FlockingAgentElement(PointElement):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import FlockingAgentElement
-        >>> FlockingAgentElement('agent', active=0.0).active
-        0.0
+        >>> FlockingAgentElement('agent', x=[0.5, 0.5]).label
+        'agent'
     """
-
-    _visual = (
-        'points',
-        {'position': 'x', 'radius': 'radius', 'color_by': 'active', 'color_range': (0.0, 1.0)},
-    )
 
     def __init__(
         self,
         label: str,
         x: npt.ArrayLike = 0.0,
         *,
-        active: Annotated[object, FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = ACTIVE_AGENT,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, x=x, values=values, n_members=n_members, space=space)
-        self.active = active
 
 
 class SoftRepulsionInteraction(Interaction):
@@ -169,7 +159,7 @@ class TargetSpeedInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the agents, whose values are `x` and `active`.
+            The path of the agents, whose value is `x`.
 
         mu:
             The strength of the propulsion.
@@ -180,6 +170,9 @@ class TargetSpeedInteraction(Interaction):
         eta:
             The amplitude of the random force on an active agent.
 
+        active:
+            The mark of every agent, 1 for an active agent or 0 for a passive one.
+
     Examples:
         >>> from skcomplex.systems.physics.active_matter import TargetSpeedInteraction
         >>> TargetSpeedInteraction('propulsion', target='agents', v0=0.5).v0
@@ -188,12 +181,24 @@ class TargetSpeedInteraction(Interaction):
 
     _law_classes = (RateLaw, NoiseLaw)
 
-    def __init__(self, label: str, *, target: Role, mu: float = 10.0, v0: float = 0.02, eta: float = 0.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        mu: float = 10.0,
+        v0: float = 0.02,
+        eta: float = 0.0,
+        active: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([PASSIVE_AGENT, ACTIVE_AGENT])] = (
+            ACTIVE_AGENT
+        ),
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.mu = mu
         self.v0 = v0
         self.eta = eta
+        self.active = active
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the propulsion and the random force on the velocity of the agents.
@@ -208,8 +213,8 @@ class TargetSpeedInteraction(Interaction):
         velocity = x.diff(t)
         speed = sqrt(velocity.dot_product(velocity) + SOFTENING)
         self.laws_ = [
-            RateLaw(x.diff(t, 2), velocity * (s.mu * (s.target.active * s.v0 - speed) / speed)),
-            NoiseLaw(x.diff(t, 2), s.target.active * s.eta),
+            RateLaw(x.diff(t, 2), velocity * (s.mu * (s.active * s.v0 - speed) / speed)),
+            NoiseLaw(x.diff(t, 2), s.active * s.eta),
         ]
 
 
@@ -224,13 +229,17 @@ class VelocityFlockingInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the agents, whose values are `x` and `active`.
+            The path of the agents, whose value is `x`.
 
         alpha:
             The size of the flocking force.
 
         reach:
             The radius within which an agent reads the velocities of the others.
+
+        activity:
+            The label of the interaction that holds the mark `active` of every agent, such as a
+            `TargetSpeedInteraction`, or `None` for a force that every agent feels.
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VelocityFlockingInteraction
@@ -240,11 +249,20 @@ class VelocityFlockingInteraction(Interaction):
 
     _law_classes = (RateLaw,)
 
-    def __init__(self, label: str, *, target: Role, alpha: float = 1.0, reach: float = 0.1) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        alpha: float = 1.0,
+        reach: float = 0.1,
+        activity: str | None = None,
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.alpha = alpha
         self.reach = reach
+        self.activity = activity
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flocking force on the velocity of the agents.
@@ -257,7 +275,8 @@ class VelocityFlockingInteraction(Interaction):
         s, t = context, context.t
         x = s.target.x
         summed = neighbors(s.target.other.x.diff(t), neighborhood=Neighborhood('radius', {'radius': self.reach}))
-        force = summed * (s.target.active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
+        active = 1 if self.activity is None else getattr(s, self.activity).active
+        force = summed * (active * s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
         self.laws_ = [RateLaw(x.diff(t, 2), force)]
 
 
@@ -273,7 +292,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
     velocity components uniform up to `initial_speed`. The defaults are those of figure 10.7 at the compactness `C = pi
     N r_0^2 / size^2 = 0.672`. The values `exponent=2.5`, `epsilon=100`, `mu=0.05`, `radius=1`, `flocking_radius=4`, and
     `v0=1` are those of Silverberg et al. (2013). The system has the group `agents` that holds the active agents first,
-    the positions `agents.x`, the velocities `agents.x'`, the marks `agents.active`, and the observables
+    the positions `agents.x`, the velocities `agents.x'`, the marks `propulsion.active`, and the observables
     `polarization`, `active_distance`, and `passive_distance`.
 
     Args:
@@ -367,18 +386,18 @@ class ActivePassiveFlockingSystem(BaseSystem):
     @staticmethod
     def _get_velocity_x(member: SimpleNamespace) -> Expression:
         """Return the first velocity component of a member when active, and 0 otherwise."""
-        return member.active * member.x.diff(member.t)[0]
+        return member.propulsion.active * member.x.diff(member.t)[0]
 
     @staticmethod
     def _get_velocity_y(member: SimpleNamespace) -> Expression:
         """Return the second velocity component of a member when active, and 0 otherwise."""
-        return member.active * member.x.diff(member.t)[1]
+        return member.propulsion.active * member.x.diff(member.t)[1]
 
     @staticmethod
     def _get_speed(member: SimpleNamespace) -> Expression:
         """Return the speed of a member when active, and 0 otherwise."""
         velocity = member.x.diff(member.t)
-        return member.active * sqrt(velocity.dot_product(velocity))
+        return member.propulsion.active * sqrt(velocity.dot_product(velocity))
 
     @staticmethod
     def _get_polarization(s: SimpleNamespace) -> Expression:
@@ -392,7 +411,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         The distance is 0 for fewer than two agents.
         """
         del t
-        positions = np.asarray(values['agents.x'], dtype=float)[np.asarray(values['agents.active']) == mark]
+        positions = np.asarray(values['agents.x'], dtype=float)[np.asarray(values['propulsion.active']) == mark]
         count = len(positions)
         if count < SMALLEST_GROUP:
             return 0.0
@@ -511,7 +530,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         agents = FlockingAgentElement(
             'agents',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
-            active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
             values={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
             n_members=self.n_agents,
             space=box,
@@ -530,8 +548,15 @@ class ActivePassiveFlockingSystem(BaseSystem):
                 mu=self.mu,
                 v0=self.v0,
                 eta=self.eta * math.sqrt(self.time_step / 3),
+                active=np.where(np.arange(self.n_agents) < self.n_active, ACTIVE_AGENT, PASSIVE_AGENT),
             ),
-            VelocityFlockingInteraction('flocking', target='agents', alpha=self.alpha, reach=self.flocking_radius),
+            VelocityFlockingInteraction(
+                'flocking',
+                target='agents',
+                alpha=self.alpha,
+                reach=self.flocking_radius,
+                activity='propulsion',
+            ),
         ]
         system = System(
             self.label,

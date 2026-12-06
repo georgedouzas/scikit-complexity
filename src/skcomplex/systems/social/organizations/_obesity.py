@@ -26,7 +26,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MesaSolver, SystemView
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, PerMember, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 MEAL_RANGES = ((400.0, 900.0), (600.0, 1100.0), (800.0, 1500.0))
@@ -43,8 +43,6 @@ class EaterView(AgentViewProtocol, Protocol):
     Its states and parameters are attributes.
     """
 
-    home: Array
-    work: Array
     weight: float
     calories: float
     bmi: float
@@ -100,7 +98,8 @@ class EaterElement(Element):
     """Person of the obesity system.
 
     The person goes from home to work and back every day and eats near each place. The moves and the meals of the day
-    are movements and a `MealInteraction` of the system, in the phases `home`, `work`, and `evening`. The calories of a
+    are movements and a `MealInteraction` of the system, in the phases `home`, `work`, and `evening`, and the moves
+    `go_home` and `go_work` hold the positions `home` and `work` of every person. The calories of a
     meal are drawn from the bottom, middle, or top half of the restaurant's range by the eating habit, which the meals
     hold. In the phase `week`, every seventh step, the weight changes by the calories eaten beyond seven days of the
     expenditure, the basal metabolic rate times the `activity` factor of `DietInteraction`, which holds the height, the
@@ -109,12 +108,6 @@ class EaterElement(Element):
     Args:
         label:
             The label of the agent or group.
-
-        home:
-            The position of the person's home.
-
-        work:
-            The position of the person's workplace.
 
         weight:
             The weight in kilograms.
@@ -139,7 +132,7 @@ class EaterElement(Element):
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EaterElement
-        >>> group = EaterElement('people', home=[1.0, 2.0], work=[3.0, 4.0], n_members=5)
+        >>> group = EaterElement('people', weight=80.0, n_members=5)
         >>> group.label, group.n_members
         ('people', 5)
     """
@@ -150,8 +143,6 @@ class EaterElement(Element):
         self,
         label: str,
         *,
-        home: npt.ArrayLike = 0.0,
-        work: npt.ArrayLike = 0.0,
         weight: Annotated[object, RealSet.open(0, oo)] = 70.0,
         calories: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bmi: Annotated[object, RealSet.open(0, oo)] = 24.0,
@@ -161,8 +152,6 @@ class EaterElement(Element):
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
-        self.home = home
-        self.work = work
         self.weight = weight
         self.calories = calories
         self.bmi = bmi
@@ -170,7 +159,7 @@ class EaterElement(Element):
 
     @staticmethod
     def _go_home(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
-        """Return the position of the home of a person.
+        """Return the position of the home of a person, which `go_home` holds.
 
         Args:
             agent:
@@ -183,11 +172,11 @@ class EaterElement(Element):
             position:
                 The position of the home.
         """
-        return np.asarray(agent.home, dtype=float)
+        return np.array([system.get_parameter(f'go_home.home[{axis}]', agent) for axis in range(2)])
 
     @staticmethod
     def _go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
-        """Return the position of the workplace of a person.
+        """Return the position of the workplace of a person, which `go_work` holds.
 
         Args:
             agent:
@@ -200,7 +189,7 @@ class EaterElement(Element):
             position:
                 The position of the workplace.
         """
-        return np.asarray(agent.work, dtype=float)
+        return np.array([system.get_parameter(f'go_work.work[{axis}]', agent) for axis in range(2)])
 
 
 class DietInteraction(Interaction):
@@ -456,7 +445,7 @@ class ObesitySystem(BaseSystem):
     Homes, workplaces, and restaurants of three kinds lie at random, and the eating habits are split equally. At home,
     at work, and at home again a person eats one meal at a random restaurant within `reach`, or at the nearest
     restaurant when none is within reach, so that access changes what is eaten but never skips a meal. The system has
-    the groups `people` and `restaurants`.
+    the groups `people` and `restaurants`, and the moves `go_home` and `go_work` hold the homes and the workplaces.
 
     Args:
         n_people:
@@ -584,8 +573,6 @@ class ObesitySystem(BaseSystem):
         space = ContinuousSpace(extent=(self.size, self.size))
         people = EaterElement(
             'people',
-            home=home,
-            work=work,
             weight=weight,
             bmi=weight / (height / 100) ** 2,
             values={'x': home[:, 0], 'y': home[:, 1]},
@@ -602,12 +589,24 @@ class ObesitySystem(BaseSystem):
         )
         diet = DietInteraction('diet', target='people', activity=self.activity, height=height, age=age, male=male)
         interactions: list[BaseInteraction] = [diet]
+        held = {'home': {'home': home}, 'work': {'work': work}, 'evening': {}}
         for phase, step in (
             ('home', EaterElement._go_home),
             ('work', EaterElement._go_to_work),
             ('evening', EaterElement._go_home),
         ):
-            interactions.append(MovementInteraction(f'go_{phase}', target='people', step=step, phase=phase))
+            params = held[phase] or None
+            per_member = dict.fromkeys(held[phase], 'target') or None
+            interactions.append(
+                MovementInteraction(
+                    f'go_{phase}',
+                    target='people',
+                    step=step,
+                    phase=phase,
+                    params=params,
+                    per_member=per_member,
+                ),
+            )
         meals = MealInteraction(
             'meals',
             people='people',

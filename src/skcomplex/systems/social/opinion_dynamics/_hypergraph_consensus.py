@@ -14,6 +14,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import exp, oo, pi, sin
 from sage.sets.real_set import RealSet
 
@@ -25,7 +26,7 @@ from ....core.components.spaces import BaseSpace, NetworkSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role, check_random_state
+from ....core.types import Observable, PerMember, Role, check_random_state
 
 TRIANGLE = 3
 
@@ -62,49 +63,13 @@ class OpinionElement(Element):
         self.x = x
 
 
-class ScheduleElement(Element):
-    """Triangle of a temporal hypergraph.
-
-    It is active in every other half of a period from its own phase.
-
-    Args:
-        label:
-            The label of the triangle or the group.
-
-        phase:
-            The phase of the schedule, in radians, one per triangle or shared.
-
-        space:
-            The network whose hyperedges hold one triangle each, or `None` for one triangle.
-
-        on:
-            `'hyperedges'` for one triangle per hyperedge of the network, or `None`.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import ScheduleElement
-        >>> ScheduleElement('triangle', phase=1.0).phase
-        1.0
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        phase: object = 0.0,
-        space: BaseSpace | None = None,
-        on: str | None = None,
-    ) -> None:
-        super().__init__(label, space=space, on=on)
-        self.phase = phase
-
-
 class ThreeBodyConsensusInteraction(Interaction):
     """Nonlinear three-body consensus of Neuhäuser, Mellor, and Lambiotte.
 
     It acts on the triangles active at the time. The focal node `i` of an active triangle `ijk` moves towards the two
     others at the rate `s(|x_j - x_k|) (x_j + x_k - 2 x_i)`, with `s(d) = exp(reinforcement * d)`, so a pair that agrees
     pulls harder for a negative reinforcement. A triangle is active when `sin(2 pi t / period + phase) > 0`, with the
-    phase of the triangle member of the group on hyperedges.
+    phase of the triangle, one value per member of the group on the hyperedges.
 
     Args:
         label:
@@ -112,6 +77,9 @@ class ThreeBodyConsensusInteraction(Interaction):
 
         among:
             The path of the group of nodes.
+
+        triangles:
+            The path of the group on the hyperedges, one member per triangle.
 
         reinforcement:
             The exponent of the modulating function `s`.
@@ -125,9 +93,12 @@ class ThreeBodyConsensusInteraction(Interaction):
         along_params:
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
+        phase:
+            The phase of the schedule of every triangle, in radians.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ThreeBodyConsensusInteraction
-        >>> ThreeBodyConsensusInteraction('consensus', among='nodes').along
+        >>> ThreeBodyConsensusInteraction('consensus', among='nodes', triangles='triangles').along
         'hyperedges'
     """
 
@@ -138,21 +109,25 @@ class ThreeBodyConsensusInteraction(Interaction):
         label: str,
         *,
         among: Role,
+        triangles: Role,
         reinforcement: float = 0.0,
         period: Annotated[float, RealSet.open(0, oo)] = 1.0,
         along: str | None = 'hyperedges',
         along_params: dict[str, object] | None = None,
+        phase: Annotated[npt.ArrayLike, PerMember('triangles')] = 0.0,
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
+        self.triangles = triangles
         self.reinforcement = reinforcement
         self.period = period
+        self.phase = phase
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the pull of the two other members of an active triangle.
 
         Args:
             s:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the phase of the triangle.
         """
         super()._prepare(s)
         x = s.member.x
@@ -180,7 +155,8 @@ class HypergraphConsensusSystem(BaseSystem):
     reinforcement the pull depends on the member it acts on, and the mean opinion drifts towards the pairs that agree,
     for a negative reinforcement, while the opinions still reach a consensus on a connected hypergraph.
 
-    The system has the opinions `nodes.x`, the mean opinion `mean_opinion`, and the mean squared opinion `spread`.
+    The system has the opinions `nodes.x`, the group `triangles` on the hyperedges, the phase `consensus.phase` of every
+    triangle, the mean opinion `mean_opinion`, and the mean squared opinion `spread`.
 
     Args:
         n_nodes:
@@ -287,16 +263,13 @@ class HypergraphConsensusSystem(BaseSystem):
         ]
         space = NetworkSpace(nx.complete_graph(self.n_nodes), hyperedges=triads)
         nodes = OpinionElement('nodes', x=rng.uniform(-1.0, 1.0, self.n_nodes), space=space)
-        schedules = ScheduleElement(
-            'triangles',
-            phase=rng.uniform(0.0, 2 * math.pi, len(triads)),
-            space=space,
-            on='hyperedges',
-        )
+        schedules = Element('triangles', space=space, on='hyperedges')
         consensus = ThreeBodyConsensusInteraction(
             'consensus',
             among='nodes',
+            triangles='triangles',
             reinforcement=self.reinforcement,
             period=self.period,
+            phase=rng.uniform(0.0, 2 * math.pi, len(triads)),
         )
         return System(self.label, elements=[nodes, schedules], interactions=[consensus])

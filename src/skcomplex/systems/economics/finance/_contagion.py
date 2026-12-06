@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
 import numpy as np
+import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
@@ -18,7 +19,7 @@ from ....core.components.types import AgentViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 UNDISTRESSED = 0
 DISTRESSED = 1
@@ -28,18 +29,17 @@ INACTIVE = 2
 class InterbankView(AgentViewProtocol, Protocol):
     """Bank as the cascade sees it.
 
-    It holds its distress `h`, its `status`, and its economic `value`.
+    It holds its distress `h` and its `status`.
     """
 
     h: float
     status: float
-    value: float
 
 
 class InterbankElement(Element):
     """Bank of the DebtRank cascade.
 
-    It holds its level of distress, its state, and its economic value.
+    It holds its level of distress and its state. The cascade holds its economic value.
 
     Args:
         label:
@@ -50,9 +50,6 @@ class InterbankElement(Element):
 
         status:
             0 for undistressed, 1 for distressed, and 2 for inactive.
-
-        value:
-            The economic value, the bank's share of all interbank lending.
 
         n_members:
             The number of members, or `None` for one.
@@ -69,13 +66,11 @@ class InterbankElement(Element):
         *,
         h: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         status: Annotated[object, NN] = float(UNDISTRESSED),
-        value: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members)
         self.h = h
         self.status = status
-        self.value = value
 
 
 class DebtRankCascadeInteraction(Interaction):
@@ -94,6 +89,9 @@ class DebtRankCascadeInteraction(Interaction):
         impact:
             The impact matrix, `impact[i][j]` the relative loss of `j` when `i` defaults.
 
+        value:
+            The economic value of every bank, its share of all interbank lending.
+
     Examples:
         >>> from skcomplex.systems.economics.finance import DebtRankCascadeInteraction
         >>> DebtRankCascadeInteraction('cascade', banks='banks', impact=[[0.0, 0.5], [0.0, 0.0]]).impact
@@ -108,10 +106,12 @@ class DebtRankCascadeInteraction(Interaction):
         *,
         banks: Role,
         impact: Sequence[Sequence[float]] = (),
+        value: Annotated[npt.ArrayLike, PerMember('banks'), RealSet.closed_open(0, oo)] = 0.0,
     ) -> None:
         super().__init__(label)
         self.banks = banks
         self.impact = impact
+        self.value = value
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rules of the system as the laws.
@@ -141,9 +141,9 @@ class DebtRankCascadeInteraction(Interaction):
             bank.h, bank.status = float(level), float(code)
 
 
-def _get_value_at_risk(agent: InterbankView) -> float:
-    """Return the distress of a bank weighted by its economic value."""
-    return float(agent.h * agent.value)
+def _get_value_at_risk(s: SimpleNamespace) -> float:
+    """Return the distress of a bank weighted by its economic value, which the cascade holds."""
+    return float(s.h * s.cascade.value)
 
 
 OBSERVABLES = (Observable('value_at_risk', _get_value_at_risk, group='banks', kind='sum'),)
@@ -155,7 +155,8 @@ class DebtrankSystem(BaseSystem):
     The distress spreads through their interbank loans. `liabilities[i][j]` is the loan from bank `j` to bank `i`, which
     `j` loses when `i` defaults, and the impact of `i` on `j` is `min(1, liabilities[i][j] / capital[j])`. The banks in
     `distressed` start with distress `psi`. The DebtRank is the final value at risk minus the initial one. The system
-    has the group `banks` and the distress weighted by economic value `value_at_risk`.
+    has the group `banks`, the economic value `cascade.value` of every bank, and the distress weighted by it
+    `value_at_risk`.
 
     Args:
         liabilities:
@@ -304,7 +305,7 @@ class DebtrankSystem(BaseSystem):
         h = np.zeros(size)
         h[list(self.distressed)] = self.psi
         status = np.where(h > 0, DISTRESSED, UNDISTRESSED).astype(float)
-        banks = InterbankElement('banks', h=h, status=status, value=self._get_economic_values(matrix), n_members=size)
+        banks = InterbankElement('banks', h=h, status=status, n_members=size)
         return System(
             self.label,
             elements=[banks],
@@ -313,6 +314,7 @@ class DebtrankSystem(BaseSystem):
                     'cascade',
                     banks='banks',
                     impact=self._get_impact(matrix, capitals).tolist(),
+                    value=self._get_economic_values(matrix),
                 ),
             ],
         )

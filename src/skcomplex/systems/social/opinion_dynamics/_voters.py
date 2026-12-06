@@ -35,6 +35,7 @@ SMALLEST_DEGREE = 1e-9
 FIRST_OPINION_SHARE = 0.5
 REWIRING = 0.3
 ACTIVITY = 0.5
+DECIDING = 0.1
 
 
 class MajorityVoterElement(Element):
@@ -431,7 +432,7 @@ class ClubMemberElement(Element):
     joins with probability `1 / (1 + exp(-2 β h))`, where the field `h` counts the acquaintances in the club minus those
     out of it, plus the appeal of the club. The interaction `SeparationInteraction` dissolves acquaintances between a
     member and an outsider and reforms them towards an agent of the same side. The choice and the separations of
-    `JoinAClubSystem` hold `beta`, `appeal`, `activity` and `rewiring`.
+    `JoinAClubSystem` hold `beta`, `appeal`, `deciding`, `activity` and `rewiring`.
 
     Args:
         label:
@@ -443,16 +444,13 @@ class ClubMemberElement(Element):
         degree:
             The number of acquaintances, read at the start of every step.
 
-        deciding:
-            The probability that an agent reconsiders its choice in a step.
-
         space:
             The network whose nodes hold one agent each, or `None` for one agent.
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import ClubMemberElement
-        >>> ClubMemberElement('agents', deciding=0.2).deciding
-        0.2
+        >>> ClubMemberElement('agents', opinion=1.0).opinion
+        1.0
     """
 
     _visual = OPINION_VISUAL
@@ -463,13 +461,11 @@ class ClubMemberElement(Element):
         *,
         opinion: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         degree: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        deciding: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.opinion = opinion
         self.degree = degree
-        self.deciding = deciding
 
 
 class SeparationInteraction(Interaction):
@@ -864,7 +860,8 @@ class JoinAClubSystem(BaseSystem):
     acquaintances and of the appeal of the club. Acquaintances across the club boundary dissolve and reform among agents
     on the same side. Without coupling the choices stay random and many acquaintances cross the boundary, and with
     strong coupling the members and the outsiders separate into communities with few acquaintances between them. The
-    system has the groups `voters` and `ties` and the interaction `separation`.
+    system has the groups `voters` and `ties`, the choice `choice` with the probability `deciding` that an agent
+    reconsiders in a step, and the interaction `separation`.
 
     Args:
         n_agents:
@@ -973,7 +970,7 @@ class JoinAClubSystem(BaseSystem):
         field = neighbors(2 * agent.other.opinion - 1) + namespace.appeal
         joining = 1 / (1 + exp(-2 * namespace.beta * field))
         choice = where(draw('u', 'uniform') < joining, 1, 0)
-        return where(draw('d', 'uniform') < agent.deciding, choice, agent.opinion)
+        return where(draw('d', 'uniform') < namespace.deciding, choice, agent.opinion)
 
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
@@ -983,7 +980,7 @@ class JoinAClubSystem(BaseSystem):
         choice = Interaction(
             'choice',
             roles={'target': 'voters'},
-            params={'beta': self.beta, 'appeal': self.appeal},
+            params={'beta': self.beta, 'appeal': self.appeal, 'deciding': DECIDING},
             laws=lambda s: [UpdateLaw(s.target.opinion, self._choose_club(s))],
         )
         return VoterSystem._get_coevolving(

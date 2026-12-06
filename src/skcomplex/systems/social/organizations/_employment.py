@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components.elements import Element
@@ -20,7 +21,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Role, check_random_state
+from ....core.types import Array, Observable, PerMember, Role, check_random_state
 
 TAKEOVER = 3
 KEEP = 2
@@ -34,7 +35,7 @@ class WorkplaceElement(Element):
     squares of a checkerboard. Every step each worker first takes the colour of the employer to its right, at `x + 1`.
     Then each employer turns black when at least three of its four workers are blue, stays as it is when two are, and
     turns white otherwise. The two phases are local rule interactions of the lattice, which `EmploymentTakeoverSystem`
-    adds.
+    adds, and the takeover holds which cells are employers.
 
     Args:
         label:
@@ -43,15 +44,12 @@ class WorkplaceElement(Element):
         colour:
             The initial colour, 0 or 1.
 
-        employer:
-            Whether the cell is an employer, 1, or a worker, 0.
-
         space:
             The space with one member per site, or `None` for one member.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import WorkplaceElement
-        >>> WorkplaceElement('cell', employer=1).employer
+        >>> WorkplaceElement('cell', colour=1).colour
         1
     """
 
@@ -60,12 +58,10 @@ class WorkplaceElement(Element):
         label: str,
         *,
         colour: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
-        employer: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, space=space)
         self.colour = colour
-        self.employer = employer
 
 
 class EmploymentTakeoverInteraction(Interaction):
@@ -79,7 +75,10 @@ class EmploymentTakeoverInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The cells whose state `colour` the rules update, by their states `colour` and `employer`.
+            The cells whose state `colour` the rules update.
+
+        employer:
+            Whether every cell is an employer, 1, or a worker, 0, in the order of the sites of the lattice.
 
     Examples:
         >>> from skcomplex.systems.social.organizations import EmploymentTakeoverInteraction
@@ -87,9 +86,16 @@ class EmploymentTakeoverInteraction(Interaction):
         'cells'
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        employer: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
+    ) -> None:
         super().__init__(label)
         self.target = target
+        self.employer = employer
 
     @staticmethod
     def _follow_employer(*values: Array, **kwargs: object) -> Array:
@@ -119,8 +125,8 @@ class EmploymentTakeoverInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        colour, employer = context.target.colour, context.target.employer
-        reads = (colour, employer)
+        colour = context.target.colour
+        reads = (colour, context.employer)
         self.laws_: list[BaseLaw] = [
             UpdateLaw(colour, self._follow_employer, neighborhood=NEIGHBORS, reads=reads, label='workers'),
             UpdateLaw(colour, self._follow_workers, neighborhood=NEIGHBORS, reads=reads, label='employers'),
@@ -130,8 +136,8 @@ class EmploymentTakeoverInteraction(Interaction):
 class EmploymentTakeoverSystem(BaseSystem):
     """The employment takeover system on a periodic checkerboard.
 
-    Half of each kind is coloured at random. The system has the colours `cells.colour` and the employers
-    `cells.employer`.
+    Half of each kind is coloured at random. The system has the colours `cells.colour`, and the takeover holds the
+    employers `takeover.employer`.
 
     Args:
         shape:
@@ -218,11 +224,6 @@ class EmploymentTakeoverSystem(BaseSystem):
         for kind in (1.0, 0.0):
             cells = np.flatnonzero(employers.ravel() == kind)
             colours.ravel()[rng.choice(cells, len(cells) // 2, replace=False)] = 1.0
-        cells = WorkplaceElement(
-            'cells',
-            colour=colours,
-            employer=employers,
-            space=LatticeSpace(tuple(self.shape)),
-        )
-        takeover = EmploymentTakeoverInteraction('takeover', target='cells')
+        cells = WorkplaceElement('cells', colour=colours, space=LatticeSpace(tuple(self.shape)))
+        takeover = EmploymentTakeoverInteraction('takeover', target='cells', employer=employers.ravel())
         return System(self.label, elements=[cells], interactions=[takeover])

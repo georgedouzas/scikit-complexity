@@ -13,6 +13,7 @@ from typing import Annotated
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import scipy.sparse
 from sage.all__sagemath_symbolics import sin
 
@@ -24,14 +25,14 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
 from ....core.systems import BaseSystem, System
-from ....core.types import Array, Observable, Period, Role, check_random_state
+from ....core.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 
 class TransportedCouplingInteraction(Interaction):
     """Relaxation of agent phases towards the phases of their neighbours.
 
     It adds `theta_i' += K sin(theta_j - theta_i - A_ij)`. The connection `A_ij` lives on the edge of the network from
-    `i` to `j`, read as `A` of the element on the edges, and `A_ji = -A_ij`. The laws run once for every edge.
+    `i` to `j`, one value per member of the group on the edges, and `A_ji = -A_ij`. The laws run once for every edge.
 
     Args:
         label:
@@ -39,6 +40,9 @@ class TransportedCouplingInteraction(Interaction):
 
         among:
             The path of the group of agents on the nodes.
+
+        links:
+            The path of the group on the edges, one member per edge.
 
         K:
             The coupling strength.
@@ -49,9 +53,12 @@ class TransportedCouplingInteraction(Interaction):
         along_params:
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
+        A:
+            The connection of every edge along its direction.
+
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import TransportedCouplingInteraction
-        >>> TransportedCouplingInteraction('coupling', among='agents', K=0.5).K
+        >>> TransportedCouplingInteraction('coupling', among='agents', links='links', K=0.5).K
         0.5
     """
 
@@ -62,19 +69,23 @@ class TransportedCouplingInteraction(Interaction):
         label: str,
         *,
         among: Role,
+        links: Role,
         K: float = 1.0,
         along: str | None = 'edges',
         along_params: dict[str, object] | None = None,
+        A: Annotated[npt.ArrayLike, PerMember('links')] = 0.0,
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
+        self.links = links
         self.K = K
+        self.A = A
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of both ends of an edge, reading the connection along and against its direction.
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The namespace of the elements a binding of the roles names, with the connection `A` of the edge.
         """
         super()._prepare(context)
         source, target = context.source, context.target
@@ -116,51 +127,14 @@ class PhaseAgentElement(Element):
         self.theta = theta
 
 
-class ConnectionElement(Element):
-    """Edge of a network with a connection `A`, the phase an agent transports along it.
-
-    Args:
-        label:
-            The label of the edge or the group on the edges.
-
-        A:
-            The connection along the direction of the edge.
-
-        space:
-            The network whose edges hold the connections, or `None` for one edge.
-
-        on:
-            `'edges'` for one connection per edge of a network space, or `None` for one per site.
-
-    Attributes:
-        default_visual_:
-            How the edge is drawn by default, the `_visual` of its class.
-
-    Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import ConnectionElement
-        >>> ConnectionElement('edge', A=0.5).A
-        0.5
-    """
-
-    def __init__(
-        self,
-        label: str,
-        *,
-        A: object = 0.0,
-        space: BaseSpace | None = None,
-        on: str | None = None,
-    ) -> None:
-        super().__init__(label, space=space, on=on)
-        self.A = A
-
-
 class GaugeNetworkAgentsSystem(BaseSystem):
     """Agent phases on the nodes of a network.
 
     They relax towards the transported phases of their neighbours. Agent `i` follows
     `theta_i' = K sum_j sin(theta_j - theta_i - A_ij)` over its neighbours. A connection whose oriented sum around a
     loop is not a multiple of `2 pi` frustrates the loop: the transported differences cannot all vanish, so the agents
-    keep a residual energy `sum (1 - cos(theta_j - theta_i - A_ij))` and a twist around the loop.
+    keep a residual energy `sum (1 - cos(theta_j - theta_i - A_ij))` and a twist around the loop. The system has the
+    phases `agents.theta`, the group `links` on the edges, and the connection `coupling.A` of every edge.
 
     Args:
         n_agents:
@@ -238,7 +212,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         They are wrapped into one period around 0.
         """
         phases = np.ravel(np.asarray(values['agents.theta'], dtype=float))
-        connection = np.ravel(np.asarray(values['links.A'], dtype=float))
+        connection = np.ravel(np.asarray(values['coupling.A'], dtype=float))
         return np.angle(np.exp(1j * (edges @ phases - connection)))
 
     @staticmethod
@@ -348,8 +322,8 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             connection = np.zeros(faces.shape[1])
         phases = check_random_state(self.random_state).uniform(-self.spread, self.spread, space.size_)
         agents = PhaseAgentElement('agents', theta=phases, space=space)
-        links = ConnectionElement('links', A=connection, space=space, on='edges')
-        coupling = TransportedCouplingInteraction('coupling', among='agents', K=self.K)
+        links = Element('links', space=space, on='edges')
+        coupling = TransportedCouplingInteraction('coupling', among='agents', links='links', K=self.K, A=connection)
         system = System(self.label, elements=[agents, links], interactions=[coupling])
         if self.observables:
             return system

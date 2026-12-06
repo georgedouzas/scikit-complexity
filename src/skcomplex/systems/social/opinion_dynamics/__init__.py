@@ -35,7 +35,6 @@ from ._diffusion import (
 )
 from ._echo_chambers import EchoChamberRadicalizationSystem, RadicalElement, RadicalizationInteraction, RadicalView
 from ._gauge_agents import (
-    ConnectionElement,
     GaugeNetworkAgentsSystem,
     PhaseAgentElement,
     TransportedCouplingInteraction,
@@ -43,7 +42,6 @@ from ._gauge_agents import (
 from ._hypergraph_consensus import (
     HypergraphConsensusSystem,
     OpinionElement,
-    ScheduleElement,
     ThreeBodyConsensusInteraction,
 )
 from ._kinetic_opinion import (
@@ -116,7 +114,6 @@ __all__: list[str] = [
     'ComplexAgentView',
     'ConfidenceCouplingInteraction',
     'ConfidentElement',
-    'ConnectionElement',
     'ConversationsInteraction',
     'CulturalInfluenceInteraction',
     'DeffuantSystem',
@@ -154,7 +151,6 @@ __all__: list[str] = [
     'RadicalizationInteraction',
     'RandomPairsInteraction',
     'SampledDiscussionsInteraction',
-    'ScheduleElement',
     'SeparationInteraction',
     'SocialImpactInteraction',
     'SocialImpactSystem',

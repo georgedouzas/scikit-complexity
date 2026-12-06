@@ -22,7 +22,7 @@ from ....core.components.spaces import BaseSpace, ContinuousSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
-from ....core.types import Observable, Role
+from ....core.types import Observable, PerMember, Role
 from ..common.particles import StokesianMobilityInteraction
 
 SPHERES = ('points', {'position': 'x', 'radius': 1.0})
@@ -31,7 +31,7 @@ SPHERES = ('points', {'position': 'x', 'radius': 1.0})
 class TrappedSphereElement(Element):
     """Colloidal sphere at the position `x`, held by an optical trap.
 
-    The trap is centred at `center`.
+    The traps hold the centre of every trap.
 
     The sphere has no friction of its own. A mobility interaction moves it through the fluid it shares with the other
     spheres, and its trap is one of the forces the mobility turns into velocities.
@@ -43,9 +43,6 @@ class TrappedSphereElement(Element):
         x:
             The initial position.
 
-        center:
-            The centre of the trap of the sphere.
-
         n_members:
             The number of spheres, or `None` for one.
 
@@ -54,7 +51,7 @@ class TrappedSphereElement(Element):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import TrappedSphereElement
-        >>> TrappedSphereElement('bead', center=[3.0, 0.0]).center
+        >>> TrappedSphereElement('bead', x=[3.0, 0.0]).x
         [3.0, 0.0]
     """
 
@@ -65,13 +62,11 @@ class TrappedSphereElement(Element):
         label: str,
         *,
         x: npt.ArrayLike = 0.0,
-        center: npt.ArrayLike = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
         super().__init__(label, n_members=n_members, space=space)
         self.x = x
-        self.center = center
 
 
 class BlinkingTrapsInteraction(StokesianMobilityInteraction):
@@ -119,6 +114,9 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         dt:
             The length of a step.
 
+        center:
+            The centre of the trap of every sphere, one row per sphere.
+
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import BlinkingTrapsInteraction
         >>> BlinkingTrapsInteraction('tweezers', target='beads', off_time=0.2).form
@@ -139,6 +137,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         viscosity: Annotated[float, RealSet.open(0, oo)] = 1.0,
         temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         dt: Annotated[float, RealSet.open(0, oo)] = 0.01,
+        center: Annotated[npt.ArrayLike, PerMember('target')] = 0.0,
     ) -> None:
         super().__init__(
             label,
@@ -155,6 +154,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         self.k = k
         self.on_time = on_time
         self.off_time = off_time
+        self.center = center
 
     def _get_trap_force(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the force of the trap of a sphere.
@@ -163,7 +163,7 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         """
         s = namespace
         on = 1 if self.off_time == 0 else pulse_train(s.t * s.dt, self.on_time + self.off_time, self.on_time)
-        return -s.k * on * (s.target.x - s.target.center)
+        return -s.k * on * (s.target.x - s.center)
 
 
 class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
@@ -176,7 +176,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
     so their displacements correlate as `M_12 / M_11`. That is about `3 a / (2 r)` along the line of centres and `3 a /
     (4 r)` across it. The units are micrometres, seconds, and piconewtons, so the defaults are spheres of radius 1 um in
     water at room temperature, and each step of the system lasts `step` seconds. The system has the positions
-    `spheres.x`.
+    `spheres.x`, while the traps `tweezers` hold the centre `center` of every trap.
 
     Args:
         separation:
@@ -249,7 +249,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import HydrodynamicallyCoupledTrapsSystem
-        >>> HydrodynamicallyCoupledTrapsSystem(separation=4.0).prepare().system_.elements[0].center
+        >>> HydrodynamicallyCoupledTrapsSystem(separation=4.0).prepare().system_.get_params()['tweezers__center']
         [[-2.0, 0.0], [2.0, 0.0]]
     """
 
@@ -306,7 +306,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         """Return two spheres in blinking traps that share one fluid."""
         centers = [[-self.separation / 2, 0.0], [self.separation / 2, 0.0]]
         plane = ContinuousSpace(n_dim=2)
-        spheres = TrappedSphereElement('spheres', x=centers, center=centers, n_members=2, space=plane)
+        spheres = TrappedSphereElement('spheres', x=centers, n_members=2, space=plane)
         traps = BlinkingTrapsInteraction(
             'tweezers',
             target='spheres',
@@ -319,5 +319,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
             viscosity=self.viscosity,
             temperature=self.kT,
             dt=self.step,
+            center=centers,
         )
         return System(self.label, elements=[spheres], interactions=[traps], space=plane)

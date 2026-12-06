@@ -40,10 +40,19 @@ class KirchhoffVoltageInteraction(Interaction):
             The label of the interaction.
 
         target:
-            The path of the loop, which holds the charge and the values `L`, `R`, and `C`.
+            The path of the loop, which holds the charge.
 
         state:
             The name of the charge of the loop.
+
+        L:
+            The inductance of the loop.
+
+        R:
+            The resistance of the loop.
+
+        C:
+            The capacitance of the loop.
 
         V:
             The amplitude of the source voltage.
@@ -55,8 +64,9 @@ class KirchhoffVoltageInteraction(Interaction):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.engineering.circuits import KirchhoffVoltageInteraction
-        >>> loop = Element('loop', values={'q': 1.0, 'L': 1.0, 'R': 0.1, 'C': 1.0})
-        >>> System(elements=[loop], interactions=[KirchhoffVoltageInteraction('kvl', target='loop')]).prepare().states_
+        >>> loop = Element('loop', values={'q': 1.0})
+        >>> kvl = KirchhoffVoltageInteraction('kvl', target='loop', R=0.1)
+        >>> System(elements=[loop], interactions=[kvl]).prepare().states_
         ('loop.q', "loop.q'")
     """
 
@@ -68,12 +78,18 @@ class KirchhoffVoltageInteraction(Interaction):
         *,
         target: Role,
         state: str = 'q',
+        L: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        R: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        C: Annotated[float, RealSet.open(0, oo)] = 1.0,
         V: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.state = state
+        self.L = L
+        self.R = R
+        self.C = C
         self.V = V
         self.omega = omega
 
@@ -88,7 +104,7 @@ class KirchhoffVoltageInteraction(Interaction):
         loop, t = context.target, context.t
         q = getattr(loop, self.state)
         law = ConstraintLaw(
-            loop.L * q.diff(t, 2) + loop.R * q.diff(t) + q / loop.C == context.V * cos(context.omega * t),
+            context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == context.V * cos(context.omega * t),
         )
         self.laws_: list[BaseLaw] = [law]
 
@@ -355,7 +371,8 @@ class RlcCircuitSystem(BaseSystem):
     """A series RLC circuit written as Kirchhoff's voltage law.
 
     The law is `L q'' + R q' + q / C = V cos(ω t)`. The system has the charge `circuit.q` and the current
-    `circuit.q'`.
+    `circuit.q'`, and the voltage law `kvl` holds the inductance `kvl.L`, the resistance `kvl.R`, and the capacitance
+    `kvl.C`.
 
     Args:
         q:
@@ -465,12 +482,17 @@ class RlcCircuitSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the loop and its voltage law."""
-        values = {'q': self.q, "q'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
-        return System(
-            self.label,
-            elements=[Element('circuit', values=values)],
-            interactions=[KirchhoffVoltageInteraction('kvl', target='circuit', V=self.V, omega=self.omega)],
+        values = {'q': self.q, "q'": self.current}
+        kvl = KirchhoffVoltageInteraction(
+            'kvl',
+            target='circuit',
+            L=self.L,
+            R=self.R,
+            C=self.C,
+            V=self.V,
+            omega=self.omega,
         )
+        return System(self.label, elements=[Element('circuit', values=values)], interactions=[kvl])
 
 
 class ChuaSystem(BaseSystem):
@@ -1046,7 +1068,8 @@ class ImpulsiveCircuitsSystem(BaseSystem):
     It follows `L x'' + R x' + x / C = (A / C) Σ δ(t - k T)`. Every impulse is an event that raises the rate of
     change `x'` by `A / (L C)`, and between impulses the circuit rings down freely. The response settles on a periodic,
     non-sinusoidal waveform of period `T`. The system has the response `circuit.x` and its rate `circuit.x'`, kicked by
-    the impulses `impulse`.
+    the impulses `impulse`, and the voltage law `free` holds the inductance `free.L`, the resistance `free.R`, and the
+    capacitance `free.C`.
 
     Args:
         x:
@@ -1156,13 +1179,13 @@ class ImpulsiveCircuitsSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the circuit, the impulses, and the voltage law of the free circuit."""
-        values = {'x': self.x, "x'": self.current, 'L': self.L, 'R': self.R, 'C': self.C}
-        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.target.L * s.target.C)}
+        values = {'x': self.x, "x'": self.current}
+        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.free.L * s.free.C)}
         return System(
             self.label,
             elements=[Element('circuit', values=values)],
             interactions=[
                 PulseInteraction('impulse', target='circuit', reset=kick, period=self.T),
-                KirchhoffVoltageInteraction('free', target='circuit', state='x'),
+                KirchhoffVoltageInteraction('free', target='circuit', state='x', L=self.L, R=self.R, C=self.C),
             ],
         )

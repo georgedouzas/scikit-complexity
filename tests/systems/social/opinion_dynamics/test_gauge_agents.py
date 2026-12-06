@@ -24,9 +24,8 @@ def test_curvature_and_betti_numbers_read_the_connection():
     """Test the curvature of the connection and the Betti numbers of the ring with its one face."""
     for flux, curved in ((0.0, 0.0), (np.pi, 1.0)):
         system = GaugeNetworkAgentsSystem(flux=flux, random_state=0).prepare().system_
-        links = system.elements[1]
-        space = links.space
-        curvature = cell_complex(links.A, kind='curvature', space=space)
+        space = system.elements[1].space
+        curvature = cell_complex(system.get_params()['coupling__A'], kind='curvature', space=space)
         assert curvature.share[0] == curved
     assert cell_complex(None, kind='betti', space=space).betti == (1, 0, 0)
 
@@ -36,4 +35,4 @@ def test_flux_needs_a_loop():
     with pytest.raises(ValidationError, match='needs a loop'):
         GaugeNetworkAgentsSystem(flux=1.0, graph=nx.path_graph(4), random_state=0).prepare()
     system = GaugeNetworkAgentsSystem(graph=nx.path_graph(3), connections=[0.5, -0.5], random_state=0).prepare().system_
-    assert system.elements[1].A.tolist() == [0.5, -0.5]
+    assert np.asarray(system.get_params()['coupling__A']).tolist() == [0.5, -0.5]

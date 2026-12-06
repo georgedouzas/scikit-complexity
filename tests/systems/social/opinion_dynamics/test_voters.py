@@ -190,4 +190,4 @@ def test_coevolving_voters_hold_their_rates_on_the_copying_and_the_separations()
     assert params['separation_source_1__rewiring'] == 0.4
     assert 'voters__rewiring' not in params
     club = JoinAClubSystem(n_agents=20, beta=2.0, random_state=0).prepare().system_.get_params()
-    assert (club['choice__beta'], club['choice__appeal']) == (2.0, 0.0)
+    assert (club['choice__beta'], club['choice__appeal'], club['choice__deciding']) == (2.0, 0.0, 0.1)

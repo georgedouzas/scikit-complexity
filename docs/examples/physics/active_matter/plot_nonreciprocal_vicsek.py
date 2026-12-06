@@ -3,7 +3,7 @@
 
 Two species of movers align with their own kind, and species A aligns with species B while B antialigns with A. Neither
 can settle, so the two flocks chase each other: their mean headings stay a quarter turn apart and turn together, the
-chiral phase of nonreciprocal matter. The points are coloured by species.
+chiral phase of nonreciprocal matter.
 """
 
 # %%

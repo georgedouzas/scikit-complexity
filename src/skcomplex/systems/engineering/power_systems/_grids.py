@@ -26,7 +26,8 @@ from ....core.types import Observable, Role
 class SwingInteraction(Interaction):
     """Swing equation of the phase of a node of a power grid, `phi'' = P - gamma phi'`.
 
-    The node holds its phase `phi` and its power `P`, positive for a generator and negative for a consumer.
+    The node holds its phase `phi`, and the swing equation holds its power `P`, positive for a generator and negative
+    for a consumer.
 
     Args:
         label:
@@ -34,6 +35,9 @@ class SwingInteraction(Interaction):
 
         target:
             The path of the node.
+
+        P:
+            The power of the node, positive for a generator and negative for a consumer.
 
         gamma:
             The damping.
@@ -51,10 +55,12 @@ class SwingInteraction(Interaction):
         label: str,
         *,
         target: Role,
+        P: float = 0.0,
         gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
     ) -> None:
         super().__init__(label)
         self.target = target
+        self.P = P
         self.gamma = gamma
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -66,7 +72,7 @@ class SwingInteraction(Interaction):
         """
         super()._prepare(context)
         node, t = context.target, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(node.phi.diff(t, 2), node.P - context.gamma * node.phi.diff(t))]
+        self.laws_: list[BaseLaw] = [RateLaw(node.phi.diff(t, 2), context.P - context.gamma * node.phi.diff(t))]
 
 
 class TransmissionLineInteraction(Interaction):
@@ -131,7 +137,7 @@ class PowerGridSystem(BaseSystem):
     `P = power` and the second half consumers with `P = -power`, joined by lines of capacity `K`. The default grid
     synchronises, but adding the line `(0, 2)` or doubling the capacity of the line `(0, 1)` makes the flows overload a
     line, and synchrony is lost, which is Braess's paradox. The system has the phases `node_<i>.phi` and frequency
-    deviations `node_<i>.phi'`.
+    deviations `node_<i>.phi'`, and the swing equation `swing_<i>` of every node holds its power `swing_<i>.P`.
 
     Args:
         n_nodes:
@@ -238,10 +244,10 @@ class PowerGridSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the nodes, their swing equations, and the lines of the ring."""
         powers = [self.power if index < self.n_nodes // 2 else -self.power for index in range(self.n_nodes)]
-        elements = [Element(f'node_{index}', values={'phi': 0.0, 'P': power}) for index, power in enumerate(powers)]
+        elements = [Element(f'node_{index}', values={'phi': 0.0}) for index in range(self.n_nodes)]
         swings = [
-            SwingInteraction(f'swing_{index}', target=f'node_{index}', gamma=self.gamma)
-            for index in range(self.n_nodes)
+            SwingInteraction(f'swing_{index}', target=f'node_{index}', P=power, gamma=self.gamma)
+            for index, power in enumerate(powers)
         ]
         pairs = [(index, (index + 1) % self.n_nodes) for index in range(self.n_nodes)]
         if self.added_line is not None:

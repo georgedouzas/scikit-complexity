@@ -31,9 +31,8 @@ def test_kauai_population_follows_the_census_layer():
     census = load_island_layers()['census']
     trajectory = _run(KauaiPopulationSystem(populations=(100, 50, 0), random_state=0), 4)
     start = trajectory.get_agents('residents', 0)
-    regions = start.values['census'].astype(int).tolist()
+    regions = [0] * 100 + [1] * 50
     assert len(start.ids) == 150
-    assert regions == [0] * 100 + [1] * 50
     assert all(census[region].contains(Point(point)) for region, point in zip(regions, start.locations, strict=True))
     homes = trajectory.get_agents('residents', 4).values['home']
     np.testing.assert_array_equal(homes, start.locations)
@@ -68,10 +67,10 @@ def test_kauai_residents_commute_through_their_regions():
 def _pair(first, second, **parameters):
     """Return a system of two residents at one point who meet, with a sentiment each and no topic in common."""
     space = ContinuousSpace(extent=(1000.0, 1000.0))
+    weights = np.array([[1.0, 0.0], [0.0, 1.0]])
     residents = ResidentElement(
         'residents',
         sentiment=np.array([first, second]),
-        weights=np.array([[1.0, 0.0], [0.0, 1.0]]),
         home=np.full((2, 2), np.nan),
         values={'x': [500.0, 500.0], 'y': [500.0, 500.0]},
         n_members=2,
@@ -79,7 +78,7 @@ def _pair(first, second, **parameters):
     )
     return System(
         elements=[residents],
-        interactions=[SentimentInteraction('sentiment', target='residents', **parameters)],
+        interactions=[SentimentInteraction('sentiment', target='residents', weights=weights, **parameters)],
     )
 
 
@@ -88,7 +87,6 @@ def test_kauai_event_follows_equation_five_of_the_chapter():
     residents = ResidentElement(
         'residents',
         sentiment=np.array([-0.3]),
-        weights=np.array([[0.5, 0.1, 0.0, 0.2]]),
         home=np.full((1, 2), np.nan),
         values={'x': [500.0], 'y': [500.0]},
         n_members=1,
@@ -97,7 +95,15 @@ def test_kauai_event_follows_equation_five_of_the_chapter():
     event = [(1, 0, 0.8), (1, 1, -0.1), (1, 2, 0.4), (1, 3, 0.1)]
     system = System(
         elements=[residents],
-        interactions=[SentimentInteraction('sentiment', target='residents', events=event, event_rate=0.05)],
+        interactions=[
+            SentimentInteraction(
+                'sentiment',
+                target='residents',
+                events=event,
+                event_rate=0.05,
+                weights=np.array([[0.5, 0.1, 0.0, 0.2]]),
+            ),
+        ],
     )
     sentiment = _run(system, 1).get_agents('residents', 1).values['sentiment']
     assert sentiment[0] == pytest.approx(-0.3 + 0.0275 + 0.001 + 0.0 + 0.004)
@@ -130,7 +136,6 @@ def test_kauai_interaction_stops_at_the_grid_cell():
     residents = ResidentElement(
         'residents',
         sentiment=np.array([0.5, -0.5]),
-        weights=np.zeros((2, 1)),
         home=np.full((2, 2), np.nan),
         values={'x': [990.0, 1010.0], 'y': [500.0, 500.0]},
         n_members=2,
@@ -142,18 +147,16 @@ def test_kauai_interaction_stops_at_the_grid_cell():
 
 def test_kauai_positive_event_raises_sentiment_of_those_who_weigh_its_topic():
     """Test that a positive event raises the mean of those who weigh it, and the others follow by interaction."""
-    alone = _run(
-        KauaiPopulationSystem(
-            populations=(100, 50, 0),
-            events=[(1, 0, 0.8)],
-            event_rate=0.5,
-            partners=0,
-            random_state=0,
-        ),
-        3,
+    system = KauaiPopulationSystem(
+        populations=(100, 50, 0),
+        events=[(1, 0, 0.8)],
+        event_rate=0.5,
+        partners=0,
+        random_state=0,
     )
+    alone = _run(system, 3)
     start, end = alone.get_agents('residents', 0), alone.get_agents('residents', 3)
-    weighted = start.values['weights'][:, 0] > 0
+    weighted = np.asarray(system.prepare().system_.get_params()['sentiment__weights'])[start.members, 0] > 0
     assert weighted.sum() == 75
     assert end.values['sentiment'][weighted].mean() > start.values['sentiment'][weighted].mean() + 0.2
     np.testing.assert_array_equal(end.values['sentiment'][~weighted], start.values['sentiment'][~weighted])

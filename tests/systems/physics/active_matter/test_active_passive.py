@@ -96,7 +96,7 @@ def test_active_passive_flocking_repels_with_the_force_of_the_book():
 def test_active_passive_flocking_marks_the_active_agents_first():
     """Test that the group holds the given number of active agents first, the rest passive."""
     system = ActivePassiveFlockingSystem(n_agents=10, n_active=4).prepare().system_
-    assert system.elements[0].active.tolist() == [1.0] * 4 + [0.0] * 6
+    assert system.get_params()['propulsion__active'].tolist() == [1.0] * 4 + [0.0] * 6
 
 
 def test_active_passive_flocking_takes_the_noise_per_step_of_the_book():
