@@ -541,7 +541,10 @@ def test_cosimulated_program_compiles_to_a_map_and_an_ode_partition():
 
 
 def test_cosimulated_program_matches_the_closed_form_of_raman():
-    """Test one synchronisation interval against the closed form of Raman's Eqs. 9.8 and 9.9."""
+    """Test one synchronisation interval against the closed form of Raman's Eqs.
+
+    9.8 and 9.9.
+    """
     interval = 0.1
     solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
     trajectory = _culture(nested=True, solver=solver).prepare().simulate(until=interval, dt=interval)

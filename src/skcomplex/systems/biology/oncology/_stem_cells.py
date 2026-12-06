@@ -512,8 +512,8 @@ class StemCellDifferentiationSystem(BaseSystem):
     def _get_therapy_deaths(self, s: SimpleNamespace, deaths: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the death rate of normal progenitors under a therapy.
 
-        The factor of the other death rates comes with it. `deaths` holds the doses and the death rates, which the
-        death of normal progenitors holds, and the renewal is that of the interaction `normal_renewal`.
+        The factor of the other death rates comes with it. `deaths` holds the doses and the death rates, which the death
+        of normal progenitors holds, and the renewal is that of the interaction `normal_renewal`.
         """
         renewal = s.normal_renewal
         if self.therapy == 'continuous':

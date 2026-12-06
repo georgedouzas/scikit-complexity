@@ -493,7 +493,6 @@ class _AllLogs:
 @pytest.mark.parametrize('on_system', [False, True])
 def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     """Test that a growing network logs its nodes and changed edges in a graph view, with its space on either owner."""
-
     space = NetworkSpace(nx.complete_graph(2))
     owned = {} if on_system else {'space': space}
     ageing = Interaction(

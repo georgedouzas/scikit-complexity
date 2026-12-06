@@ -60,8 +60,8 @@ class RowsPass(BasePass):
 
         A scope whose rows change is replaced by a copy with its rows settled in every field of the compilation, such as
         the laws, the laws set apart, and the flows, which later passes read. The linear programs of a scope settle its
-        rows with its other laws. A field over position that laws of a phase-space field read is read at every class
-        of its position first.
+        rows with its other laws. A field over position that laws of a phase-space field read is read at every class of
+        its position first.
         """
         compilation = self.compilation_
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -103,8 +103,8 @@ class RowsPass(BasePass):
 
         The phase space is that of the field its laws change.
 
-        A drift of a phase-space field by a force over its position lattice, such as `s.force.x * s.target.x`, reads
-        the force of the position of every class. A scope without such a field is returned itself.
+        A drift of a phase-space field by a force over its position lattice, such as `s.force.x * s.target.x`, reads the
+        force of the position of every class. A scope without such a field is returned itself.
         """
         targets = {
             reference.entry.name.rpartition('.')[0]

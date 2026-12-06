@@ -304,9 +304,9 @@ def _compute_spectrum(
 def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, TangentFunction, Array, Array]:
     """Return the compiled rates and tangent dynamics of written out equations.
 
-    It also returns their start and their parameters. The start is the initial state in the order of the equations,
-    read from the state vector by component position, and the parameters are the values the compiled functions read,
-    in the order of `dynamics.parameters`.
+    It also returns their start and their parameters. The start is the initial state in the order of the equations, read
+    from the state vector by component position, and the parameters are the values the compiled functions read, in the
+    order of `dynamics.parameters`.
     """
     size = len(dynamics.symbols)
     problem = dynamics.problem
@@ -325,8 +325,8 @@ def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, Tangen
 def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFunction]:
     """Return the compiled drift or update of a problem and its tangent dynamics.
 
-    The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form, and else
-    the central difference of the compiled function along each tangent vector.
+    The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form, and else the
+    central difference of the compiled function along each tangent vector.
     """
     f = problem.update if problem.form == FormKind.DISCRETE else problem.drift
     if f is None:
@@ -409,9 +409,9 @@ def _function(
 ) -> Callable[..., Array]:
     """Return a Numba function `f(t, x, p)` that fills an array of a shape.
 
-    A square array is the Jacobian, and its function `f(t, x, p, q)` returns the Jacobian times `q`. It is compiled
-    once per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, so
-    systems of one structure share the compiled function whatever their parameter values.
+    A square array is the Jacobian, and its function `f(t, x, p, q)` returns the Jacobian times `q`. It is compiled once
+    per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, so systems of one
+    structure share the compiled function whatever their parameter values.
     """
     names = (
         {item: f'x[{index}]' for index, item in enumerate(dynamics.symbols)}

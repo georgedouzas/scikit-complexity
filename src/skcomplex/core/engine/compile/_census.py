@@ -234,8 +234,8 @@ class CensusPass(BasePass):
     ) -> list[_CensusRecord]:
         """Return the census records of the laws of one component.
 
-        A linear program has as many members as the rows its laws settle, such as the members of two groups it reads
-        row by row. The moves of the solver name states relative to `holder`, the path of the system that holds it.
+        A linear program has as many members as the rows its laws settle, such as the members of two groups it reads row
+        by row. The moves of the solver name states relative to `holder`, the path of the system that holds it.
         """
         records = []
         scopes, _ = ScopesPass._get_scopes_of(block, elements, declarations, observer)
@@ -384,8 +384,8 @@ class CensusPass(BasePass):
     def _get_flowing(records: Sequence[_CensusRecord]) -> frozenset[str]:
         """Return the paths of the elements and groups that flow.
 
-        Rate or noise laws change their states, or equations read derivatives of them, as the equations of motion of
-        a cart and its pendulum do.
+        Rate or noise laws change their states, or equations read derivatives of them, as the equations of motion of a
+        cart and its pendulum do.
         """
         rates = {record.owner for record in records if KernelsPass._get_kind_of(record.law) in (RateLaw, NoiseLaw)}
         return frozenset(rates.union(*(record.differentiated for record in records)))
@@ -929,8 +929,8 @@ class CensusPass(BasePass):
     def _get_relaxation(law: BaseLaw) -> BaseLaw:
         """Return the relaxation law of an update law of a relaxation, or the law itself.
 
-        A rule of the relaxation that is an update law with a neighbourhood runs as the local rule it stands for, and
-        a drive or a rule that updates a whole array by a function as an array update.
+        A rule of the relaxation that is an update law with a neighbourhood runs as the local rule it stands for, and a
+        drive or a rule that updates a whole array by a function as an array update.
         """
         relaxation = relaxation_of(law.value) if isinstance(law, UpdateLaw) else None
         if relaxation is None or not isinstance(law, UpdateLaw):

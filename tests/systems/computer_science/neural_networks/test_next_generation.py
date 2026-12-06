@@ -15,7 +15,10 @@ VARIABLES = ['x', 'y', 'z']
 
 
 def _lorenz_samples(samples=3000, step=STEP, method='RK23', tolerances=(1e-3, 1e-6)):
-    """Return samples of the Lorenz flow on its attractor, by the integrator of Gauthier et al. by default."""
+    """Return samples of the Lorenz flow on its attractor, by the integrator of Gauthier et al.
+
+    by default.
+    """
 
     def rate(_, values):
         """Return the Lorenz rates."""

@@ -231,8 +231,8 @@ class ColonySearchInteraction(Interaction):
     ) -> list[int]:
         """Return the segments of the loop-free path of one ant to the target.
 
-        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The path has no
-        segment if the ant does not arrive.
+        The weights are the exponents `alpha` of the pheromone and `beta` of the inverse length. The path has no segment
+        if the ant does not arrive.
         """
         alpha, beta = weights
         neighbours = self._get_neighbours()

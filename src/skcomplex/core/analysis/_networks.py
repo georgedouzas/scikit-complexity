@@ -479,8 +479,8 @@ def _summary(
 def _paths(largest: nx.Graph, samples: int | None, random_state: int | np.random.Generator | None) -> tuple[float, int]:
     """Return the mean shortest path length and the diameter of a connected graph.
 
-    With fewer samples than nodes, the mean is over the paths from that many seeded sources, and the diameter is the
-    two sweep lower bound.
+    With fewer samples than nodes, the mean is over the paths from that many seeded sources, and the diameter is the two
+    sweep lower bound.
     """
     size = largest.number_of_nodes()
     if size <= 1:

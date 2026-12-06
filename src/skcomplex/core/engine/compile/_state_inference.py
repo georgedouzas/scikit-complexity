@@ -69,11 +69,11 @@ class _StateInference:
     and any other value is a parameter. The kind of a value comes from its Python type hint or its value, and a
     constraint from the allowed values in `Annotated`. A value named after an axis of a continuous space, such as `x`,
     is the position of its member, and a value of a group whose members the laws add or remove is a state, even when no
-    law changes it. An element with `n_members` or `space` is a group of members, and a value given as an
-    array holds one value per member, such as the heights of `1000` molecules, while a single value is shared. On a
-    lattice, a network, or a mesh, the members are the sites of a field, so laws can read `laplacian(u)` or a sum over
-    neighbours. With `on='edges'` or `on='hyperedges'` the members sit on the links of a network instead, such as the
-    signed links of triadic percolation.
+    law changes it. An element with `n_members` or `space` is a group of members, and a value given as an array holds
+    one value per member, such as the heights of `1000` molecules, while a single value is shared. On a lattice, a
+    network, or a mesh, the members are the sites of a field, so laws can read `laplacian(u)` or a sum over neighbours.
+    With `on='edges'` or `on='hyperedges'` the members sit on the links of a network instead, such as the signed links
+    of triadic percolation.
     """
 
     def __init__(self, census: Callable[[CompositeSystem, Mapping[str, list[BaseElement]]], Compilation]) -> None:
@@ -155,9 +155,9 @@ class _StateInference:
     def _get_histories(element: Element, delays: Collection[str]) -> dict[str, tuple[str, object]]:
         """Return the history of every value the laws read with a delay.
 
-        The history is the value before the start, given as the past value with the index `-1`, a number or a
-        function of time, such as `values={'I': 0.01, 'I[-1]': 0.0}` for infected people who were none before an
-        outbreak. Each comes with the name it is given under.
+        The history is the value before the start, given as the past value with the index `-1`, a number or a function
+        of time, such as `values={'I': 0.01, 'I[-1]': 0.0}` for infected people who were none before an outbreak. Each
+        comes with the name it is given under.
         """
         histories = {}
         for name, value in (element.values or {}).items():
@@ -170,9 +170,9 @@ class _StateInference:
     def _get_rule_derivatives(element: Element) -> dict[str, tuple[str, str, object]]:
         """Return the starting derivatives of the values of agents, by engine name.
 
-        The engine name of `"x'"` is `x_d1`. Rules change such a derivative as a value of its own, such as the
-        velocity `"x'"` of a boid that its steering turns and its flight adds to `x`, and read it as
-        `agent.get_value("x'")`. Each comes with the name it is given under and the value it derives.
+        The engine name of `"x'"` is `x_d1`. Rules change such a derivative as a value of its own, such as the velocity
+        `"x'"` of a boid that its steering turns and its flight adds to `x`, and read it as `agent.get_value("x'")`.
+        Each comes with the name it is given under and the value it derives.
         """
         derivatives = {}
         for name, value in (element.values or {}).items():
@@ -203,8 +203,8 @@ class _StateInference:
     def _get_memory(element: Element, name: str, delays: Collection[str]) -> int:
         """Return the number of past values an agent remembers of a value.
 
-        Agent rules are Python functions, so an agent remembers the last `k` values of a value given with the past
-        value of index `-k`, such as `values={'money': 0.0, 'money[-3]': 0.0}` for savers whose rules read
+        Agent rules are Python functions, so an agent remembers the last `k` values of a value given with the past value
+        of index `-k`, such as `values={'money': 0.0, 'money[-3]': 0.0}` for savers whose rules read
         `agent.get_lags('money')`. The history of a delayed value is no memory.
         """
         indices = [
@@ -221,9 +221,9 @@ class _StateInference:
     def _get_link(element: Element) -> tuple[str, str | None] | None:
         """Return the part of a network an element sits on and its layer.
 
-        It is `None` for the sites. An element on the edges of a layer, such as
-        `Element('immune_links', values={...}, space=network, on='immune')`, sits on the edges of that layer, and
-        `on='edges'` on those of the graph of the network.
+        It is `None` for the sites. An element on the edges of a layer, such as `Element('immune_links', values={...},
+        space=network, on='immune')`, sits on the edges of that layer, and `on='edges'` on those of the graph of the
+        network.
         """
         if element.on in LINKS:
             return str(element.on), None
@@ -327,8 +327,8 @@ class _StateInference:
     ) -> _Declared:
         """Return the declaration of a value per member, defaulting to the class default.
 
-        A member that the laws add to a group, such as a new species or a new edge, takes the default of the argument
-        of the class, as a new instance of the class would, and not the value of the first member. A value without a
+        A member that the laws add to a group, such as a new species or a new edge, takes the default of the argument of
+        the class, as a new instance of the class would, and not the value of the first member. A value without a
         default of its class keeps the value of the first member.
         """
         parameter = inspect.signature(type(element)).parameters.get(name)
@@ -375,8 +375,7 @@ class _StateInference:
     def _get_quantity(annotation: object) -> str | None:
         """Return the name of the quantity in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor
-        reads.
+        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor reads.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Quantity):
@@ -388,8 +387,8 @@ class _StateInference:
     def _get_group(annotation: object) -> MatrixGroup | None:
         """Return the matrix group in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[object, MatrixGroup('SU', 3)]` holds the real components of a matrix of
-        that group, such as the link of a lattice gauge field.
+        A value annotated as `Annotated[object, MatrixGroup('SU', 3)]` holds the real components of a matrix of that
+        group, such as the link of a lattice gauge field.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, MatrixGroup):
@@ -412,8 +411,8 @@ class _StateInference:
     def _get_symmetry(annotation: object) -> str | None:
         """Return the symmetry of the tensor in the `Annotated` of a value, or `None`.
 
-        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a
-        symmetric traceless matrix, which laws read as a Sage matrix.
+        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a symmetric
+        traceless matrix, which laws read as a Sage matrix.
         """
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Tensor):
@@ -955,8 +954,8 @@ class _StateInference:
     def _get_rule_reads(compilation: Compilation) -> set[str]:
         """Return the dotted names of the values whose neighbours a local rule reads.
 
-        Such a value is a state even when no law changes it, as the trapping times of the sites of a walk, since a
-        local rule reads the states of the neighbours of every site.
+        Such a value is a state even when no law changes it, as the trapping times of the sites of a walk, since a local
+        rule reads the states of the neighbours of every site.
         """
         census = Compilation._get_required(compilation.census, 'census')
         layout = Compilation._get_required(compilation.layout, 'layout')
@@ -991,8 +990,8 @@ class _StateInference:
     def _get_edge_spaces(self, system: CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
         """Return the identities of the networks whose edges a plain element holds.
 
-        A network whose edges an element such as `Element('catalysis', space=network, on='edges')` holds takes no
-        other group on its edges.
+        A network whose edges an element such as `Element('catalysis', space=network, on='edges')` holds takes no other
+        group on its edges.
         """
         space = system.space or space
         placed = [self._get_placed(element, space) for element in system.elements]
@@ -1099,8 +1098,8 @@ class _StateInference:
     def _get_node_edges(element: Element, links: frozenset[int]) -> list[GroupElement]:
         """Return the variable group on the changing edges of a network, after its nodes.
 
-        A network whose edges an element holds, such as `Element('catalysis', space=network, on='edges')`, takes no
-        such group, since that element is the group on its edges.
+        A network whose edges an element holds, such as `Element('catalysis', space=network, on='edges')`, takes no such
+        group, since that element is the group on its edges.
         """
         if id(element.space) in links:
             return []
@@ -1122,9 +1121,9 @@ class _StateInference:
 
         When the laws change the network, the group grows and shrinks with its edges or hyperedges. A group on
         hyperedges of several sizes holds the largest hyperedge, its rank, and a group whose hyperedges, those it starts
-        with and those the laws add, have one size has no rank, so laws can run along them. A group on a network
-        without hyperedges starts empty, as the production functions of goods that are yet to be made. A group on the
-        edges of a layer has one member on each edge of that layer.
+        with and those the laws add, have one size has no rank, so laws can run along them. A group on a network without
+        hyperedges starts empty, as the production functions of goods that are yet to be made. A group on the edges of a
+        layer has one member on each edge of that layer.
         """
         on, layer = link
         empty = on == 'hyperedges' and count == 0
@@ -1286,9 +1285,9 @@ class _StateInference:
         one agent. A value named after an axis of a continuous space, or of the cells of a lattice for agents, is a
         position, also when no law changes it, and the value an update law adds to a position at every step, as `v` in
         `x <- x + v`, is its velocity. An element on the edges or hyperedges of a network is a group with one member on
-        each, which grows and shrinks with them when the laws change the network. The probe that finds the orders
-        reads no starting values of derivatives or past values. The element keeps the drawing of its class, except a
-        drawing of agents for members that run no agent rules, and the view of its agents.
+        each, which grows and shrinks with them when the laws change the network. The probe that finds the orders reads
+        no starting values of derivatives or past values. The element keeps the drawing of its class, except a drawing
+        of agents for members that run no agent rules, and the view of its agents.
         """
         values = self._get_values(element)
         home = element.space if element.space is not None else space

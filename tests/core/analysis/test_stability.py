@@ -149,7 +149,6 @@ def test_hawks_and_doves_as_group():
 
 def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
-
     group = Element('group', values={'x': 0.0}, n_members=1000)
     system = System(
         elements=[group],

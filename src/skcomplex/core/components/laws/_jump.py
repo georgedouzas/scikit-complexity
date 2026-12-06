@@ -82,8 +82,7 @@ class JumpLaw(BaseLaw):
     def _get_targets(self) -> tuple[object, ...]:
         """Return the states the jump changes.
 
-        They are the states of its increments, the kind of the change of a network it fires, or the states of its
-        reset.
+        They are the states of its increments, the kind of the change of a network it fires, or the states of its reset.
         """
         if self.request is not None:
             return (self.request,)

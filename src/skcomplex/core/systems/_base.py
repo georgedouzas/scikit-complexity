@@ -329,8 +329,8 @@ class BaseSystem(BaseComponent[None]):
         """Return the `System` of the components, built from the parameters of the model.
 
         `_check` has checked the label and the model parameters before. A system whose observables depend on its model
-        parameters, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow
-        the observables of the parameter `observables`.
+        parameters, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow the
+        observables of the parameter `observables`.
         """
 
     def _prepare(self, context: None = None) -> None:

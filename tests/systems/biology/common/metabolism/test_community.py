@@ -30,7 +30,10 @@ def _get_members(reactions):
 
 
 def _get_core_members():
-    """Return the system of two members of the E. coli core system."""
+    """Return the system of two members of the E.
+
+    coli core system.
+    """
     return _get_community([load_network('textbook', name, label=f'fba_{name}') for name in ('first', 'second')])
 
 

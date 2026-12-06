@@ -347,9 +347,9 @@ class SugarscapeSystem(BaseSystem):
     def _get_landscape(width: int, height: int) -> Array:
         """Return the sugar capacity of every cell, from 0 to 4 in rings around two peaks.
 
-        The peaks sit at 30 and 70 percent of the extent of the grid, and the rings of Downey (2018 ch. 9) have radii
-        of 21, 16, 11, and 6 cells on a grid of 50 cells, scaled with the grid. The capacity of the cell `(x, y)` is
-        at `[x, y]`.
+        The peaks sit at 30 and 70 percent of the extent of the grid, and the rings of Downey (2018 ch. 9) have radii of
+        21, 16, 11, and 6 cells on a grid of 50 cells, scaled with the grid. The capacity of the cell `(x, y)` is at
+        `[x, y]`.
         """
         x, y = np.meshgrid(np.arange(width), np.arange(height), indexing='ij')
         scale = min(width, height) / 50

@@ -99,34 +99,35 @@ type _Tracers = Mapping[str, Mapping[str, float]]
 
 
 class TcaFluxBalanceInteraction(FluxBalanceInteraction):
-    """Flux balance of the TCA example of Antoniewicz et al. (2007).
+    """Flux balance of the TCA example of Antoniewicz et al.
 
-    Args:
-        label:
-            The label of the interaction.
+    (2007).
+        Args:
+            label:
+                The label of the interaction.
 
-        cell:
-            The path of the cell whose values hold the fluxes and the bounds.
+            cell:
+                The path of the cell whose values hold the fluxes and the bounds.
 
-        reactions:
-            The reactions by name.
+            reactions:
+                The reactions by name.
 
-        objective:
-            The coefficient of every reaction in the objective, or nothing for any fluxes the balances allow.
+            objective:
+                The coefficient of every reaction in the objective, or nothing for any fluxes the balances allow.
 
-        parsimonious:
-            Whether to minimise the total absolute flux after the objective.
+            parsimonious:
+                Whether to minimise the total absolute flux after the objective.
 
-        infeasible:
-            What a run does when the balances and bounds cannot all hold.
+            infeasible:
+                What a run does when the balances and bounds cannot all hold.
 
-        name:
-            The name of the network.
+            name:
+                The name of the network.
 
-    Examples:
-        >>> from skcomplex.systems.biology.systems_biology import TcaFluxBalanceInteraction
-        >>> TcaFluxBalanceInteraction('fba').get_values()['upper_v1']
-        300.0
+        Examples:
+            >>> from skcomplex.systems.biology.systems_biology import TcaFluxBalanceInteraction
+            >>> TcaFluxBalanceInteraction('fba').get_values()['upper_v1']
+            300.0
     """
 
     def __init__(

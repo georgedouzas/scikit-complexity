@@ -459,7 +459,6 @@ def test_callable_observable_in_same_partition():
 
 def test_observable_read_in_its_own_partition():
     """Test that the value a law reads equals the recorded observable at every frame."""
-
     savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, n_members=5)
     saving = Interaction(
         'saving',

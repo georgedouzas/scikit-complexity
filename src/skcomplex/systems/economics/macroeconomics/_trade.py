@@ -274,8 +274,8 @@ class ExchangeRatesSystem(BaseSystem):
 
         There is one map of each at every stage, and the balanced start sets the prices of the exports and the imports
         from the exchange rate `rate`. Every parameter lives on one map, and the map of the exchange rate reads the
-        prices of the others as `s.<label>.<name>`. The spending has no laws and holds the import share, the demand,
-        and the government spending that the observables read.
+        prices of the others as `s.<label>.<name>`. The spending has no laws and holds the import share, the demand, and
+        the government spending that the observables read.
         """
         return [
             Interaction(

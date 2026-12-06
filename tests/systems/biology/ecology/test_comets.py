@@ -60,7 +60,10 @@ def published() -> TrajectoryResult:
 
 
 def test_comets_defaults_are_the_published_values():
-    """Test the defaults against Table 1 and the Experimental Procedures of Harcombe et al. (2014)."""
+    """Test the defaults against Table 1 and the Experimental Procedures of Harcombe et al.
+
+    (2014).
+    """
     parameters = inspect.signature(CometsSystem).parameters
     published_values = {
         'shape': (50, 50),
@@ -102,7 +105,10 @@ def test_comets_inoculum_is_the_published_mass_at_the_centre():
 
 
 def test_comets_step_is_growth_and_then_diffusion():
-    """Test one step against the update rules of Harcombe et al. followed by one implicit diffusion solve."""
+    """Test one step against the update rules of Harcombe et al.
+
+    followed by one implicit diffusion solve.
+    """
     shape = (5, 5)
     trajectory = _run_small(shape, STEP)
     biomass = _field(trajectory, 'biomass.x')

@@ -180,7 +180,10 @@ def test_distributions_are_normalised():
 
 
 def test_environment_factor_recovers_the_factor_of_a_profile():
-    """Test that a distribution built by Eq. 1.9, with its complement normalised first, gives its factor back."""
+    """Test that a distribution built by Eq.
+
+    1.9, with its complement normalised first, gives its factor back.
+    """
     structure = read_structure('1L2Y')
     theoretical = fuzzy_oil_drop_measures(structure=structure).theoretical[0]
     complement = (theoretical.max() - theoretical) / (theoretical.max() - theoretical).sum()

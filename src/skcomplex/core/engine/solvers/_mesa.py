@@ -307,8 +307,8 @@ class SystemView:
     def _get_sequence_item(self, name: str) -> float | None:
         """Return one number of a sequence argument of the owner, or `None`.
 
-        The name is one entry, such as `weights[1]`, of an argument of the interaction that owns the view, a tuple
-        that the system does not compile.
+        The name is one entry, such as `weights[1]`, of an argument of the interaction that owns the view, a tuple that
+        the system does not compile.
         """
         base, bracket, index = name.partition('[')
         owner = next(
@@ -2016,8 +2016,8 @@ class MesaSolver(ExternalSolver):
     def _get_positions_of(compiled: _CompiledAgents, space: BaseSpace | None) -> tuple[str, ...]:
         """Return the states that place the agents of a group, or none.
 
-        They are named after the axes of its space and inferred as positions, such as `x` and `y` of an agent on a
-        plane or on the cells of a lattice, and only a group that has one for every axis is placed by them.
+        They are named after the axes of its space and inferred as positions, such as `x` and `y` of an agent on a plane
+        or on the cells of a lattice, and only a group that has one for every axis is placed by them.
         """
         if not isinstance(space, ContinuousSpace | LatticeSpace | NetworkSpace):
             return ()
@@ -2390,10 +2390,10 @@ class MesaSolver(ExternalSolver):
     def _get_defaults_of(compiled: _CompiledAgents) -> dict[str, object]:
         """Return the state values a new agent takes when none is given, by name.
 
-        An agent takes the value its group shares, such as the `innovation` of
-        `Element('words', values={'count': 1.0, 'innovation': 0.1}, n_members=1)`. For a value its group gives per
-        member, it takes the default of that argument of its element class, such as the `energy` of a subclass of
-        `Element` that takes `energy=5.0`. A plain element has no class default, so such a value has none.
+        An agent takes the value its group shares, such as the `innovation` of `Element('words', values={'count': 1.0,
+        'innovation': 0.1}, n_members=1)`. For a value its group gives per member, it takes the default of that argument
+        of its element class, such as the `energy` of a subclass of `Element` that takes `energy=5.0`. A plain element
+        has no class default, so such a value has none.
         """
         element_type = MesaSolver._get_agent_type(compiled)
         if not issubclass(element_type, DeclaredElement):

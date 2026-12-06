@@ -1,8 +1,8 @@
 """Define experiments, the functions that study a system through many runs.
 
 They are sweeps, ensembles, scenarios, sensitivity, basin stability, orbit diagrams, calibration, posterior coverage,
-identifiability, virtual populations, the calibration of individuals, and the identification of a system from data.
-Each is a function of a system or of data, as the model selection functions of scikit-learn are, and returns a dict of
+identifiability, virtual populations, the calibration of individuals, and the identification of a system from data. Each
+is a function of a system or of data, as the model selection functions of scikit-learn are, and returns a dict of
 arrays, as `cross_validate` does, or a frozen result. As `cross_val_score` fits clones of an estimator, an experiment
 clones the system, sets parameters with `set_params`, prepares the clone, and simulates it, and it prepares once when
 only dotted paths change.

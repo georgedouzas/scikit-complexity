@@ -23,9 +23,10 @@ def _state_and_drift(backend, **arguments):
 
 
 def _terms(positions, velocities, swarm):
-    """Return the 1-body, 2-body, 3-body, and 4-body terms of Eq. 2 of every agent, evaluated directly.
+    """Return the 1-body, 2-body, 3-body, and 4-body terms of Eq.
 
-    The offsets between agents are the minimum images in the periodic box of the swarm.
+    2 of every agent, evaluated directly.     The offsets between agents are the minimum images in the periodic box of
+    the swarm.
     """
     size = len(positions)
     side = np.asarray(swarm.prepare().system_.space.prepare().extent_)
@@ -66,7 +67,10 @@ def test_pairwise_collective_has_the_one_and_two_body_terms(backend):
 
 @BACKENDS
 def test_body_order_terms_match_the_paper(backend):
-    """Test that every body-order term of the drift equals a direct evaluation of Eq. 2."""
+    """Test that every body-order term of the drift equals a direct evaluation of Eq.
+
+    2.
+    """
     arguments = {'n_agents': 10, 'random_state': 3}
     positions, velocities, full = _state_and_drift(backend, kappa_v=2.0, kappa_4=4.0, **arguments)
     *_, pairwise = _state_and_drift(backend, kappa_v=0.0, kappa_4=0.0, **arguments)

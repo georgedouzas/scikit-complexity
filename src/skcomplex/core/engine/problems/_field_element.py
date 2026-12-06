@@ -25,9 +25,9 @@ DISCRETIZATIONS = ('finite-difference', 'spectral', 'finite-volume', 'finite-ele
 class _FiniteVolumeScheme:
     """How a finite-volume field moves its values between cells.
 
-    The field builds it from the scheme of its lattice.
-    `limiter` is the slope limiter of the MUSCL reconstruction, `riemann` the numerical flux, and `speed` the wave
-    speed of the Rusanov flux, one function per dimension, or `None` for the eigenvalues of the flux Jacobians.
+    The field builds it from the scheme of its lattice. `limiter` is the slope limiter of the MUSCL reconstruction,
+    `riemann` the numerical flux, and `speed` the wave speed of the Rusanov flux, one function per dimension, or `None`
+    for the eigenvalues of the flux Jacobians.
     """
 
     limiter: str | None = 'minmod'

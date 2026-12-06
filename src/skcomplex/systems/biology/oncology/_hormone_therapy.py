@@ -1736,9 +1736,9 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the Jain system of prostate epithelium and cancer, with PSA.
 
-        The normal growth holds the activations, the half saturations of the growth, the crowding `c1`, and the
-        prostate volume, the normal death holds `psi4`, and the dependent division its own rates, which the other
-        interactions read as `s.<label>.<name>`.
+        The normal growth holds the activations, the half saturations of the growth, the crowding `c1`, and the prostate
+        volume, the normal death holds `psi4`, and the dependent division its own rates, which the other interactions
+        read as `s.<label>.<name>`.
         """
         prostate = AndrogenReceptorProstateElement(
             'prostate',
@@ -2255,8 +2255,8 @@ class TamoxifenCellCycleSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen.
 
-        The exit from G1 holds the saturation `Asat` and the drug kill the volume `V`, which the mitosis and the kill
-        of effectors read as `s.<label>.<name>`.
+        The exit from G1 holds the saturation `Asat` and the drug kill the volume `V`, which the mitosis and the kill of
+        effectors read as `s.<label>.<name>`.
         """
         tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am)
         interactions = [

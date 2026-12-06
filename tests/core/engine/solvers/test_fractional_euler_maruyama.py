@@ -125,7 +125,6 @@ def test_a_hurst_index_of_one_half_runs_with_the_euler_maruyama_stepper():
 
 def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     """Test that a change of the Hurst index after the increments were drawn raises an error."""
-
     noise = Interaction(
         'noise',
         roles={'target': 'w'},

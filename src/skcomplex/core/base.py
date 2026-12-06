@@ -49,9 +49,9 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     def _check(self) -> None:
         """Raise an error for a setting the object cannot take.
 
-        It reads the settings alone, never what the object serves, so `prepare` calls it before anything else and a
-        bad setting fails at once. The error names the class and the parameter. A child chains with `super()._check()`
-        and then checks its own settings. By default, it checks nothing.
+        It reads the settings alone, never what the object serves, so `prepare` calls it before anything else and a bad
+        setting fails at once. The error names the class and the parameter. A child chains with `super()._check()` and
+        then checks its own settings. By default, it checks nothing.
         """
 
     @abstractmethod

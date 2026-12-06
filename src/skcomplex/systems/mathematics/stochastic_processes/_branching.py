@@ -149,8 +149,8 @@ class BranchingInteraction(Interaction):
     def _draw_offspring(offspring: str | Sequence[float], m: float, count: int, rng: np.random.Generator) -> int:
         """Return the total number of offspring of `count` individuals.
 
-        The total is a Poisson draw of mean `count m`, a negative binomial draw for geometric offspring, or the sum of
-        a multinomial draw over the numbers of offspring of a finite law.
+        The total is a Poisson draw of mean `count m`, a negative binomial draw for geometric offspring, or the sum of a
+        multinomial draw over the numbers of offspring of a finite law.
         """
         if count == 0:
             return 0

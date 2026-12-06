@@ -60,7 +60,10 @@ def test_estimation_recovers_the_split_of_alpha_ketoglutarate():
 
 
 def test_simulation_gives_the_published_pattern():
-    """Test the glutamate of the true fluxes and the tracer of Antoniewicz et al. (2007)."""
+    """Test the glutamate of the true fluxes and the tracer of Antoniewicz et al.
+
+    (2007).
+    """
     analysis = tca_labelling_analysis('simulation')(Carbon13MFASystem().prepare().system_)
     found = analysis.distributions['published']['Glu']
     np.testing.assert_allclose(found, [0.3464, 0.2695, 0.2708, 0.0807, 0.0286, 0.0039], atol=5e-5)
@@ -106,7 +109,10 @@ def _get_system(reactions):
 
 
 def _system():
-    """Return the system of the TCA example of Antoniewicz et al. (2007)."""
+    """Return the system of the TCA example of Antoniewicz et al.
+
+    (2007).
+    """
     return _get_system(REACTIONS)
 
 

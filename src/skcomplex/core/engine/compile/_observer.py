@@ -124,8 +124,8 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         """Return the namespace of the single elements and interactions of a system.
 
         The references of its symbols come with it. The namespace nests them by their dotted names and holds the time
-        `t`. For the members of a group it also holds the parameters per member of the interactions whose role binds
-        the group, read per member, so `s.growth.r` of one member is its own rate.
+        `t`. For the members of a group it also holds the parameters per member of the interactions whose role binds the
+        group, read per member, so `s.growth.r` of one member is its own rate.
         """
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}

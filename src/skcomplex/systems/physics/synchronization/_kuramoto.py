@@ -1,7 +1,7 @@
 """Kuramoto systems.
 
-The module covers phase oscillators coupled all to all, on networks, delayed, in populations, on rings, and as a
-mean field.
+The module covers phase oscillators coupled all to all, on networks, delayed, in populations, on rings, and as a mean
+field.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>

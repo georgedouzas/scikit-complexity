@@ -222,8 +222,8 @@ class EulerLagrangeInteraction(Interaction):
         """Return the Euler-Lagrange equation of every coordinate.
 
         The coordinates, their velocities `q.diff(t)`, and their accelerations `q.diff(t, 2)` take symbols while the
-        Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are
-        held fixed while a momentum changes in time.
+        Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are held
+        fixed while a momentum changes in time.
         """
         time = SR(namespace.t)
         coordinates = self._get_coordinates(namespace)

@@ -80,11 +80,10 @@ def _get_value_names(element: Element) -> set[str]:
 def _get_members(element: Element, size: int, values: Mapping[str, object]) -> BaseElement:
     """Return `size` members of a single element.
 
-    The given values hold one value per member. A plain element becomes an element of many members of its class,
-    with the per-member values as its arguments or entries of `values`, so the allowed values and periods of its
-    class still hold. A class that does not take `n_members`, such as a population of one value, keeps the number of
-    members in the `n_members` that every element holds. An element that declares its states becomes a group of members
-    of its class.
+    The given values hold one value per member. A plain element becomes an element of many members of its class, with
+    the per-member values as its arguments or entries of `values`, so the allowed values and periods of its class still
+    hold. A class that does not take `n_members`, such as a population of one value, keeps the number of members in the
+    `n_members` that every element holds. An element that declares its states becomes a group of members of its class.
     """
     if _declares(element):
         settings = {**_member_settings(element), **values}

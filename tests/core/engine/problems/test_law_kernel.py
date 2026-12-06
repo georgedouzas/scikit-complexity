@@ -119,7 +119,6 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 )
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
-
     with pytest.warns(BackendWarning, match='RateLaw laws in Python'):
         problem = _system('a', lambda s: [RateLaw(s.target.n, value)], backend=NumbaBackend()).prepare()._problem
     assert problem.backends['RateLaw'] == 'python'

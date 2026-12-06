@@ -1,4 +1,7 @@
-"""Cell cycle and invasion of melanoma cells on a triangular lattice, after Carr et al. (2021)."""
+"""Cell cycle and invasion of melanoma cells on a triangular lattice, after Carr et al.
+
+(2021).
+"""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -30,50 +33,51 @@ PHASE_OBSERVABLES = tuple(Observable(f'{phase}_cells', group='cells', variable=p
 
 
 class CellSiteElement(Element):
-    """Site of the triangular lattice of the cell invasion model of Carr et al. (2021).
+    """Site of the triangular lattice of the cell invasion model of Carr et al.
 
-    A site is vacant or holds one cell in the phase G1 (red), early S (yellow), or S/G2/M (green) of the fluorescent
-    cell cycle indicator, with `open_k`, which is 0 where its neighbour `k` lies outside the lattice. The rates of the
-    cell cycle and of moves are parameters of `CellCycleInvasionInteraction`.
+    (2021).
+        A site is vacant or holds one cell in the phase G1 (red), early S (yellow), or S/G2/M (green) of the fluorescent
+        cell cycle indicator, with `open_k`, which is 0 where its neighbour `k` lies outside the lattice. The rates of the
+        cell cycle and of moves are parameters of `CellCycleInvasionInteraction`.
 
-    Args:
-        label:
-            The label of the site or the group.
+        Args:
+            label:
+                The label of the site or the group.
 
-        g1:
-            1 for a cell in G1.
+            g1:
+                1 for a cell in G1.
 
-        es:
-            1 for a cell in early S.
+            es:
+                1 for a cell in early S.
 
-        sg2m:
-            1 for a cell in S/G2/M.
+            sg2m:
+                1 for a cell in S/G2/M.
 
-        open_0:
-            1 when the neighbour at the first offset lies inside the lattice.
+            open_0:
+                1 when the neighbour at the first offset lies inside the lattice.
 
-        open_1:
-            1 when the neighbour at the second offset lies inside the lattice.
+            open_1:
+                1 when the neighbour at the second offset lies inside the lattice.
 
-        open_2:
-            1 when the neighbour at the third offset lies inside the lattice.
+            open_2:
+                1 when the neighbour at the third offset lies inside the lattice.
 
-        open_3:
-            1 when the neighbour at the fourth offset lies inside the lattice.
+            open_3:
+                1 when the neighbour at the fourth offset lies inside the lattice.
 
-        open_4:
-            1 when the neighbour at the fifth offset lies inside the lattice.
+            open_4:
+                1 when the neighbour at the fifth offset lies inside the lattice.
 
-        open_5:
-            1 when the neighbour at the sixth offset lies inside the lattice.
+            open_5:
+                1 when the neighbour at the sixth offset lies inside the lattice.
 
-        n_members:
-            The number of sites, or `None` for one.
+            n_members:
+                The number of sites, or `None` for one.
 
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import CellSiteElement
-        >>> CellSiteElement('site', g1=1).g1
-        1
+        Examples:
+            >>> from skcomplex.systems.biology.oncology import CellSiteElement
+            >>> CellSiteElement('site', g1=1).g1
+            1
     """
 
     def __init__(
@@ -202,85 +206,86 @@ class CellCycleInvasionInteraction(Interaction):
 
 
 class CellCycleInvasionSystem(BaseSystem):
-    """Cell invasion with the fluorescent cell cycle, after Carr et al. (2021).
+    """Cell invasion with the fluorescent cell cycle, after Carr et al.
 
-    Melanoma cells on a triangular lattice pass through G1, early S, and S/G2/M, divide into two cells in G1 next to a
-    vacancy, and move to vacant neighbouring sites, run by the Gillespie algorithm, as Wang et al. (2024, arXiv
-    2409.19675, section 2.1.2) use it. A cell leaves G1 only while a neighbouring site is vacant, so a full lattice
-    keeps its cells in G1. The lattice is a rhombus of `height` rows of `width` sites in axial coordinates, filled at a
-    density, with a vacant scratch of the columns between two fractions of the width. The system has the group `cells`
-    of sites and the observables `g1_cells`, `es_cells`, and `sg2m_cells`, the number of cells in every phase, the
-    summaries that ABC-SMC compares.
+    (2021).
+        Melanoma cells on a triangular lattice pass through G1, early S, and S/G2/M, divide into two cells in G1 next to a
+        vacancy, and move to vacant neighbouring sites, run by the Gillespie algorithm, as Wang et al. (2024, arXiv
+        2409.19675, section 2.1.2) use it. A cell leaves G1 only while a neighbouring site is vacant, so a full lattice
+        keeps its cells in G1. The lattice is a rhombus of `height` rows of `width` sites in axial coordinates, filled at a
+        density, with a vacant scratch of the columns between two fractions of the width. The system has the group `cells`
+        of sites and the observables `g1_cells`, `es_cells`, and `sg2m_cells`, the number of cells in every phase, the
+        summaries that ABC-SMC compares.
 
-    Args:
-        shape:
-            The numbers of rows and of columns of sites of the rhombus, `(height, width)`.
+        Args:
+            shape:
+                The numbers of rows and of columns of sites of the rhombus, `(height, width)`.
 
-        Rr:
-            The rate per hour from G1 to early S.
+            Rr:
+                The rate per hour from G1 to early S.
 
-        Ry:
-            The rate per hour from early S to S/G2/M.
+            Ry:
+                The rate per hour from early S to S/G2/M.
 
-        Rg:
-            The rate per hour of division.
+            Rg:
+                The rate per hour of division.
 
-        Mr:
-            The rate per hour of moves of a cell in G1.
+            Mr:
+                The rate per hour of moves of a cell in G1.
 
-        My:
-            The rate per hour of moves of a cell in early S.
+            My:
+                The rate per hour of moves of a cell in early S.
 
-        Mg:
-            The rate per hour of moves of a cell in S/G2/M.
+            Mg:
+                The rate per hour of moves of a cell in S/G2/M.
 
-        density:
-            The share of the sites outside the scratch that hold a cell at the start.
+            density:
+                The share of the sites outside the scratch that hold a cell at the start.
 
-        scratch:
-            The fractions of the width between which the columns start vacant, or `None` for no scratch.
+            scratch:
+                The fractions of the width between which the columns start vacant, or `None` for no scratch.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+            label:
+                The label of the system, which names it when it is nested in another one.
 
-        random_state:
-            The seed or generator of the initial cells and their phases.
+            random_state:
+                The seed or generator of the initial cells and their phases.
 
-        until:
-            The end time of a run.
+            until:
+                The end time of a run.
 
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
 
-        observables:
-            The observables recorded at every frame.
+            observables:
+                The observables recorded at every frame.
 
-        invariants:
-            The tolerance of each observable that must stay constant, or `None` for none.
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
 
-        solver:
-            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
-            `'runge_kutta'`, or a solver.
+            solver:
+                The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+                `'runge_kutta'`, or a solver.
 
-        solver_params:
-            The arguments of the solver a name gives, or `None` for its defaults.
+            solver_params:
+                The arguments of the solver a name gives, or `None` for its defaults.
 
-        backend:
-            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
-            backend, such as `'numba'`, or a backend.
+            backend:
+                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+                backend, such as `'numba'`, or a backend.
 
-        backend_params:
-            The arguments of the backend a name gives, or `None` for its defaults.
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
 
-    References:
-        - Carr et al. 2021
-        - Simpson et al. 2018
-        - Wang et al. 2024
+        References:
+            - Carr et al. 2021
+            - Simpson et al. 2018
+            - Wang et al. 2024
 
-    Examples:
-        >>> from skcomplex.systems.biology.oncology import CellCycleInvasionSystem
-        >>> CellCycleInvasionSystem(shape=(4, 8), random_state=0).prepare().system_.elements[0].n_members
-        32
+        Examples:
+            >>> from skcomplex.systems.biology.oncology import CellCycleInvasionSystem
+            >>> CellCycleInvasionSystem(shape=(4, 8), random_state=0).prepare().system_.elements[0].n_members
+            32
     """
 
     _topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')

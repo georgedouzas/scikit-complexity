@@ -9,14 +9,20 @@ from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
 
 
 def test_flux_balance_reaches_the_growth_of_raman():
-    """Test that the default toy network grows at 50, as Raman Eq. 8.9 gives."""
+    """Test that the default toy network grows at 50, as Raman Eq.
+
+    8.9 gives.
+    """
     trajectory = FluxBalanceSystem().prepare().simulate()
     assert float(trajectory.get_values('cell.v_vbio')[0]) == pytest.approx(50, abs=1e-9)
     assert float(trajectory.get_values('cell.v_v6')[0]) == pytest.approx(1000)
 
 
 def test_flux_balance_variability_gives_the_ranges_of_raman():
-    """Test the ranges of Raman Eq. 8.12 at the optimum of the toy network."""
+    """Test the ranges of Raman Eq.
+
+    8.12 at the optimum of the toy network.
+    """
     ranges = flux_variability(FluxBalanceSystem().prepare().system_).ranges
     expected = {
         'v1': (0, 600),

@@ -148,7 +148,6 @@ def test_grid_graph_matches_square_lattice():
 
 def test_totalistic_rule_counts_real_neighbours_on_star():
     """Test that a totalistic count on a star with 5 leaves gives every leaf 1 and the centre its live leaves."""
-
     values = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
     star = NetworkSpace(nx.star_graph(5))
     system = _local(
@@ -165,7 +164,6 @@ def test_totalistic_rule_counts_real_neighbours_on_star():
 
 def test_function_rule_reads_degrees_on_star():
     """Test that a function rule receives the number of neighbours of every node as `degree`."""
-
     system = _local(
         'star',
         'value',
@@ -178,7 +176,6 @@ def test_function_rule_reads_degrees_on_star():
 
 def test_lattice_groups_on_networks_reject_tables_and_capacities():
     """Test that a table of ordered patterns and a capacity are rejected on a network."""
-
     table, ring = {(1, 1): 1}, NetworkSpace(nx.cycle_graph(4))
     system = _local('nodes', 'value', table, Neighborhood('adjacency'), ring, rule='table')
     with pytest.raises(ValidationError, match='totalistic'):

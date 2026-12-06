@@ -2126,9 +2126,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of a tumour against dendritic.
 
-        The tumour growth holds `p`, the kill holds `q` and `g3`, the licensing holds `EMH`, the cytotoxic priming
-        holds `EMC`, `EMR`, and `g4`, and the cytotoxic maturation holds `EC1_50` and `EC3_50`, which the other
-        interactions read as `s.<label>.<name>`.
+        The tumour growth holds `p`, the kill holds `q` and `g3`, the licensing holds `EMH`, the cytotoxic priming holds
+        `EMC`, `EMR`, and `g4`, and the cytotoxic maturation holds `EC1_50` and `EC3_50`, which the other interactions
+        read as `s.<label>.<name>`.
         """
         site = SuppressedTumourElement('site')
 

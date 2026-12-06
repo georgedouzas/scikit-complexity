@@ -247,7 +247,6 @@ class _FlowTermLaw(_OrderedRateLaw):
 
     See Also:
         RateLaw: Writes a flow as a mapping from each stock to the sign of its change.
-
     """
 
     order: float | None = 1
@@ -337,8 +336,8 @@ class _FlowTermLaw(_OrderedRateLaw):
         """Return the state of a stock and the term it takes.
 
         A flow into the member at an offset, such as `{s.n: -1, shift_member(s.n, 1): +1}` from every site to the next,
-        gives every member the term of the member behind it. A member flows only where the member at the offset
-        exists, which the presence says, and a member at an offset always has a member behind it.
+        gives every member the term of the member behind it. A member flows only where the member at the offset exists,
+        which the presence says, and a member at an offset always has a member behind it.
         """
         found = cls._get_offset(stock)
         if found is None:
@@ -772,8 +771,8 @@ class LocalRuleLaw(BaseLaw):
     def _get_neighborhood(self, space: BaseSpace) -> BaseNeighborhood:
         """Return the neighbourhood the rule reads on a prepared space.
 
-        A neighbourhood with lattice offsets becomes the list of its offsets on the space. For an outer totalistic
-        rule, the site itself comes first, where the neighbourhood puts it or else as the zero offset.
+        A neighbourhood with lattice offsets becomes the list of its offsets on the space. For an outer totalistic rule,
+        the site itself comes first, where the neighbourhood puts it or else as the zero offset.
         """
         outer = isinstance(self._get_rule(), OuterTotalisticRule)
         centered = self.over._get_centered() if outer else None
@@ -938,9 +937,8 @@ class LocalRuleLaw(BaseLaw):
 class _SiteObjective:
     """The cost of one site of a lattice.
 
-    It is every term of the total cost that reads the value of the site.
-    The expression reads the neighbours of `over` with `neighbors`, and the change of a move is the cost at the
-    proposed value less the cost at the current value.
+    It is every term of the total cost that reads the value of the site. The expression reads the neighbours of `over`
+    with `neighbors`, and the change of a move is the cost at the proposed value less the cost at the current value.
     """
 
     expression: object
@@ -1041,9 +1039,8 @@ class _SampleLaw(BaseLaw):
 class _LinearObjective:
     """The objective of a linear program, to make least or greatest.
 
-    Its expression is linear in the variables of the program.
-    The compiler builds it from an `ObjectiveLaw` whose value is linear in its targets, and `sense` is `'max'` or
-    `'min'`.
+    Its expression is linear in the variables of the program. The compiler builds it from an `ObjectiveLaw` whose value
+    is linear in its targets, and `sense` is `'max'` or `'min'`.
     """
 
     expression: object

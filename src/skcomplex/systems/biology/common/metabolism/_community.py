@@ -141,8 +141,8 @@ def community_growth(
 def _get_members(system: System) -> list[Member]:
     """Return the flux balances of a system with their cells, each with the objective of its growth.
 
-    A member without an objective of its own, whose growth a joint program of the community holds, grows by the
-    reaction of growth of that program.
+    A member without an objective of its own, whose growth a joint program of the community holds, grows by the reaction
+    of growth of that program.
     """
     growth = {
         member: interaction.growth

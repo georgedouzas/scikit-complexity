@@ -24,11 +24,11 @@ class _Draw:
     """A random draw in an expression, with its distribution and its name.
 
     The engine builds it from the fields of a call of `draw`, such as `draw('flip', 'bernoulli', p=0.5)`. The
-    distribution is the name of a distribution of `scipy.stats` or `'categorical'`, and the keywords name the
-    arguments in their order. Every backend draws the distributions of `DrawKind` itself, and samples any other one
-    with its `rvs` method. The arguments and the symbolic call are those of the expression it was found in, empty for
-    the draw of a function. With a temperature, a Bernoulli or categorical draw is replaced by a smooth draw that the
-    JAX backend can take derivatives through, and `hard` gives the exact value with the derivatives of the smooth draw.
+    distribution is the name of a distribution of `scipy.stats` or `'categorical'`, and the keywords name the arguments
+    in their order. Every backend draws the distributions of `DrawKind` itself, and samples any other one with its `rvs`
+    method. The arguments and the symbolic call are those of the expression it was found in, empty for the draw of a
+    function. With a temperature, a Bernoulli or categorical draw is replaced by a smooth draw that the JAX backend can
+    take derivatives through, and `hard` gives the exact value with the derivatives of the smooth draw.
     """
 
     distribution: str

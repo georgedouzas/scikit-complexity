@@ -270,9 +270,9 @@ class PassCompiler(BaseCompiler):
     def _set_declared_system(self, system: CompositeSystem) -> None:
         """Set `system_`, the system with the declarations of its plain elements inferred.
 
-        The tree is flattened once, and the elements that the probe and then the inference declare take the place of
-        the plain elements in its nodes, which go to `nodes_`. The failures of the probe are kept in `probed_` by path.
-        A tree that cannot be flattened raises its error when it holds plain elements, whose states cannot be inferred,
+        The tree is flattened once, and the elements that the probe and then the inference declare take the place of the
+        plain elements in its nodes, which go to `nodes_`. The failures of the probe are kept in `probed_` by path. A
+        tree that cannot be flattened raises its error when it holds plain elements, whose states cannot be inferred,
         and is left for the compilation to report otherwise, as is a space that cannot be prepared.
         """
         self.probed_ = {}
@@ -2324,8 +2324,8 @@ class PassCompiler(BaseCompiler):
     def _get_cascaded_paths(nodes: list[_Node], errors: Sequence[tuple[str, SkcomplexError]]) -> set[str]:
         """Return the interactions whose role error comes from a failed element.
 
-        A tensor value without a space fails its element, and the interaction that binds that element then fails to
-        find it, which is no issue of its own.
+        A tensor value without a space fails its element, and the interaction that binds that element then fails to find
+        it, which is no issue of its own.
         """
         failed = {path for path, failure in errors if not isinstance(failure, RoleError)}
         by_path = {node.path: node for node in nodes}
@@ -2347,8 +2347,8 @@ class PassCompiler(BaseCompiler):
     def _get_census_issues(compilation: Compilation) -> list[Issue]:
         """Return the issues of the components that fail to declare or collect.
 
-        Components whose binding is the problem are left out, and so are interactions that fail to bind an element
-        which itself fails to declare.
+        Components whose binding is the problem are left out, and so are interactions that fail to bind an element which
+        itself fails to declare.
         """
         census = Compilation._get_required(compilation.census, 'census')
         nodes = Compilation._get_required(compilation.nodes, 'nodes')

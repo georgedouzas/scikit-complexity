@@ -645,9 +645,9 @@ def probe_laws(component: object) -> list[object] | None:
 class _WienerProcess:
     """A set of Wiener processes that a noise role binds.
 
-    `binding_of` builds it from the tuple `(label, dimension, covariance)` that the role binds.
-    The steps of the `dimension` processes have the covariance `h C` over a time step `h`, with `C` the covariance, or
-    the identity when it is `None`. Interactions that bind processes of one label share them.
+    `binding_of` builds it from the tuple `(label, dimension, covariance)` that the role binds. The steps of the
+    `dimension` processes have the covariance `h C` over a time step `h`, with `C` the covariance, or the identity when
+    it is `None`. Interactions that bind processes of one label share them.
     """
 
     label: str

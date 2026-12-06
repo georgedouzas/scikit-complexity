@@ -56,8 +56,8 @@ def _create(module, **params):
 def _run(system, solver=None, observables=(), invariants=None, **run):
     """Return the trajectory of a system, prepared and simulated with a solver, observables and invariants if given.
 
-    The observables are recorded beside those of the system, and both settings go to its composite, which takes them
-    and runs until the end time of the system.
+    The observables are recorded beside those of the system, and both settings go to its composite, which takes them and
+    runs until the end time of the system.
     """
     system = system if solver is None else system.set_params(solver=solver)
     if not observables and invariants is None:

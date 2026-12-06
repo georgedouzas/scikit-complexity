@@ -129,7 +129,6 @@ def test_jax_run_of_a_drawing_map_needs_a_key():
 
 def test_jax_reports_discrete_draws_without_a_temperature():
     """Test that a Bernoulli draw without a temperature gives a `not-differentiable` issue naming it on JAX."""
-
     flip = Interaction(
         'flip',
         roles={'target': 'a'},

@@ -516,7 +516,6 @@ def test_identical_operators_apply_once_per_evaluation(monkeypatch):
 
 def _colliding_gas(kernel):
     """Return a system of a gas on two velocity axes whose rate is its collision integral with a kernel."""
-
     axes = [('vx', 8, -4.0, 4.0, False), ('vy', 8, -4.0, 4.0, False)]
     space = PhaseSpace(LatticeSpace((1,)), axes).prepare()
     vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')

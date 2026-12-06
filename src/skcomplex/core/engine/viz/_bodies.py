@@ -308,8 +308,8 @@ class BodiesVisual(BaseVisual):
     def _get_values_of(self, read: Callable[[str], object]) -> dict[str, object]:
         """Return the values the visual reads by their short names.
 
-        They are the parameters of the interactions that bind the element and the parameters and states of the
-        element, read by dotted name.
+        They are the parameters of the interactions that bind the element and the parameters and states of the element,
+        read by dotted name.
         """
         return {name: read(dotted) for name, dotted in self.value_names_.items()}
 

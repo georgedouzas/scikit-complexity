@@ -561,7 +561,6 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
 
             TagError:
                 The problem has a form the tags of the solver do not take.
-
         """
         if context is None:
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'

@@ -44,8 +44,7 @@ class CellTables:
     def _get_star(space: CellComplexSpace, degree: int, declarations: _Declarations) -> Array:
         """Return the diagonal of the Hodge star of a degree.
 
-        On a network complex, it holds the weights of the group, a parameter of its class or a value of a plain
-        element.
+        On a network complex, it holds the weights of the group, a parameter of its class or a value of a plain element.
         """
         if isinstance(space.space, LatticeSpace):
             return space.stars_[degree]

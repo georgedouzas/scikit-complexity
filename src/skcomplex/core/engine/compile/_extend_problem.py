@@ -98,9 +98,9 @@ class ExtendProblemPass(BasePass):
     ) -> LawKernel | None:
         """Return the kernel of an observable of a field.
 
-        It is `None` when its expression applies no field operator. The expression reads the values of the field and
-        the namespace of the system `holder` beside them, such as the parameter `s.flow.eta` of an interaction, so a
-        value of the field hides a component of the same name.
+        It is `None` when its expression applies no field operator. The expression reads the values of the field and the
+        namespace of the system `holder` beside them, such as the parameter `s.flow.eta` of an interaction, so a value
+        of the field hides a component of the same name.
         """
         declarations = Compilation._get_required(compilation.layout, 'layout')
         system, shared = Observer(declarations, {})._get_scalars(holder, scope.owner)

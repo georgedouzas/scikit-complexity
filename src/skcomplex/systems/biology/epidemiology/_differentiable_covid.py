@@ -105,50 +105,51 @@ class CaseCountElement(Element):
 
 
 class CovidTransmissionInteraction(Interaction):
-    """Infection and recovery of agents by relaxed Bernoulli draws, Eq. 6 of Quera-Bofarull et al. (2023).
+    """Infection and recovery of agents by relaxed Bernoulli draws, Eq.
 
-    A susceptible agent is infected with the probability `1 - exp(-psi sum_L beta_L I_L)`, where `I_L` is the share of
-    infected agents among the other members of its place of kind `L`, household, school, or company, read through a
-    weighted sum with the weights `1 / (n_L - 1)` of co-members. An infected agent recovers with the probability
-    `gamma`. Both are Bernoulli draws with a temperature, which every backend but JAX draws exactly, and JAX relaxes so
-    runs have gradients in the transmissions. The interaction declares its draws reparameterized.
+    6 of Quera-Bofarull et al. (2023).
+        A susceptible agent is infected with the probability `1 - exp(-psi sum_L beta_L I_L)`, where `I_L` is the share of
+        infected agents among the other members of its place of kind `L`, household, school, or company, read through a
+        weighted sum with the weights `1 / (n_L - 1)` of co-members. An infected agent recovers with the probability
+        `gamma`. Both are Bernoulli draws with a temperature, which every backend but JAX draws exactly, and JAX relaxes so
+        runs have gradients in the transmissions. The interaction declares its draws reparameterized.
 
-    Args:
-        label:
-            The label of the interaction.
+        Args:
+            label:
+                The label of the interaction.
 
-        target:
-            The path of the group of agents.
+            target:
+                The path of the group of agents.
 
-        contacts:
-            The weights of the co-members of every agent at its places, one matrix per kind of place.
+            contacts:
+                The weights of the co-members of every agent at its places, one matrix per kind of place.
 
-        temperature:
-            The temperature of the relaxed draws on JAX.
+            temperature:
+                The temperature of the relaxed draws on JAX.
 
-        hard:
-            Whether JAX runs draw exact agents with the gradients of the relaxation.
+            hard:
+                Whether JAX runs draw exact agents with the gradients of the relaxation.
 
-        beta_household:
-            The transmission of households.
+            beta_household:
+                The transmission of households.
 
-        beta_school:
-            The transmission of schools.
+            beta_school:
+                The transmission of schools.
 
-        beta_company:
-            The transmission of companies.
+            beta_company:
+                The transmission of companies.
 
-        psi:
-            The susceptibility of every agent.
+            psi:
+                The susceptibility of every agent.
 
-        gamma:
-            The probability per day that an infected agent recovers.
+            gamma:
+                The probability per day that an infected agent recovers.
 
-    Examples:
-        >>> import numpy as np
-        >>> from skcomplex.systems.biology.epidemiology import CovidTransmissionInteraction
-        >>> CovidTransmissionInteraction('spread', target='people', contacts=(np.eye(2),), temperature=0.1).temperature
-        0.1
+        Examples:
+            >>> import numpy as np
+            >>> from skcomplex.systems.biology.epidemiology import CovidTransmissionInteraction
+            >>> CovidTransmissionInteraction('spread', target='people', contacts=(np.eye(2),), temperature=0.1).temperature
+            0.1
     """
 
     _law_classes = (UpdateLaw,)
@@ -266,88 +267,89 @@ class CaseCountInteraction(Interaction):
 
 
 class DifferentiableCovidAbmSystem(BaseSystem):
-    """Differentiable agents of a COVID-19 epidemic, after Quera-Bofarull et al. (2023).
+    """Differentiable agents of a COVID-19 epidemic, after Quera-Bofarull et al.
 
-    The model of Quera-Bofarull et al. (2023, arXiv 2305.15340), a small version of GradABM-JUNE: a seeded synthetic
-    population of households of two adults and two children, where children go to schools and adults to companies.
-    Agents are susceptible, infected, or recovered, and are infected and recover by the relaxed Bernoulli draws of
-    `CovidTransmissionInteraction`, Eq. 6, with a transmission `beta_L` per kind of place. NumPy runs draw exact agents
-    and JAX runs relax the draws, so the system holds the tag `differentiable` and variational calibration fits the
-    three transmissions through its JAX run. Time runs in days. The system has the group `people`, the element `cases`
-    with the infections of children and adults of the day before, and the observable `daily_infections`.
+    (2023).
+        The model of Quera-Bofarull et al. (2023, arXiv 2305.15340), a small version of GradABM-JUNE: a seeded synthetic
+        population of households of two adults and two children, where children go to schools and adults to companies.
+        Agents are susceptible, infected, or recovered, and are infected and recover by the relaxed Bernoulli draws of
+        `CovidTransmissionInteraction`, Eq. 6, with a transmission `beta_L` per kind of place. NumPy runs draw exact agents
+        and JAX runs relax the draws, so the system holds the tag `differentiable` and variational calibration fits the
+        three transmissions through its JAX run. Time runs in days. The system has the group `people`, the element `cases`
+        with the infections of children and adults of the day before, and the observable `daily_infections`.
 
-    Args:
-        n_households:
-            The number of households.
+        Args:
+            n_households:
+                The number of households.
 
-        n_schools:
-            The number of schools.
+            n_schools:
+                The number of schools.
 
-        n_companies:
-            The number of companies.
+            n_companies:
+                The number of companies.
 
-        beta_household:
-            The transmission of households.
+            beta_household:
+                The transmission of households.
 
-        beta_school:
-            The transmission of schools.
+            beta_school:
+                The transmission of schools.
 
-        beta_company:
-            The transmission of companies.
+            beta_company:
+                The transmission of companies.
 
-        gamma:
-            The probability per day that an infected agent recovers.
+            gamma:
+                The probability per day that an infected agent recovers.
 
-        initial_infected:
-            The number of agents infected at the start.
+            initial_infected:
+                The number of agents infected at the start.
 
-        temperature:
-            The temperature of the relaxed draws on JAX.
+            temperature:
+                The temperature of the relaxed draws on JAX.
 
-        hard:
-            Whether JAX runs draw exact agents with the gradients of the relaxation.
+            hard:
+                Whether JAX runs draw exact agents with the gradients of the relaxation.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+            label:
+                The label of the system, which names it when it is nested in another one.
 
-        random_state:
-            The seed or generator of the population and of the initial infections.
+            random_state:
+                The seed or generator of the population and of the initial infections.
 
-        until:
-            The end time of a run.
+            until:
+                The end time of a run.
 
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
 
-        observables:
-            The observables recorded at every frame.
+            observables:
+                The observables recorded at every frame.
 
-        invariants:
-            The tolerance of each observable that must stay constant, or `None` for none.
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
 
-        solver:
-            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
-            `'runge_kutta'`, or a solver.
+            solver:
+                The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+                `'runge_kutta'`, or a solver.
 
-        solver_params:
-            The arguments of the solver a name gives, or `None` for its defaults.
+            solver_params:
+                The arguments of the solver a name gives, or `None` for its defaults.
 
-        backend:
-            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
-            backend, such as `'numba'`, or a backend.
+            backend:
+                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+                backend, such as `'numba'`, or a backend.
 
-        backend_params:
-            The arguments of the backend a name gives, or `None` for its defaults.
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
 
-    References:
-        - Quera-Bofarull et al. 2023
-        - Aylett-Bullock et al. 2021
-        - Chopra et al. 2023
+        References:
+            - Quera-Bofarull et al. 2023
+            - Aylett-Bullock et al. 2021
+            - Chopra et al. 2023
 
-    Examples:
-        >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
-        >>> DifferentiableCovidAbmSystem(n_households=10, random_state=0).get_tags().system_tags.differentiable
-        True
+        Examples:
+            >>> from skcomplex.systems.biology.epidemiology import DifferentiableCovidAbmSystem
+            >>> DifferentiableCovidAbmSystem(n_households=10, random_state=0).get_tags().system_tags.differentiable
+            True
     """
 
     _topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')

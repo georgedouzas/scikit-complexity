@@ -135,7 +135,6 @@ def test_lookup_rules_agree_across_backends(backend):
 
 def test_table_and_totalistic_rules():
     """Test that tables, totalistic, and outer totalistic rules give their documented next values."""
-
     three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     ring = _cells(
         LatticeSpace(5),
@@ -197,7 +196,6 @@ def test_checkerboard_schedule_updates_sublattices_in_turn():
 
 def test_checkerboard_needs_bipartite_neighbourhood():
     """Test that a checkerboard schedule on a Moore neighbourhood is rejected."""
-
     moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 
     def laws(s):
@@ -273,7 +271,6 @@ def test_rule_reads_the_start_time_of_its_step():
 
 def test_relaxation_records_avalanches():
     """Test that a relaxation records the size, duration, and area of a toppling avalanche."""
-
     three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 
     def laws(s):

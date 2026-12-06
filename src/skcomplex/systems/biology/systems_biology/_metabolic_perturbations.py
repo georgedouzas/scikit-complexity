@@ -1,6 +1,6 @@
-"""Knock-outs of the E. coli core system.
+"""Knock-outs of the E.
 
-COBRApy and StrainDesign run their analyses.
+coli core system. COBRApy and StrainDesign run their analyses.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -111,7 +111,10 @@ class MetabolicPerturbationsSystem(BaseSystem):
         self.genes = genes
 
     def _build_system(self) -> System:
-        """Return the system of the E. coli core system with some genes knocked out."""
+        """Return the system of the E.
+
+        coli core system with some genes knocked out.
+        """
         network = load_network('textbook', 'cell', needed_by='metabolic_perturbations')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
         cell = MetabolicCellElement('cell', values=network.get_values() | knocked)

@@ -244,9 +244,9 @@ class Element(BaseElement):
         A value without an annotation, such as one given through `values`, takes the domain of its type, so `3` is an
         integer and `0.5 + 1j` is complex. The annotation `object` says nothing of the kind, so a value annotated so,
         such as a point that may be one number or an array of complex numbers, also takes the domain of its type, and so
-        does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as
-        `Annotated[int, Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))]`, is the domain of the
-        cells of a lattice whose configurations hold no forbidden word.
+        does a value of one of several types, such as `float | Sequence[float]`. A subshift, such as `Annotated[int,
+        Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))]`, is the domain of the cells of a
+        lattice whose configurations hold no forbidden word.
         """
         if get_origin(annotation) is Annotated:
             for item in get_args(annotation)[1:]:
@@ -289,9 +289,9 @@ class Element(BaseElement):
         """Return the type hint of every value argument by name, in their order.
 
         The hints are the annotations of the arguments of the class, such as `Annotated[float, Quantity('energy')]`,
-        from which the kind, the allowed values, the quantity, and the period of each value are read. A generic
-        subclass that takes its values through `values` gives their hints here instead, and the arguments it leaves
-        out, such as the allowed values themselves, are no values.
+        from which the kind, the allowed values, the quantity, and the period of each value are read. A generic subclass
+        that takes its values through `values` gives their hints here instead, and the arguments it leaves out, such as
+        the allowed values themselves, are no values.
         """
         parameters = inspect.signature(type(self)).parameters
         return {name: parameter.annotation for name, parameter in parameters.items() if name not in RESERVED}

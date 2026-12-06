@@ -207,8 +207,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_allowed(cls) -> dict[str, object]:
         """Return the allowed values `Annotated` gives each argument, by name.
 
-        A set, such as `{0, 1}`, is a finite set of values, and any other container of values, such as
-        `RealSet.open(0, oo)`, is taken as it is.
+        A set, such as `{0, 1}`, is a finite set of values, and any other container of values, such as `RealSet.open(0,
+        oo)`, is taken as it is.
         """
         allowed: dict[str, object] = {}
         for name, argument in inspect.signature(cls.__init__, eval_str=True).parameters.items():
@@ -392,8 +392,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_replaced(law: BaseLaw, **params: object) -> BaseLaw:
         """Return a copy of a law with some fields replaced and the others shared.
 
-        A deep copy would rebuild every Sage expression from its pickle, which can change its numbers, such as
-        `1.0 * x` into `x`, and so merge branches of a table function that were apart. The copy shares them instead.
+        A deep copy would rebuild every Sage expression from its pickle, which can change its numbers, such as `1.0 * x`
+        into `x`, and so merge branches of a table function that were apart. The copy shares them instead.
         """
         return replace(law, **params)
 
@@ -530,8 +530,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_unshaped_error(self, name: str) -> ParameterShapeError:
         """Return the error of an array argument the laws read but no group shapes.
 
-        An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one
-        axis per role whose group has as many members, such as the interaction matrix of the species of a community.
+        An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis
+        per role whose group has as many members, such as the interaction matrix of the species of a community.
         """
         shape = np.shape(np.asarray(self._get_law_params()[name], dtype=object))
         error_msg = (

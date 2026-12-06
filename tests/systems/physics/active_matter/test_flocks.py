@@ -112,9 +112,10 @@ def test_blind_vicsek_flock_stays_disordered():
 
 
 def test_long_and_negative_delays_hinder_clustering():
-    """Test that a delay of 25 steps and a prediction 2 steps ahead leave fewer neighbours than no delay, Figs. 8.8-8.9.
+    """Test that a delay of 25 steps and a prediction 2 steps ahead leave fewer neighbours than no delay, Figs.
 
-    The past headings start at the initial headings.
+    8.8-8.9.
+        The past headings start at the initial headings.
     """
     settings = {'n_particles': 100, 'size': 50.0, 'v0': 0.15, 'eta': 0.2 / np.pi}
     counts = {

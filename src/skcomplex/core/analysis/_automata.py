@@ -216,8 +216,8 @@ class AutomatonResult:
 class _LocalRule:
     """Local rule read from an interaction.
 
-    It holds the label of the interaction, the path of the group it binds, the state it sets, the states it reads,
-    and its law.
+    It holds the label of the interaction, the path of the group it binds, the state it sets, the states it reads, and
+    its law.
     """
 
     label: str
@@ -248,8 +248,8 @@ class _Automaton:
 class _NetworkLaw:
     """Update law of a finite network read from a system.
 
-    It holds the label of its interaction, the columns of the values it sets and reads, and the function that maps
-    rows of the values it reads to rows of the values it sets.
+    It holds the label of its interaction, the columns of the values it sets and reads, and the function that maps rows
+    of the values it reads to rows of the values it sets.
     """
 
     label: str
@@ -604,9 +604,8 @@ def _get_second(source: DataSource) -> CompositeSystem:
 def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule an interaction states, or `None` without one.
 
-    An interaction that sets its laws in `_prepare`, such as one that sets
-    `UpdateLaw(s.target.alive, rule, neighborhood=...)`, is prepared on the states of the elements its roles bind, and
-    its first local rule is returned.
+    An interaction that sets its laws in `_prepare`, such as one that sets `UpdateLaw(s.target.alive, rule,
+    neighborhood=...)`, is prepared on the states of the elements its roles bind, and its first local rule is returned.
     """
     roles = {}
     for role in interaction.get_requirements().roles:
@@ -1039,8 +1038,8 @@ def _get_local_rule_laws(
 def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> System | None:
     """Return the `System` of the inverse of a reversible automaton.
 
-    It holds the elements of the system. Its composition with the automaton is the identity, and it is `None` when
-    there is none.
+    It holds the elements of the system. Its composition with the automaton is the identity, and it is `None` when there
+    is none.
     """
     configurations, codes = _images(automaton)
     if np.unique(codes).size != codes.size:

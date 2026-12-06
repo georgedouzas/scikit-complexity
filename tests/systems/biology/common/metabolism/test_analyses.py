@@ -30,7 +30,10 @@ def _get_system(network, **values):
 
 
 def _core_system(parsimonious=False, **values):
-    """Return the system of the E. coli core system."""
+    """Return the system of the E.
+
+    coli core system.
+    """
     return _get_system(load_network('textbook', 'cell').set_params(parsimonious=parsimonious), **values)
 
 
@@ -166,7 +169,10 @@ def test_strain_design_computes_every_kind(kind, settings):
 
 
 def test_flux_variability_keeps_an_objective_of_several_reactions():
-    """Test that an objective of two reactions is kept as a whole, as Raman Eq. 8.11d gives."""
+    """Test that an objective of two reactions is kept as a whole, as Raman Eq.
+
+    8.11d gives.
+    """
     reactions = {
         'in': ({'A': 1.0}, 0.0, 4.0, ''),
         'one': ({'A': -1.0}, 0.0, 1000.0, ''),

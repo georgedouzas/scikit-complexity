@@ -2115,8 +2115,8 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
     def _get_drug_effect(shape: SimpleNamespace, u50: Expression, c: Expression, R: Expression) -> Expression:
         """Return the Emax effect of a drug of concentration `c` and resistance `R`.
 
-        The resistance shifts its half-effect concentration `u50`, and `shape` holds the Hill exponent `g` and the
-        shift `delta_r`, which the pruning holds.
+        The resistance shifts its half-effect concentration `u50`, and `shape` holds the Hill exponent `g` and the shift
+        `delta_r`, which the pruning holds.
         """
         effect: Expression = c**shape.g / (((1 + shape.delta_r * R) * u50) ** shape.g + c**shape.g)
         return effect

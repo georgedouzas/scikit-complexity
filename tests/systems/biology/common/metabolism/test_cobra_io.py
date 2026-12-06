@@ -34,7 +34,10 @@ def _get_system(network, **values):
 
 
 def _core_system(**values):
-    """Return the system of the E. coli core system."""
+    """Return the system of the E.
+
+    coli core system.
+    """
     return _get_system(load_network('textbook', 'cell'), **values)
 
 
@@ -45,7 +48,10 @@ def _objective(system):
 
 
 def test_bundled_core_system_grows_with_and_without_oxygen():
-    """Test the aerobic and anaerobic growth of the bundled E. coli core system in the core solve."""
+    """Test the aerobic and anaerobic growth of the bundled E.
+
+    coli core system in the core solve.
+    """
     assert _objective(_core_system()) == pytest.approx(AEROBIC, abs=1e-4)
     assert _objective(_core_system(lower_EX_o2_e=0.0)) == pytest.approx(ANAEROBIC, abs=1e-4)
 

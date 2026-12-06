@@ -78,7 +78,6 @@ def _finite_differences(problem, x, p, step=1e-6):
 )
 def test_jacobian_against_finite_differences(laws):
     """Test that the exact Jacobian equals central finite differences and that its pattern covers every entry."""
-
     values = {'x': RNG.normal(size=20), 'y': RNG.normal(size=20)}
     problem = _problem(_system('group', lambda s: laws(s.target.x, s.target.y), values, size=20))
     x, p = problem.initial_state, problem.initial_parameters
@@ -119,7 +118,6 @@ def test_jacobian_of_pair_sums_is_not_derived():
 
 def test_pattern_is_omitted_above_the_limit():
     """Test that the pattern of a dense block above the size limit is omitted."""
-
     problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, reduction(s.target.x))], {'x': 0.0}, size=3000))
     assert problem.jacobian.get_pattern() is None
 
@@ -245,7 +243,6 @@ def _callable_rate(t, values):
 
 def test_exact_jacobian_of_callable_law_raises():
     """Test that the exact Jacobian of a callable law raises an error naming the law and the automatic option."""
-
     system = _system('line', lambda s: [RateLaw(s.target.u, _callable_rate)], {'u': 0.0}, space=LatticeSpace(10))
     problem = _problem(system)
     with pytest.raises(ValidationError, match=r"rate laws of laws hold callables.*jacobian='auto'"):

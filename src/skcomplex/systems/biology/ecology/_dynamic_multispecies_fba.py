@@ -1,6 +1,6 @@
-"""Dynamic flux balance analysis of two E. coli core strains on one medium.
+"""Dynamic flux balance analysis of two E.
 
-The two strains compete for the medium.
+coli core strains on one medium. The two strains compete for the medium.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -35,75 +35,76 @@ DYNAMIC_MULTISPECIESFBA_SOLVER = CoSimulationSolver(
 
 
 class DynamicMultispeciesFBASystem(BaseSystem):
-    """Two E. coli core strains that differ in maximal glucose uptake on one medium.
+    """Two E.
 
-    It needs the extra `metabolism`.
+    coli core strains that differ in maximal glucose uptake on one medium.
+        It needs the extra `metabolism`.
 
-    Each strain has its own program, uptake kinetics, and biomass, and they read one glucose pool (Raman 2021, Section
-    11.1.3.4). The strain with the larger uptake grows faster, so its share rises until the glucose runs out. The two
-    strains and their uptakes of 10 and 8 are an illustration of the framework, whose example in the source is the
-    competition between Rhodoferax and Geobacter (Zhuang et al. 2011).
+        Each strain has its own program, uptake kinetics, and biomass, and they read one glucose pool (Raman 2021, Section
+        11.1.3.4). The strain with the larger uptake grows faster, so its share rises until the glucose runs out. The two
+        strains and their uptakes of 10 and 8 are an illustration of the framework, whose example in the source is the
+        competition between Rhodoferax and Geobacter (Zhuang et al. 2011).
 
-    Args:
-        fast_vmax:
-            The largest glucose uptake of the fast strain, in mmol per gDW per h.
+        Args:
+            fast_vmax:
+                The largest glucose uptake of the fast strain, in mmol per gDW per h.
 
-        slow_vmax:
-            The largest glucose uptake of the slow strain, in mmol per gDW per h.
+            slow_vmax:
+                The largest glucose uptake of the slow strain, in mmol per gDW per h.
 
-        biomass:
-            The initial biomass of each strain in gDW per L.
+            biomass:
+                The initial biomass of each strain in gDW per L.
 
-        glucose:
-            The initial glucose in mM.
+            glucose:
+                The initial glucose in mM.
 
-        km:
-            The half-saturation concentration of glucose in mM.
+            km:
+                The half-saturation concentration of glucose in mM.
 
-        label:
-            The label of the system, which names it when it is nested in another one.
+            label:
+                The label of the system, which names it when it is nested in another one.
 
-        random_state:
-            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+            random_state:
+                The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
+            until:
+                The end time of a run.
 
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
+            dt:
+                The time between frames, or `None` for the default of the form of the problem.
 
-        observables:
-            The observables recorded at every frame.
+            observables:
+                The observables recorded at every frame.
 
-        invariants:
-            The tolerance of each observable that must stay constant, or `None` for none.
+            invariants:
+                The tolerance of each observable that must stay constant, or `None` for none.
 
-        solver:
-            The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
-            chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
+            solver:
+                The solver of the problem: by default the one the system is tuned to, `'auto'` for the one the problem
+                chooses, the name of a solver, such as `'runge_kutta'`, or a solver.
 
-        solver_params:
-            The arguments of the solver a name gives, or `None` for its defaults.
+            solver_params:
+                The arguments of the solver a name gives, or `None` for its defaults.
 
-        backend:
-            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
-            backend, such as `'numba'`, or a backend.
+            backend:
+                The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+                backend, such as `'numba'`, or a backend.
 
-        backend_params:
-            The arguments of the backend a name gives, or `None` for its defaults.
+            backend_params:
+                The arguments of the backend a name gives, or `None` for its defaults.
 
-    Raises:
-        MissingExtraError:
-            The extra is not installed.
+        Raises:
+            MissingExtraError:
+                The extra is not installed.
 
-    References:
-        - Raman 2021
-        - Zhuang et al. 2011
+        References:
+            - Raman 2021
+            - Zhuang et al. 2011
 
-    Examples:
-        >>> from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
-        >>> [element.label for element in DynamicMultispeciesFBASystem().prepare().system_.systems[1].elements]
-        ['biomass_fast', 'biomass_slow', 'glucose']
+        Examples:
+            >>> from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
+            >>> [element.label for element in DynamicMultispeciesFBASystem().prepare().system_.systems[1].elements]
+            ['biomass_fast', 'biomass_slow', 'glucose']
     """
 
     _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
@@ -146,7 +147,10 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         self.km = km
 
     def _build_system(self) -> System:
-        """Return the system of two E. coli core strains that differ in glucose uptake."""
+        """Return the system of two E.
+
+        coli core strains that differ in glucose uptake.
+        """
         cells = []
         networks = []
         interactions = []

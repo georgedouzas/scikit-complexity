@@ -299,7 +299,6 @@ def test_nonlinear_pendulum_has_no_false_solution(system):
 
 def test_remaining_sign_question_names_parameter():
     """Test that a sign Maxima still needs raises an error that names the parameter and the domain to declare."""
-
     spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
     system = _system(spring, lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):

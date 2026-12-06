@@ -160,8 +160,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     def _get_optimizer(self) -> tuple[optax.GradientTransformation, dict[str, str]]:
         """Return the Optax optimizer and the names of its hyperparameters.
 
-        The optimizer reads its hyperparameters from the parameters of the problem. The names map every
-        hyperparameter of the Optax optimizer to the setting that sets it.
+        The optimizer reads its hyperparameters from the parameters of the problem. The names map every hyperparameter
+        of the Optax optimizer to the setting that sets it.
         """
         name = self.optimizer
         names = {'learning_rate': 'learning_rate'}

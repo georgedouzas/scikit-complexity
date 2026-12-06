@@ -1,8 +1,8 @@
 """Quantum realizations shared by the physics packages.
 
 The package holds the elements of subsystems in their Hilbert spaces, qubits and bosonic modes, the generator and
-dissipator laws, the compiler and the solvers of their dynamics, and it measures operator systems: their spectra,
-ground states, purity, and entanglement.
+dissipator laws, the compiler and the solvers of their dynamics, and it measures operator systems: their spectra, ground
+states, purity, and entanglement.
 """
 
 from ._compiler import QuantumCompiler

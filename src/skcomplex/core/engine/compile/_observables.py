@@ -700,9 +700,9 @@ class ObservableEvaluator:
 
         A group that grows reduces only the rows that hold a member, so a count over it counts its members. The
         expression of one member reads the values of the member by name, and the namespace of its system beside them,
-        such as the parameter `s.drag.k` of an interaction, so a value of the member hides a component of the same
-        name. A parameter per member of an interaction whose role binds the group, such as `s.growth.r`, is the value
-        of the member.
+        such as the parameter `s.drag.k` of an interaction, so a value of the member hides a component of the same name.
+        A parameter per member of an interaction whose role binds the group, such as `s.growth.r`, is the value of the
+        member.
         """
         group = self._join(scope, observable.group or '')
         element = next((item for item in self.problem.elements if item.path == group), None)
@@ -782,12 +782,12 @@ class ObservableEvaluator:
     def _get_agent_getter(self, scope: str, group: str, path: str, observable: Observable) -> ObservableFunction:
         """Return the getter of a reduction over an agent group.
 
-        The agents of the evaluation give the values. The expression of one agent reads the values of the agent by
-        name, and the values of the single elements and interactions of its system beside them, such as the parameter
+        The agents of the evaluation give the values. The expression of one agent reads the values of the agent by name,
+        and the values of the single elements and interactions of its system beside them, such as the parameter
         `s.choice.temperature` of an interaction, as the expression of a member of a compiled group does. A parameter
         per member of an interaction whose role binds the group, such as `s.exchange.first_weight`, is the value of the
-        agent, the entry at its place among the members the group starts with, and `nan` for an agent created during
-        the run. A value of the agent hides a component of the same name.
+        agent, the entry at its place among the members the group starts with, and `nan` for an agent created during the
+        run. A value of the agent hides a component of the same name.
         """
         records = [
             item

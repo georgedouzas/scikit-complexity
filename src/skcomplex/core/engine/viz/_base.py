@@ -419,8 +419,8 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
     def _get_state_path(path: str, state: str) -> str:
         """Return the entity path of a state, naming a derivative with primes.
 
-        The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in
-        an entity path.
+        The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in an
+        entity path.
         """
         return f'{path}/{rr.escape_entity_path_part(Layout.get_display_name(state))}'
 

@@ -387,9 +387,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_law_params(self) -> dict[str, object]:
         """Return the arguments the laws may read as parameters, by name.
 
-        This is the one route through which the library reads the parameters of a component. They are the arguments
-        of the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes
-        on through keywords, as `get_params` reads the constructor of the class alone.
+        This is the one route through which the library reads the parameters of a component. They are the arguments of
+        the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes on
+        through keywords, as `get_params` reads the constructor of the class alone.
         """
         params = self.get_params(deep=False)
         names, base_names = type(self)._get_law_param_names()
@@ -404,8 +404,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Return the parameters the laws read that the compiler may declare, by name.
 
         They are those of `_get_law_params` without the arguments of the bases that the constructor of the class does
-        not take, such as the carrying capacity of a growth whose exponential subclass fixes the form and takes the
-        rate alone. A law still reads such an argument as a number.
+        not take, such as the carrying capacity of a growth whose exponential subclass fixes the form and takes the rate
+        alone. A law still reads such an argument as a number.
         """
         names, base_names = type(self)._get_law_param_names()
         passed_on = set(base_names) - set(names)
@@ -435,8 +435,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the variables the component declares from data, none by default.
 
-        Each name maps to its value and its declaration, a dict of its kind, `'state'`, `'parameter'`, or `'role'`,
-        and the fields it sets, such as `(100.0, {'kind': 'state', 'order': 2})`.
+        Each name maps to its value and its declaration, a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and
+        the fields it sets, such as `(100.0, {'kind': 'state', 'order': 2})`.
         """
         return {}
 

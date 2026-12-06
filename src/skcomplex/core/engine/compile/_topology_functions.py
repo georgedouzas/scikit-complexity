@@ -30,8 +30,8 @@ from ._scopes import ScopesPass
 class _Weight:
     """Target of the weight or the score of the candidate nodes of a topology request.
 
-    It is lowered like laws. The kernel of a weight depends only on its function and the network it reads, the
-    identity of the space in `network`, so requests that share both share the kernel.
+    It is lowered like laws. The kernel of a weight depends only on its function and the network it reads, the identity
+    of the space in `network`, so requests that share both share the kernel.
     """
 
     request: _TopologyRequest

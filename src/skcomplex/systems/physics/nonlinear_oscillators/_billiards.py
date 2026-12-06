@@ -2,8 +2,8 @@
 
 Free particles reflect off the walls of Sinai and mushroom tables and off three open discs.
 
-`ANGLES` holds the polar angles of the centers of the three discs, one below the origin and two above it. `WALLS`
-holds the walls of every table.
+`ANGLES` holds the polar angles of the centers of the three discs, one below the origin and two above it. `WALLS` holds
+the walls of every table.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>

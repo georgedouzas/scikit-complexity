@@ -1,6 +1,6 @@
-"""Community flux balance analysis of two E. coli core members.
+"""Community flux balance analysis of two E.
 
-The members are joined through a shared medium.
+coli core members. The members are joined through a shared medium.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -137,7 +137,10 @@ class CommunityFBASystem(BaseSystem):
         self.common_rate = common_rate
 
     def _build_system(self) -> System:
-        """Return the system of two members of the E. coli core system that share a medium."""
+        """Return the system of two members of the E.
+
+        coli core system that share a medium.
+        """
         shared = dict(self.exchanges) if self.exchanges is not None else dict.fromkeys(CROSS_FED, 0.0)
         members, networks = [], []
         for position, knockout in enumerate(self.knockouts):

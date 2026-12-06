@@ -332,8 +332,8 @@ class DynamicalSystem(BaseSystem):
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the kinetics a subclass writes and the interaction of the equations.
 
-        The interaction of the equations is labelled `equations` and holds the model parameters its functions read, so
-        a model parameter is listed once, as `equations__<name>`, and compiled once, as `equations.<name>`.
+        The interaction of the equations is labelled `equations` and holds the model parameters its functions read, so a
+        model parameter is listed once, as `equations__<name>`, and compiled once, as `equations.<name>`.
         """
         equations = EquationInteraction(
             EQUATIONS,

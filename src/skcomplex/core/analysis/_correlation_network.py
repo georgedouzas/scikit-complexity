@@ -200,8 +200,8 @@ def _correlate(values: Array, method: str) -> tuple[Array, Array]:
 def _significant(p_values: Array, level: float, correction: str | None) -> tuple[list[tuple[int, int]], float]:
     """Return the pairs that pass the level after a correction, and the threshold.
 
-    The threshold is the p-value below which a pair passes, and a pair with a `nan` p-value counts as a test that
-    never passes.
+    The threshold is the p-value below which a pair passes, and a pair with a `nan` p-value counts as a test that never
+    passes.
     """
     first, second = np.triu_indices(p_values.shape[0], 1)
     tested = np.nan_to_num(p_values[first, second], nan=1.0)

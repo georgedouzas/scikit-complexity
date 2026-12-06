@@ -36,9 +36,9 @@ MATRIX_AXES = 2
 class _HolonomyScore:
     """The objective of a matrix group state on the edges of a cell complex, a sum over the holonomies of faces.
 
-    The function `function(holonomies, **parameters)` of an array of holonomies returns one number per holonomy, a
-    class function such as the real part of the trace, `group` is the matrix group of the state, and `hits` is the
-    number of moves proposed per edge and sweep.
+    The function `function(holonomies, **parameters)` of an array of holonomies returns one number per holonomy, a class
+    function such as the real part of the trace, `group` is the matrix group of the state, and `hits` is the number of
+    moves proposed per edge and sweep.
     """
 
     function: Callable[..., object]

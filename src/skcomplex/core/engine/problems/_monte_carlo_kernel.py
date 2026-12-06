@@ -37,8 +37,8 @@ class _Move:
 class _Sampler:
     """The rule that keeps or rejects the moves of a Monte Carlo sweep.
 
-    It decides at an intensity, in the order of a schedule.
-    The kind is a `SamplerKind` and the schedule one of `SWEEPS` of the `ScheduleKind` vocabulary.
+    It decides at an intensity, in the order of a schedule. The kind is a `SamplerKind` and the schedule one of `SWEEPS`
+    of the `ScheduleKind` vocabulary.
     """
 
     kind: str = 'metropolis'

@@ -228,9 +228,9 @@ class LammpsSolver(ExternalSolver):
     ) -> Expression | None:
         """Return the energy of a pair as a function of the distance, or `None`.
 
-        It is the sum of the `ObjectiveLaw` values that an interaction with `within=` sets, with the first member at
-        the distance from the second along the first axis and the parameters at their current values. An interaction
-        without pairs or without an energy returns `None`.
+        It is the sum of the `ObjectiveLaw` values that an interaction with `within=` sets, with the first member at the
+        distance from the second along the first axis and the parameters at their current values. An interaction without
+        pairs or without an energy returns `None`.
         """
         interaction = item.interaction
         if interaction._get_within() is None:
@@ -615,8 +615,8 @@ class LammpsSolver(ExternalSolver):
         """Return whether an interaction is a pair coupling through a pair potential.
 
         It is an interaction of a class `pairs` gives a native pair style, such as a Lennard-Jones force written as a
-        reduction over the neighbours within a radius, or a pair interaction with `within=` that gives its energy as
-        an `ObjectiveLaw`.
+        reduction over the neighbours within a radius, or a pair interaction with `within=` that gives its energy as an
+        `ObjectiveLaw`.
         """
         if self._get_native(self.pairs or {}, item.interaction) is not None:
             return True

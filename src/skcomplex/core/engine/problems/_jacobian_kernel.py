@@ -195,8 +195,8 @@ class JacobianKernel(BaseKernel):
     ) -> tuple[tuple[tuple[int, Expression], ...], Callable[..., object] | None]:
         """Return the nonzero partial derivatives of expressions by symbols.
 
-        They are compiled into one NumPy function of the time and the arguments, which is `None` for no derivative,
-        and come with the index of the expression and the symbol of every derivative.
+        They are compiled into one NumPy function of the time and the arguments, which is `None` for no derivative, and
+        come with the index of the expression and the symbol of every derivative.
         """
         pairs = tuple(
             (index, item)

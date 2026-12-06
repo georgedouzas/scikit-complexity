@@ -107,8 +107,8 @@ class CoSimulationSolver(Solver):
     def _is_stepwise(stepper: BaseSolver) -> bool:
         """Return whether a solver steps a partition of a form not shown as stepping.
 
-        The forms of discrete maps and agents step through the form of the problem, and lattices and Monte Carlo
-        sweeps follow the time between frames, so only the stepping solvers of other forms count, such as training.
+        The forms of discrete maps and agents step through the form of the problem, and lattices and Monte Carlo sweeps
+        follow the time between frames, so only the stepping solvers of other forms count, such as training.
         """
         held = stepper.get_tags().solver_tags
         shown = (*STEPWISE_FORMS, FormKind.LATTICE, FormKind.MONTE_CARLO)
@@ -317,8 +317,8 @@ class CoSimulationSolver(Solver):
     def _advance_partition(self, partition: Partition, source: Array, p: Array, start: float, end: float) -> Array:
         """Advance one partition and return its new state vector.
 
-        It starts from the values of a source state vector. A partition whose problem has a layout of its own
-        advances only the entries of the vectors it owns.
+        It starts from the values of a source state vector. A partition whose problem has a layout of its own advances
+        only the entries of the vectors it owns.
         """
         if partition.states is not None and partition.parameters is not None:
             own = Partition(partition.name, partition.problem, partition.owned, partition.owners, partition.solver)

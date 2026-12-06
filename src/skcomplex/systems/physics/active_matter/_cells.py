@@ -327,7 +327,10 @@ class SzaboCellsSystem(BaseSystem):
         self.F_adh = F_adh
 
     def _build_system(self) -> System:
-        """Return the system of the cells of Szabó et al. (2006) in a periodic box."""
+        """Return the system of the cells of Szabó et al.
+
+        (2006) in a periodic box.
+        """
         size = math.sqrt(self.n_cells / self.density)
         rng = check_random_state(self.random_state)
         cells = MotileCellElement(

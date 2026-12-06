@@ -268,8 +268,8 @@ class TruthTablesInteraction(Interaction):
     def _draw(self, size: int, rng: np.random.Generator) -> tuple[IntArray, IntArray]:
         """Return `k` distinct inputs and a table per node, drawn anew.
 
-        Rows with a repeated input are drawn again, or the inputs are a random order of all nodes when `k` is above
-        half of them.
+        Rows with a repeated input are drawn again, or the inputs are a random order of all nodes when `k` is above half
+        of them.
         """
         table = (rng.random((size, 2**self.k)) < self.bias).astype(np.int64)
         if 2 * self.k > size:

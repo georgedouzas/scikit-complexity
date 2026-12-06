@@ -199,8 +199,8 @@ def clusters(
 def _of_graph(graph: nx.Graph, kind: str) -> ClustersResult:
     """Return the sizes, the labels, and the members of the components of a graph.
 
-    The components come largest first, ties by their first node in node order, and for percolation the strength and
-    the mean size are returned too.
+    The components come largest first, ties by their first node in node order, and for percolation the strength and the
+    mean size are returned too.
     """
     position = {node: index for index, node in enumerate(graph.nodes())}
     members = sorted(

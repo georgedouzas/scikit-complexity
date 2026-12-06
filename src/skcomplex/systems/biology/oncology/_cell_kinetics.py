@@ -558,8 +558,8 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         """Return the system of the production of red cells under 6-mercaptopurine.
 
         The level of the drug is constant. The division holds the rates of the drug damage and of the feedback, the
-        maturation its rate `k`, and the senescence the death rate `d1` and the `lifespan`, which the other
-        interactions read as `s.<label>.<name>`.
+        maturation its rate `k`, and the senescence the death rate `d1` and the `lifespan`, which the other interactions
+        read as `s.<label>.<name>`.
         """
         Q = self.Q50 * (self.m0 / self.r1 - 1) ** (1 / self.n)
         patient = ErythropoiesisElement(

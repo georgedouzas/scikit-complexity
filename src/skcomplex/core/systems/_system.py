@@ -277,8 +277,8 @@ class System(BaseSystem):
     def _get_readable_rules(problem: BaseProblem, entries: Sequence[Entry]) -> dict[str, str]:
         """Return the local rules of a problem as text, by the states they set.
 
-        A rule reads the ordered values of the neighbours of a cell, such as
-        `life(neighbors(cells.alive, kind='each'))`, and the rules of one state run one after the other.
+        A rule reads the ordered values of the neighbours of a cell, such as `life(neighbors(cells.alive,
+        kind='each'))`, and the rules of one state run one after the other.
         """
         names = {entry.name: entry.generic_names for entry in entries}
         display = Layout.get_display_name

@@ -54,7 +54,10 @@ def test_knock_out_leaves_the_second_route():
 
 
 def test_genome_scale_network_stops_at_the_limit():
-    """Test that the modes of the E. coli core system raise the limit error within one second of a limit of 5 s."""
+    """Test that the modes of the E.
+
+    coli core system raise the limit error within one second of a limit of 5 s.
+    """
     network = load_network('textbook', 'cell')
     system = System(elements=[Element('cell', values=network.get_values())], interactions=[network])
     start = time.perf_counter()

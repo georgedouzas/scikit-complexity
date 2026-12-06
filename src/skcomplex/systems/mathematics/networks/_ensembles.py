@@ -646,9 +646,9 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         """Return the shortcut of a link of the ring that has not added one yet.
 
         The shortcut leaves the lattice end of the link for a random node, as `nx.newman_watts_strogatz_graph` does, and
-        the request marks the link `added` when it fires. The lattice end of the link from the place `i` to the place
-        `i + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked,
-        so it adds no shortcut of its own.
+        the request marks the link `added` when it fires. The lattice end of the link from the place `i` to the place `i
+        + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked, so it
+        adds no shortcut of its own.
         """
         chance = rate * (1 - edge.edge.added)
         wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)

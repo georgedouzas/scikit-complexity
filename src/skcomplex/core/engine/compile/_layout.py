@@ -366,8 +366,8 @@ class LayoutPass(BasePass):
         """Return whether a parameter per member has a role that binds one element.
 
         Such a parameter holds the one value of that element, as a plain parameter does, so a system of single elements
-        and the same system replicated into groups take the same interaction, such as the rate of a map that
-        `replicate` gives every member of its own.
+        and the same system replicated into groups take the same interaction, such as the rate of a map that `replicate`
+        gives every member of its own.
         """
         shape = declaration.shape or ()
         roles = declarations_of(node.component_type, VariableKind.ROLE)

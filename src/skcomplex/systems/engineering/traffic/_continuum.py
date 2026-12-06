@@ -76,9 +76,9 @@ class GasKineticTrafficElement(Element):
 class KernerKonhauserElement(Element):
     """Cell of a road with the density and the flow of the Kerner-Konhäuser system.
 
-    The density is `rho` and the flow is `q`. The density and the flow are conserved by conservation laws, the
-    flow relaxes to the equilibrium flow by a relaxation interaction, and the viscosity adds the rate `mu laplacian(q /
-    rho)` to the flow. The interactions of `KernerKonhauserSystem` hold the speeds, times, and viscosity.
+    The density is `rho` and the flow is `q`. The density and the flow are conserved by conservation laws, the flow
+    relaxes to the equilibrium flow by a relaxation interaction, and the viscosity adds the rate `mu laplacian(q / rho)`
+    to the flow. The interactions of `KernerKonhauserSystem` hold the speeds, times, and viscosity.
     """
 
     def __init__(
@@ -115,8 +115,8 @@ class LighthillWhithamRichardsElement(Element):
 class PayneElement(Element):
     """Cell of a road with the density `rho` and the flow `q` of the Payne system.
 
-    The density and the flow are conserved by conservation laws, and the flow relaxes to the Greenshields flow
-    by a relaxation interaction. The interactions of `PayneSystem` hold the speed, density, and time of the road.
+    The density and the flow are conserved by conservation laws, and the flow relaxes to the Greenshields flow by a
+    relaxation interaction. The interactions of `PayneSystem` hold the speed, density, and time of the road.
     """
 
     def __init__(
