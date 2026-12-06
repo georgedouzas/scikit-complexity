@@ -53,7 +53,7 @@
 - [x] 5.4 Clean up the code the change touched and its base classes: base class methods and hooks that no subclass
       or caller uses any more, overrides that repeat their base, helpers duplicated across modules by the rewrites,
       shims and branches kept only for the removed specs, and stale names in docstrings and comments
-- [ ] 5.5 Read each duplicate the cleanup kept across packages, the two `FreeFlightInteraction` classes and the field
+- [x] 5.5 Read each duplicate the cleanup kept across packages, the two `FreeFlightInteraction` classes and the field
       copies of the core helpers `_resolve`, `_evaluate` and `_trend`, and report whether one copy can serve all and
       what would move where, without changing code, for the user to decide
 - [x] 5.6 Check every constructor parameter stored as an attribute for a reader, and remove the dead ones with their

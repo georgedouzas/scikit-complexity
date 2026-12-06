@@ -3114,6 +3114,26 @@ change #143, not to the constructor. The user agreed to the four answers below (
   - The infusion `u` of `TumourImmuneChemotherapyElement` stays: `OptimalChemotherapySystem` reuses the element and
     its interaction and writes `u` as the control of an `ObjectiveLaw`.
 
+### Duplicates read again (task 5.5, 2026-12-06)
+
+- **Done earlier.** The two `FreeFlightInteraction` classes are one class in `systems/physics/common/particles`, the
+  private `_resolve` and `_evaluate` of the core and their mechanics copy are the public `express`, and the trend of
+  `early_warning` comes from `rolling`, as the user decided on 2026-11-29. No core helper has a field copy left.
+- **Same name, other work.** `_trend` of `core/analysis/_rolling.py` is Kendall's tau of a rolling statistic, and
+  `_trend` of the economic forecasting heuristics is the trend-following forecast `x(t) + g (x(t) - x(t - 1))`. They
+  share only the name.
+- **Found: one relaxation in four fields.** `SpeedAdaptationInteraction` of traffic, `PartialAdjustmentInteraction` of
+  the food system, `RelaxationTimeInteraction` of the kinetic equations and `LeakyIntegrationInteraction` of
+  neuroscience each write `x' = (goal - x) / time` with an optional noise, take the goal, the time and the noise as a
+  number or a function of the namespace, and broadcast a number goal over a vector state. One general relaxation
+  interaction could serve all four, with the field names kept as subclasses that only rename.
+- **Found: a number setting baked into the law.** `SpeedAdaptationInteraction`, `PartialAdjustmentInteraction`,
+  `MassExchangeInteraction` and `MichaelisMentenInteraction` evaluate a number setting to the number itself, while
+  the leaky integration and the kinetic equations read the symbol of its compiled parameter. The number is still a
+  parameter of the layout, so a sweep of its dotted path changes the parameter and not the law: sweeping `relax.goal`
+  over 2 and 4 gives one result twice, while `relax__goal` doubles it. Reading the symbol, as the other two do, fixes
+  it.
+
 ## Audit for the scikit-learn way (task 7.1)
 
 Findings, gathered before the proposals of task 7.2. Each names the place, the scikit-learn reason and whether it
