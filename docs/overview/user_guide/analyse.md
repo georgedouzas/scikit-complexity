@@ -149,6 +149,25 @@ normal = stability(pitchfork)
 The origin is unstable and the two branches `±sqrt(a / b)` are stable, as for the magnetisation of a magnet below its
 critical temperature.
 
+A group on a fixed network is written out one equation per member, with every sum, mean, or count over the neighbours
+written out too, so the Jacobian holds the coupling. A point gives a group state by its name, with one value per
+member. Four tipping elements on a path, the first forced past its fold, sit at a stable state close to a fold:
+
+```python continuation
+import numpy as np
+
+from skcomplex.core.analysis import stability
+from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+
+cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+near_fold = stability(cascade, kind_params={'points': [{'elements.x': [1.199, -0.633, -0.967, -0.997]}]})
+near_fold.classifications, np.sort(near_fold.eigenvalues[0].real).round(3).tolist()
+```
+
+The Jacobian is `diag(1 - 3 x_i^2) + d A`, with `A` the adjacency of the path. Its largest eigenvalue, -0.175, is close
+to zero, so a little more forcing would tip the cascade. A maximum or minimum over the neighbours has no explicit sum,
+and `stability` raises an `AnalysisError` that names it.
+
 ## Chaos and long-term behaviour
 
 The Lyapunov exponents measure how fast two nearby paths separate. A positive exponent means chaos, a negative one

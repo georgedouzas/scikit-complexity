@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import networkx as nx
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
@@ -11,8 +12,8 @@ from skcomplex.core.analysis._stability import _Dynamics, _read_system
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, reduction
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.components.laws.utils import divergence, laplacian, neighbors, reduction
+from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
@@ -21,9 +22,16 @@ from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
 from skcomplex.systems.general.dynamics import DynamicalSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
-from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+from skcomplex.systems.physics.climate import (
+    TippingCascadeInteraction,
+    TippingCascadeNetworkSystem,
+    TippingElementElement,
+)
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+from skcomplex.systems.physics.synchronization import LogisticCouplingInteraction, LogisticNodeElement
+
+CASCADE_POINT = [1.199, -0.633, -0.967, -0.997]
 
 
 def _stability(source, **settings):
@@ -362,3 +370,87 @@ def test_stability_reads_the_control_of_every_node():
     controls = {str(item): value for item, value in dynamics.parameters.items() if str(item).startswith('c_')}
     assert controls == {'c_coupling__0': 1.2, 'c_coupling__1': 0.0, 'c_coupling__2': 0.0, 'c_coupling__3': 0.0}
     assert all(f'c_coupling__{node}' in str(rate) for node, rate in enumerate(dynamics.rates))
+
+
+def _cascade_jacobian(x, d=0.17):
+    """Return the Jacobian `diag(1 - 3 x_i^2) + d A` of the tipping cascade on the path of four elements."""
+    return np.diag(1 - 3 * np.asarray(x) ** 2) + d * nx.to_numpy_array(nx.path_graph(4))
+
+
+def test_stability_includes_neighbour_sums():
+    """Test that the Jacobian of a tipping cascade holds the coupling `d A` of the neighbour sum."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    point = {f'elements.x[{node}]': value for node, value in enumerate(CASCADE_POINT)}
+    result = stability(system, kind_params={'points': [point]})
+    substitution = {SR.var(f'x_elements__{node}'): value for node, value in enumerate(CASCADE_POINT)}
+    substitution[SR.var('d_coupling')] = 0.17
+    jacobian = np.array([[float(entry) for entry in row] for row in result.jacobian.subs(substitution).rows()])
+    np.testing.assert_allclose(jacobian, _cascade_jacobian(CASCADE_POINT))
+    expected = np.sort(np.linalg.eigvalsh(_cascade_jacobian(CASCADE_POINT)))
+    np.testing.assert_allclose(np.sort(result.eigenvalues[0].real), expected, atol=1e-9)
+    assert expected[-1] == pytest.approx(-0.175, abs=1e-3)
+    assert result.classifications == ['stable node']
+
+
+def test_stability_finds_fixed_points_of_a_network():
+    """Test that the fixed points of a tipping cascade are found without points, each with zero rates."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    result = stability(system)
+    assert result.fixed_points
+    controls = np.array([1.2, 0.0, 0.0, 0.0]) * np.sqrt(4 / 27)
+    adjacency = nx.to_numpy_array(nx.path_graph(4))
+    for point in result.fixed_points:
+        x = np.array([float(point[f'elements.x[{node}]']) for node in range(4)])
+        rates = -(x**3) + x + controls + 0.17 * adjacency @ (x + 1)
+        np.testing.assert_allclose(rates, 0.0, atol=1e-8)
+
+
+def test_stability_writes_out_a_neighbour_mean():
+    """Test that coupled logistic maps with a neighbour mean get the Jacobian of their closed form."""
+    graph = nx.path_graph(3)
+    x = np.array([0.2, 0.5, 0.7])
+    maps = LogisticNodeElement('maps', x=list(x), space=NetworkSpace(graph))
+    coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.5, epsilon=0.3)
+    result = stability(System(elements=[maps], interactions=[coupling]), kind_params={'points': [{'maps.x': list(x)}]})
+    adjacency = nx.to_numpy_array(graph)
+    slopes = 3.5 * (1 - 2 * x)
+    expected = 0.7 * np.diag(slopes) + 0.3 * adjacency / adjacency.sum(axis=1, keepdims=True) * slopes[None, :]
+    np.testing.assert_allclose(
+        np.sort(result.eigenvalues[0].real),
+        np.sort(np.linalg.eigvals(expected).real),
+        atol=1e-9,
+    )
+
+
+class _MaximumPushInteraction(TippingCascadeInteraction):
+    """A push of every element by the largest state of its neighbours."""
+
+    def _prepare(self, context):
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t), -x + neighbors(context.target.other.x, kind='max'))]
+
+
+def test_stability_rejects_a_neighbour_maximum():
+    """Test that a neighbour maximum, which has no explicit sum, raises an error naming it."""
+    elements = TippingElementElement('elements', x=[0.0, 0.1, 0.2], space=NetworkSpace(nx.path_graph(3)))
+    system = System(elements=[elements], interactions=[_MaximumPushInteraction('push', target='elements')])
+    with pytest.raises(AnalysisError, match="kind 'max'"):
+        stability(system)
+
+
+def test_stability_reads_a_group_state_by_name():
+    """Test that a point may give a group state by its name, with one value per member."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    by_name = stability(system, kind_params={'points': [{'elements.x': CASCADE_POINT}]})
+    point = {f'elements.x[{node}]': value for node, value in enumerate(CASCADE_POINT)}
+    by_component = stability(system, kind_params={'points': [point]})
+    assert by_name.fixed_points == [point]
+    np.testing.assert_allclose(by_name.eigenvalues[0], by_component.eigenvalues[0])
+
+
+def test_stability_rejects_a_wrong_number_of_member_values():
+    """Test that a group state given with too few values raises an error naming it and its components."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    with pytest.raises(AnalysisError, match=r'3 values of elements\.x, which has 4 components'):
+        stability(system, kind_params={'points': [{'elements.x': [1.0, 0.0, -1.0]}]})

@@ -46,3 +46,10 @@ raises the `KeyError` for a group state given by name.
 - [Sage finds no closed form for the coupled cubics of the cascade, so the fixed points come from the numeric search of
   50 starts, which may miss some] → the result is as for other systems, and `add-equilibrium-census` brings the
   deflated search.
+
+## Implementation notes (2026-12-07)
+
+- **Symbolic solve limit.** Without `points`, Sage's `solve` did not return on the four coupled cubics of the cascade.
+  `stability` now skips the symbolic solve when the Bézout bound of polynomial equations, the product of their total
+  degrees in the states, is above `SOLVE_LIMIT = 32`, and goes straight to the numeric search. The cascade (bound 81)
+  then gives 6 fixed points in about 40 seconds.

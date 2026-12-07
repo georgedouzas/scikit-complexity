@@ -14,6 +14,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.structure.element import Matrix
+from sage.symbolic.operators import add_vararg
 from scipy import optimize
 
 from .._tags import AnalysisTags, Tags, carry_tags
@@ -43,6 +44,7 @@ EIGENVALUE = symbol('_eigenvalue_')
 DERIVATIVE = '_derivative_{}_'
 ZERO = 1e-9
 MEMBER_LIMIT = 64
+SOLVE_LIMIT = 32
 
 
 @dataclass(frozen=True)
@@ -217,6 +219,21 @@ class _Dynamics:
             if entry.members is not None and entry.name in problem.symbols
             for item in components_of(problem.symbols[entry.name])
         }
+        placeholders = {kernel.symbol: kernel.group for kernel in (*problem.reductions, *problem.neighbourhoods)}
+        unread = sorted(
+            {
+                f'{item} over {placeholders[item]}'
+                for rate in rates
+                for item in SR(rate).variables()
+                if item in placeholders
+            },
+        )
+        if unread:
+            error_msg = (
+                f'The equations still read the reduction {", ".join(unread)} after writing out the members, so its '
+                'value would count as a constant. Bind the interaction that reads it to the group it reduces over.'
+            )
+            raise AnalysisError(error_msg)
         left = sorted({generic[item] for rate in rates for item in SR(rate).variables() if item in generic})
         if left:
             error_msg = (
@@ -395,8 +412,10 @@ def stability(
             read `parameters`, values of parameters by dotted path that replace the system's values, substituted
             before solving, without which the symbolic fixed points keep the parameters as symbols, and `points`, the
             points whose stability to analyse, each a mapping from state component name to its value, symbolic or
-            numeric, or `None` for every fixed point found. The dispersion relation reads `at`, its uniform state by
-            state name, or `None` for the nearest fixed point.
+            numeric, or from a group state name to one value per member, such as `{'elements.x': [1.2, -0.6]}`, or
+            `None` for every fixed point found. Sums, means, and counts over the neighbours of a fixed network are
+            written out per member. The dispersion relation reads `at`, its uniform state by state name, or `None` for
+            the nearest fixed point.
 
     Returns:
         result:
@@ -416,6 +435,14 @@ def stability(
         >>> result = stability(LogisticGrowthSystem())
         >>> [str(point['population.x']) for point in result.fixed_points]
         ['0', 'K_growth']
+
+        A group state on a network is given by its name, with one value per member:
+
+        >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+        >>> cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+        >>> point = {'elements.x': [1.199, -0.633, -0.967, -0.997]}
+        >>> stability(cascade, kind_params={'points': [point]}).classifications
+        ['stable node']
     """
     _validate_source(stability, source)
     system = _get_system(source)
@@ -445,7 +472,7 @@ def stability(
     fixed_points = (
         _sort_points(dynamics, _find_points(dynamics, substitute=bool(parameters)))
         if points is None
-        else [dict(item) for item in points]
+        else [_split_point(dynamics, item) for item in points]
     )
     eigenvalues = [_eigenvalues_at(dynamics, jacobian, point) for point in fixed_points]
     return StabilityResult(
@@ -459,6 +486,44 @@ def stability(
     )
 
 
+def _split_point(dynamics: _Dynamics, point: Mapping[str, object]) -> dict[str, Expression | float]:
+    """Return a point with one value per state component name.
+
+    A group state given by its name, such as `{'elements.x': [1.2, -0.6, -1.0, -1.0]}`, is split into its components,
+    `elements.x[0]` to `elements.x[3]`, row by row.
+
+    Args:
+        dynamics:
+            The first-order equations, whose names are the state components.
+
+        point:
+            The point, by component name or by group state name.
+
+    Returns:
+        point:
+            The point by component name.
+
+    Raises:
+        AnalysisError:
+            A group state is given with a number of values other than its number of components.
+    """
+    split: dict[str, Expression | float] = {}
+    for name, value in point.items():
+        if name in dynamics.names or isinstance(value, str) or not isinstance(value, Sequence | np.ndarray):
+            split[name] = value
+            continue
+        components = [item for item in dynamics.names if item.startswith(f'{name}[')]
+        values = list(np.asarray(value, dtype=object).ravel())
+        if len(values) != len(components):
+            error_msg = (
+                f'The point gives {len(values)} values of {name}, which has {len(components)} components. Give one '
+                'value per component, or each component by its name.'
+            )
+            raise AnalysisError(error_msg)
+        split.update(zip(components, values, strict=True))
+    return split
+
+
 def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Expression | float]]:
     """Return the fixed points, solved symbolically or else searched numerically.
 
@@ -470,8 +535,10 @@ def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Exp
         (rate - item if dynamics.discrete else rate).subs(substitution) == 0
         for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)
     ]
+    bound = _get_bezout_bound(dynamics.rates, dynamics.symbols)
     try:
-        solutions = solve(equations, dynamics.symbols, solution_dict=True)
+        solved = bound is None or bound <= SOLVE_LIMIT
+        solutions = solve(equations, dynamics.symbols, solution_dict=True) if solved else []
     except (TypeError, ValueError, NotImplementedError):
         solutions = []
     found = [
@@ -538,6 +605,22 @@ def _is_point(solution: Mapping[Expression, Expression], symbols: list[Expressio
     """
     free = {str(item) for value in solution.values() for item in SR(value).variables()}
     return all(item in solution for item in symbols) and not any(re.fullmatch(r'r\d+', name) for name in free)
+
+
+def _get_bezout_bound(rates: list[Expression], symbols: list[Expression]) -> int | None:
+    """Return the bound of Bézout on the solutions of polynomial equations, or `None`.
+
+    It is `None` for equations that are not polynomial in the states. The bound is the product of the total degrees in
+    the states, such as 81 for four coupled cubics, whose symbolic solve takes too long.
+    """
+    bound = 1
+    for rate in rates:
+        expanded = SR(rate).expand()
+        if not all(expanded.is_polynomial(item) for item in symbols):
+            return None
+        terms = expanded.operands() if expanded.operator() is add_vararg else [expanded]
+        bound *= max(1, *(sum(int(term.degree(item)) for item in symbols) for term in terms))
+    return bound
 
 
 def _numeric_points(dynamics: _Dynamics) -> list[dict[str, Expression | float]]:
