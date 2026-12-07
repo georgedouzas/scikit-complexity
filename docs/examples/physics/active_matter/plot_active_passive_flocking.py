@@ -15,6 +15,7 @@ primary view.
 # do not flock, as Silverberg et al. (2013) state and as the still passive agents of the figure require.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.backends import NumbaBackend
@@ -51,7 +52,8 @@ trajectory = system.simulate(observers=[observer])
 # is the better guide to the flocks.
 
 positions = trajectory.get_values('agents.x')[-1]
-active = trajectory.get_values('propulsion.active')[-1] == 1.0
+# The group holds the 45 active agents first, so the kinds come from the order of the agents.
+active = np.arange(len(positions)) < system.n_active
 fig, (snapshot, distance) = plt.subplots(1, 2, figsize=(10, 4.5))
 snapshot.scatter(*positions[~active].T, s=14, color='tab:green', label='passive')
 snapshot.scatter(*positions[active].T, s=14, color='tab:red', label='active')
