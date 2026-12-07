@@ -51,11 +51,6 @@ class ColorLinkElement(Element):
         self.beta = beta
 
 
-def _trace_action(holonomies, beta):
-    """Return the Wilson action of the holonomies, `-(beta / N) Re tr`."""
-    return -beta / holonomies.shape[-1] * np.trace(holonomies, axis1=-2, axis2=-1).real
-
-
 def _matrix_system(shape, group, sampling, seed=0, element=IsospinLinkElement, *, beta=4.0):
     """Return a system of matrix links of a lattice complex from random links, sampled by an interaction."""
     space = CellComplexSpace(LatticeSpace(shape)).prepare()

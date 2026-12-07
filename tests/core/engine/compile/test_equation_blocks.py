@@ -165,12 +165,6 @@ def _run(system, until=1.0, dt=0.25):
     return system.prepare().simulate(until=until, dt=dt)
 
 
-def _issue(system, code):
-    """Return the issue of a code that the compiler reports for a system."""
-    issues = PassCompiler().prepare(system).report_.issues
-    return next(issue for issue in issues if issue.code == code)
-
-
 def _watcher(nonlinear=False, *interactions, x=0.0):
     """Return an element that follows an algebraic value, with its equation and a rate law that reads it."""
 

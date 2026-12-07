@@ -516,7 +516,6 @@ class _LearningCompiler(BaseCompiler):
             symbol('t'),
             system=self.system_,
             inner=problem,
-            trained_system=training.system,
             shape=training.shape,
             trained=trained,
             hyperparameters=hyperparameters,

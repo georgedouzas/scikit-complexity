@@ -46,9 +46,6 @@ class LearningProblem(BaseProblem):
         inner:
             The problem of the nested system, compiled by the JAX backend.
 
-        trained_system:
-            The path of the nested system that trains.
-
         shape:
             The number of sequences and of inner steps of the dataset.
 
@@ -75,7 +72,6 @@ class LearningProblem(BaseProblem):
     """
 
     inner: Problem | None = field(default=None, repr=False)
-    trained_system: str = ''
     shape: tuple[int, int] = (0, 0)
     trained: tuple[str, ...] = ()
     hyperparameters: Mapping[str, str] = field(default_factory=dict)

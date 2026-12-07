@@ -41,7 +41,6 @@ KINDS = (
 )
 STOCHASTIC_LAWS = frozenset({'noise', 'jump'})
 DIFFERENTIABLE_LAWS = frozenset({'rate', 'update', 'constraint'})
-RUNNER_FIELDS = ('time', 'space', 'law_forms', 'noise', 'orders')
 TAGS_ATTRIBUTE = '_tags'
 BOOLEAN_LABELS = (frozenset({0, 1}), frozenset({False, True}))
 

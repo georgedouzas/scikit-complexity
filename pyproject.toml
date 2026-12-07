@@ -310,9 +310,64 @@ allow-init-docstring = true
 # framework calls by convention are declared here rather than suppressed inline.
 paths = ["src", "tests"]
 min_confidence = 60
+# The members of the enums are vocabularies that the code matches by their string values, such as `'thread'`.
+exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/enums.py"]
 ignore_names = [
     "TMP_DIR",
     "FIXTURES_DIR",
+    # Hooks that pytest calls by name.
+    "pytest_*",
+    # Hooks that Sage calls on symbolic functions by name.
+    "_eval_",
+    "_evalf_",
+    "_derivative_",
+    "_tderivative_",
+    "_conjugate_",
+    "_print_",
+    # Numba helpers that the generated code of the Numba printer calls.
+    "_component_values",
+    "_cone_neighbours",
+    "_edge_neighbours",
+    "_nearest_neighbours",
+    "_neighbor_value",
+    "_radius_neighbours",
+    # Fields of the HiGHS model that the solver reads.
+    "col_cost_",
+    "col_lower_",
+    "col_upper_",
+    "format_",
+    "index_",
+    "num_col_",
+    "num_row_",
+    "start_",
+    "value_",
+    # Settings of third-party objects that their libraries read.
+    "flush_tick",
+    "_url",
+    # Public fields of results and records, and learned attributes, that users read.
+    "domain_tag",
+    "first_order_conf",
+    "longest_diagonal",
+    "mean_diagonal",
+    "mesh_",
+    "mu_star_conf",
+    "null_mean",
+    "null_std",
+    "skewness_trend",
+    "total_order_conf",
+    "trapping_time",
+    "xlabel",
+    # Public classes of the systems, exported and documented.
+    "CitizenView",
+    "CobwebSystem",
+    "ExponentialGrowthSystem",
+    "ParticleSiteElement",
+    "ProjectileSystem",
+    "SolowSystem",
+    # Attributes of test doubles that the code under test reads.
+    "hilbert",
+    "stale",
+    "tails",
 ]
 
 [tool.bandit]

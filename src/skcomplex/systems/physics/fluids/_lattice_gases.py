@@ -26,9 +26,6 @@ DIRECTIONS = 6
 CHANNELS = tuple(f'n{direction}' for direction in range(DIRECTIONS))
 SITE = Neighborhood('lattice', {'offsets': ((0, 0),)})
 TRIANGULAR = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal'})
-VELOCITIES = np.column_stack(
-    [np.cos(np.arange(DIRECTIONS) * np.pi / 3), np.sin(np.arange(DIRECTIONS) * np.pi / 3)],
-)
 HEAD_ON = (0b001001, 0b010010, 0b100100)
 TRIPLES = (0b010101, 0b101010)
 TURN_PROBABILITY = 0.5
