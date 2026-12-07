@@ -810,7 +810,7 @@ from skcomplex.core.analysis import lyapunov
 from skcomplex.core.errors import TagError
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-system = SIRSystem(stochastic=True)
+system = SIRSystem(mode='jump')
 system.get_tags().system_tags.randomness
 try:
     lyapunov(system)
@@ -821,7 +821,7 @@ assert 'randomness deterministic' in message
 ```
 
 The system has the randomness `stochastic`, and the message says that `lyapunov` of kind `spectrum` needs the
-randomness deterministic. The deterministic SIR system, built without `stochastic=True`, passes the check.
+randomness deterministic. The deterministic SIR system, in the mode `'rate'`, passes the check.
 
 A network measure needs a system on a network. A trajectory of the SIR epidemic carries the tags of its system, whose
 space is `none`.
@@ -874,7 +874,7 @@ The stochastic SIR epidemic draws its events at random, so `ensemble` runs it on
 from skcomplex.core.experiments import ensemble
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-result = ensemble(SIRSystem(stochastic=True), replicates=3, until=10, random_state=0)
+result = ensemble(SIRSystem(mode='jump'), replicates=3, until=10, random_state=0)
 result['replicate'].tolist()
 ```
 
