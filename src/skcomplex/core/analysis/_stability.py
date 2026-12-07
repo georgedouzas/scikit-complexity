@@ -131,7 +131,7 @@ class _Dynamics:
                 for layout in (problem.states, problem.parameters)
                 for other in layout.entries
                 if other.name.rpartition('.')[0] == owner
-            }
+            } | set(problem.get_member_parameters(owner))
             for member in range(entry.rows):
                 mapping = expansion.apply((own, member)).expansion_
                 names.append(entry.component_names[member * entry.columns + column])
@@ -192,6 +192,40 @@ class _Dynamics:
         large = any(element.members is not None and element.members > MEMBER_LIMIT for element in problem.elements)
         return not operators and not large
 
+    @staticmethod
+    def _check_expanded(problem: Problem, rates: list[Expression]) -> None:
+        """Raise an error for a per-member symbol left generic in an expanded equation.
+
+        Every member reads its own symbol of a value held per member, so a generic symbol left over would silently
+        take the value of the first member.
+
+        Args:
+            problem:
+                The compiled problem whose groups were expanded.
+
+            rates:
+                The right sides of the expanded equations.
+
+        Raises:
+            AnalysisError:
+                A rate still reads the generic symbol of a value held per member.
+        """
+        generic = {
+            item: entry.name
+            for layout in (problem.states, problem.parameters)
+            for entry in layout.entries
+            if entry.members is not None and entry.name in problem.symbols
+            for item in components_of(problem.symbols[entry.name])
+        }
+        left = sorted({generic[item] for rate in rates for item in SR(rate).variables() if item in generic})
+        if left:
+            error_msg = (
+                f'The equations still read {", ".join(left)} for the whole group after writing out its members, so '
+                'symbolic analysis cannot tell which member each value belongs to. Bind the interaction that holds '
+                'the value to the group of the states it changes.'
+            )
+            raise AnalysisError(error_msg)
+
     @classmethod
     def _get_dynamics_of(
         cls,
@@ -227,9 +261,12 @@ class _Dynamics:
             raise AnalysisError(error_msg)
         current = {}
         for entry in problem.parameters.entries:
+            if entry.members is not None:
+                continue
             for column, item in enumerate(components_of(problem.symbols[entry.name])):
                 current[item] = float(values[entry.start + column])
         names, symbols, rates, members = cls._expand_groups(problem, values)
+        cls._check_expanded(problem, rates)
         return cls(
             problem=problem,
             names=names,

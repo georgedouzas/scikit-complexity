@@ -731,7 +731,7 @@ class ObservableEvaluator:
                 raise ValidationError(error_msg)
             return lambda t, x, p, done: float(self._get_active(group, x, p, size).sum())
         members: dict[Expression, _Read] = {}
-        for name in (*names.values(), *self.problem._get_member_parameters(group)):
+        for name in (*names.values(), *self.problem.get_member_parameters(group)):
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
             for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[name])):
@@ -808,7 +808,7 @@ class ObservableEvaluator:
         )
 
         prefix = f'{scope}/' if scope else ''
-        per_member = [name for name in self.problem._get_member_parameters(group) if name.startswith(prefix)]
+        per_member = [name for name in self.problem.get_member_parameters(group) if name.startswith(prefix)]
 
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             agents_of = done['__agents__']

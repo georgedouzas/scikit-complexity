@@ -252,13 +252,13 @@ class BaseProblem:
         prefix = f'{scope}/' if scope else ''
         entries = {entry.name: entry for layout in (self.states, self.parameters) for entry in layout.entries}
         names = [name for name in self.symbols if name in entries and entries[name].members is None]
-        names.extend(self._get_member_parameters(group) if group is not None else ())
+        names.extend(self.get_member_parameters(group) if group is not None else ())
         items: dict[str, object] = {
             name[len(prefix) :]: self.symbols[name] for name in names if name.startswith(prefix)
         }
         return self._get_tree(items, t=self.time)
 
-    def _get_member_parameters(self, group: str) -> tuple[str, ...]:
+    def get_member_parameters(self, group: str) -> tuple[str, ...]:
         """Return the dotted names of the parameters per member read by a group.
 
         They are the parameters shaped by one role, such as `growth.r` of `PerMember('target')`, of the interactions

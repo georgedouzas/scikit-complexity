@@ -7,6 +7,7 @@ import pytest
 from sage.all__sagemath_symbolics import SR
 
 from skcomplex.core.analysis import stability
+from skcomplex.core.analysis._stability import _Dynamics, _read_system
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -15,11 +16,12 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem, LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
 from skcomplex.systems.general.dynamics import DynamicalSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
+from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 
@@ -313,3 +315,50 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
         0.5,
     ]
     assert result.classifications == ['stable node', 'unstable node', 'stable node']
+
+
+def test_stability_differentiates_the_lotka_volterra_interaction():
+    """Test that one species of generalized Lotka-Volterra has the Jacobian `b + 2 a x` and a stable node at 2."""
+    system = GeneralizedLotkaVolterraSystem(x=[0.5], b=[1.0], a=[[-0.5]])
+    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0]}})
+    points = sorted(float(point['species.x[0]']) for point in analysis.fixed_points)
+    assert points == pytest.approx([0.0, 2.0])
+    at_two = stability(system, kind_params={'points': [{'species.x[0]': 2.0}]})
+    assert complex(at_two.eigenvalues[0][0]).real == pytest.approx(-1.0)
+    assert at_two.classifications == ['stable node']
+
+
+@pytest.mark.parametrize(
+    ('a', 'point', 'expected'),
+    [
+        ([[-1.0, 0.0], [0.0, -1.0]], (1.0, 2.0), [-2.0, -1.0]),
+        ([[-1.0, -0.5], [-0.5, -1.0]], (0.0, 2.0), [-2.0, 0.0]),
+    ],
+)
+def test_stability_keeps_per_member_interaction_parameters(a, point, expected):
+    """Test that every species reads its own growth rate, as `diag(b + A x) + diag(x) A` of NumPy gives."""
+    b, x = np.array([1.0, 2.0]), np.array(point)
+    system = GeneralizedLotkaVolterraSystem(x=[0.5, 0.5], b=b.tolist(), a=a)
+    analysis = stability(system, kind_params={'points': [{'species.x[0]': x[0], 'species.x[1]': x[1]}]})
+    jacobian = np.diag(b + np.asarray(a) @ x) + np.diag(x) @ np.asarray(a)
+    eigenvalues = sorted(complex(value).real for value in analysis.eigenvalues[0])
+    assert eigenvalues == pytest.approx(sorted(np.linalg.eigvals(jacobian).real))
+    assert eigenvalues == pytest.approx(expected)
+
+
+def test_stability_finds_the_fixed_points_of_per_member_growth_rates():
+    """Test that two independent species with growth rates 1 and 2 have the fixed points of both rates."""
+    system = GeneralizedLotkaVolterraSystem(x=[0.5, 0.5], b=[1.0, 2.0], a=[[-1.0, 0.0], [0.0, -1.0]])
+    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0, 2.0]}})
+    names = ('species.x[0]', 'species.x[1]')
+    points = {tuple(round(float(point[name]), 9) for name in names) for point in analysis.fixed_points}
+    assert points == {(0.0, 0.0), (0.0, 2.0), (1.0, 0.0), (1.0, 2.0)}
+
+
+def test_stability_reads_the_control_of_every_node():
+    """Test that every node of a tipping cascade reads its own control `c`, not the control of the first node."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    dynamics = _Dynamics._get_dynamics_of(_read_system(system))
+    controls = {str(item): value for item, value in dynamics.parameters.items() if str(item).startswith('c_')}
+    assert controls == {'c_coupling__0': 1.2, 'c_coupling__1': 0.0, 'c_coupling__2': 0.0, 'c_coupling__3': 0.0}
+    assert all(f'c_coupling__{node}' in str(rate) for node, rate in enumerate(dynamics.rates))
