@@ -35,7 +35,10 @@ from ._settings import BACKENDS, CaptureSettings
 
 POLL_SECONDS = 0.05
 STABLE_POLLS = 4
-STARTUP_SECONDS = 20.0
+STARTUP_SECONDS = 60.0
+START_ATTEMPTS = 3
+VIEWER_LOG = 'viewer.log'
+LOG_LINES = 5
 TIMELINE = 'sim_time'
 NANOSECONDS = 1e9
 HIDDEN_PANELS = (
@@ -68,16 +71,25 @@ def _viewer_executable() -> str:
 def _start_viewer(arguments: list[str], home: Path) -> subprocess.Popen[bytes]:
     """Start the Rerun command in its own process group.
 
-    It starts with a fresh state directory and no info notifications.
+    It starts with a fresh state directory and no info notifications, and writes its warnings to `VIEWER_LOG` in that
+    directory, so a viewer that exits says why.
     """
     environment = {**os.environ, 'RUST_LOG': 'warn', 'HOME': str(home), 'RERUN_ANALYTICS': 'false'}
-    return subprocess.Popen(
-        [_viewer_executable(), *arguments],
-        env=environment,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    with (home / VIEWER_LOG).open('ab') as log:
+        return subprocess.Popen(
+            [_viewer_executable(), *arguments],
+            env=environment,
+            stdout=subprocess.DEVNULL,
+            stderr=log,
+            start_new_session=True,
+        )
+
+
+def _viewer_log_tail(home: Path) -> str:
+    """Return the last lines the viewer wrote to its log, or an empty string."""
+    path = home / VIEWER_LOG
+    lines = path.read_text(errors='replace').strip().splitlines() if path.exists() else []
+    return '\n'.join(lines[-LOG_LINES:])
 
 
 def _stop_viewer(process: subprocess.Popen[bytes]) -> None:
@@ -244,8 +256,39 @@ class NativeCapturer(Capturer):
     name = 'native'
 
     def __enter__(self) -> Self:
-        """Start the headless viewer and wait until it answers."""
+        """Start the headless viewer and wait until it answers.
+
+        A viewer that exits before it answers, such as one whose free port another process took first, starts again on
+        a new port, up to `START_ATTEMPTS` times.
+
+        Returns:
+            capturer:
+                The capturer, with a viewer that answers.
+
+        Raises:
+            GalleryError:
+                The viewer exits on every attempt or does not answer in time. The message gives its exit code and the
+                last lines of its log.
+        """
         self._home = Path(tempfile.mkdtemp(prefix='skcomplex-rerun-'))
+        for attempt in range(1, START_ATTEMPTS + 1):
+            if self._start():
+                return self
+            code = self._process.poll()
+            if code is None or attempt == START_ATTEMPTS:
+                break
+            _stop_viewer(self._process)
+        tail = _viewer_log_tail(self._home)
+        self._close()
+        reason = f'did not answer within {STARTUP_SECONDS:g} seconds' if code is None else f'exited with code {code}'
+        error_msg = (
+            f'The headless Rerun viewer {reason} after {attempt} attempt(s). Check that a graphics adapter is '
+            f'available.' + (f' Its log ends with:\n{tail}' if tail else '')
+        )
+        raise GalleryError(error_msg)
+
+    def _start(self) -> bool:
+        """Start the viewer on a free port, and return whether it answers before it exits or the deadline passes."""
         self._port = _free_port()
         width, height = self.size
         arguments = ['--headless', '--port', str(self._port), '--hide-welcome-screen', '--window-size']
@@ -260,12 +303,10 @@ class NativeCapturer(Capturer):
                 self._client.viewer_state()
             except (ConnectionError, TimeoutError):
                 if time.monotonic() > deadline or self._process.poll() is not None:
-                    self._close()
-                    error_msg = 'The headless Rerun viewer did not start. Check that a graphics adapter is available.'
-                    raise GalleryError(error_msg) from None
+                    return False
                 time.sleep(POLL_SECONDS)
             else:
-                return self
+                return True
 
     def _close(self) -> None:
         """Stop the viewer and remove its state directory."""
