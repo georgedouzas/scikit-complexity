@@ -4,9 +4,13 @@ import networkx as nx
 import numpy as np
 import pytest
 
+from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import System
 from skcomplex.systems.mathematics.networks import (
+    AttackInteraction,
     ConfigurationModelSystem,
+    FailingElement,
     InterdependentNetworkCascadeSystem,
     KroneckerGraphSystem,
     NetworkAttackSystem,
@@ -32,7 +36,8 @@ def test_targeted_attacks_break_the_giant_component_faster_than_failures():
     frame = next(frame for frame in range(25) if len(trajectory.get_network(frame).nodes) <= 425)
     attacked = trajectory.get_network(frame).get_graph()
     removed = 500 - attacked.number_of_nodes()
-    failures = NetworkAttackSystem(n_nodes=500, strategy='random', rate=removed / 500 / frame, random_state=0)
+    rate = removed / 500 / frame
+    failures = NetworkAttackSystem(n_nodes=500, strategy='random', removal_params={'rate': rate}, random_state=0)
     failed, _ = _final_graph(failures, frame)
     assert _giant(attacked) < 0.5
     assert _giant(failed) > 0.9
@@ -43,6 +48,168 @@ def test_network_attack_rejects_an_unknown_strategy():
     """Test that an unknown strategy raises an error that lists the strategies."""
     with pytest.raises(ValidationError, match='targeted'):
         NetworkAttackSystem(strategy='flood', random_state=0).prepare()
+
+
+def _sizes(system, until=30):
+    """Return the number of nodes present at every third frame of a run of an attack."""
+    trajectory = system.prepare().simulate(until=until)
+    return [len(trajectory.get_network(frame).nodes) for frame in range(0, until + 1, 3)]
+
+
+def _once(graph, keep, strategy='random', random_state=0, until=3):
+    """Return the trajectory of a removal once on a graph with the kept probability `keep`."""
+    params = {'keep': keep}
+    system = NetworkAttackSystem(graph=graph, strategy=strategy, removal='once', removal_params=params)
+    return system.set_params(random_state=random_state).prepare().simulate(until=until)
+
+
+def test_network_attack_runs_on_a_given_erdos_renyi_graph():
+    """Test that the network of frame 0 is the given graph, and that the run leaves the given graph whole."""
+    graph = nx.gnp_random_graph(2000, 0.002, seed=1)
+    trajectory = NetworkAttackSystem(graph=graph, strategy='random', random_state=0).prepare().simulate(until=2)
+    first = trajectory.get_network(0).get_graph()
+    assert sorted(first.nodes) == sorted(graph.nodes)
+    assert {tuple(sorted(edge)) for edge in first.edges} == {tuple(sorted(edge)) for edge in graph.edges}
+    assert graph.number_of_nodes() == 2000
+    assert len(trajectory.get_network(2).nodes) < 2000
+
+
+def test_network_attack_reads_an_adjacency_matrix():
+    """Test that a symmetric adjacency matrix gives the network of frame 0."""
+    system = NetworkAttackSystem(graph=nx.to_numpy_array(nx.path_graph(5)), strategy='random', random_state=0)
+    first = system.prepare().simulate(until=1).get_network(0).get_graph()
+    assert nx.is_isomorphic(first, nx.path_graph(5))
+    assert sorted(tuple(sorted(edge)) for edge in first.edges) == [(0, 1), (1, 2), (2, 3), (3, 4)]
+
+
+def test_network_attack_builds_the_barabasi_albert_graph_without_a_graph():
+    """Test that the default network is the Barabási-Albert graph of `n_nodes` and `edges`."""
+    first = NetworkAttackSystem(n_nodes=60, edges=3, random_state=4).prepare().simulate(until=1).get_network(0)
+    expected = nx.barabasi_albert_graph(60, 3, seed=4)
+    assert {tuple(sorted(edge)) for edge in first.get_graph().edges} == {tuple(sorted(e)) for e in expected.edges}
+
+
+@pytest.mark.parametrize(
+    'graph',
+    [nx.gnp_random_graph(10, 0.3, seed=0, directed=True), np.ones((3, 4)), np.triu(np.ones((4, 4)), 1)],
+    ids=['directed', 'not-square', 'not-symmetric'],
+)
+def test_network_attack_rejects_a_directed_graph(graph):
+    """Test that a directed graph or a matrix that is not square and symmetric raises an error naming the graph."""
+    with pytest.raises(ValidationError, match='graph'):
+        NetworkAttackSystem(graph=graph, random_state=0).prepare()
+
+
+def test_network_attack_keeps_its_default_gradual_removal():
+    """Test that the default removal and a rate in `removal_params` give the node counts of the former `rate`."""
+    assert _sizes(NetworkAttackSystem(n_nodes=200, random_state=3)) == [200, 196, 191, 182, 175, 127, 0, 0, 0, 0, 0]
+    random = NetworkAttackSystem(n_nodes=200, strategy='random', random_state=3)
+    assert _sizes(random) == [200, 194, 191, 187, 184, 177, 173, 167, 163, 158, 154]
+    faster = NetworkAttackSystem(n_nodes=200, strategy='random', removal_params={'rate': 0.02}, random_state=3)
+    assert _sizes(faster) == [200, 190, 182, 174, 163, 148, 141, 135, 126, 115, 109]
+
+
+@pytest.mark.parametrize(
+    ('settings', 'names'),
+    [
+        ({'removal': 'slow'}, ('removal', "'gradual'", "'once'")),
+        ({'removal': 'once', 'removal_params': {'keep': 0.5, 'rate': 0.1}}, ('removal_params', "'rate'")),
+        ({'removal': 'once'}, ('removal_params', "'keep'")),
+        ({'strategy': 'targeted', 'removal_params': {'rate': 0.1}}, ('removal_params', 'strategy')),
+        ({'removal_params': {'keep': 0.5}}, ('removal_params', "'keep'")),
+        ({'removal_params': [('rate', 0.1)]}, ('removal_params',)),
+    ],
+    ids=['unknown-removal', 'another-removal', 'missing-keep', 'rate-of-targeted', 'keep-of-gradual', 'list'],
+)
+def test_network_attack_checks_its_removal_settings(settings, names):
+    """Test that an invalid removal or setting raises an error naming the system and the setting."""
+    with pytest.raises(ValidationError) as error:
+        NetworkAttackSystem(random_state=0, **settings).prepare()
+    assert "'system'" in str(error.value)
+    for name in names:
+        assert name in str(error.value)
+
+
+def test_attack_interaction_removes_the_nodes_of_zero_kept_probability_once():
+    """Test that the nodes kept with probability 0 are removed in the first step, and no node later."""
+    keep = np.ones(10)
+    keep[[2, 5, 7]] = 0.0
+    nodes = FailingElement('nodes', space=NetworkSpace(nx.cycle_graph(10)))
+    removal = AttackInteraction('removal', strategy='random', removal='once', keep=keep)
+    system = System('attack', elements=[nodes], interactions=[removal], random_state=0)
+    trajectory = system.prepare().simulate(until=4)
+    assert sorted(trajectory.get_network(1).get_graph().nodes) == [0, 1, 3, 4, 6, 8, 9]
+    assert all(len(trajectory.get_network(frame).nodes) == 7 for frame in range(1, 5))
+
+
+def test_network_attack_removes_nodes_at_random_once():
+    """Test that random site removal keeps about the share `keep` of the nodes and the induced subgraph afterwards."""
+    graph = nx.gnp_random_graph(2000, 0.002, seed=1)
+    trajectory = _once(graph, 0.4)
+    kept = trajectory.get_network(1).get_graph()
+    assert abs(kept.number_of_nodes() - 800) <= 70
+    induced = {tuple(sorted(edge)) for edge in graph.subgraph(kept.nodes).edges}
+    for frame in (1, 2, 3):
+        network = trajectory.get_network(frame).get_graph()
+        assert sorted(network.nodes) == sorted(kept.nodes)
+        assert {tuple(sorted(edge)) for edge in network.edges} == induced
+
+
+def test_network_attack_immunises_by_degree():
+    """Test that a kept probability of the degree removes exactly the nodes of initial degree 6 or more."""
+    graph = nx.gnp_random_graph(500, 0.01, seed=2)
+    kept = _once(graph, lambda k: 0.0 if k >= 6 else 1.0).get_network(1).get_graph()
+    assert sorted(kept.nodes) == sorted(node for node, degree in graph.degree() if degree < 6)
+
+
+def test_network_attack_removes_the_same_nodes_for_the_same_seed():
+    """Test that two runs of the random removal once with one seed keep the same nodes."""
+    graph = nx.gnp_random_graph(300, 0.02, seed=3)
+    first, second = (sorted(_once(graph, 0.5, random_state=2).get_network(1).get_graph().nodes) for _ in range(2))
+    assert first == second
+    assert 0 < len(first) < 300
+
+
+def test_network_attack_removes_the_share_of_largest_degree_once():
+    """Test that a targeted removal once removes the tenth of the nodes of the largest degree in the first step."""
+    graph = nx.barabasi_albert_graph(1000, 2, seed=0)
+    trajectory = _once(graph, 0.9, strategy='targeted')
+    kept = set(trajectory.get_network(1).get_graph().nodes)
+    removed = set(graph.nodes) - kept
+    assert len(removed) == 100
+    assert all(len(trajectory.get_network(frame).nodes) == 900 for frame in (2, 3))
+    degrees = dict(graph.degree())
+    assert max(degrees[node] for node in kept) <= min(degrees[node] for node in removed)
+
+
+@pytest.mark.parametrize('keep', [{1: 0.5}, lambda k: 0.5], ids=['dict', 'function'])
+def test_network_attack_rejects_a_degree_dependent_keep_of_a_targeted_removal(keep):
+    """Test that a targeted removal once with a kept probability of the degree raises an error naming both."""
+    system = NetworkAttackSystem(strategy='targeted', removal='once', removal_params={'keep': keep}, random_state=0)
+    with pytest.raises(ValidationError, match=r'keep.*strategy'):
+        system.prepare()
+
+
+@pytest.mark.parametrize(
+    ('keep', 'degree'),
+    [({0: 1.0, 1: 1.0}, '2'), ({0: 1.0, 1: 1.5, 2: 1.0}, '1'), (lambda k: 2.0 if k == 2 else 1.0, '2')],
+    ids=['missing-degree', 'outside', 'function-outside'],
+)
+def test_network_attack_checks_the_kept_probabilities_by_degree(keep, degree):
+    """Test that a kept probability by degree that lacks a degree or leaves `[0, 1]` names `keep` and the degree."""
+    params = {'keep': keep}
+    system = NetworkAttackSystem(graph=nx.path_graph(5), strategy='random', removal='once', removal_params=params)
+    with pytest.raises(ValidationError, match=rf'keep.*{degree}'):
+        system.prepare()
+
+
+def test_network_attack_shows_the_site_percolation_threshold():
+    """Test that the giant component of the kept graph is large above `<k>/<k(k-1)>` and small below it."""
+    graph = nx.gnp_random_graph(2000, 0.002, seed=1)
+    degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
+    assert degrees.mean() / (degrees * (degrees - 1)).mean() == pytest.approx(0.25, abs=0.03)
+    assert _giant(_once(graph, 0.6, until=1).get_network(1).get_graph()) > 0.7
+    assert _giant(_once(graph, 0.15, until=1).get_network(1).get_graph()) < 0.1
 
 
 def test_erdos_renyi_construction_gives_a_giant_component_past_mean_degree_one():

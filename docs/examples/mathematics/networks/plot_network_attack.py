@@ -3,7 +3,8 @@
 
 A scale-free network loses its nodes of the largest degree, one degree class per step. The hubs hold the network
 together, so once a sixth of the nodes are gone it falls apart into small pieces, while random failures of as
-many nodes leave its giant component almost whole.
+many nodes leave its giant component almost whole. Removed once, at random, the nodes of any network are a site
+percolation, whose giant component vanishes below a threshold of the share of the nodes kept.
 """
 
 # %%
@@ -12,6 +13,7 @@ many nodes leave its giant component almost whole.
 
 import matplotlib.pyplot as plt
 import networkx as nx
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -52,8 +54,9 @@ def giant_share(trajectory, frame, size):
 
 size = 1000
 fig, axis = plt.subplots(figsize=(6, 4))
-for strategy, rate in (('targeted', 0.0), ('random', 0.01)):
-    run = NetworkAttackSystem(n_nodes=size, strategy=strategy, rate=rate, random_state=0).prepare().simulate(until=60)
+for strategy, params in (('targeted', None), ('random', {'rate': 0.01})):
+    system = NetworkAttackSystem(n_nodes=size, strategy=strategy, removal_params=params, random_state=0)
+    run = system.prepare().simulate(until=60)
     removed = [1 - len(run.get_network(frame).nodes) / size for frame in range(len(run.times))]
     giants = [giant_share(run, frame, size) for frame in range(len(run.times))]
     axis.plot(removed, giants, 'o-', markersize=3, label=strategy)
@@ -62,6 +65,32 @@ axis.set_xlim(0, 0.5)
 axis.set_xlabel('share of nodes removed')
 axis.set_ylabel('share of nodes in the giant component')
 axis.set_title('Scale-free networks are robust to failures and fragile to attacks')
+axis.legend()
+fig.tight_layout()
+plt.show()
+
+# %%
+# Site percolation on a given graph
+# ---------------------------------
+# The removal once keeps every node of an Erdős-Rényi graph of 2000 nodes and mean degree 4 with the probability `b`
+# and removes the others in the first step. The giant component of the kept graph should vanish below the threshold
+# `b_c = <k> / <k(k - 1)>` of the degrees `k` of the graph, near 0.25, and grow past it.
+
+graph = nx.gnp_random_graph(2000, 0.002, seed=1)
+degrees = np.array([degree for _, degree in graph.degree()], dtype=float)
+threshold = degrees.mean() / (degrees * (degrees - 1)).mean()
+kept = np.linspace(0.05, 1.0, 12)
+shares = []
+for share in kept:
+    params = {'keep': share}
+    system = NetworkAttackSystem(graph=graph, strategy='random', removal='once', removal_params=params, random_state=0)
+    shares.append(giant_share(system.prepare().simulate(until=1), 1, graph.number_of_nodes()))
+fig, axis = plt.subplots(figsize=(6, 4))
+axis.plot(kept, shares, 'o-', markersize=3, label='largest component')
+axis.axvline(threshold, color='k', linestyle=':', label='threshold <k>/<k(k-1)>')
+axis.set_xlabel('probability b that a node is kept')
+axis.set_ylabel('share of all nodes in the largest component')
+axis.set_title('A giant component appears past the site percolation threshold')
 axis.legend()
 fig.tight_layout()
 plt.show()
